@@ -98,8 +98,11 @@ export function batchSettlementVisuals(group: THREE.Group) {
     if(!g.attributes.normal)g.computeVertexNormals();
     // Uniform attribute layout within each material bucket.
     if(!g.attributes.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
-    for(const key of Object.keys(g.attributes))if(!['position','normal','uv'].includes(key))g.deleteAttribute(key);
     const material = materials[0], key = material.uuid + ':' + o.castShadow;
+    for (const name of Object.keys(g.attributes)) {
+      if (name === 'color' && material.vertexColors) continue;
+      if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+    }
     let batch = batches.get(key);
     if (!batch) {
       batch = { material, castShadow: o.castShadow, parts: [] };
@@ -110,6 +113,22 @@ export function batchSettlementVisuals(group: THREE.Group) {
   group.clear();
   if(lights.length)group.add(...lights);
   for (const { material, castShadow, parts } of batches.values()) {
+    if (material.vertexColors) {
+      const channels = parts.some(part => part.getAttribute('color')?.itemSize === 4) ? 4 : 3;
+      for (const part of parts) {
+        const color = part.getAttribute('color');
+        if (color instanceof THREE.BufferAttribute && color.array instanceof Float32Array &&
+            !color.normalized && color.itemSize === channels) continue;
+        // Unpainted parts inherit the material colour. Decode packed colours in linear
+        // space and retain vertex alpha when any part of the batch supplies it.
+        const count = part.getAttribute('position').count;
+        const values = new Float32Array(count * channels).fill(1);
+        if (color) for (let i = 0; i < count; i++) {
+          for (let c = 0; c < Math.min(color.itemSize, channels); c++) values[i * channels + c] = color.getComponent(i, c);
+        }
+        part.setAttribute('color', new THREE.BufferAttribute(values, channels));
+      }
+    }
     const mesh = new THREE.Mesh(mergeParts(parts), material);
     mesh.name = `Settlement_${material.name || material.type}`;
     mesh.castShadow = castShadow;
