@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type {SettlementArt} from './valleyBritainArt';
+import { addValleyTravelPrint } from './valleyTravelPrint';
 
 /** Domestic scale, recessed joinery and occupied rooms for the actual walk-in hub. */
 export function residenceCraft(a:SettlementArt){
@@ -62,11 +63,8 @@ export function residenceCraft(a:SettlementArt){
   }
   a.box('travel_sketch_frame',[s*5.17,2,-8.5],[.08,1.15,1.55],wood);
   a.box('travel_sketch_paper',[s*5.22,2,-8.5],[.018,.94,1.33],edge);
-  for(let k=0;k<4;k++)a.beam('travel_sketch_contour',[s*5.24,1.72+k*.12,-9.01],[s*5.24,1.85+k*.09,-7.99],.012,'#a5b7ae');
+  addValleyTravelPrint(a, s);
   for(const z of[-10.8,-6.6]){
-   for(const xx of[-1,1])for(const zz of[-1,1])a.box('bed_tapered_foot',[s*10.1+xx*.94,.12,z+zz*.5],[.09,.24,.09],wood);
-   for(let stitch=0;stitch<7;stitch++)a.box('quilt_stitch',[s*9.86,.736,z+(stitch-3)*.165],[1.5,.006,.012],s<0?'#a8c6b4':'#bab1cf');
-   a.box('headboard_panel',[s*11.26,.84,z],[.025,.52,1.08],ink);
    a.box('bedside_drawer',[s*12.5,.55,z+.86],[.65,.36,.03],grain);
    a.cyl('bedside_drawer_pull',[s*12.5,.55,z+.9],.04,.035,brass).rotation.x=Math.PI/2;
   }

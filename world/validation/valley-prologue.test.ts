@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { Raycaster, Vector3 } from 'three';
 import { ARMORY_MARKER, WORLD_PROGRESS_KEY } from '../src/core/progress';
 import { advanceValleyPrologue, VALLEY_PROLOGUE as P, VALLEY_RESCUE_ENCOUNTER, valleyPrologueStage } from '../src/story/valleyPrologue';
 import { bootWorldWithoutGpu } from './world-dom-boot.fixture';
@@ -91,12 +91,27 @@ test('fresh World: real inputs save the cart and a shot opens the rescue route',
     frame(30);
     assert.match(d.getElementById('objective')!.textContent!, /旧收音机/);
     assert.ok(w.player.pos.distanceTo(new Vector3(...marker(P.room))) < 3, 'new game starts inside the room');
+    const radio = w.scene.getObjectByName('PrologueOldRoomRadio');
+    assert.ok(radio?.visible);
+    const cabinet = radio.getObjectByName('OldRoomRadioCabinet');
+    cabinet.geometry.computeBoundingBox();
+    assert.ok(Math.abs(cabinet.geometry.boundingBox.min.y + .146) < .0001, 'rubber feet meet the desk mat');
+    const radioFront = (x: number, y: number) => {
+      const ray = new Raycaster(radio.localToWorld(new Vector3(x, y, .4)), new Vector3(0, 0, -1));
+      return ray.intersectObject(radio, true)[0];
+    };
+    assert.equal(radioFront(0, .212), undefined, 'there is finger clearance beneath the carrying strap');
+    const louvre = radioFront(-.128, .016), cone = radioFront(-.128, .026);
+    assert.equal(louvre.object.name, 'OldRoomRadioHardware');
+    assert.equal(cone.object.name, 'OldRoomRadioCabinet');
+    assert.ok(cone.distance - louvre.distance > .009, 'the speaker is physically recessed behind the grille');
     checkOpeningHud(true);
     let transmissions = 0;
     const radioCue = w.audio.radioTransmission.bind(w.audio);
     w.audio.radioTransmission = () => { transmissions++; radioCue(); };
     w.audio.setMuted(true);
     use(P.room); assert.ok(w.done.has(P.room));
+    assert.equal(radio.visible, false, 'pickup removes the cabinet and all hardware together');
     assert.match(d.getElementById('world-dialogue-text')!.textContent!, /18:42.*已撤走一人/);
     assert.equal(transmissions, 1);
     closeDialogue();

@@ -7,6 +7,7 @@ import { residentWalkRig } from '../settlements/residentWalk';
 import { mergeParts } from '../settlements/merge';
 import type { PlacedNpcSocket, SettlementPlacement } from '../settlements/types';
 import { SiteArt } from '../story/campaignSites';
+import { buildOldRoomRadio } from './oldRoomRadio';
 import { PROLOGUE_LABELS, VALLEY_PROLOGUE as P, VALLEY_SURVEY_HEIGHT, type ValleyPrologueStage } from '../story/valleyPrologue';
 
 type Point = [number, number, number];
@@ -23,15 +24,25 @@ function dressRadioDesk(art: SiteArt, court: (x: number, y: number, z: number) =
   art.cyl(court(-7.89, 1.475, -11.53), .114, .05, enamel, false, 'metal');
   art.cyl(court(-7.89, 1.512, -11.53), .055, .03, brass, false, 'metal');
   art.beam(court(-7.89, 1.521, -11.53), court(-7.92, 1.92, -11.54), .028, brass, false, 'metal');
-  art.beam(court(-7.92, 1.92, -11.54), court(-7.72, 2.012, -11.36), .029, brass, false, 'metal');
+  // The arm reaches over the front of the desk so the bulb can light the dial and the ledger.
+  const shadeOrigin: Point = [-7.50, 1.89, -10.86];
+  const tilt = .38;
+  const axis = (height: number) => court(shadeOrigin[0] - Math.sin(tilt) * height,
+    shadeOrigin[1] + Math.cos(tilt) * height, shadeOrigin[2]);
+  art.beam(court(-7.92, 1.92, -11.54), axis(.12), .029, brass, false, 'metal');
   const shade = new THREE.LatheGeometry(
     [[.157, 0], [.16, .014], [.145, .03], [.09, .086], [.046, .103], [.043, .132], [0, .132]].map(([r, h]) => new THREE.Vector2(r, h)), 16,
   );
-  art.add(shade, enamel, court(-7.72, 1.886, -11.36), undefined, false, 'metal');
+  art.add(shade, enamel, axis(0), undefined, false, 'metal', [0, 0, tilt]);
   shade.dispose();
-  art.cyl(court(-7.72, 1.888, -11.36), .153, .01, '#f1dfb2');
+  art.cyl(axis(.004), .152, .012, '#ffe9bf', false, 'glow', [0, 0, tilt]);
+  const lamp = new THREE.PointLight('#ffd9a2', 1.7, 2.4, 2);
+  lamp.name = 'ResidenceRadioDeskLamp';
+  lamp.position.fromArray(axis(-.036));
+  art.root.add(lamp);
   art.beam(court(-7.48, 1.466, -11.36), court(-7.4, 1.466, -11.11), .017, '#a17b47');
   art.box(court(-6.84, 1.457, -11.22), [.7, .014, .45], '#59645b');
+  return lamp;
 }
 
 export function createValleyPrologueScene(residence: SettlementPlacement, ground: (x: number, z: number) => number | null) {
@@ -57,20 +68,11 @@ export function createValleyPrologueScene(residence: SettlementPlacement, ground
   }
   art.box(court(-7.25, .97, -11.3), [1.7, .78, .62], wood, true);
   art.box(court(-7.25, 1.39, -11.3), [1.82, .12, .73], cream);
-  dressRadioDesk(art, court);
+  const deskLamp = dressRadioDesk(art, court);
   art.paper(ox - 7.75, oy + 1.458, oz - 11.25, .43, .32);
-  art.box(roomRadio(0, 0, 0), [.59, .29, .34], slate, false, 'choiceB');
-  for (const side of [-1, 1]) {
-    art.box(roomRadio(side * .284, 0, 0), [.04, .3, .349], '#795943', false, 'choiceB');
-    art.beam(roomRadio(side * .142, .14, .025), roomRadio(side * .12, .224, .025), .027, '#876c4e', false, 'choiceB');
-  }
-  art.box(roomRadio(0, .225, .025), [.25, .03, .037], '#705541', false, 'choiceB');
-  art.beam(roomRadio(-.24, .11, -.06), roomRadio(-.33, .56, -.18), .028, steel, false, 'choiceB');
-  art.box(roomRadio(-.095, 0, .173), [.32, .19, .014], dark, false, 'choiceB');
-  for (const y of [-.06, -.02, .02, .06]) art.box(roomRadio(-.095, y, .184), [.28, .012, .014], steel, false, 'choiceB');
-  art.box(roomRadio(.16, .066, .174), [.16, .04, .015], amber, false, 'choiceB');
-  for (let i = 0; i < 5; i++) art.box(roomRadio(.105 + i * .026, .068, .184), [.006, i % 2 ? .013 : .023, .006], dark, false, 'choiceB');
-  art.cyl(roomRadio(.16, -.04, .185), .047, .038, cream, false, 'choiceB', [Math.PI / 2, 0, 0]);
+  const oldRadio = buildOldRoomRadio();
+  oldRadio.root.position.fromArray(roomRadio(0, 0, 0));
+  art.root.add(oldRadio.root);
   const [mx, my, mz] = repair;
   art.box([mx, my + .46, mz - .77], [1.22, .91, .49], wood);
   art.box([mx, my + .94, mz - .77], [1.44, .14, .69], slate);
@@ -279,7 +281,7 @@ export function createValleyPrologueScene(residence: SettlementPlacement, ground
     art.layers.get('resolved')!.visible = cartStopped;
     art.layers.get('briefed')!.visible = next === 'release' || next === 'secure';
     art.layers.get('choiceA')!.visible = next === 'record' || next === 'complete';
-    art.layers.get('choiceB')!.visible = next === 'room';
+    oldRadio.root.visible = next === 'room';
     placeCart();
     platform.rotation.z = platformDrop * -.16;
     art.root.updateMatrixWorld(true);
@@ -290,6 +292,7 @@ export function createValleyPrologueScene(residence: SettlementPlacement, ground
   };
   const markerIds = new Set<string>(markers.map(marker => marker.id));
   function update(dt: number, poseWorker: (id: string, position: Point, yaw: number) => boolean, player: THREE.Vector3) {
+    deskLamp.visible = player.distanceToSquared(deskLamp.position) < 18 * 18;
     const wasClear = firstEscape >= 1;
     if (firstObserved && Math.hypot(player.x - bx, player.z - bz) < 24 && Math.abs(player.y - by) < 5)
       firstEscape = Math.min(1, firstEscape + dt / 3.2);
@@ -327,11 +330,12 @@ export function createValleyPrologueScene(residence: SettlementPlacement, ground
     ownsMarker: (id: string) => markerIds.has(id),
     markerActive: (id: string) => activeMarkers[stage]?.includes(id) ?? false,
     dispose() {
+      deskLamp.dispose();
       cast.dispose(); visorMaterial.dispose(); visorGlow.dispose();
       const geometries = new Set<THREE.BufferGeometry>([solid, gateSolid]);
       art.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
       geometries.forEach(geometry => geometry.dispose());
-      [...Object.values(art.materials), ...Object.values(cartArt.materials), material, pinMaterial].forEach(value => value.dispose());
+      [...Object.values(art.materials), ...Object.values(cartArt.materials), ...Object.values(oldRadio.materials), material, pinMaterial].forEach(value => value.dispose());
       colliders.forEach(collider => { collider.enabled = false; });
       art.root.removeFromParent();
     },

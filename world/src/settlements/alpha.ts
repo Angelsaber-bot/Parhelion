@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { SettlementKit } from './types';
 import { SettlementArt } from './valleyBritainArt';
 import { residenceCraft } from './residenceCraft';
+import { addResidenceBed } from './residenceBed';
 import {applyCraftSurface} from './craftSurface';
 
 /** A quiet U-shaped residence annex: shared dining, two sleeping wings and a garden court. */
@@ -69,11 +70,7 @@ export function buildAlphaSettlement(): SettlementKit {
     a.box('sleeping_wing_partition', [s * 5, 1.8, -9], [.22, 3.6, 8], '#dedace', true);
     a.box('sleeping_wing_cornice', [s * 5, 3.65, -9], [.36, .2, 8.2], bronze);
     for (const z of [-10.8, -6.6]) {
-      a.rounded('bed_frame', [s * 10.1, .29, z], [2.35,.30,1.35], .045, dark, true);
-      a.rounded('bed_mattress', [s * 10.1, .53, z], [2.25,.23,1.29], .09, '#f1ece2');
-      a.rounded('bed_folded_quilt', [s * 9.86, .67, z], [1.65,.12,1.27], .035, s < 0 ? '#619493' : '#8d86b1');
-      a.rounded('bed_pillow', [s * 10.91, .69, z], [.43,.18,.87], .07, '#fff7e5');
-      a.rounded('bed_headboard', [s * 11.34, .66, z], [.12,1.25,1.5], .035, wood);
+      addResidenceBed(a, s, z);
       a.box('bedside_chest', [s * 12.5, .45, z + 1.25], [.8, .9, .75], wood, true);
       a.cyl('bedside_lamp_base', [s * 12.5, .95, z + 1.25], .17, .06, bronze);
       a.cyl('bedside_lamp_stem', [s * 12.5, 1.09, z + 1.25], .025, .25, bronze);

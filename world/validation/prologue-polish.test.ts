@@ -8,6 +8,20 @@ import { AREA_BANNER, shouldAnnounceArea } from '../src/ui/areaBanner';
 
 const scene = () => createValleyPrologueScene({ id: 'alpha', name: ['生活馆', 'Residence'], position: [-166, 10, 214], entry: [-166, 10, 220], footprint: [20, 20], groundRange: 1 }, () => 10);
 
+test('the real desk lamp illuminates the front of the receiver and leaves the light budget outside the residence', () => {
+  const room = scene();
+  try {
+    const lamp = room.root.getObjectByName('ResidenceRadioDeskLamp') as THREE.PointLight;
+    const radioFace = new THREE.Vector3(-166 - 6.84, 10 + 1.61, 214 - 11.22 + .19);
+    const toBulb = lamp.position.clone().sub(radioFace);
+    assert.ok(lamp.isPointLight && toBulb.z > 0 && toBulb.y > 0 && toBulb.length() < lamp.distance);
+    room.update(0, () => false, new THREE.Vector3(...room.spawn.p));
+    assert.equal(lamp.visible, true);
+    room.update(0, () => false, new THREE.Vector3(...room.radioSpawn.p));
+    assert.equal(lamp.visible, false);
+  } finally { room.dispose(); }
+});
+
 test('everyday errands answer from a comfortable step away; the rescue controls keep their tight reach', () => {
   const s = scene(), radius = (id: string) => s.markers.find(m => m.id === id)!.radius!;
   for (const id of [P.room, P.workshop, P.cartStop, P.cartReturn, P.radio]) {
@@ -32,8 +46,8 @@ test('the bay is dressed outside without adding anything to walk into or mistake
   }
   const side = fixtures.bvh.raycastFirst(new THREE.Ray(new THREE.Vector3(bay.x - 8, 11.38, bay.z - 2.6), new THREE.Vector3(1, 0, 0)), THREE.DoubleSide);
   assert.ok(side && Math.abs(side.distance - (8 - 3.11)) < .005, `west rib is not solid (${side?.distance.toFixed(3)})`);
-  let body: THREE.Mesh | undefined; s.root.traverse(o => { if (o instanceof THREE.Mesh && !body && (o.geometry.getAttribute('position')?.count ?? 0) > 1500) body = o; });
-  assert.ok(body, 'merged art layer');
+  const body = s.root.children.find(o => o.name === 'Campaign_alpha_body') as THREE.Mesh;
+  assert.ok(body?.isMesh, 'the fixed workshop and residence furniture batch');
   // Count amber-coloured vertices on the outer faces of the east wall: only the pin housing's two bars.
   const pos = body!.geometry.getAttribute('position'), col = body!.geometry.getAttribute('color'), amber = new THREE.Color('#eca64d');
   let behind = 0, amberOutside = 0, pinBars = 0;
