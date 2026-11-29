@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { FootDust, FOOT_DUST, DUST_LOOK, dustSurface, strideLength, landingPuffs } from '../src/player/footDust';
+import { FootDust, FOOT_DUST, DUST_LOOK, dustSurface, strideLength, landingPuffs, type DustSurface } from '../src/player/footDust';
 
 const state = (over: Partial<{ pos: THREE.Vector3; vel: THREE.Vector3; onGround: boolean; swimming: boolean; gliding: boolean; flying: boolean }> = {}) =>
   ({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), onGround: true, swimming: false, gliding: false, flying: false, ...over });
@@ -93,4 +93,52 @@ test('a bullet impact sprays chips back off the surface, toward the shooter', ()
   d.impact(at, new THREE.Vector3(0, 1, 0), 'sand', 3); d.update(.05, state(), 'earth');
   for (let i = 4; i < 7; i++) { d.mesh.getMatrixAt(i, m); assert.ok(Number.isFinite(m.elements[12]) && m.elements[13] > 1.5); }
   d.dispose();
+});
+
+test('contact feedback follows the same stride with or without particles', () => {
+  const replay = (particles: boolean) => {
+    const contacts: [DustSurface, number, boolean][] = [];
+    const dust = new FootDust((...contact) => contacts.push(contact));
+    const player = state();
+    for (let i = 0; i <= 60; i++) {
+      player.pos.z = i * .075;
+      dust.update(1 / 60, player, i <= 30 ? 'stone' : 'snow', true, particles);
+    }
+    player.onGround = false;
+    player.vel.y = -11;
+    dust.update(1 / 60, player, 'snow', true, particles);
+    player.onGround = true;
+    dust.update(1 / 60, player, 'water', true, particles);
+    const emitted = dust.emitted;
+    dust.dispose();
+    return { contacts, emitted };
+  };
+  const full = replay(true);
+  const reduced = replay(false);
+  assert.equal(full.contacts.length, 6);
+  assert.deepEqual(full.contacts.map(([surface]) => surface), ['stone', 'stone', 'snow', 'snow', 'snow', 'water']);
+  assert.deepEqual(full.contacts.at(-1), ['water', 11, true]);
+  assert.deepEqual(full.contacts, reduced.contacts);
+  assert.equal(full.emitted, 15 + landingPuffs(11));
+  assert.equal(reduced.emitted, 0);
+});
+
+test('pause and relocation clear ground-contact history and old particle transforms', () => {
+  const contacts: DustSurface[] = [];
+  const dust = new FootDust(surface => contacts.push(surface));
+  const player = state({ onGround: false, vel: new THREE.Vector3(0, -12, 0) });
+  dust.burst(player.pos, 6, 'snow');
+  dust.update(.1, player, 'snow');
+  dust.update(.1, player, 'snow', false);
+  player.onGround = true;
+  dust.update(.1, player, 'snow');
+  assert.deepEqual(contacts, []);
+  dust.clear();
+  player.pos.set(150, 0, 200);
+  dust.update(.1, player, 'stone');
+  const matrix = new THREE.Matrix4();
+  dust.mesh.getMatrixAt(0, matrix);
+  assert.equal(matrix.elements[0], 0);
+  assert.deepEqual(contacts, []);
+  dust.dispose();
 });

@@ -1,10 +1,19 @@
 import type { SkillEvent } from '../companions/contractSkills';
+import type { DustSurface } from '../player/footDust';
 /** Short, original synthesized World cues. No microphone, assets, music or audio timers.
  * Call unlock(nativeInputEvent) from a user gesture, and setActive(gameplayActive)
  * from the integration. A failed/blocked audio device must never interrupt gameplay.
  */
 export const WORLD_AUDIO_KEY = 'parhelion-world-audio-v1';
 export const WORLD_AUDIO_VOICES = 16;
+const FOOT_SURFACES: Readonly<Record<DustSurface, { frequency: number; duration: number; gain: number; sole: number }>> = {
+  earth: { frequency: 570, duration: .095, gain: .10, sole: 118 },
+  snow: { frequency: 2150, duration: .13, gain: .070, sole: 0 },
+  sand: { frequency: 1280, duration: .145, gain: .077, sole: 0 },
+  ash: { frequency: 895, duration: .125, gain: .064, sole: 0 },
+  stone: { frequency: 1680, duration: .046, gain: .098, sole: 215 },
+  water: { frequency: 2700, duration: .18, gain: .090, sole: 365 },
+};
 interface Storage { getItem(key:string):string|null; setItem(key:string,value:string):void }
 export interface WorldAudioOptions {
   storage?: Storage | null;
@@ -20,6 +29,7 @@ export class WorldAudio {
   private master: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private noise: AudioBuffer | null = null;
+  private footSample = 0;
   private voices = new Set<Voice>();
   private cinemaCue = '';
   private active = false;
@@ -93,7 +103,7 @@ export class WorldAudio {
   private persist(){try{if(!this.storage){this.saved=false;return;}this.storage.setItem(WORLD_AUDIO_KEY,JSON.stringify({volume:this.volumeValue,muted:this.mutedValue}));this.saved=true;}catch{this.saved=false;}}
   private applyGain(){try{if(this.master&&this.context){this.master.gain.cancelScheduledValues(this.context.currentTime);this.master.gain.setValueAtTime(this.active&&!this.mutedValue&&this.foreground()?this.volumeValue:0,this.context.currentTime);}}catch{/* no gameplay dependency */}}
   private playable(){return !this.disposed&&this.active&&!this.mutedValue&&this.volumeValue>0&&this.foreground()&&this.context?.state==='running';}
-  private voice(kind:'noise'|OscillatorType,duration:number,frequency:number,gain:number,slide=1,attack=.004,delay=0) {
+  private voice(kind:'noise'|OscillatorType,duration:number,frequency:number,gain:number,slide=1,attack=.004,delay=0,noiseOffset=0) {
     if(!this.playable()||this.voices.size>=WORLD_AUDIO_VOICES)return;
     const context=this.context!,nodes:AudioNode[]=[];let source:AudioScheduledSourceNode|undefined,voice:Voice|undefined;
     try {
@@ -110,10 +120,28 @@ export class WorldAudio {
       envelope.connect(this.master!);
       let ended=false;
       voice={source,nodes,clean:()=>{if(ended)return;ended=true;source!.onended=null;for(const node of nodes)try{node.disconnect();}catch{/* already disconnected */}this.voices.delete(voice!);}};
-      this.voices.add(voice);source.onended=voice.clean;source.start(now);source.stop(now+duration+.01);
+      this.voices.add(voice);source.onended=voice.clean;
+      if (kind === 'noise' && noiseOffset > 0) (source as AudioBufferSourceNode).start(now, noiseOffset);
+      else source.start(now);
+      source.stop(now+duration+.01);
     } catch { if(source)try{source.stop();}catch{/* may not have started */}if(voice)voice.clean();else for(const node of nodes)try{node.disconnect();}catch{/* best effort */} }
   }
   private stopVoices(){for(const voice of [...this.voices]){try{voice.source.stop();}catch{/* ended */}voice.clean();}}
+  footContact(surface: DustSurface, speed: number, landing = false) {
+    // Leave room for immediate combat, quest and interaction cues.
+    if (!this.playable() || this.voices.size >= WORLD_AUDIO_VOICES - 5 || !Number.isFinite(speed)) return;
+    const profile = FOOT_SURFACES[surface];
+    const weight = Math.min(1, Math.max(0, speed / (landing ? 18 : 9)));
+    this.footSample = (this.footSample + 1) % 8;
+    const variation = 1 + (this.footSample - 3.5) * .018;
+    this.voice('noise', profile.duration * (landing ? 1.45 : 1), profile.frequency * variation,
+      profile.gain * (landing ? 1 + .52 * weight : .52 + .48 * weight), 1,
+      surface === 'water' || surface === 'sand' ? .015 : .004, 0, this.footSample * .08);
+    if (landing || profile.sole) {
+      this.voice('sine', landing ? .16 : .07, profile.sole || 105,
+        landing ? .05 + weight * .10 : .028 + weight * .032, .53);
+    }
+  }
   shot(){this.voice('noise',.065,2400,.18);this.voice('sine',.075,135,.16,.45);}
   cannon(){this.voice('noise',.34,650,.28);this.voice('sine',.38,90,.25,.4);}
   melee(){this.voice('noise',.13,1900,.11);this.voice('triangle',.11,220,.035,1.6);}

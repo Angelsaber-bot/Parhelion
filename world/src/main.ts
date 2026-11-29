@@ -2398,7 +2398,7 @@ scene.add(egyptMigration.root);addEventListener('pagehide',e=>{if(!e.persisted)e
 const flagshipSplash=createSplashWave();scene.add(flagshipSplash.root);addEventListener('pagehide',e=>{if(!e.persisted)flagshipSplash.dispose();});
 let flagshipSplashArmed=!done.has('b06_tow');
 // Footstep dust, landing rings and wading splashes under the protagonist (one instanced draw).
-const footDust=new FootDust(),footDustLast=new THREE.Vector3(Infinity,0,0);scene.add(footDust.mesh);addEventListener('pagehide',e=>{if(!e.persisted)footDust.dispose();});
+const footDust=new FootDust((surface,speed,landing)=>audio.footContact(surface,speed,landing)),footDustLast=new THREE.Vector3(Infinity,0,0);scene.add(footDust.mesh);addEventListener('pagehide',e=>{if(!e.persisted)footDust.dispose();});
 // Chapter completions get a short story shot over the place they closed (any key skips it).
 const storyShot=new StoryBeatShot();addEventListener('pagehide',e=>{if(!e.persisted)storyShot.dispose();});
 const storyShotBeats=new Map<string,{at:string;line:readonly [string,string]}>();
@@ -5108,7 +5108,8 @@ function frame(now: number) {
   {const inland=player.waterSurfaceAt?.(player.pos),surface=inland!=null&&Number.isFinite(inland)?inland:player.waterLevel;
    // A teleport or respawn must not read as a 300 m stride or a landing.
    if(player.pos.distanceToSquared(footDustLast)>36)footDust.clear();footDustLast.copy(player.pos);
-   footDust.update(dt,player,dustSurface(regionAt(player.pos.x,player.pos.z).id,surface-player.pos.y),gameplayActive()&&!reducedEffects()&&rig.root.visible&&!(ferry?.riding));}
+   const groundFeedback=gameplayActive()&&!(ferry?.riding);
+   footDust.update(dt,player,dustSurface(regionAt(player.pos.x,player.pos.z).id,surface-player.pos.y),groundFeedback,groundFeedback&&rig.root.visible&&!reducedEffects());}
   iceFloes.update(dt,player.pos);
   flagshipSplash.update(dt);
   if (fieldChapters?.escorting() && (player.flying || player.swimming || player.gliding || combat.defeated || down('fire') || actions?.melee.active || actions?.skills.casting || actions?.evade.active)) fieldChapters.interruptEscort();

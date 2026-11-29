@@ -39,6 +39,30 @@ test('menu mute cancels tails and requires another gesture to resume the suspend
  f.audio.setMuted(true);assert.equal(f.audio.activeVoices,0);f.audio.shot();assert.equal(f.audio.activeVoices,0);
  f.audio.setMuted(false);f.audio.setVolume(0);f.audio.cannon();assert.equal(f.audio.activeVoices,0);f.audio.dispose();
 });
+
+test('surface synthesis uses distinct filters, shared noise and room for a combat cue', () => {
+  const { audio, context } = fixture();
+  audio.setActive(true);
+  audio.footContact('snow', 5);
+  assert.equal(context.sources.length, 0);
+  audio.unlock(trusted);
+  for (const surface of ['stone', 'snow', 'sand', 'ash', 'earth', 'water'] as const) {
+    audio.footContact(surface, 5);
+  }
+  const profiles = context.nodes.filter(node => node.type === 'bandpass');
+  assert.equal(profiles.length, 6);
+  assert.equal(new Set(profiles.map(node => node.frequency.value)).size, 6);
+  assert.equal(new Set(context.sources.filter(node => node.buffer).map(node => node.buffer)).size, 1);
+  for (let i = 0; i < 40; i++) audio.footContact('water', 15, true);
+  assert.ok(audio.activeVoices <= WORLD_AUDIO_VOICES - 4);
+  const before = audio.activeVoices;
+  audio.shot();
+  assert.equal(audio.activeVoices, before + 2);
+  audio.setMuted(true);
+  audio.footContact('stone', 9);
+  assert.equal(audio.activeVoices, 0);
+  audio.dispose();
+});
 test('volume/mute persist safely with low defaults, validation and denied storage',()=>{
  const map=new Map<string,string>(),storage={getItem:(key:string)=>map.get(key)??null,setItem:(key:string,value:string)=>{map.set(key,value);}};
  const a=new WorldAudio({storage,listen:false});assert.equal(a.volume,.35);assert.equal(a.muted,false);a.setVolume(.6);a.setMuted(true);

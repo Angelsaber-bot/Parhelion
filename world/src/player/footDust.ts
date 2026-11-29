@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * landing, a kick on take-off, and droplets instead of dust when wading. The puff's colour and weight
  * come from where you are — snow in the winter city, sand in Egypt and on the pirate coast, ash in
  * burning Kyoto, pale stone dust in the home town. One instanced mesh (one draw call), a fixed pool,
- * no per-frame allocation. Visual only.
+ * no per-frame allocation. The same ground contacts can drive audio.
  */
 export type DustSurface = 'earth' | 'snow' | 'sand' | 'ash' | 'stone' | 'water';
 export const FOOT_DUST = Object.freeze({
@@ -45,6 +45,7 @@ export function landingPuffs(fallSpeed: number) {
 }
 
 export interface FootDustState { pos: THREE.Vector3; vel: THREE.Vector3; onGround: boolean; swimming: boolean; gliding: boolean; flying?: boolean }
+type FootContact = (surface: DustSurface, speed: number, landing: boolean) => void;
 
 export class FootDust {
   readonly mesh: THREE.InstancedMesh;
@@ -62,7 +63,7 @@ export class FootDust {
   private next = 0; private travelled = 0; private foot = 1; private wasGround = true; private airFall = 0; private seed = 1;
   /** Puffs emitted so far (tests and diagnostics). */
   emitted = 0;
-  constructor() {
+  constructor(private readonly contact?: FootContact) {
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, FOOT_DUST.pool);
     this.mesh.name = 'FootDust'; this.mesh.frustumCulled = false; this.mesh.raycast = () => {}; this.mesh.renderOrder = 2;
     this.dummy.scale.setScalar(0); this.dummy.updateMatrix();
@@ -99,32 +100,46 @@ export class FootDust {
     }
     this.mesh.visible = true;
   }
-  /** Advance the puffs and emit new ones from how the player is moving. `enabled` false only ages what is already out. */
-  update(dt: number, s: FootDustState, surface: DustSurface, enabled = true) {
+  /** Advance contact feedback. Turning particles off still allows sound. */
+  update(dt: number, s: FootDustState, surface: DustSurface, enabled = true, particles = enabled) {
     if (!(dt > 0)) return;
     const grounded = s.onGround && !s.swimming && !s.gliding && !s.flying;
     // Ground speed from how far the feet actually moved: the player's `vel` only carries the vertical part.
     const fresh = Number.isFinite(this.last.x), mx = fresh ? s.pos.x - this.last.x : 0, mz = fresh ? s.pos.z - this.last.z : 0, moved = Math.hypot(mx, mz);
     const speed = moved / dt < 40 ? moved / dt : 0; this.last.copy(s.pos);
     if (enabled) {
-      if (!grounded && !s.swimming) this.airFall = Math.max(this.airFall, -s.vel.y);
-      if (grounded && !this.wasGround) { const n = landingPuffs(this.airFall); if (n) this.burst(s.pos, n, surface, 1.6 + n * .12); this.travelled = 0; }
-      if (!grounded && this.wasGround && s.vel.y > FOOT_DUST.takeoff && !s.swimming && !s.flying) this.burst(s.pos, 5, surface, 1.4);
+      if (s.swimming || s.gliding || s.flying) this.airFall = 0;
+      else if (!grounded) this.airFall = Math.max(this.airFall, -s.vel.y);
+      if (grounded && !this.wasGround) {
+        const n = landingPuffs(this.airFall);
+        if (n) {
+          this.contact?.(surface, this.airFall, true);
+          if (particles) this.burst(s.pos, n, surface, 1.6 + n * .12);
+        }
+        this.travelled = 0;
+      }
+      if (particles && !grounded && this.wasGround && s.vel.y > FOOT_DUST.takeoff && !s.swimming && !s.flying) this.burst(s.pos, 5, surface, 1.4);
       if (grounded) this.airFall = 0;
       if (grounded && speed > FOOT_DUST.minSpeed) {
         this.travelled += moved;
         const stride = strideLength(speed);
         if (this.travelled >= stride) {
           this.travelled %= stride; this.foot = -this.foot;
-          // The foot that just pushed off: a little to its side and behind, thrown back and up.
-          const ux = mx / moved, uz = mz / moved, sx = -uz * .16 * this.foot, sz = ux * .16 * this.foot, look = DUST_LOOK[surface];
-          const n = surface === 'water' ? 5 : speed > 7 ? 4 : 3;
-          for (let k = 0; k < n; k++) {
-            const back = .4 + this.rand() * 1.2, side = (this.rand() - .5) * 1.8;
-            this.spawn(s.pos.x + sx - ux * .15, s.pos.y + .05, s.pos.z + sz - uz * .15, -ux * back - uz * side, look.rise * (.5 + this.rand() * .7), -uz * back + ux * side, surface, speed > 7 ? 1.15 : .9);
+          this.contact?.(surface, speed, false);
+          if (particles) {
+            // The foot that just pushed off throws particles back and up.
+            const ux = mx / moved, uz = mz / moved, sx = -uz * .16 * this.foot, sz = ux * .16 * this.foot, look = DUST_LOOK[surface];
+            const n = surface === 'water' ? 5 : speed > 7 ? 4 : 3;
+            for (let k = 0; k < n; k++) {
+              const back = .4 + this.rand() * 1.2, side = (this.rand() - .5) * 1.8;
+              this.spawn(s.pos.x + sx - ux * .15, s.pos.y + .05, s.pos.z + sz - uz * .15, -ux * back - uz * side, look.rise * (.5 + this.rand() * .7), -uz * back + ux * side, surface, speed > 7 ? 1.15 : .9);
+            }
           }
         }
       } else if (!grounded) this.travelled = 0;
+    } else {
+      this.travelled = 0;
+      this.airFall = 0;
     }
     this.wasGround = grounded;
     let live = false;
@@ -141,6 +156,17 @@ export class FootDust {
     this.mesh.visible = live;
   }
   /** Drop everything in the air (teleports, respawns). */
-  clear() { this.age.fill(Infinity); this.last.set(Infinity, 0, 0); this.travelled = 0; this.airFall = 0; this.wasGround = true; this.mesh.visible = false; }
+  clear() {
+    this.dummy.scale.setScalar(0);
+    this.dummy.updateMatrix();
+    for (let i = 0; i < FOOT_DUST.pool; i++) this.mesh.setMatrixAt(i, this.dummy.matrix);
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.age.fill(Infinity);
+    this.last.set(Infinity, 0, 0);
+    this.travelled = 0;
+    this.airFall = 0;
+    this.wasGround = true;
+    this.mesh.visible = false;
+  }
   dispose() { this.mesh.removeFromParent(); this.geometry.dispose(); this.material.dispose(); this.mesh.dispose(); }
 }
