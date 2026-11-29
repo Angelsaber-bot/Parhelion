@@ -1,8 +1,75 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RegionVisualStreaming } from '../src/map/regionVisualStreaming';
+
+test('the optical mount and its powered ring follow the streamed valley across departures', async t => {
+  const valley = readFileSync(new URL('../public/assets/world_alpha.visual.glb', import.meta.url));
+  t.mock.method(globalThis, 'fetch', async (url: string) =>
+    new Response(url.includes('world_alpha') ? new Uint8Array(valley) : regionGlb()));
+  let clock = 0;
+  const parent = new THREE.Group();
+  const stream = new RegionVisualStreaming({ parent, outlines: false, lowQuality: false, now: () => clock });
+  try {
+    assert.equal(await stream.ensure('alpha'), true);
+    const mount = parent.getObjectByName('TowerOpticalMount') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    const halo = parent.getObjectByName('Tower_Halo') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+    assert.ok(mount && halo);
+    assert.equal(stream.towerHalo, halo.material);
+    assert.ok(mount.castShadow && mount.receiveShadow);
+    assert.ok(mount.position.distanceTo(new THREE.Vector3(0, 58, -162)) < .02);
+    const bounds = new THREE.Box3().setFromObject(mount);
+    assert.ok(bounds.max.x >= 26 && bounds.min.x <= -26, 'the mount reaches both side prisms');
+    assert.ok(bounds.min.y > 36, 'the original pedestrian deck remains clear');
+    const gradient = mount.material.lightMap as THREE.DataTexture;
+    assert.ok(gradient?.isDataTexture && gradient.channel === 1);
+    const gold = new THREE.Color().fromBufferAttribute(halo.geometry.getAttribute('color'), 0);
+    assert.deepEqual(Array.from(gradient.image.data), [0, 0, 0, 255,
+      ...gold.toArray().map(channel => Math.round(channel * 255)), 255]);
+    const { position, normal, uv1 } = mount.geometry.attributes;
+    let litInnerRim = 0, shadedOuterRim = 0;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i), y = position.getY(i), radius = Math.hypot(x, y);
+      const radialNormal = (x * normal.getX(i) + y * normal.getY(i)) / radius;
+      if (y > 3 && radius > 17.5 && radius < 17.8 && radialNormal < -.95) {
+        assert.ok(uv1.getX(i) > .45, 'inside rim catches light from the outer ring');
+        litInnerRim++;
+      }
+      if (y > 3 && radius > 18.4 && radialNormal > .95) {
+        assert.equal(uv1.getX(i), .25, 'away-facing metal samples the black end of the ramp');
+        shadedOuterRim++;
+      }
+    }
+    assert.ok(litInnerRim > 0 && shadedOuterRim > 0);
+    const standby = mount.material.lightMapIntensity;
+    halo.material.color.setScalar(1);
+    Reflect.apply(mount.onBeforeRender, mount, []);
+    const powered = mount.material.lightMapIntensity;
+    assert.ok(powered > standby * 2);
+    halo.material.color.setScalar(.7);
+    Reflect.apply(mount.onBeforeRender, mount, []);
+    assert.ok(Math.abs(mount.material.lightMapIntensity - powered * .7) < 1e-8);
+    let releases = 0, textureReleases = 0;
+    mount.geometry.addEventListener('dispose', () => releases++);
+    gradient.addEventListener('dispose', () => textureReleases++);
+    clock = 20;
+    const away = new THREE.Vector3(600, 0, -720);
+    stream.update(away, away);
+    await stream.ensure('blacksail');
+    assert.equal(stream.towerHalo, undefined);
+    assert.equal(parent.getObjectByName('TowerOpticalMount'), undefined);
+    assert.equal(releases, 1);
+    assert.equal(textureReleases, 1);
+    assert.equal(await stream.ensure('alpha'), true);
+    assert.ok(stream.towerHalo && stream.towerHalo !== halo.material);
+    const replacement = parent.getObjectByName('TowerOpticalMount') as typeof mount;
+    assert.ok(replacement.material.lightMap && replacement.material.lightMap !== gradient);
+  } finally {
+    stream.dispose();
+  }
+});
 
 function regionGlb(triangles = 1, nodes = 1) {
   const positions = new Float32Array(triangles * 9);

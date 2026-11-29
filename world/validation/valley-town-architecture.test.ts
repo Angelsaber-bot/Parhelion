@@ -1,11 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { bootWorldWithoutGpu } from './world-dom-boot.fixture';
+import { buildLookbackGate } from '../src/environment/lookbackGate';
+import { SiteArt } from '../src/story/campaignSites';
 import { LOOKBACK_CHANNEL } from '../src/map/valleyFoundationPlan';
 import { VALLEY_PROLOGUE } from '../src/story/valleyPrologue';
 import { VT } from '../src/story/valleyTownSetPieces';
 import { WORLD_PROGRESS_KEY } from '../src/core/progress';
 import { homeChapterMemories } from '../src/story/homeTown';
+
+test('gate masonry has recessed mortar along pier courses and radial arch joints within three site draws', () => {
+  const art = new SiteArt();
+  buildLookbackGate(art,()=>0);
+  art.finish('alpha');
+  art.root.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), course=(5.15-.55)/9;
+  function front(y: number,z: number) {
+    ray.set(new THREE.Vector3(-261,y,z),new THREE.Vector3(-1,0,0));
+    const hit=ray.intersectObject(art.root)[0];
+    assert.ok(hit,'the joint must be backed by mortar');
+    return hit.point.x;
+  }
+  const y=.55+course*2.5;
+  const stoneFace=front(y,-33.6);
+  for(const mortarFace of [front(y+course/2,-33.6), front(y,-33.6-.19)]) {
+    assert.ok(stoneFace-mortarFace>.011 && stoneFace-mortarFace<.025);
+  }
+  const angle=Math.asin(5.62/10.1)/17, archY=4.70-10.1+10.35*Math.cos(angle);
+  const jointZ=-27.6-10.35*Math.sin(angle);
+  assert.ok(front(archY,jointZ-.08)-front(archY,jointZ)>.016);
+  assert.equal(art.solids.length,4,'only the two pier cores and original footings block passage');
+  const meshes=art.root.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh);
+  assert.equal(meshes.length,3);
+  const masonry=art.root.getObjectByName('LookbackGateMasonry') as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
+  assert.ok(masonry.material.normalMap && masonry.material.map);
+  assert.notEqual(masonry.material,art.materials.body);
+  assert.equal(art.materials.body.normalMap,null);
+  const triangles=meshes.reduce((n,m)=>n+m.geometry.attributes.position.count/3,0);
+  assert.ok(triangles<8500);
+  for (const mesh of art.layers.values()) mesh.geometry.dispose();
+  for (const geometry of art.solids) geometry.dispose();
+  for (const material of Object.values(art.materials)) material.dispose();
+});
 
 test('Valley formal set pieces: stream bed, crossable bridge and bed, state-built footbridge, annex walls and doors', async () => {
   const h = await bootWorldWithoutGpu({ deterministic: true });
@@ -20,6 +57,25 @@ test('Valley formal set pieces: stream bed, crossable bridge and bed, state-buil
     assert.ok(Math.abs(w.grid.sampleHeight(c.x, -40) - bed) < .25, 'height grid follows the carved bed');
     for (const name of ['COL_ValleyLookbackBridge', 'COL_ValleyWestRidge', 'COL_ValleyCanteenAnnex', 'COL_HomewardSquareFixtures'])
       assert.equal(w.colliders.find((k: { name: string }) => k.name === name)?.enabled, true, name);
+    // Probe the visible arch from the lane. Its underside must rise toward the
+    // keystone, while the clerestory breaks the long horizontal roof silhouette.
+    const bridge = w.scene.getObjectByName('ValleyLookbackBridge')!;
+    bridge.updateWorldMatrix(true, true);
+    const ray = new w.THREE.Raycaster();
+    ray.layers.enableAll(); // The test player is still at spawn; distant prop layers may already be culled.
+    const gateBase = w.grid.sampleHeight(-263, -27.6)!;
+    const surface = (z: number, up: boolean) => {
+      ray.set(new w.THREE.Vector3(-263, gateBase + (up ? 1.8 : 16), z), new w.THREE.Vector3(0, up ? 1 : -1, 0));
+      const hit = ray.intersectObject(bridge)[0];
+      assert.ok(hit, `gate missing over z=${z}`);
+      return hit.point.y;
+    };
+    const crown = surface(-27.6, true);
+    for (const offset of [-4.52, 4.52]) {
+      const haunch = surface(-27.6 + offset, true);
+      assert.ok(haunch > gateBase + 2.5 && crown > haunch + .75, 'arch has headroom and visible curvature');
+      assert.ok(surface(-27.6, false) > surface(-27.6 + offset, false) + 1, 'cross gable rises above either wing');
+    }
     const forwards = (yaw: number, seconds: number) => {
       w.player.yaw = yaw;
       for (let i = 0; i < seconds * 120; i++) w.player.step(1 / 120, { x: 0, z: 1, jump: false, sprint: false });

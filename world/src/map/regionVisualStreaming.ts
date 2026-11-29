@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import {regionLoader,bakeQuantizedSliced,frameSlicer} from '../rendering/glb';
 import {REGIONS,regionAt,regionDistance,placeRegion} from './regions';
 import {attachRoofFixtures} from './roofFixtures';
+import {createTowerOpticalMount} from '../environment/towerOpticalMount';
 import {chunkMesh,DistanceCuller,freezeStaticArt} from '../rendering/chunk';
 import {toonMaterial,addOutline,outlineColorFor} from '../rendering/look';
 interface Resident{root:THREE.Group;culler:DistanceCuller;geometries:Set<THREE.BufferGeometry>;materials:Set<THREE.Material>;lastUsed:number;
+ halo?:THREE.MeshBasicMaterial;
  /** Pieces whose buffers have not reached the GPU yet; they are revealed under a per-frame byte budget. */
  pending:{mesh:THREE.Mesh;c:THREE.Vector3}[];uploaded:Set<ArrayLike<number>>;}
 export interface RegionStreamingOptions{parent:THREE.Object3D;outlines:boolean;lowQuality:boolean;eager?:boolean;now?:()=>number;status?:(region:string,error?:unknown)=>void;
@@ -35,6 +37,7 @@ export class RegionVisualStreaming{
  sliceMs=0;
  constructor(private options:RegionStreamingOptions){this.clock=options.now??(()=>performance.now()/1000);}
  ready(id:string){return this.residents.has(id);}
+ get towerHalo(){return this.residents.get('alpha')?.halo;}
  get diagnostics(){return{resident:[...this.residents.keys()],pending:[...this.requests.keys()],failed:[...this.failures.keys()],...this.counters};}
  async ensure(id:string):Promise<boolean>{
   if(this.disposed)return false;const existing=this.residents.get(id);if(existing){existing.lastUsed=this.clock();return true;}
@@ -53,8 +56,17 @@ export class RegionVisualStreaming{
    await bakeQuantizedSliced(root,slice);if(gone()){this.releaseResources(root,geometries,materials);return false;}
    root.traverse(o=>{if((o as THREE.Mesh).isMesh)geometries.add((o as THREE.Mesh).geometry);});root.name=`Streamed_${id}`;placeRegion(root,def);
    const cache=new Map<THREE.Material,THREE.Material>(),culler=new DistanceCuller(this.options.lowQuality?90:160);
+   let halo:THREE.MeshBasicMaterial|undefined;
    const meshes:THREE.Mesh[]=[];root.traverse(o=>{if((o as THREE.Mesh).isMesh)meshes.push(o as THREE.Mesh);});
    for(const mesh of meshes){const carved=this.options.carve?.(id,mesh.name,mesh.geometry);if(carved&&carved!==mesh.geometry){const original=mesh.geometry;mesh.geometry=carved;geometries.delete(original);original.dispose();this.counters.disposedGeometries++;}geometries.add(mesh.geometry);const source=mesh.material as THREE.Material;materials.add(source);let material=cache.get(source);if(!material){material=toonMaterial(source);cache.set(source,material);materials.add(material);}mesh.material=material;mesh.receiveShadow=true;mesh.castShadow=!/Terrain|Water|Bushes|Glow_Props/.test(mesh.name);
+    if(id==='alpha'&&mesh.name==='Tower_Halo'&&material instanceof THREE.MeshBasicMaterial){
+     halo=material;
+     const mount=createTowerOpticalMount({geometry:mesh.geometry,material});
+     mesh.geometry.boundingBox!.getCenter(mount.position);
+     mesh.parent!.add(mount);
+     geometries.add(mount.geometry);materials.add(mount.material);
+     culler.add(mount,streamedDrawDistance(mesh.name));
+    }
     const count=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;const pieces=count>4000?chunkMesh(mesh,64):[mesh];
     for(const roof of attachRoofFixtures(id,mesh.name,pieces)){
      geometries.add(roof.geometry);materials.add(roof.material as THREE.Material);culler.add(roof,160);
@@ -68,7 +80,7 @@ export class RegionVisualStreaming{
    if(warming){await warming.catch(()=>undefined);if(this.disposed||controller.signal.aborted){this.releaseResources(root,geometries,materials);return false;}}
    const pending:Resident['pending']=[];if(this.options.uploadBudget)for(const it of culler.items){pending.push({mesh:it.mesh,c:it.c});it.mesh.visible=false;}
    this.options.parent.add(root);root.updateMatrixWorld(true);freezeStaticArt(root);
-   this.residents.set(id,{root,culler,geometries,materials,lastUsed:this.clock(),pending,uploaded:new Set()});this.counters.installs++;this.failures.delete(id);this.options.status?.('');return true;
+   this.residents.set(id,{root,culler,geometries,materials,lastUsed:this.clock(),halo,pending,uploaded:new Set()});this.counters.installs++;this.failures.delete(id);this.options.status?.('');return true;
   }catch(error){if(root)this.releaseResources(root,geometries,materials);if(!this.disposed&&!controller.signal.aborted){this.failures.set(id,{error,retryAt:this.clock()+5});this.options.status?.(id,error);}return false;
   }finally{this.requests.delete(id);}})();
   this.requests.set(id,{controller,promise});return promise;

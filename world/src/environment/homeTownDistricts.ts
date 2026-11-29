@@ -31,7 +31,9 @@ export function createHomeTownDistricts(ground: (x: number, z: number) => number
     const top = solidTop(x, z, ceiling);
     return top !== null && top >= height - .15 && top <= ceiling ? top : height;
   };
-  for (const [art, name] of buildHomePublicRealm(pavement)) {
+  const { sites, canvas: marketCloth } = buildHomePublicRealm(pavement);
+  let breezeTime = 0;
+  for (const [art, name] of sites) {
     finish(art, name);
     if (name.endsWith('Shelter') || name.endsWith('TreePits')) art.layers.get('body')!.castShadow = true;
   }
@@ -244,11 +246,20 @@ export function createHomeTownDistricts(ground: (x: number, z: number) => number
     }
     finish(lamps, 'HomeStreetLampsAndTanks'); }
 
-  return { root, colliders, update(viewer: THREE.Vector3,dt=0) {
+  return { root, colliders, update(viewer: THREE.Vector3,dt=0, animateCloth=true) {
     root.visible = Math.abs(viewer.x - 760) < 360 && Math.abs(viewer.z) < 340;
     if(root.visible && dt>0)millWheel.root.rotation.x=(millWheel.root.rotation.x+Math.min(dt,.25)*.32)%(2*Math.PI);
+    if (!animateCloth) marketCloth.morphTargetInfluences![0] = 0;
+    else if (root.visible && dt > 0 && viewer.distanceToSquared(marketCloth.position) < 65 * 65) {
+      breezeTime = (breezeTime + Math.min(dt, .25)) % (Math.PI * 20);
+      marketCloth.morphTargetInfluences![0] = .45 + .28 * Math.sin(.8 * breezeTime) + .17 * Math.sin(2.3 * breezeTime);
+    }
   },
     dispose() {
+      marketCloth.geometry.dispose();
+      marketCloth.material.map?.dispose();
+      marketCloth.material.normalMap?.dispose();
+      marketCloth.material.dispose();
       colliders.forEach(c=>{c.enabled=false;c.bvh.geometry.dispose();});
       for(const a of artSets){
         for(const mesh of a.layers.values())mesh.geometry.dispose();

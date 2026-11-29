@@ -1,7 +1,7 @@
 /** Lightweight, authored residents: articulated joint batches, no pathfinding or save mutations. */
 import * as THREE from 'three';
 import { mergeParts } from './merge';
-import {tailoredTorso,tailoringParts,bootLacing} from './residentTailoring';
+import {tailoredTorso,tailoringParts,residentLegParts} from './residentTailoring';
 import {createResidentPortrait,addResidentExpression,residentLook} from './residentPortrait';
 import type { Localized, PlacedNpcSocket, RegionId } from './types';
 export const SETTLEMENT_NPC_LIMITS = Object.freeze({ interaction: 2.8, vertical: 2.4, animate: 24, visible: 90 });
@@ -84,7 +84,7 @@ function resident(socket:PlacedNpcSocket,material:THREE.Material){
  if(bearer){body.push({g:box,c:0xbcb399,p:[0,.02,-.2],s:[.28,.35,.15]},{g:cylinder,c:0x74818a,p:[0,.24,-.22],s:[.10,.36,.10],r:[0,0,Math.PI/2]});for(const x of[-.13,.13])body.push({g:box,c:0xa18b68,p:[x,.05,.143],s:[.035,.43,.023]},{g:box,c:p.accent,p:[x,-.10,.161],s:[.05,.04,.015]});}
  if(paperKeeper){body.push({g:box,c:0x765944,p:[-.15,-.23,.06],s:[.13,.24,.23]},{g:box,c:p.trim,p:[-.08,.06,.157],s:[.035,.44,.016],r:[0,0,-.35]});for(const x of[-.11,0,.11])body.push({g:cylinder,c:0xdfcda8,p:[x,.05,-.19],s:[.043,.45,.043]},{g:cylinder,c:0x765944,p:[x,.29,-.19],s:[.05,.035,.05]});}
  body.push(...tailoringParts(p.coat,p.trim,p.accent,socket.region,craft));if(portrait)body.push(...portrait.coat);body.push(...layerParts(layer,p,seed));batch(torso,'ResidentClothing',body,material);
- const legs:Part[]=[];for(const sign of[-1,1])legs.push({g:box,c:0x1b1a1d,p:[sign*.11,.012,.062],s:[.165,.022,.25]},{g:box,c:0x3b2f2b,p:[sign*.11,.038,-.03],s:[.12,.035,.085]},{g:taper(.088,.082,.055),c:0x4a3a31,p:[sign*.11,.225,.006]},{g:cylinder,c:0x2b3038,p:[sign*.11,.40,.004],s:[.082,.03,.088]},{g:cylinder,c:0x343b44,p:[sign*.11,.58,0],s:[.079,.50,.085]},{g:taper(.07,.065,.30),c:0x3e302b,p:[sign*.11,.22,.006]},{g:sphere,c:0x332a28,p:[sign*.11,.08,.065],s:[.085,.075,.15]},{g:box,c:0x262528,p:[sign*.11,.028,.065],s:[.16,.025,.24]});for(const sign of[-1,1])legs.push(...bootLacing(sign,p.accent));batch(root,'ResidentBootsAndLegs',legs,material);
+ batch(root,'ResidentBootsAndLegs',residentLegParts(p.accent),material);
  let features:Part[]=[{g:face,c:p.skin,s:[witness? .96:bearer?1.06:paperKeeper?.94:1,witness?1.04:lamplighter?.96:1,.86]},{g:sphere,c:p.skin,p:[-.14,-.018,0],s:[.03,.046,.025]},{g:sphere,c:p.skin,p:[.14,-.018,0],s:[.03,.046,.025]},{g:sphere,c:p.skin,p:[0,-.044,.126],s:[.019,.030,.020]},{g:box,c:0x9b605b,p:[0,-.101,.113],s:[.041,.006,.007]},{g:cap,c:p.hair,p:[0,.036,-.002],s:[.151,.165,.153]}];
  for(const sign of[-1,1])features.push({g:sphere,c:p.hair,p:[sign*.13,.004,-.004],s:[.032,.10,.098]},{g:box,c:p.hair,p:[sign*.059,.037,.123],s:[.065,witness?.012:.010,.01],r:[0,0,sign*(lamplighter?-.12:.035)]});
  for(let i=0;i<(witness?0:5);i++)features.push({g:campaign?sphere:cone,c:p.hair,p:[(i-(witness?1:2))*.048,.079-(i%2)*.015,.126],s:[.035,campaign?(witness?.030:.046):.10,.025],r:[0,0,Math.PI+(i-2)*.12]});

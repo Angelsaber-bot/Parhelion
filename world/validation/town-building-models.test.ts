@@ -4,8 +4,9 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { createHomeTownDistricts } from '../src/environment/homeTownDistricts';
+import { MARKET_REAR } from '../src/environment/marketCanvas';
 import { createValleyTownArchitecture } from '../src/environment/valleyTownArchitecture';
-import { HOME_BUILDINGS } from '../src/map/homePlan';
+import { HOME_BUILDINGS, HOME_SHELTERS, homeWorld } from '../src/map/homePlan';
 import { bakeQuantized, regionLoader } from '../src/rendering/glb';
 
 test('the shipped town facades contain forty-two transparent windows, solid piers and twenty clear thresholds', async () => {
@@ -60,6 +61,62 @@ test('the quay wheel turns as one mesh around its stationary axle and freezes ou
     assert.equal(wheel.rotation.x, running);
     assert.deepEqual(wheel.position, axle);
   } finally { town.dispose(); }
+});
+
+test('market cloth hangs between pinned supports and its free hem moves only near the open stall', () => {
+  const town = createHomeTownDistricts(() => 6, () => null);
+  let texturesDisposed = 0;
+  try {
+    const cloth = town.root.getObjectByName('HomeMarketCanvas') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    const rest = cloth.geometry.getAttribute('position'), blown = cloth.geometry.morphAttributes.position[0];
+    const { map, normalMap } = cloth.material;
+    assert.ok(map && normalMap && cloth.material.vertexColors);
+    assert.equal(map.colorSpace, THREE.SRGBColorSpace);
+    assert.equal(normalMap.colorSpace, THREE.NoColorSpace);
+    for (const texture of [map, normalMap]) {
+      assert.ok(texture.generateMipmaps && texture.minFilter === THREE.LinearMipmapLinearFilter);
+      assert.equal(texture.wrapS, THREE.RepeatWrapping);
+      texture.addEventListener('dispose', () => texturesDisposed++);
+    }
+    // Both faces, folded valance and narrow turned edges have useful UV area.
+    const index = cloth.geometry.index!, uv = cloth.geometry.getAttribute('uv');
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+      const area = (uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a))
+        - (uv.getY(b) - uv.getY(a)) * (uv.getX(c) - uv.getX(a));
+      assert.ok(Math.abs(area) > .0001);
+    }
+    let pins = 0, freeHem = 0, pinnedHeight = -Infinity, midspanHeight = -Infinity;
+    for (let i = 0; i < rest.count; i++) {
+      const x = rest.getX(i), y = rest.getY(i), z = rest.getZ(i);
+      if (z <= MARKET_REAR + .001 || Math.abs(x) < .001 || Math.abs(Math.abs(x) - 3.2) < .001) {
+        assert.equal(blown.getY(i), y);
+        assert.equal(blown.getZ(i), z);
+        pins++;
+        if (z > 3.9) pinnedHeight = Math.max(pinnedHeight, y);
+      }
+      if (Math.abs(Math.abs(x) - 1.60) < .001 && z > 3.90) {
+        midspanHeight = Math.max(midspanHeight, y);
+        if (blown.getZ(i) > z + .05) freeHem++;
+      }
+    }
+    assert.ok(pins && freeHem && pinnedHeight - midspanHeight > .23);
+    assert.ok(cloth.castShadow && cloth.receiveShadow);
+    town.update(cloth.position, .12);
+    const wave = cloth.morphTargetInfluences![0];
+    assert.ok(wave > 0);
+    town.update(cloth.position, 0);
+    town.update(new THREE.Vector3(635, 6, 43), .12);
+    assert.equal(cloth.morphTargetInfluences![0], wave);
+    town.update(cloth.position, .12, false);
+    assert.equal(cloth.morphTargetInfluences![0], 0);
+
+    const [x,, z] = homeWorld(HOME_SHELTERS.square);
+    const collider = town.colliders.find(c => c.name === 'COL_HomeSquareMarketShelter')!;
+    const down = new THREE.Ray(new THREE.Vector3(x - 1.57, 7.5, z + 1.96), new THREE.Vector3(0, -1, 0));
+    assert.ok(Math.abs(collider.bvh.raycastFirst(down, THREE.DoubleSide)!.point.y - 7.03) < .01);
+  } finally { town.dispose(); }
+  assert.equal(texturesDisposed, 2);
 });
 
 test('both valley annex windows admit light between collision mullions, with complete roof slopes and side walls', () => {

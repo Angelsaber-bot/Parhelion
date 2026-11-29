@@ -1297,7 +1297,7 @@ function interactionLabel(marker: Marker) {
   return marker.id === VALLEY_STORY.discovery ? bilingual('检修侧门面板', 'Maintenance entrance panel') : localizeText(marker.label);
 }
 
-const haloMat = (byName('Tower_Halo')?.material as THREE.MeshBasicMaterial | undefined);
+let haloMat = regionVisuals.towerHalo;
 function applyCampaignState() {
   for (const region of CAMPAIGN_REGIONS) {
     const state = getCampaignEpisodeState(region, done);
@@ -4807,6 +4807,10 @@ function coopWireState(speed: number, ads: number): PlayerWireState {
 }
 function frame(now: number) {
   regionVisuals.update(player.pos,camera.position,lowQ?.7:1);const visualRegion=regionAt(player.pos.x,player.pos.z).id;
+  if (haloMat !== regionVisuals.towerHalo) {
+    haloMat = regionVisuals.towerHalo;
+    haloMat?.color.setScalar(done.has('tower_console') ? 1 : .32);
+  }
   streamStatus.hidden=regionVisuals.ready(visualRegion);if(!streamStatus.hidden){streamFailure=regionVisuals.diagnostics.failed.includes(visualRegion)?visualRegion:'';streamRetry.hidden=!streamFailure;streamText.textContent=streamFailure?bilingual('前方地区画面加载失败，点击重试。','Region art failed to load. Click to retry.'):bilingual('正在载入前方地区…','Loading the region ahead…');}
   if (worldExited || bootFailed) return;
   if (graphicsRecovery?.blocked) { last = now; acc = 0; requestAnimationFrame(frame); return; }
@@ -5102,7 +5106,7 @@ function frame(now: number) {
   egyptCampaignScene.apply(done);egyptCampaignScene.update(gameplayActive()?dt:0,player.pos);
   orleansCampaign?.update(dt,gameplayActive()&&!combat.defeated,regionAt(player.pos.x,player.pos.z).id==='orleans');
   if(done.has(JC.device))combat.state.earlySecondPhase.add('boss_hellfire_lord');else combat.state.earlySecondPhase.delete('boss_hellfire_lord');
-  valleyTownArchitecture.apply(done);valleyTownArchitecture.update(player.pos);homeTownDistricts.update(player.pos,gameplayActive()?dt:0);skyCrownLandmarks.apply(done.has(JOURNEY.finish));updateMeyrickCovers(gameplayActive()?dt:0);updateFlagshipDrop(dt);
+  valleyTownArchitecture.apply(done);valleyTownArchitecture.update(player.pos);homeTownDistricts.update(player.pos,gameplayActive()?dt:0,!reducedEffects());skyCrownLandmarks.apply(done.has(JOURNEY.finish));updateMeyrickCovers(gameplayActive()?dt:0);updateFlagshipDrop(dt);
   fieldChapterScene.apply(done);fieldChapterScene.update(gameplayActive()?dt:0,player.pos,id=>fieldChapters?.progress(id)??0,id=>fieldChapters?.escortPose(id)??null);qinProcessionScene.apply(done.has(QP.bridge)&&!done.has(QP.rejoin)?'cutting':done.has(QP.rejoin)&&!done.has('realm_qin_phase_1')&&!done.has('journey_qin_public_order')?'moved':'hidden');qinProcessionScene.update(gameplayActive()?dt:0,player.pos);qinStarCeiling?.update(dt,player.pos);orleansCrossingTeams.apply(done.has(ORLEANS_FINALE_FLAGS.run)?(done.has(ORLEANS_FINALE_FLAGS.o09)?'hidden':'done'):done.has('journey_orleans_crossing_open')?'rehearsing':'hidden');orleansCrossingTeams.update(gameplayActive()?dt:0,player.pos);egyptMigration.apply(done.has(EC.relocated)&&!done.has(EC.bell)?'walking':done.has(EC.bell)&&!done.has(EC.meal)?'gathered':'hidden');egyptMigration.update(gameplayActive()?dt:0,player.pos);
   if(flagshipSplashArmed&&done.has('b06_tow')){flagshipSplashArmed=false;const at=fieldChapterScene.point('b07_hooks');if(at){flagshipSplash.trigger(new THREE.Vector3(at[0]+4,layout.world.waterLevel+.05,at[2]),9);audio.cannon();kickCamera(.8);}}
   {const inland=player.waterSurfaceAt?.(player.pos),surface=inland!=null&&Number.isFinite(inland)?inland:player.waterLevel;

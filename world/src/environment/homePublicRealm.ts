@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HOME_ROUTES, HOME_SHELTERS, HOME_SITES, homeWorld } from '../map/homePlan';
 import { SiteArt } from '../story/campaignSites';
+import { makeMarketCanvas, MARKET_FRONT, MARKET_HALF_SPAN, MARKET_LIP, MARKET_REAR } from './marketCanvas';
 
 type Point = [number, number, number];
 type Surface = (x: number, z: number) => number;
@@ -109,34 +110,59 @@ function fountain() {
   return art;
 }
 
-// The market opens towards the square. Each dyed panel follows the same bowed
-// profile and wraps over the front rail into a short scalloped valance.
-function marketAwning(art: SiteArt, x: number, eave: number, z: number) {
-  const width = 6.82, strips = 11;
-  const back = z + 2.32, front = z + 3.43, lip = eave - .48;
-  for (const dx of [-3.06, 0, 3.06]) {
-    art.beam([x + dx, eave - .78, z + 1.88], [x + dx, lip - .015, front], .09, DARK_TIMBER);
-    art.beam([x + dx, eave + .02, back], [x + dx, lip - .015, front], .085, TIMBER);
-  }
-  art.box([x, lip - .045, front], [width + .16, .085, .10], DARK_TIMBER);
-  const cloth = (vertices: Point[], color: string) => {
-    face(art, vertices, color);
-    face(art, [...vertices].reverse(), color);
-  };
-  for (let i = 0; i < strips; i++) {
-    const left = x - width / 2 + width * i / strips, right = left + width / strips;
-    const color = i % 2 ? '#dfcdaa' : '#ad6850';
-    const profile = [[back, eave + .08], [back + .45, eave - .19], [front, lip + .055]] as const;
-    for (let j = 1; j < profile.length; j++) {
-      const [bz, by] = profile[j - 1], [fz, fy] = profile[j];
-      cloth([[left, by, bz], [left, fy, fz], [right, fy, fz], [right, by, bz]], color);
+// One bay sells orchard fruit; the second bay stays open to the square.
+function marketCounter(art: SiteArt, x: number, z: number, floor: Surface) {
+  const top = floor(x, z) + .95;
+  for (const dx of [-.91, .91]) {
+    for (const side of [-1, 1]) {
+      const footZ = z + side * .37;
+      art.beam([x + dx, floor(x + dx, footZ) - .04, footZ], [x + dx, top, z + side * .24], .13, TIMBER, true);
     }
-    const zz = front + .056;
-    cloth([[left, lip + .055, front], [left, lip - .13, zz],
-      [right, lip - .13, zz], [right, lip + .055, front]], color);
-    cloth([[left, lip - .13, zz], [left + .11, lip - .24, zz],
-      [right - .11, lip - .24, zz], [right, lip - .13, zz]], color);
+    art.beam([x + dx, top - .36, z - .30], [x + dx, top - .36, z + .30], .085, DARK_TIMBER);
   }
+  art.beam([x - .91, top - .31, z], [x + .91, top - .31, z], .095, DARK_TIMBER);
+  for (let i = -1; i <= 1; i++)
+    art.box([x, top + .04, z + i * .28], [2.30, .08, .269], i ? '#986e49' : '#a37d54', true);
+  // Hollow, tapered picking baskets. Their rims and bands catch the light
+  // above the shaded counter, with a line of fruit visible over each lip.
+  const profile = [[.21, 0], [.24, .03], [.35, .25], [.34, .31], [.33, .33], [.30, .31], [.29, .27], [.18, .05], [0, .05]];
+  const basket = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 18);
+  const fruit = new THREE.IcosahedronGeometry(1, 1);
+  const groups = [['#ab503b', '#b96540', '#943e34'], ['#99a052', '#adb05c', '#81974d']];
+  for (const [group, offset] of [-.57, .36].entries()) {
+    const cx = x + offset, bottom = top + .08;
+    art.add(basket, '#a6804d', [cx, bottom, z]);
+    for (const [radius, y] of [[.345, .293], [.316, .188], [.257, .071]]) {
+      art.ring([cx, bottom + y, z], radius, .017, '#79623e', 'body', [Math.PI / 2, 0, 0]);
+    }
+    for (let i = 0; i < 10; i++) {
+      const angle = i * 2.4 + group, radius = i < 7 ? .212 : .103;
+      const fx = cx + radius * Math.cos(angle), fz = z + radius * Math.sin(angle);
+      const fy = bottom + (i < 7 ? .275 : .382) + .007 * (i % 3);
+      art.add(fruit, groups[group][i % 3], [fx, fy, fz], [.103, group ? .12 : .097, .103], false, 'body', [0, angle, .14]);
+      if (i >= 7) art.beam([fx, fy + .084, fz], [fx + .013, fy + .144, fz], .014, DARK_TIMBER);
+    }
+  }
+  fruit.dispose();
+  basket.dispose();
+}
+
+function marketAwning(art: SiteArt, x: number, eave: number, z: number) {
+  const at = (dx: number, y: number, dz: number): Point => [x + dx, eave + y, z + dz];
+  art.cyl(at(0, .056, MARKET_REAR - .04), .084, MARKET_HALF_SPAN * 2 + .14, DARK_TIMBER, false, 'body', [0, 0, Math.PI / 2]);
+  for (const dx of [-MARKET_HALF_SPAN, 0, MARKET_HALF_SPAN]) {
+    // Braces run back to the existing post line, with the projecting arms
+    // supported from below. The three front eyes pin the cloth to the frame.
+    const postX = Math.sign(dx) * 3.06;
+    art.beam(at(postX, -.85, 1.88), at(dx, MARKET_LIP - .095, MARKET_FRONT - .08), .105, DARK_TIMBER);
+    art.beam(at(postX, .02, 1.88), at(dx, MARKET_LIP - .075, MARKET_FRONT + .10), .12, TIMBER);
+    art.cyl(at(dx, MARKET_LIP - .025, MARKET_FRONT), .054, .11, METAL, false, 'metal');
+    art.ring(at(dx, MARKET_LIP + .025, MARKET_FRONT), .069, .018, '#aa8d53', 'metal', [Math.PI / 2, 0, 0]);
+  }
+  const canvas = makeMarketCanvas();
+  canvas.position.set(x, eave, z);
+  art.root.add(canvas);
+  return canvas;
 }
 
 // A cordon-trained vine grows up the end posts and spans the back lintel.
@@ -222,7 +248,7 @@ function shelter(site: readonly [number, number, number], pitch: number, garden:
     art.cyl(at(downpipeX, potY + dy, downpipeZ), .375, .073, METAL, false, 'metal');
   art.beam(at(downpipeX, potY + .98, downpipeZ + .23), at(downpipeX, eave - .03, downpipeZ + .23), .085, METAL);
   if (garden) gardenArbor(art, x, eave, z, floor);
-  else marketAwning(art, x, eave, z);
+  else marketCounter(art, x - 1.57, z + 1.96, floor);
   return art;
 }
 
@@ -303,14 +329,18 @@ function gardenBeds(surface: Surface) {
   return art;
 }
 
-export function buildHomePublicRealm(surface: Surface): [SiteArt, string][] {
-  return [
+export function buildHomePublicRealm(surface: Surface) {
+  const market = shelter(HOME_SHELTERS.square, .30, false, surface);
+  const [x, , z] = homeWorld(HOME_SHELTERS.square);
+  const canvas = marketAwning(market, x, surface(x, z) + 3.05, z);
+  const sites: [SiteArt, string][] = [
     [squarePaving(surface), 'HomeSquareStoneApron'],
     [fountain(), 'HomeSquareCisternStonework'],
-    [shelter(HOME_SHELTERS.square, .30, false, surface), 'HomeSquareMarketShelter'],
+    [market, 'HomeSquareMarketShelter'],
     [squareTreePits(surface), 'HomeSquareTreePits'],
     [gardenApron(surface), 'HomeSouthGardenPath'],
     [shelter(HOME_SHELTERS.garden, .24, true, surface), 'HomeSouthGardenShelter'],
     [gardenBeds(surface), 'HomeSouthGardenFlowerBeds'],
   ];
+  return { sites, canvas };
 }

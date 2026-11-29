@@ -6,52 +6,9 @@ import { mergeParts } from '../settlements/merge';
 import { LOOKBACK_CHANNEL } from '../map/valleyFoundationPlan';
 import { VT } from '../story/valleyTownSetPieces';
 import { landscapeWalkway } from './landscapeWalkway';
+import { buildLookbackGate, buildLookbackBearings } from './lookbackGate';
 
 type V3 = [number, number, number];
-
-function buildLookbackGate(art: SiteArt, ground: (x: number, z: number) => number) {
-  const x = -263, centre = -27.6;
-  const piers = [centre - 6, centre + 6];
-  const lintel = Math.max(...piers.map(z => ground(x, z))) + 5.15;
-  const masonry = ['#a69c85', '#b1a98f', '#a49982', '#bcb29a'];
-  const oak = '#65513d', slate = '#4b6669', brass = '#c39a5c';
-  for (const z of piers) {
-    const base = ground(x, z), course = (lintel - base - .77) / 8;
-    art.box([x, (base + lintel) / 2, z], [1.18, lintel - base, 1.18], '#777260', true);
-    art.box([x, base + .28, z], [1.65, .56, 1.65], masonry[0], true);
-    for (let row = 0; row < 8; row++) {
-      const yy = base + .56 + course * (row + .5), cut = row % 2 ? .19 : -.18;
-      for (const [a, b] of [[-.62, cut - .011], [cut + .011, .62]]) {
-        const s = (a + b) / 2, len = b - a;
-        art.box([x + (row % 2 ? s : 0), yy, z + (row % 2 ? 0 : s)],
-          [row % 2 ? len : 1.24, course - .018, row % 2 ? 1.24 : len], masonry[(row + (a < -.6 ? 0 : 1)) % 4]);
-      }
-    }
-    art.box([x, lintel - .11, z], [1.58, .25, 1.58], masonry[3]);
-    const inward = Math.sign(centre - z);
-    art.beam([x, lintel - .98, z + inward * .52], [x, lintel + .12, z + inward * 1.69], .22, oak);
-    for (const side of [-1, 1]) {
-      art.box([x + side * .65, lintel - 1.51, z], [.075, .83, .39], slate);
-      art.cyl([x + side * .71, lintel - 1.42, z], .13, .06, brass, false, 'metal', [0, 0, Math.PI / 2]);
-    }
-  }
-  art.box([x, lintel + .22, centre], [1.32, .45, 13.7], oak);
-  const eave = lintel + .49, ridge = eave + .88, pitch = Math.atan2(.88, 1.42);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 12; i++) {
-      const z = centre + (i - 5.5) * 1.18;
-      art.box([x + side * .71, (eave + ridge) / 2, z],
-        [Math.hypot(1.42, .88), .105, 1.18], i % 3 === 1 ? '#587678' : slate, false, 'metal', [0, 0, -side * pitch]);
-      if (i < 11) art.beam([x, ridge + .073, z + .59], [x + side * 1.42, eave + .073, z + .59], .065, '#68817b', false, 'metal');
-    }
-    art.box([x + side * 1.39, eave - .025, centre], [.13, .18, 14.22], oak);
-  }
-  for (const z of [centre - 6.95, ...piers, centre, centre + 6.95]) {
-    art.box([x, eave - .08, z], [2.82, .17, .14], oak);
-    for (const side of [-1, 1]) art.beam([x, ridge - .07, z], [x + side * 1.42, eave - .07, z], .14, oak);
-  }
-  art.box([x, ridge + .064, centre], [.19, .12, 14.25], '#79908a', false, 'metal');
-}
 
 /** Valley and Homeward Town formal set pieces with real collision, placed at load on the reviewed maps:
  * V01 Lookback Bridge (stream abutments, rails, town north gate, under-bridge steps and old path),
@@ -73,12 +30,7 @@ export function createValleyTownArchitecture(ground: (x: number, z: number) => n
   // V01 Lookback Bridge: stone abutments at both banks under the existing decks, outer rails,
   // the town north gate at the east end, steps down to the stream bed and the old path beneath.
   const bridge = new SiteArt(), c = LOOKBACK_CHANNEL, west = c.x - c.halfWidth - c.bank, east = c.x + c.halfWidth + c.bank;
-  // Abutments face the banks under the deck ends; flush with the ground so they never trip the walk.
-  for (const x of [west + .25, east - .25]) for (const z of [-30, -26]) bridge.box([x, ground(x, z) - .5, z], [.6, 1.1, 2.4], stone);
-  for (const z of [-31.4, -23.8]) {
-    for (let x = west - .6; x <= east + .6; x += 1.6) bridge.box([x, ground(x, z) + .55, z], [.12, 1.1, .12], darkTimber, true);
-    bridge.box([c.x, ground(c.x - 3, z) + 1.08, z], [east - west + 1.4, .1, .1], timber, true);
-  }
+  buildLookbackBearings(bridge, ground);
   buildLookbackGate(bridge, ground);
   // Steps from the south walk down the west bank to the stream bed, then the old path under the bridge.
   for (let i = 0; i < 4; i++) { const x = west - .2 + i * .45, z = -21.2; bridge.box([x, ground(x, z) + .1, z], [.45, .2, 1.2], stone, true); }
