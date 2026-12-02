@@ -896,9 +896,11 @@ export class Viewmodel {
     const held=firearmIdlePose(this.weapon,this.aspect);
     // Raise the receiver and show its flank, leaving space below it for the moving hand.
     const lift = reload.lift, bump = reload.seatImpact;
-    this.gun.position.set(held.x + bobX - this.sway[0] - lift * .024,
-      held.y + bobY - this.swap * .2 + lift * .076 + bump * .009 + this.sway[1] * .6 + kick * .012,
-      held.z + kick * .06 - lift * .065);
+    const magLift = this.weapon === 1 ? 0 : lift;
+    const narrow = THREE.MathUtils.clamp((1.4 - this.aspect) / .6, 0, 1);
+    this.gun.position.set(held.x + bobX - this.sway[0] - lift * .024 + magLift * narrow * .026,
+      held.y + bobY - this.swap * .2 + lift * .076 + magLift * .024 + bump * .009 + this.sway[1] * .6 + kick * .012,
+      held.z + kick * .06 - lift * .065 - magLift * .025);
     this.gun.rotation.set(kick * .16 - lift * .105 + bump * .025,
       held.yaw + this.sway[0] * 1.5 + lift * (this.weapon === 3 ? .51 : .36),
       held.roll - lift * (this.weapon === 1 ? .24 : .46) - kick * .03 + this.sway[0] * .8);

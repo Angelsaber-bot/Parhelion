@@ -1,7 +1,50 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const up = new THREE.Vector3(0, 1, 0);
 const wrist = new THREE.Vector3(0, 0, .042);
+
+/** Bake colors into the rigid pieces so the cuff, thumb and palm render together. */
+function colorLeather(geometry: THREE.BufferGeometry, leather: THREE.Color, joint?: THREE.Color) {
+  const positions = geometry.getAttribute('position');
+  const colors = new Float32Array(3 * positions.count);
+  const color = leather.clone();
+  if (joint) geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox;
+  for (let i = 0; i < positions.count; i++) {
+    if (joint && bounds) {
+      const along = (positions.getY(i) - bounds.min.y) / (bounds.max.y - bounds.min.y);
+      color.lerpColors(joint, leather, THREE.MathUtils.smoothstep(along, .22, .55));
+    }
+    color.toArray(colors, i * 3);
+  }
+  return geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+function palmGeometry(side: number, leather: THREE.Color, gusset: THREE.Color, trim: number) {
+  const palm = new RoundedBoxGeometry(.072, .048, .086, 2, .014);
+  const positions = palm.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) {
+    const heel = Math.max(0, positions.getZ(i) / .043);
+    positions.setX(i, positions.getX(i) * (1 - .18 * heel) + side * .002 * heel);
+  }
+  const gripPad = new RoundedBoxGeometry(.051, .010, .059, 1, .004)
+    .rotateY(side * .16).translate(-side * .006, .022, -.002);
+  const thumb = colorLeather(new THREE.CapsuleGeometry(.011, .026, 3, 8), leather, gusset)
+    .rotateZ(-side * .62).rotateX(-.66).translate(-side * .036, .009, -.011);
+  const cuff = new THREE.CylinderGeometry(.040, .037, .020, 18)
+    .rotateX(Math.PI / 2).translate(0, 0, .038);
+  const piping = new THREE.TorusGeometry(.038, .002, 5, 18).translate(0, 0, .034);
+  const pieces = [
+    colorLeather(palm, leather), colorLeather(gripPad, gusset), thumb,
+    colorLeather(cuff, gusset), colorLeather(piping, new THREE.Color(trim).multiplyScalar(.68)),
+  ];
+  const triangles = pieces.map(piece => piece.index ? piece.toNonIndexed() : piece);
+  const result = mergeGeometries(triangles, false);
+  for (const piece of new Set([...pieces, ...triangles])) piece.dispose();
+  return result;
+}
 
 /** Palm contact and fingertips move with the prop, while the sleeve still leads back to the player. */
 export class FirstPersonGlove {
@@ -20,19 +63,22 @@ export class FirstPersonGlove {
     this.root.name = support ? 'Support glove' : 'Grip glove';
     this.elbow = new THREE.Vector3(side * .27, -.39, -.12);
     const cloth = new THREE.MeshStandardMaterial({ color: coat, roughness: 1 });
-    const glove = new THREE.MeshStandardMaterial({ color: leather, roughness: .86 });
-    const cuff = new THREE.MeshStandardMaterial({ color: trim, roughness: .64, metalness: .18 });
+    const glove = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .87 });
+    const tint = new THREE.Color(leather);
+    // Preserve the hero's leather hue while keeping pale gloves readable on a sunlit floor.
+    const luminance = .2126 * tint.r + .7152 * tint.g + .0722 * tint.b;
+    if (luminance > .29) tint.multiplyScalar(.29 / luminance);
+    const gusset = tint.clone().multiplyScalar(.21).lerp(new THREE.Color(0x182630), .27);
     this.sleeve = new THREE.Mesh(new THREE.CylinderGeometry(.041, .054, 1, 10), cloth);
     this.sleeve.name = 'Sleeve';
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(.072, .052, .086), glove);
-    const bracelet = new THREE.Mesh(new THREE.TorusGeometry(.042, .005, 5, 12), cuff);
-    bracelet.position.copy(wrist);
+    const palm = new THREE.Mesh(palmGeometry(side, tint, gusset, trim), glove);
+    palm.name = 'Glove leather and cuff';
     this.palmContact.name = 'Palm contact';
     this.palmContact.position.set(-side * .018, .022, -.027);
-    this.root.add(this.sleeve, palm, bracelet, this.palmContact);
+    this.root.add(this.sleeve, palm, this.palmContact);
 
-    const knuckle = new THREE.CapsuleGeometry(.0085, .015, 2, 6);
-    const fingertip = new THREE.CapsuleGeometry(.0075, .012, 2, 6);
+    const knuckle = colorLeather(new THREE.CapsuleGeometry(.0085, .015, 3, 7), tint, gusset);
+    const fingertip = colorLeather(new THREE.CapsuleGeometry(.0075, .012, 3, 7), tint, gusset);
     for (let finger = 0; finger < 4; finger++) {
       const base = new THREE.Group();
       base.name = 'Finger ' + finger;
@@ -45,10 +91,6 @@ export class FirstPersonGlove {
       this.root.add(base);
       this.fingers.push({ base, tip });
     }
-    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.011, .026, 2, 6), glove);
-    thumb.rotation.set(-.66, 0, -side * .62);
-    thumb.position.set(-side * .036, .009, -.011);
-    this.root.add(thumb);
     this.loosen();
   }
 

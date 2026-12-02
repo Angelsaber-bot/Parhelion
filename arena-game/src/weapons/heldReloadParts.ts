@@ -151,25 +151,31 @@ export function bindHeldReloadParts(gun: THREE.Group, weapon: number, parts: Rec
     animate(kick: number, motion?: Readonly<ReloadMotion>) {
       const travel = motion?.travel ?? 0, cycle = motion?.cycle ?? 0, exchange = motion?.exchange ?? 0;
       if (magazine && path && spare && replacement) {
+        const progress = motion?.progress ?? 0;
         const exchanging = travel > 0 && exchange > 0;
-        const arc = travel * travel;
         const out = exchanging ? 1 : travel, swept = out * out;
-        const fall = exchanging ? exchange : 0;
-        magazine.pose(-path.left * swept + fall * .135,
-          -path.drop * out - fall * .34,
-          path.towards * swept + fall * .055,
-          path.tilt * swept + fall * .8,
-          path.roll * swept + fall * .9);
-        original.visible = !exchanging || exchange < .98;
-        spare.visible = exchanging;
-        if (exchanging) {
-          const entry = 1 - exchange;
-          replacement.pose(-(path.left + .060 + entry * .16) * arc, -(path.drop + entry * .19) * travel,
-            (path.towards + .040 + entry * .06) * arc, (path.tilt - .42) * arc, (-path.roll + entry * .36) * arc);
-          contact.copy(magazine.contact).lerp(replacement.contact, smooth(0, .66, exchange));
-        } else {
-          contact.copy(magazine.contact);
+        // Let the old part move sideways in the palm before it falls away.
+        // Its drop begins as the new part starts its own return to the socket.
+        const shift = exchanging ? exchange : 0;
+        const release = exchanging ? smooth(beats.out + .065, beats.seat - .014, progress) : 0;
+        const fall = release * release;
+        magazine.pose(-(path.left + .022) * swept + shift * .112,
+          -path.drop * .78 * out + shift * .072 - fall * .43,
+          path.towards * swept - shift * .066,
+          path.tilt * swept + shift * .23 + fall * .68,
+          path.roll * swept + shift * .42 + fall * .86);
+        original.visible = !exchanging || release < .99;
+        spare.visible = progress > beats.out - .088 && progress < beats.seat;
+        if (spare.visible) {
+          // The spare enters from below the support arm while the old magazine is
+          // still in its hand. At handoff the two silhouettes are side by side.
+          const entry = 1 - smooth(beats.out - .088, beats.out + .052, progress);
+          const insertion = exchanging ? travel : 1, arc = insertion * insertion;
+          replacement.pose(-(path.left + .092 + entry * .10) * arc, -(path.drop * .46 + entry * .41) * insertion,
+            (path.towards * .45 - .025 + entry * .055) * arc, (path.tilt - .42) * arc, (-path.roll + entry * .36) * arc);
         }
+        contact.copy(magazine.contact);
+        if (exchanging) contact.lerp(replacement.contact, smooth(.10, .78, exchange));
       }
       const recoil = Math.min(1, Math.max(0, kick));
       const boltTravel = weapon === 4 ? .064 : weapon === 2 ? .045 : .032;
