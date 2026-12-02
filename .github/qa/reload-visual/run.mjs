@@ -65,7 +65,7 @@ try {
  async function key(code){return page.evaluate(code=>window.qaKey(code),code)}
  async function fire(){return page.evaluate(()=>window.qaFire())}
  async function snap(row,tag){
-  const pose=await page.evaluate(()=>window.qaRender());
+  const pose=await page.evaluate(()=>window.qaRender());assert.equal(pose.rig,'ready',row.gun+' '+tag+' art');
   await page.screenshot({path:folder+'/'+row.gun+'-'+row.skin+'-'+tag+'.jpg',type:'jpeg',quality:90});
   row.samples.push({tag,...pose});return pose;
  }

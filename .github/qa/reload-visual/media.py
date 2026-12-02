@@ -8,7 +8,7 @@ for row in source['results']:
  seq=[]
  for sample in row['samples']:
   path=folder/(row['gun']+'-'+str(row['skin'])+'-'+sample['tag']+'.jpg')
-  image=Image.open(path).crop((350,230,1120,700)).resize((600,366),Image.Resampling.LANCZOS)
+  image=Image.open(path).crop((270,180,1120,700)).resize((600,366),Image.Resampling.LANCZOS)
   frame=Image.new('RGB',(600,402),'#111921');frame.paste(image,(0,36))
   ImageDraw.Draw(frame).text((12,7),row['gun'].capitalize()+'  /  '+row['name'].split(' · ')[-1],font=font,fill='#eadbb4')
   seq.append(frame)
