@@ -46,3 +46,37 @@ it('distinguishes a storage limit from other status failures and exposes no raw 
     log.mockRestore();
   }
 });
+
+it('reuses the corpus count between status reads and refreshes it after retention or acknowledgement', async () => {
+  const db = new DatabaseSync(':memory:');
+  let scans = 0;
+  const sql = { exec(query, ...params) {
+    if (query.includes('COUNT(DISTINCT')) scans++;
+    const stmt = db.prepare(query);
+    if (!stmt.columns().length) return stmt.run(...params);
+    return { one: () => stmt.get(...params), toArray: () => stmt.all(...params) };
+  } };
+  const storage = { sql, get: async () => null, getAlarm: async () => 1,
+    transactionSync: fn => fn() };
+  const env = { ARENA_NEURAL_CORPUS_TOKEN: 'test' };
+  try {
+    const trainer = new ArenaTraining({ storage }, env);
+    const counts = async () => (await trainer.status(42)).dataset;
+    expect(await counts()).toMatchObject({ batches: 0, matches: 0, revision: 0 });
+    await counts();
+    expect(scans).toBe(1);
+    const batch = { capture: 'a'.repeat(32), sequence: 0, exploration: [[0]] };
+    await trainer.enqueue(batch, true);
+    expect(await counts()).toEqual({ batches: 1, matches: 1, revision: 1 });
+    await trainer.enqueue(batch, true);
+    await counts();
+    expect(scans).toBe(2);
+    db.prepare('UPDATE corpus SET at=0').run();
+    await trainer.enqueue({ ...batch, sequence: 1 }, true);
+    expect(await counts()).toEqual({ batches: 1, matches: 1, revision: 2 });
+    const cold = new ArenaTraining({ storage }, env);
+    expect((await cold.status(42)).dataset).toEqual(await counts());
+    await trainer.acknowledgeCorpus(2);
+    expect(await counts()).toEqual({ batches: 0, matches: 0, revision: 0 });
+  } finally { db.close(); }
+});

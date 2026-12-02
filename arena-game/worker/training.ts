@@ -71,6 +71,8 @@ function localOrigin(origin: string | null): boolean {
 export class ArenaTraining extends DurableObject<Env> {
   private currentModel: NeuralPolicyModel | null | undefined;
 
+  private corpusSummary?: { batches: number; matches: number; revision: number };
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS batches (id TEXT PRIMARY KEY, at INTEGER NOT NULL, payload TEXT)');
@@ -106,6 +108,8 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   private pruneCorpus(now: number) {
+    // Retained inserts also pass here inside the same synchronous transaction.
+    this.corpusSummary = undefined;
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM corpus WHERE at < ?', now - CORPUS_RETENTION);
     sql.exec('DELETE FROM corpus WHERE id IN (SELECT id FROM corpus ORDER BY id DESC LIMIT -1 OFFSET ?)', CORPUS_LIMIT);
@@ -123,7 +127,9 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   async acknowledgeCorpus(through: number) {
-    if (this.env.ARENA_NEURAL_CORPUS_TOKEN) this.ctx.storage.sql.exec('DELETE FROM corpus WHERE id <= ?', through);
+    if (!this.env.ARENA_NEURAL_CORPUS_TOKEN) return;
+    this.corpusSummary = undefined;
+    this.ctx.storage.sql.exec('DELETE FROM corpus WHERE id <= ?', through);
   }
 
   async alarm(): Promise<void> {
@@ -171,7 +177,7 @@ export class ArenaTraining extends DurableObject<Env> {
     const { trained, heldOut, recentLoss, recentHoldoutLoss, exploration } = this.checkpoint();
     if (rulesVersion === RULES_VERSION) await this.botNeuralModel();
     const neural = this.release();
-    const dataset = this.ctx.storage.sql.exec<{ batches: number; matches: number; revision: number }>(
+    const dataset = this.corpusSummary ??= this.ctx.storage.sql.exec<{ batches: number; matches: number; revision: number }>(
       'SELECT COUNT(*) AS batches, COUNT(DISTINCT substr(batch,1,32)) AS matches, COALESCE(MAX(id),0) AS revision FROM corpus',
     ).one();
     const playableRuntime = await this.ctx.storage.get('playableRuntime') ?? null;
