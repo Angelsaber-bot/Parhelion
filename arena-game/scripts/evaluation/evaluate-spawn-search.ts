@@ -25,6 +25,7 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
   const game = new Match(getMap(trial.map), '1v1'), random = rng(trial.seed);
   let visible = false, acquired = false, damage = 0, received = 0, spins = 0, windows = 0, stalled = 0, contacts = 0;
   let firstSight: boolean | undefined;
+  let scanTurn = 0, scanEndX = 0, scanEndZ = 0, postScanWindows = 0, postScanStalls = 0;
   let travel = 0, heading = 0, reach = 0, bestReach = 0, life = -1, originX = 0, originZ = 0;
   let startX = 0, startZ = 0, previousYaw = 0, windowRange = 0, unseen = true, frames = 0, seq = 0;
   let forwardTravel = 0, backwardTravel = 0, lateralTravel = 0, forwardRequests = 0, unseenTicks = 0, forwardInput = 0;
@@ -79,16 +80,24 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
       life = me.lifeId; frames = 0; originX = me.x; originZ = me.z; previousYaw = me.yaw;
       reach = 0;
     }
-    if (frames === 0) { startX = me.x; startZ = me.z; windowRange = 0; unseen = true; heading = 0; }
+    if (frames === 0) { startX = me.x; startZ = me.z; windowRange = 0; unseen = true; heading = 0; scanTurn = 0; }
     reach = Math.max(reach, Math.hypot(me.x - originX, me.z - originZ)); bestReach = Math.max(bestReach, reach);
     const cell = Math.floor(me.x / 3) + ',' + Math.floor(me.z / 3);
     cells.add(cell);
     if (tick < 8 * TICK_HZ && Math.hypot(me.x - originX, me.z - originZ) >= 3) openingRoute.add(cell);
     travel += Math.min(1, Math.hypot(me.x - x, me.z - z));
-    heading += wrapAngle(me.yaw - previousYaw); previousYaw = me.yaw;
+    const yawChange = wrapAngle(me.yaw - previousYaw);
+    // One second of scanning followed by two seconds of measured world movement.
+    if (frames < TICK_HZ) scanTurn += Math.abs(yawChange);
+    if (frames === TICK_HZ - 1) { scanEndX = me.x; scanEndZ = me.z; }
+    heading += yawChange; previousYaw = me.yaw;
     windowRange = Math.max(windowRange, Math.hypot(me.x - startX, me.z - startZ)); unseen &&= !visible;
     if (++frames === 3 * TICK_HZ) {
       if (unseen) {
+        if (scanTurn >= Math.PI / 4) {
+          postScanWindows++;
+          if (Math.hypot(me.x - scanEndX, me.z - scanEndZ) < 1.5) postScanStalls++;
+        }
         windows++; if (windowRange < 1.5) stalled++;
         if (windowRange < 2.5 && Math.abs(heading) > Math.PI * .65) spins++;
       }
@@ -96,7 +105,7 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
     }
   }
   const { recovered, stayedBlocked, clearRetreatWindows } = scoreSearchProgress(decisions, game.map.data.bounds, EXPLORATION_TICKS, TICK_HZ);
-  return { recovered, stayedBlocked, clearRetreatWindows, openingRoute, cells: cells.size, reach: bestReach, spins, stalled, windows, acquired: Number(acquired),
+  return { recovered, stayedBlocked, clearRetreatWindows, postScanWindows, postScanStalls, openingRoute, cells: cells.size, reach: bestReach, spins, stalled, windows, acquired: Number(acquired),
     contacts, damage, received, travel, forwardTravel, backwardTravel, lateralTravel, forwardRequests, unseenTicks, initiallyVisible: Number(firstSight) };
 }
 
@@ -110,6 +119,8 @@ export function assess(model: NeuralPolicyModel, opponent: NeuralPolicyModel, tr
     recoveryTrials: rows.reduce((n, r) => n + r.recovered + r.stayedBlocked, 0),
     recoveries: rows.reduce((n, r) => n + r.recovered, 0),
     clearRetreatWindows: rows.reduce((n, r) => n + r.clearRetreatWindows, 0),
+    postScanWindows: rows.reduce((n, r) => n + r.postScanWindows, 0),
+    postScanStalls: rows.reduce((n, r) => n + r.postScanStalls, 0),
     waitingTrials: waiting.length,
     waitingAcquired: waiting.reduce((n, r) => n + r.acquired, 0) / Math.max(1, waiting.length),
     forwardMetersPerSecond: TICK_HZ * mean('forwardTravel') / Math.max(1, mean('unseenTicks')),

@@ -43,6 +43,12 @@ describe('self-play search outcomes', () => {
     expect(reverse.backwardMetersPerSecond).toBeGreaterThan(.2);
     expect(reverse.forwardMetersPerSecond).toBeLessThan(-.2);
     expect(strafe.lateralMetersPerSecond).toBeGreaterThan(.2);
+    const scanning = structuredClone(still);
+    scanning.out.bias[0] = 2;
+    const idleScan = assess(scanning, still, trials, 9);
+    expect(idleScan.postScanWindows).toBeGreaterThan(0);
+    expect(idleScan.postScanStalls).toBe(idleScan.postScanWindows);
+    expect(before.postScanWindows).toBe(0);
     const reference = { ...after, waitingAcquired: .5, forwardMetersPerSecond: 2 };
     expect(passesSpawnSearch(reference, reference)).toBe(true);
     const twelveTrials = { ...reference, waitingTrials: 12, waitingAcquired: 3 / 12 };
