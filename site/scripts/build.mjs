@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { addHomeNavigation, bundleLocalServer } from './game-build.mjs';
+import { installHomepage, writeStarterAssets, addHomeNavigation, bundleLocalServer } from './game-build.mjs';
 
 const site = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const repo = path.dirname(site);
@@ -64,21 +64,15 @@ async function main() {
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error(`${app} build failed (exit ${result.status}).`);
   }
-  const { build } = await import('../../arena-game/node_modules/esbuild/lib/main.js');
   await fs.rm(dist, { recursive: true, force: true });
   await fs.mkdir(pub, { recursive: true });
   await fs.cp(path.join(repo, 'arena-game/dist'), path.join(pub, 'arena'), { recursive: true });
   await fs.cp(path.join(repo, 'world/dist'), path.join(pub, 'world'), { recursive: true });
 
-  // Homepage: site/web is served at /site/, its index.html at /.
-  await fs.cp(path.join(site, 'web'), path.join(pub, 'site'), { recursive: true, filter: (file) => !file.endsWith('.ts') && !path.basename(file).startsWith('.') });
-  await fs.rename(path.join(pub, 'site/index.html'), path.join(pub, 'index.html'));
-  // Language toggle for the homepage, bundled from shared-client so it tracks the game dictionary.
-  await build({ entryPoints: [path.join(site, 'web/home.ts')], outfile: path.join(pub, 'site/home-language.js'), bundle: true, format: 'esm', target: 'es2022', minify: true, logLevel: 'warning' });
+  await installHomepage(pub);
+  await writeStarterAssets(pub);
+  for (const app of ['arena', 'world']) await addHomeNavigation(path.join(pub, app, 'index.html'));
 
-  for (const app of ['arena', 'world']) {
-    await addHomeNavigation(path.join(pub, app, 'index.html'));
-  }
   await bundleLocalServer(dist);
   await fs.writeFile(path.join(dist, 'THIRD_PARTY_NOTICES.txt'), await thirdPartyNotices());
   const hashes = {};

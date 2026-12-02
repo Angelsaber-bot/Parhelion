@@ -2,6 +2,7 @@
 // npx tsx test/worker-smoke.ts wss://parhelion-arena.lejiazhang-us.workers.dev/arena
 import { WebSocket } from 'ws';
 import { RULES_VERSION, newRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { createPeerInvite, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION } from '../shared/peerInvite.ts';
 import { CONTENT_MANIFEST } from '../shared/manifest.ts';
 import { BTN } from '../shared/sim.ts';
 import type { ImmediateDamage, Snapshot } from '../shared/match.ts';
@@ -110,7 +111,48 @@ async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<
   }
   throw new Error('server accepted invalid rules/loadout');
 }
+async function verifyDirectSignaling() {
+  const base = new URL(PEER_SIGNAL_PATH, url);
+  base.searchParams.set('v', PEER_SIGNAL_VERSION);
+  base.searchParams.set('invite', createPeerInvite());
+  const inbox = (seat: 'host' | 'guest') => {
+    const endpoint = new URL(base);
+    endpoint.searchParams.set('seat', seat);
+    const socket = new WebSocket(endpoint);
+    sockets.push(socket);
+    const packets: { kind: string; id: string; host: string; from: string; data: { sdp: string } }[] = [];
+    socket.on('message', raw => packets.push(JSON.parse(raw.toString())));
+    socket.on('error', () => {}); // report failure via timed assertions without leaking invitation data
+    return { socket, packets };
+  };
+  async function packet(messages: ReturnType<typeof inbox>['packets'], kind: string) {
+    const deadline = Date.now() + 6000;
+    while (Date.now() < deadline) {
+      const message = messages.find(value => value.kind === kind);
+      if (message) return message;
+      await wait(30);
+    }
+    throw new Error('P2P signaling missing ' + kind);
+  }
+  const early = inbox('guest');
+  await packet(early.packets, 'error');
+  const host = inbox('host');
+  const hostReady = await packet(host.packets, 'ready');
+  const guest = inbox('guest');
+  const guestReady = await packet(guest.packets, 'ready');
+  if (guestReady.host !== hostReady.id) throw new Error('P2P guest assigned another authority');
+  await packet(host.packets, 'guest');
+  host.socket.send(JSON.stringify({ to: guestReady.id, kind: 'description', data: { type: 'offer', sdp: 'smoke only' } }));
+  const offer = await packet(guest.packets, 'description');
+  if (offer.from !== hostReady.id || offer.data.sdp !== 'smoke only') throw new Error('P2P offer did not reach intended guest');
+  const closed = new Promise<void>(resolve => guest.socket.once('close', () => resolve()));
+  host.socket.close();
+  await Promise.race([closed, wait(5000).then(() => { if (guest.socket.readyState !== WebSocket.CLOSED) throw new Error('P2P room did not close after the host left'); })]);
+  console.log('Public P2P signaling rendezvous, host identity, and disconnect passed.');
+}
+
 try {
+  await verifyDirectSignaling();
   const choice: Loadout = ['firefly', 'longnight', 'hammer'];
   // A fresh private room: strangers' quick-match games can never land in it. The second player picked
   // another map and must still join the first player's room and map.

@@ -9,20 +9,24 @@ export async function sourceFingerprint(arena){
     for(const entry of entries.sort((a,b)=>a.name.localeCompare(b.name,'en'))){const name=label+'/'+entry.name,file=path.join(dir,entry.name);if(entry.isDirectory())await walk(file,name);else if(entry.isFile())sum.update(name+'\0'+hash(await fs.readFile(file))+'\n');}
   }
   for(const dir of ['src','shared','server','scripts','net-test'])await walk(path.join(arena,dir),dir);
+  await walk(path.join(arena,'../site/web'),'site/web');
+  await walk(path.join(arena,'../shared-client'),'shared-client');
   for(const id of ['aster','homeward','camlann','blackflag','frostcourt','sakura','lishan','suntemple','orleans','range']){
     await walk(path.join(arena,'../arena-maps',id,'runtime'),'maps/'+id+'/runtime');
     const assets=path.join(arena,'../arena-maps',id,'assets');
     let entries=[];try{entries=await fs.readdir(assets);}catch(e){if(e.code!=='ENOENT')throw e;}
     for(const file of entries.filter(f=>f.endsWith('.glb')).sort())sum.update('maps/'+id+'/'+file+'\0'+hash(await fs.readFile(path.join(assets,file)))+'\n');
   }
-  for(const file of ['../arena/runtime/map.json','../arena/assets/station_visual.glb','index.html','package.json','vite.config.ts','../site/scripts/server.ts','../site/scripts/http.mjs','../site/scripts/game-build.mjs','../arena-maps/homeward/runtime/map.json','../arena-maps/homeward/assets/homeward_visual.glb']){try{sum.update(file+'\0'+hash(await fs.readFile(path.join(arena,file)))+'\n');}catch(e){if(e.code!=='ENOENT')throw e;}}
+  for(const file of ['../arena/runtime/map.json','../arena/assets/station_visual.glb','index.html','package.json','vite.config.ts','../site/scripts/server.ts','../site/scripts/http.mjs','../site/scripts/game-build.mjs','../site/scripts/starter-assets.mjs','../arena-maps/homeward/runtime/map.json','../arena-maps/homeward/assets/homeward_visual.glb']){try{sum.update(file+'\0'+hash(await fs.readFile(path.join(arena,file)))+'\n');}catch(e){if(e.code!=='ENOENT')throw e;}}
   return sum.digest('hex');
 }
 export async function localInstallCurrent(arena,site){
   try{
     const root=path.join(site,'dist'),build=JSON.parse(await fs.readFile(path.join(root,'build.json'),'utf8')),version=JSON.parse(await fs.readFile(path.join(root,'public/arena/arena-version.json'),'utf8'));
     if(version.sourceFingerprint!==await sourceFingerprint(arena)||version.rulesVersion!==build.arenaLocal?.rulesVersion)return false;
-    const files=Object.entries(build.files??{}).filter(([name])=>name.startsWith('public/arena/')||name==='server.cjs');
+    const shell=['public/index.html','public/site/home-language.js','public/site/starter-assets.json','public/starter-worker.js'];
+    const files=Object.entries(build.files??{}).filter(([name])=>name.startsWith('public/arena/')||name==='server.cjs'||(version.homepageStarter&&shell.includes(name)));
+    if(version.homepageStarter&&shell.some(name=>!build.files?.[name]))return false;
     if(!files.some(([name])=>name==='public/arena/index.html')||!files.some(([name])=>name==='server.cjs'))return false;
     for(const [name,digest] of files)if(hash(await fs.readFile(path.join(root,name)))!==digest)return false;
     return true;

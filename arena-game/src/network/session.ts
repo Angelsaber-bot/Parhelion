@@ -19,6 +19,7 @@ import type { MatchRecord } from '../../shared/weaponStats.ts';
 export interface Session {
   readonly id: string;
   readonly online: boolean;
+  readonly transport?: 'peer-host' | 'peer';
   readonly map: ArenaMap;
   /** The room's map id when the server chose it (a private room keeps its first player's map). */
   readonly mapId?: string;
@@ -51,7 +52,7 @@ export interface PracticeControls {
   resetDummies(): void;
 }
 
-function sendInputBatches(inputs: Input[], send: (batch: Input[]) => void) {
+export function sendInputBatches(inputs: Input[], send: (batch: Input[]) => void) {
   if (!inputs.length) return;
   if (inputs.length <= MAX_INPUTS_PER_MESSAGE) { send(inputs); return; }
   for (let start = 0; start < inputs.length; start += MAX_INPUTS_PER_MESSAGE) {
@@ -60,7 +61,7 @@ function sendInputBatches(inputs: Input[], send: (batch: Input[]) => void) {
 }
 
 /** Echoes travel over the live match socket, independently of input and snapshot cadence. */
-function startRoomRtt(send: (token: number) => void, sample: (ms: number) => void) {
+export function startRoomRtt(send: (token: number) => void, sample: (ms: number) => void) {
   let token = 0, sentAt: number | undefined;
   const interval = setInterval(() => {
     token = (token + 1) & 0x7fffffff;

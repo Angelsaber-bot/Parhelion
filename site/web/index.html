@@ -30,12 +30,17 @@
       <h1 id="title"><span class="t-en">PARHELION</span><span class="t-cn" data-i18n-ignore>幻日</span></h1>
       <p class="lede">动漫风 3D 射击 · 竞技场对战 · 开放世界</p>
       <div class="cta-row">
-        <a class="cta primary" href="/arena/">
+        <a class="cta primary" href="/arena/" data-starter="arena">
           <span class="cta-label">进入竞技场</span><span class="cta-arrow" aria-hidden="true">→</span>
         </a>
-        <a class="cta ghost" href="/world/">
+        <a class="cta ghost" href="/world/" data-starter="world">
           <span class="cta-label">进入世界主线</span><span class="cta-arrow" aria-hidden="true">→</span>
         </a>
+      </div>
+      <div id="starter-download" hidden data-no-i18n>
+        <span role="status">正在准备竞技场</span>
+        <progress value="0" max="100" aria-label="Game download progress"></progress>
+        <button type="button" hidden>直接进入</button>
       </div>
     </div>
   </header>

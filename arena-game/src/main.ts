@@ -10,7 +10,8 @@ import { bilingual, getLanguage, createLanguageToggle, localizeDom, localizeText
 import { ResultsBoard, syncResultsBoardLayers } from './ui/resultsBoard.ts';
 import { getMap, MAPS, mapIdOf } from '../shared/arenaMap.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, playableHero, ABILITIES, WEAPONS, weaponIndex, type TeamLayout } from '../shared/content.ts';
-import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, newRoomCode, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_CODE_CHARS, newRoomCode, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { createPeerInvite, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { sfx } from './rendering/audio.ts';
 import { Controls } from './player/controls.ts';
 import { HumanDemo } from './player/humanDemo.ts';
@@ -44,6 +45,10 @@ const MAP_THUMBS: Record<string, string> = { homeward:homewardThumb, aster: aste
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);
+const hash = new URLSearchParams(location.hash.slice(1));
+const directInvite = hash.get('peer');
+const guestInvite = validPeerInvite(directInvite) ? directInvite : undefined;
+let hostInvite: string | undefined;
 const canvas = $<HTMLCanvasElement>('view');
 const graphicsStorage=(()=>{try{return localStorage;}catch{return undefined;}})();
 const graphicsQuality=initialGraphics(params,graphicsStorage);
@@ -70,7 +75,7 @@ function renderPointerLockNote() {
 }
 const resultsBoard = new ResultsBoard();
 // The range is offline too; any other value still falls back to the plain offline lobby.
-let mode: 'offline' | 'online' | 'range' = params.get('mode') === 'range' ? 'range' : (params.get('mode') === 'online' ? 'online' : 'offline');
+let mode: 'offline' | 'online' | 'range' = params.get('mode') === 'range' ? 'range' : (guestInvite || params.get('mode') === 'online' ? 'online' : 'offline');
 const matchMode = () => mode === 'online' ? 'online' as const : 'offline' as const;
 const settingsPanel = createSettingsPanel(settings, {
   onOpen() {
@@ -155,6 +160,57 @@ $<HTMLInputElement>('server').value = params.get('server') ?? savedServer ?? (lo
 // Private rooms: ?room=ABCDE in a shared link, or the last code used; "新建" makes a fresh one.
 $<HTMLInputElement>('room-code').value = normalizeRoomCode(params.get('room')) ?? normalizeRoomCode(saved.room) ?? '';
 $('room-new').onclick = () => { $<HTMLInputElement>('room-code').value = newRoomCode(); showError(''); };
+const peerMode = $<HTMLSelectElement>('peer-mode');
+const peerLink = $<HTMLInputElement>('peer-link');
+if (guestInvite) peerMode.value = 'direct';
+function isDirect() { return mode === 'online' && peerMode.value === 'direct'; }
+function peerCode() {
+  return guestInvite ?? (hostInvite ??= createPeerInvite());
+}
+function directLink() { return peerInviteUrl(peerCode(), new URL(location.href)); }
+
+function renderPeerRoom() {
+  const active = isDirect();
+  $('peer-mode-label').textContent = bilingual('联机方式', 'Connection');
+  peerMode.options[0].text = bilingual('公网服务器', 'Public server');
+  peerMode.options[1].text = bilingual('P2P 好友直连', 'P2P private match');
+  $('peer-room').classList.toggle('hidden', !active);
+  for (const selector of ['.server-field', '.room-field']) document.querySelector(selector)?.classList.toggle('hidden', active);
+  $('peer-share-row').classList.toggle('hidden', !!guestInvite);
+  $('peer-instructions').textContent = guestInvite
+    ? bilingual('好友直连邀请已打开。房主开始后，点击开始加入。', 'Direct invitation ready. Press Start once the host opens the room.')
+    : bilingual('复制邀请发给好友。你点击开始后，对局运行在这台设备上。', 'Send the invite to friends. Your device runs the match once you press Start.');
+  $('peer-share').textContent = bilingual('复制邀请', 'Copy invite');
+  $('peer-share-pause').textContent = bilingual('复制直连邀请', 'Copy direct invite');
+  $('peer-fallback').textContent = bilingual('使用公网备用房', 'Use public fallback room');
+  peerLink.setAttribute('aria-label', bilingual('直连邀请链接', 'Direct invite link'));
+  if (active && !guestInvite) peerLink.value = directLink();
+}
+
+async function copyPeerLink(inMatch: boolean) {
+  const target = inMatch ? $('peer-share-pause') : $('peer-status');
+  try {
+    await navigator.clipboard.writeText(directLink());
+    target.textContent = bilingual('邀请链接已复制', 'Invite link copied');
+  } catch {
+    if (inMatch) target.textContent = bilingual('请在大厅复制邀请链接', 'Copy the link from the lobby');
+    else {
+      peerLink.focus(); peerLink.select();
+      target.textContent = bilingual('链接已选中，请复制', 'Link selected. Copy it to share.');
+    }
+  }
+}
+$('peer-share').onclick = () => void copyPeerLink(false);
+$('peer-share-pause').onclick = () => void copyPeerLink(true);
+$('peer-fallback').onclick = () => {
+  // Both devices derive the same public fallback code from their existing invitation.
+  const chunks = peerCode().slice(0, 10).match(/../g)!;
+  $<HTMLInputElement>('room-code').value = chunks.map(pair => ROOM_CODE_CHARS[parseInt(pair, 16) % ROOM_CODE_CHARS.length]).join('');
+  $<HTMLInputElement>('server').value = PUBLIC_SERVER;
+  peerMode.value = 'server'; peerMode.dispatchEvent(new Event('change'));
+};
+peerMode.onchange = () => { showError(''); renderPeerRoom(); renderMatchBriefing(); warmRoomPlacement(); };
+
 if (['1v1', '1v2', '2v2'].includes(saved.layout)) $<HTMLSelectElement>('layout').value = saved.layout;
 
 const lobbyShell=mountLobbyShell();
@@ -252,7 +308,7 @@ let routeRefresh = 0, routeGeneration = 0;
 function warmRoomPlacement() {
   const generation = ++routeGeneration;
   clearTimeout(routeRefresh);
-  if (mode !== 'online' || game || pageExited || document.hidden || starting) { placement.stop(); return; }
+  if (mode !== 'online' || isDirect() || game || pageExited || document.hidden || starting) { placement.stop(); return; }
   const server = serverInput.value.trim();
   void placement.warm(server).then(() => {
     if (generation !== routeGeneration || game || pageExited || mode !== 'online' || serverInput.value.trim() !== server) return;
@@ -281,6 +337,7 @@ function renderMatchBriefing() {
     ? briefing.connection + bilingual(` · 新房线路建议 ${region}（探测 ${Math.round(route.medianMs[route.placement]!)} ms）`,
       ` · New room preference ${region} (probe ${Math.round(route.medianMs[route.placement]!)} ms)`)
     : briefing.connection;
+  if (isDirect()) $('match-connection').textContent = bilingual('好友直连 · 由房主运行对局', 'Direct private match · hosted by a player');
   $('pause-title').textContent = mode === 'range' ? bilingual('训练场', 'Training range') : arenaPauseLabel(matchMode());
   if (mode === 'range') {
     $('match-rules').textContent = bilingual('训练场：假人不会还击，倒下 1 秒后回到原位。有 10/20/30/45 米固定靶、横移靶、掩体探头靶、护盾靶、手雷坑和近战靶。', 'Training range: dummies never shoot back and return to their posts a second after they fall. Static targets at 10/20/30/45 m, strafing, peeking and shield dummies, a grenade pit and melee dummies.');
@@ -299,7 +356,7 @@ function setMode(m: typeof mode) {
   document.body.classList.toggle('range', m === 'range');
   renderMaps(); // refreshes the title for the chosen mode
   if (m === 'offline' && $<HTMLSelectElement>('team').value === 'auto') $<HTMLSelectElement>('team').value = 'A';
-  renderMatchBriefing(); renderControlHints();
+  renderPeerRoom(); renderMatchBriefing(); renderControlHints();
 }
 document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.onclick = () => setMode(t.dataset.mode as typeof mode));
 $('armory').onclick = async () => {
@@ -361,7 +418,8 @@ $('play').onclick = async () => {
     return;
   }
   const roomText = $<HTMLInputElement>('room-code').value.trim(), roomCode = normalizeRoomCode(roomText);
-  if (mode === 'online' && roomText && !roomCode) {
+  const usePeer = isDirect();
+  if (mode === 'online' && !usePeer && roomText && !roomCode) {
     showError(() => bilingual('房间号应为 5 位字母或数字（不含 O、0、I、1），或留空快速匹配。', 'A room code is 5 letters or digits (no O, 0, I or 1); leave it empty for quick match.'));
     $('room-code').focus();
     return;
@@ -369,7 +427,8 @@ $('play').onclick = async () => {
   const selectedBattlefield = mapId;
   const selectedLoadout = loadoutStore.value, selectedUtility = loadoutStore.utility, selectedSkins = skins.slice();
   let ownedSession: Session | null = null;
-  const closeOwned = () => { const session = ownedSession; ownedSession = null; try { session?.close(); } catch { /* best effort for a failed/stale startup */ } };
+  const peerAbort = new AbortController();
+  const closeOwned = () => { peerAbort.abort(); const session = ownedSession; ownedSession = null; try { session?.close(); } catch { /* best effort for a failed/stale startup */ } };
   const attempt = { id: ++attemptGeneration, phase: 'map' as StartPhase, mode, closeSession: closeOwned };
   activeStart = attempt; starting = true; $('lobby').inert = true;
   controls.blocked = true; controls.clearAll();
@@ -384,7 +443,7 @@ $('play').onclick = async () => {
   };
   const server = $<HTMLInputElement>('server').value.trim();
   if (attempt.mode === 'online' && roomCode) opts.room = roomCode;
-  const recordDemo = attempt.mode !== 'range' && !lessonRequested && trainingConsent.checked;
+  const recordDemo = !usePeer && attempt.mode !== 'range' && !lessonRequested && trainingConsent.checked;
   const current = () => activeStart?.id === attempt.id && !pageExited;
   try { localStorage.setItem('arena-lobby', JSON.stringify(withSkinSelection({ name: opts.name, layout: opts.layout, char, heroId:CHARACTERS[char].id, server, map: mapId, room: roomCode ?? '' },skins))); } catch { /* private mode */ }
   try {
@@ -403,11 +462,17 @@ $('play').onclick = async () => {
     attempt.phase = 'join'; renderStartupStatus();
     const { neural } = release ? await botPolicies.forMatch(release) : {};
     if (!current()) return;
-    if (attempt.mode === 'online') {
+    if (attempt.mode === 'online' && !usePeer) {
       const route = placement.current(server);
       if (route && route.placement !== 'auto') opts.roomPlacement = route.placement;
     }
-    ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
+    if (usePeer) {
+      const { joinPeerRoom } = await import('./network/peerSession.ts');
+      if (!current()) return;
+      ownedSession = await joinPeerRoom(opts, peerCode(), !guestInvite, peerAbort.signal);
+    } else {
+      ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
+    }
     if (attempt.mode === 'offline' && !localHost) ownedSession.onStats = postStats;
     if (!current()) { closeOwned(); return; }
     // A private room plays the map its first player chose: show that one.
@@ -422,6 +487,7 @@ $('play').onclick = async () => {
     }
     attempt.phase = 'game'; renderStartupStatus();
     const session = ownedSession;
+    $('peer-share-pause').classList.toggle('hidden', session.transport !== 'peer-host');
     rangeSession = session.practice ? session : null;
     if (rangeSession) { rangeChoice = { loadout: selectedLoadout, utility: selectedUtility, skins: selectedSkins }; renderRangePanel(); }
     const receipt = $('training-receipt');
@@ -467,6 +533,8 @@ $('play').onclick = async () => {
     const message = String((e as Error)?.message ?? e), phase = attempt.phase;
     showError(() => phase === 'map'
       ? bilingual(`地图加载失败：${localizeText(message)}。可点击开始重试，或另选地图。`, `Map failed to load: ${localizeText(message)}. Press Start to retry, or choose another map.`)
+      : phase === 'join' && usePeer
+        ? bilingual(`直连未建立（${localizeText(message)}）。请确认房主已打开房间，或双方选择「使用公网备用房」。`, `Direct connection could not start (${message}). Confirm the host has started, or both choose “Use public fallback room”.`)
       : phase === 'join' && attempt.mode === 'online'
         ? bilingual(`连接失败：${localizeText(message)}。请检查服务器地址，或自行选择单机模式。`, `Connection failed: ${localizeText(message)}. Check the server address, or choose Offline yourself.`)
         : bilingual(`无法开始对局：${localizeText(message)}。请在大厅重试。`, `Could not start the match: ${localizeText(message)}. Retry from the lobby.`));

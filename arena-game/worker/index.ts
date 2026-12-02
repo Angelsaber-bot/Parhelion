@@ -14,6 +14,8 @@ import { TEAM_CAPACITY, TICK_HZ, validateLoadout, validateUtility } from '../sha
 import { LAYOUTS, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
+import { PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
+import { PeerSignaling } from './peerSignaling.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
 import { sanitizeRecord, type MatchRecord } from '../shared/weaponStats.ts';
 import { trainingRequest, trainingStore, type ArenaTraining } from './training.ts';
@@ -127,6 +129,14 @@ export default {
       if (!record) return new Response('bad record', { status: 400, headers: CORS });
       await statsStore(env).add(record);
       return new Response(null, { status: 204, headers: CORS });
+    }
+    if (url.pathname === PEER_SIGNAL_PATH) {
+      if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+      const invite = url.searchParams.get('invite'), seat = url.searchParams.get('seat');
+      if (!validPeerInvite(invite) || url.searchParams.get('v') !== PEER_SIGNAL_VERSION ||
+          (seat !== 'host' && seat !== 'guest')) return new Response('invalid direct room', { status: 400 });
+      // Reuse the in-memory relay binding with an isolated ID space. No Arena match runs in this object.
+      return env.WORLD.get(env.WORLD.idFromName('arena-p2p:' + invite)).fetch(req);
     }
     if (url.pathname === '/world') {
       // World co-op: a plain relay room per 5-character code (see worldRelay.ts).
@@ -347,7 +357,10 @@ export class ArenaStats extends DurableObject<Env> {
 export class WorldRoomDO extends DurableObject<Env> {
   private core = new WorldRelayCore();
   private seq = 0;
-  async fetch(): Promise<Response> {
+  private signaling?: PeerSignaling;
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    if (url.pathname === PEER_SIGNAL_PATH) return this.directSocket(url);
     const pair = new WebSocketPair();
     const [client, ws] = [pair[0], pair[1]];
     ws.accept();
@@ -363,5 +376,24 @@ export class WorldRoomDO extends DurableObject<Env> {
     ws.addEventListener('close', gone);
     ws.addEventListener('error', gone);
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private directSocket(url: URL) {
+    const signaling = this.signaling ??= new PeerSignaling();
+    const pair = new WebSocketPair(), socket = pair[1];
+    socket.accept();
+    const id = crypto.randomUUID();
+    const close = () => { try { socket.close(1000, 'direct room closed'); } catch { /* already closed */ } };
+    const host = url.searchParams.get('seat') === 'host';
+    const requested = Number(url.searchParams.get('capacity'));
+    const capacity = requested === 3 || requested === 4 ? requested : 2;
+    try { signaling.add(id, host, capacity, data => socket.send(data), close); }
+    catch (error) { socket.send(JSON.stringify({ kind: 'error', message: (error as Error).message })); close(); }
+    const gone = () => { clearTimeout(expiry); signaling.remove(id); };
+    const expiry = setTimeout(() => { gone(); close(); }, 2 * 60 * 60 * 1000);
+    socket.addEventListener('message', event => { signaling.relay(id, event.data); });
+    socket.addEventListener('close', gone);
+    socket.addEventListener('error', gone);
+    return new Response(null, { status: 101, webSocket: pair[0] });
   }
 }

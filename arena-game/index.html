@@ -51,6 +51,7 @@
       <p class="muted onlineOnly" id="pausenote">联机对局仍在继续。</p>
       <div id="range-panel" class="rangeOnly" data-no-i18n></div>
       <button id="resume" class="primary">继续</button>
+      <button id="peer-share-pause" type="button" class="hidden" data-no-i18n>复制直连邀请</button>
       <button id="settings-pause" type="button">操作设置</button>
       <button id="leave">退出到大厅</button>
       <button id="pause-world" type="button" class="hidden">返回世界</button>
@@ -120,6 +121,15 @@
             <label class="name-field">名字<input id="name" maxlength="16" placeholder="请输入你的名字" autocomplete="off" required /></label>
             <label class="notRange">对局<select id="layout"><option>1v1</option><option>1v2</option><option selected>2v2</option></select></label>
             <label class="notRange">队伍<select id="team"><option value="A">西 · 青</option><option value="B">东 · 橙</option><option value="auto" class="onlineOnly">自动</option></select></label>
+            <label class="onlineOnly" data-no-i18n><span id="peer-mode-label">联机方式</span>
+              <select id="peer-mode"><option value="server">公网服务器</option><option value="direct">P2P 好友直连</option></select>
+            </label>
+            <div id="peer-room" class="onlineOnly hidden" data-no-i18n>
+              <p id="peer-instructions" class="muted"></p>
+              <div id="peer-share-row" class="room-row"><input id="peer-link" type="url" readonly aria-label="直连邀请链接" /><button id="peer-share" type="button">复制邀请</button></div>
+              <p id="peer-status" class="muted" role="status"></p>
+              <button id="peer-fallback" type="button">使用公网备用房</button>
+            </div>
             <label class="onlineOnly server-field">服务器<input id="server" /></label><label class="onlineOnly room-field">房间号<span class="room-row"><input id="room-code" maxlength="7" placeholder="留空即快速匹配" autocomplete="off" spellcheck="false" aria-describedby="room-help" /><button type="button" id="room-new">新建</button></span><small id="room-help">同一房间号的玩家进入同一房间，地图和对局以先进入的人为准。</small></label><label class="onlineOnly check"><input type="checkbox" id="bots" /> 空位用 Bot 补齐</label>
           </div>
           <label class="notRange check" data-no-i18n><input type="checkbox" id="record-human-demo" autocomplete="off" /><span data-ui-zh="自动贡献对局训练数据" data-ui-en="Contribute match training data automatically">自动贡献对局训练数据</span></label>

@@ -7,3 +7,6 @@ function refresh() {
   // The source DOM, images, CSS, links and input state remain owned by the installed site.
 }
 refresh(); onLanguageChange(refresh);
+
+import { mountStarterDownload } from './starter';
+mountStarterDownload();
