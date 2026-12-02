@@ -1,0 +1,54 @@
+name: Arena reload visual QA
+on:
+  push:
+    branches: [qa/arena-reload-visual-dec02]
+    paths: ['.github/qa/reload-visual/**', '.github/workflows/arena-reload-visual.yml']
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build the selected Arena source
+        run: |
+          mkdir -p "$RUNNER_TEMP/qa" "$RUNNER_TEMP/reload-media"
+          cp .github/qa/reload-visual/* "$RUNNER_TEMP/qa/"
+          src=$(cat "$RUNNER_TEMP/qa/source.txt")
+          git fetch origin "$src"
+          git checkout --detach "$src"
+          npm ci --prefix arena-game --no-audit --no-fund
+          (cd arena-game && ./node_modules/.bin/vite build > "$RUNNER_TEMP/build.log")
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 --no-audit --no-fund
+          python3 -m venv "$RUNNER_TEMP/qa/venv"
+          "$RUNNER_TEMP/qa/venv/bin/pip" install Pillow --quiet
+      - name: Play and capture reloads in the real training range
+        run: |
+          export QA_SOURCE=$(cat "$RUNNER_TEMP/qa/source.txt") QA_URL=http://127.0.0.1:4173 QA_OUT="$RUNNER_TEMP/reload-media"
+          export CHROME_BIN=$(command -v google-chrome)
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory arena-game/dist > "$RUNNER_TEMP/http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          node "$RUNNER_TEMP/qa/run.mjs"
+          "$RUNNER_TEMP/qa/venv/bin/python" "$RUNNER_TEMP/qa/media.py" "$QA_OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-reload-${{ github.run_id }}
+          path: ${{ runner.temp }}/reload-media/
+          retention-days: 7
+      - name: Make review images accessible on the temporary QA branch
+        if: success()
+        run: |
+          git switch qa/arena-reload-visual-dec02
+          mkdir -p .github/qa/reload-results
+          cp "$RUNNER_TEMP"/reload-media/{overview.jpg,*-phases.jpg,*-interrupt.jpg,measurements.json} .github/qa/reload-results/
+          git add .github/qa/reload-results
+          git -c user.name='Arena visual QA' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'QA: archive observed training range frames'
+          git push origin HEAD:qa/arena-reload-visual-dec02
