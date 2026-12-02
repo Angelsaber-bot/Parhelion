@@ -143,6 +143,15 @@ function joinProbeSeat(url: string, opts: JoinOptions, signal?: AbortSignal): Pr
   });
 }
 
+export function guestInviteUrl(room: string, pageUrl = 'https://parhelion-game.pages.dev/arena/net-test/') {
+  const page = new URL(pageUrl);
+  // Only the hosted Pages build and its deployment previews are guaranteed reachable from a second subnet.
+  const hosted = page.protocol === 'https:' && (page.hostname === 'parhelion-game.pages.dev' || page.hostname.endsWith('.parhelion-game.pages.dev'));
+  const invite = new URL(hosted ? page.href : 'https://parhelion-game.pages.dev/arena/net-test/');
+  invite.search = ''; invite.hash = ''; invite.searchParams.set('room', room);
+  return invite.href;
+}
+
 export type ProbeSeat = 'both' | Team;
 export type ProbePlacement = 'recommended' | RoomRouteResult['placement'];
 export type ProbeStage = 'routes' | 'connecting' | 'waiting' | 'warmup' | 'live' | 'edge-ws' | 'edge';

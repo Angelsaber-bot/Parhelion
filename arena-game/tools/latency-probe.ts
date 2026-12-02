@@ -2,7 +2,7 @@
 // node --import tsx tools/latency-probe.ts [ws-url] [layout] [--seat both|A|B] [--room ABCDE] [--seconds 15] [--placement recommended|auto|wnam|enam] [--require-fast]
 import { parseArgs } from 'node:util';
 import { LAYOUTS, newRoomCode, normalizeRoomCode, PUBLIC_SERVER } from '../shared/protocol.ts';
-import { runRoomProbe } from '../src/network/roomProbe.ts';
+import { guestInviteUrl, runRoomProbe } from '../src/network/roomProbe.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -21,7 +21,10 @@ if (!layout || !room || !seat || !placement || positionals.length > 2 || !Number
 
 const report = await runRoomProbe({
   url, layout, room, seconds, placement, seat,
-  onSeated: code => { if (seat !== 'both') console.error('Private room ' + code + ', seat ' + seat + ' connected.'); },
+  onSeated: code => {
+    if (seat !== 'both') console.error('Private room ' + code + ', seat ' + seat + ' connected.');
+    if (seat === 'A' && url === PUBLIC_SERVER) console.error(guestInviteUrl(code));
+  },
 });
 console.log(JSON.stringify(report, null, 2));
 if (report.seats.some(seat => !seat.live.inputSnapshotAckMs)) throw new Error('Missing authoritative input confirmation in live snapshots.');

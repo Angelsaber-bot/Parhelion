@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
-import { runRoomProbe } from '../src/network/roomProbe.ts';
+import { guestInviteUrl, runRoomProbe } from '../src/network/roomProbe.ts';
 import { joinOnline, type Session } from '../src/network/session.ts';
 
 vi.mock('../src/network/session.ts', () => ({ joinOnline: vi.fn() }));
@@ -26,7 +26,7 @@ beforeEach(() => {
     return session;
   });
   timer = setInterval(() => {
-    if (!core) return;
+    if (!core || sessions.size < 2) return;
     const snap = core.step((id, feedback) => sessions.get(id)?.onFeedback?.(feedback));
     if (snap) for (const session of sessions.values()) session.onSnapshot(snap);
     if (core.match.tick % 60 === 0) for (const session of sessions.values()) session.onRoomRtt?.(12);
@@ -53,7 +53,7 @@ it('leaves the other seat empty until a second endpoint joins, then reports only
     expect(seat.live.inputs).toBeGreaterThan(108); expect(seat.rawLiveMs?.roomRtt.length).toBeGreaterThan(0);
   }
   expect(sessions.size).toBe(0);
-});
+}, 15000);
 
 it('can cancel a host waiting for a peer and refuses to create an unpaired guest', async () => {
   const controller = new AbortController();
@@ -63,4 +63,13 @@ it('can cancel a host waiting for a peer and refuses to create an unpaired guest
   expect(sessions.size).toBe(0);
   await expect(runRoomProbe({ url: endpoint, seat: 'B' })).rejects.toThrow(/room code/);
   expect(vi.mocked(joinOnline)).toHaveBeenCalledTimes(1);
+});
+
+it('shares a public guest link from a local build and preserves deployed previews', () => {
+  const publicLink = 'https://parhelion-game.pages.dev/arena/net-test/?room=AZDEF';
+  expect(guestInviteUrl('AZDEF', 'http://127.0.0.1:8787/arena/net-test/')).toBe(publicLink);
+  expect(guestInviteUrl('AZDEF', 'http://192.168.10.4/arena/net-test/')).toBe(publicLink);
+  expect(guestInviteUrl('AZDEF', 'file:///local/net-test/index.html')).toBe(publicLink);
+  expect(guestInviteUrl('AZDEF', 'https://nightly.parhelion-game.pages.dev/arena/net-test/?room=XXXXX#old'))
+    .toBe('https://nightly.parhelion-game.pages.dev/arena/net-test/?room=AZDEF');
 });

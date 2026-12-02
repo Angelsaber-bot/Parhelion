@@ -1,6 +1,6 @@
 import { bilingual as bi, getLanguage } from '../../../shared-client/i18n.ts';
 import { newRoomCode, normalizeRoomCode, PUBLIC_SERVER } from '../../shared/protocol.ts';
-import { runRoomProbe, type ProbePlacement, type ProbeSeat, type ProbeReport, type ProbeStage } from './roomProbe.ts';
+import { guestInviteUrl, runRoomProbe, type ProbePlacement, type ProbeSeat, type ProbeReport, type ProbeStage } from './roomProbe.ts';
 
 const byId = (id: string) => document.getElementById(id)!;
 const start = byId('start') as HTMLButtonElement, cancel = byId('cancel') as HTMLButtonElement;
@@ -71,6 +71,10 @@ tableRow(byId('columns'), [
 ], true);
 
 function showReport(report: ProbeReport) {
+  byId('topology').textContent = report.seatMode === 'both'
+    ? bi('两个席位来自这个浏览器，结果反映同一条客户端线路。', 'Both seats used this browser and its network connection.')
+    : bi('房间 ', 'Room ') + report.room + ' · ' + bi('本设备席位 ', 'This device measured seat ') + report.seatMode +
+      bi('。是否跨网取决于两台设备实际接入的网络或校园子网。', '. The networks or school subnets used are determined by how the two devices were connected.');
   const rows = byId('rows');
   rows.replaceChildren();
   const edgeEcho = report.edgeWebSocket, wsTimes = edgeEcho?.roundTripMs;
@@ -155,10 +159,9 @@ start.onclick = async () => {
       onSeated: room => {
         if (seatMode !== 'A') return;
         copyInvite.textContent = bi('复制链接', 'Copy link');
-        const invite = new URL(location.href);
-        invite.search = ''; invite.hash = ''; invite.searchParams.set('room', room);
+        const invite = guestInviteUrl(room, location.href);
         const link = byId('guest-link') as HTMLAnchorElement;
-        link.href = invite.href; link.textContent = invite.href;
+        link.href = invite; link.textContent = invite;
         byId('invite-message').textContent = bi('房间号 ', 'Room ') + room +
           bi(' · 在另一台设备上打开此链接，点击开始。', ' · Open this link on the other device and start its test.');
         byId('invite').hidden = false;
