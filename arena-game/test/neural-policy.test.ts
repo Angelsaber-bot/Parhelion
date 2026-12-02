@@ -47,7 +47,7 @@ function fixture(): NeuralPolicyModel {
 function releaseFixture(): NeuralPolicyModel {
   const model = fixture();
   const columns = (row: number[]) => Array.from({ length: V5_FEATURE_COUNT }, (_, col) => row[col % row.length] * (col < row.length ? 1 : .5));
-  return { ...model, version: 5, controller: 'learned-input-v2', interval: 6,
+  return { ...model, version: 5, controller: 'learned-input-v2', interval: 6, release: bundledOpponent.release ?? 1,
     embed: { weight: model.embed.weight.map(columns), bias: model.embed.bias } };
 }
 

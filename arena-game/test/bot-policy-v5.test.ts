@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
 import { botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable } from '../shared/botObservation.ts';
-import { seededRandom } from '../shared/botNeuralControl.ts';
+import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
+import { BTN } from '../shared/sim.ts';
 import { bundledOpponent, currentRelease, learnedOpponent } from '../shared/learnedOpponent.ts';
 import { legacyOpponent } from '../shared/legacyOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
@@ -45,6 +46,33 @@ describe('version 5 bot policy', () => {
     // Version 4 weights may not carry version 5 fields.
     const v4 = JSON.parse(JSON.stringify(legacyOpponent));
     expect(parseNeuralPolicy({ ...v4, interval: 6 })).toBeUndefined();
+  });
+
+  it('samples only the listed keys at play time and keeps everything else greedy', () => {
+    const raw = JSON.parse(JSON.stringify(bundledOpponent));
+    expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, keys: BTN.SHIELD | BTN.THROW } })?.play)
+      .toEqual({ axisStd: 0, sample: false, keys: BTN.SHIELD | BTN.THROW });
+    expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, keys: 128 } })).toBeUndefined();
+    const select = playAction({ axisStd: 0, sample: false, keys: BTN.SHIELD | BTN.THROW }, seededRandom(3));
+    // Fire is clearly on, jump clearly off, the ability a coin flip and the throw never.
+    const logits = [.3, -.2, .5, .9, 4, -4, -4, 0, -4, -4, -30, 5, 0, 0];
+    let ability = 0;
+    for (let i = 0; i < 400; i++) {
+      const action = select([], logits, false);
+      expect(action.axes.slice(0, 4)).toEqual(logits.slice(0, 4));
+      expect(action.buttons & BTN.FIRE).toBe(BTN.FIRE);
+      expect(action.buttons & (BTN.JUMP | BTN.THROW)).toBe(0);
+      expect(action.weapon).toBe(0);
+      if (action.buttons & BTN.SHIELD) ability++;
+    }
+    expect(ability).toBeGreaterThan(150);
+    expect(ability).toBeLessThan(250);
+    // With a threshold the listed keys become a deterministic, lower cut-off.
+    const cut = playAction({ axisStd: 0, sample: false, keys: BTN.SHIELD, threshold: .09 }, seededRandom(4));
+    const at = (logit: number) => cut([], [0, 0, 0, 0, 4, -4, -4, logit, -4, -4, -4, 5, 0, 0], false).buttons & BTN.SHIELD;
+    expect(at(Math.log(.08 / .92))).toBe(0);
+    expect(at(Math.log(.1 / .9))).toBe(BTN.SHIELD);
+    expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, keys: BTN.SHIELD, threshold: 1 } })).toBeUndefined();
   });
 
   it('runs the exported network on the full observation', () => {
@@ -123,6 +151,11 @@ describe('version 5 bot policy', () => {
   it('keeps the bundled policy when the service still serves an older release', async () => {
     expect(currentRelease(legacyOpponent)).toBe(false);
     expect(currentRelease(bundledOpponent)).toBe(true);
+    // Within version 5 the release number orders weights: the first v5 release yields to the bundled one.
+    expect(bundledOpponent.release).toBeGreaterThanOrEqual(2);
+    expect(currentRelease({ ...bundledOpponent, release: undefined })).toBe(false);
+    expect(currentRelease({ ...bundledOpponent, release: bundledOpponent.release! + 1 })).toBe(true);
+    expect(parseNeuralPolicy({ ...JSON.parse(JSON.stringify(legacyOpponent)), release: 2 })).toBeUndefined();
     vi.stubGlobal('fetch', () => Promise.resolve(Response.json(legacyOpponent)));
     expect((await releasedBotPolicies(PUBLIC_TRAINER).forMatch()).neural).toBeUndefined();
     vi.stubGlobal('fetch', () => Promise.resolve(Response.json(bundledOpponent)));

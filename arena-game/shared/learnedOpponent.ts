@@ -15,9 +15,12 @@ export function bundledPolicy(raw: unknown): NeuralPolicyModel {
 /** The self-play policy shipped with the game. Offline play uses it when no newer release is available. */
 export const bundledOpponent = bundledPolicy(weights);
 
-/** Release selection: a published model replaces the bundled one only if it is at least as new. */
+/** Release selection: a published model replaces the bundled one only if it is at least as new
+ * (a later policy version, or the same version with the same or a later release number). */
 export function currentRelease(model?: NeuralPolicyModel | null): model is NeuralPolicyModel {
-  return directPolicy(model) && model.version >= bundledOpponent.version;
+  if (!directPolicy(model)) return false;
+  if (model.version !== bundledOpponent.version) return model.version > bundledOpponent.version;
+  return (model.release ?? 1) >= (bundledOpponent.release ?? 1);
 }
 
 /** One policy context per seat. Outside play, send only the current pose. An explicit

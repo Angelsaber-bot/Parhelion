@@ -9,7 +9,8 @@ import { wrapAngle } from '../../shared/humanCombat.ts';
 const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
 import { type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
-import type { Input, PlayerState } from '../../shared/sim.ts';
+import { aimDir, type Input, type PlayerState } from '../../shared/sim.ts';
+import { raycastMap } from '../../shared/map.ts';
 import {
   createMatch, DEFAULT_REWARDS, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, TICK, type MatchSpec, type Rewards,
@@ -24,10 +25,13 @@ interface Seat {
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
   life: number;
+  /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
+  trail: [number, number][]; contactAt: number; lastYaw: number | null; lastForward: number;
 }
 
 function newSeat(id: string, team: Team): Seat {
-  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1 };
+  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1,
+    trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0 };
 }
 
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards): Controller {
@@ -37,7 +41,11 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
   const select = sampler(axisStd, random, (_logits, _action, raw) => {
     const { match, me } = current!;
     const obsRow = lastObs!;
-    if (seat.life !== me.lifeId) { seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null; }
+    if (seat.life !== me.lifeId) {
+      seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
+      seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
+    }
+    if (obsRow[0] > 0) seat.contactAt = match.tick;
     // Shaping and stuck penalties belong to the previous decision of the same life.
     // Potential-based shaping (Ng et al., 1999): closing distance to an enemy and closing the angle
     // between the crosshair and a noticed contact. Neither changes which policy is optimal.
@@ -47,7 +55,27 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       const k = seat.rew.length - 1;
       if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
       if (seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15) seat.rew[k] -= rewards.stuck;
+      // Searching behaviour: no enemy noticed for a second.
+      if (match.tick - seat.contactAt > TICK) {
+        if (seat.lastYaw !== null) {
+          const turned = Math.abs(Math.atan2(Math.sin(me.yaw - seat.lastYaw), Math.cos(me.yaw - seat.lastYaw)));
+          seat.rew[k] -= rewards.spin * Math.max(0, turned - .15);
+        }
+        if (seat.trail.length >= 30) {
+          let path = 0;
+          for (let i = 1; i < seat.trail.length; i++) path += Math.hypot(seat.trail[i][0] - seat.trail[i - 1][0], seat.trail[i][1] - seat.trail[i - 1][1]);
+          const net = Math.hypot(me.x - seat.trail[0][0], me.z - seat.trail[0][1]);
+          if (path >= 4 && net < .35 * path) seat.rew[k] -= rewards.loop;
+        }
+        if (match.tick - seat.contactAt > 5 * TICK) seat.rew[k] -= rewards.idle;
+      }
+      // Walking into a wall: forward held and the body ray is blocked within half a metre.
+      if (seat.lastForward > .5 && raycastMap(match.map, [me.x, me.y + .5, me.z], aimDir(me.yaw, 0), 1) < .5) seat.rew[k] -= rewards.wall;
     }
+    seat.trail.push([me.x, me.z]);
+    if (seat.trail.length > 30) seat.trail.shift();
+    seat.lastYaw = me.yaw;
+    seat.lastForward = Math.tanh(raw[3]);
     // Holding the crosshair on a noticed enemy (the reticle a player sees) earns a little each decision.
     if (obsRow[CROSSHAIR] > 0 && seat.rew.length && !seat.lifeStart) seat.rew[seat.rew.length - 1] += rewards.onTarget;
     seat.potential = phi;
@@ -59,7 +87,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     seat.lifeStart = false;
     seat.lastPos = [me.x, me.z];
     seat.lastMove = Math.hypot(Math.tanh(raw[2]), Math.tanh(raw[3]));
-  });
+  }, rewards.keyBonus);
   let lastObs: number[] | null = null;
   const actor = neuralBotControl(model, (obs, logits, first) => { lastObs = obs; return select(obs, logits); }, random);
   let seq = 0;

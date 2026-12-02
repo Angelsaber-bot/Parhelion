@@ -37,8 +37,13 @@ export interface NeuralPolicyModel {
   controller?: 'perceptual-options-v1' | 'perceptual-options-v2' | 'learned-input-v1' | 'learned-input-v2';
   /** Version 5: simulation ticks between decisions (default 12). */
   interval?: number;
-  /** Version 5: exploration kept at play time. Axes add Gaussian noise; buttons and slot are sampled. */
-  play?: { axisStd: number; sample: boolean };
+  /** Version 5: release number within the version (default 1). A newer release replaces an older one. */
+  release?: number;
+  /** Version 5 play mode. `sample`: axes add Gaussian noise and every key and the slot are sampled.
+   * `keys`: a BTN mask sampled from the policy's own probability while everything else stays greedy
+   * (an ability the policy uses "soon" has a moderate per-decision probability that greedy would never fire).
+   * `threshold`: press those keys when their probability exceeds it instead of sampling (a lower greedy cut-off). */
+  play?: { axisStd: number; sample: boolean; keys?: number; threshold?: number };
   /** Version 5: linear path from the newest observation straight to the outputs (wide and deep). */
   skip?: { weight: number[][] };
   context: number;
@@ -77,7 +82,7 @@ function norm(v: unknown, size: number): v is Norm {
 /** Checks dimensions, rules compatibility, numeric parameters and the per-decision compute budget. */
 export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (!object(raw)) return undefined;
-  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip } = raw;
+  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip, release } = raw;
   if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== NEURAL_POLICY_VERSION) return undefined;
   const controllers = [undefined, undefined, 'perceptual-options-v1', 'perceptual-options-v2', 'learned-input-v1', 'learned-input-v2'] as const;
   const expectedController = controllers[version];
@@ -85,8 +90,11 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (rulesVersion !== RULES_VERSION || (synthetic !== undefined && synthetic !== true) || !integer(context, 1, 16) || !integer(width, 2, 128) ||
       !integer(heads, 1, 8) || width % heads || !Array.isArray(layers) || layers.length < 1 || layers.length > 6) return undefined;
   if (version === 5 ? !integer(interval, 2, 24) : interval !== undefined) return undefined;
+  if (release !== undefined && (version !== 5 || !integer(release, 1, 1_000_000))) return undefined;
   if (play !== undefined && (version !== 5 || !object(play) || typeof play.sample !== 'boolean' ||
-      typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1))) return undefined;
+      typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1) ||
+      (play.keys !== undefined && !integer(play.keys, 0, 127)) ||
+      (play.threshold !== undefined && !(typeof play.threshold === 'number' && play.threshold > 0 && play.threshold < 1)))) return undefined;
   const features = version === 5 ? V5_FEATURE_COUNT : NEURAL_FEATURE_COUNT;
   if (skip !== undefined && (version !== 5 || !object(skip) || !matrix(skip.weight, NEURAL_OUTPUT_COUNT, features))) return undefined;
 
@@ -109,7 +117,10 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   return { version, rulesVersion, context, width, heads, embed, position, layers: validatedLayers, norm: finalNorm, out,
     ...(synthetic ? { synthetic } : {}), ...(expectedController ? { controller: expectedController } : {}),
     ...(version === 5 ? { interval: interval as number } : {}),
-    ...(play ? { play: { axisStd: play.axisStd as number, sample: play.sample as boolean } } : {}),
+    ...(release !== undefined ? { release: release as number } : {}),
+    ...(play ? { play: { axisStd: play.axisStd as number, sample: play.sample as boolean,
+      ...(play.keys !== undefined ? { keys: play.keys as number } : {}),
+      ...(play.threshold !== undefined ? { threshold: play.threshold as number } : {}) } } : {}),
     ...(skip ? { skip: { weight: (skip as { weight: number[][] }).weight } } : {}) };
 }
 

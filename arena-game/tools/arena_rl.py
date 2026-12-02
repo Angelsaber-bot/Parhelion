@@ -158,30 +158,36 @@ class Critic(nn.Module):
         return self.out(F.silu(self.norm(x)))
 
 
-KEY_FLOOR, SLOT_FLOOR, TRY_FLOOR = -6., -6.5, -2.5
-ABILITY_READY, UTILITY_READY, MELEE = 76, 79, (81, 85, 89)
+ABILITY_KEY, THROW_KEY = 7, 10  # logits index of BTN.SHIELD (hero ability) and BTN.THROW
+ABILITY_READY_OBS, UTILITY_READY_OBS = 76, 79  # V5_FEATURES 'ability.ready', 'utility.ready'
 
 
-def exploration_logits(logits, obs):
-    """Mirror of explorationLogits in scripts/arena-rl/env.ts (contextual exploration floors).
-    Gradients still flow above the floor; play is greedy and never sees it."""
+def exploration_logits(logits, obs, bonus=0.):
+    """Mirror of explorationLogits in scripts/arena-rl/env.ts: an additive, annealed bonus for trying the
+    ability (ready, enemy noticed) and a throw (ready, enemy 8 m or more away). Gradients reach the logits."""
+    if not bonus:
+        return logits
     contact = obs[:, 0] > 0
-    distance = obs[:, 3] * 45
-    full = lambda value: torch.full_like(logits[:, 0], value)
-    ability_floor = torch.where(contact & (obs[:, ABILITY_READY] > 0), full(TRY_FLOOR), full(KEY_FLOOR))
-    throw_floor = torch.where(contact & (obs[:, UTILITY_READY] > 0) & (distance >= 8), full(TRY_FLOOR), full(KEY_FLOOR))
-    keys = logits[:, 4:11]
-    keys = torch.cat((keys[:, :3], torch.maximum(keys[:, 3], ability_floor)[:, None], keys[:, 4:6],
-                      torch.maximum(keys[:, 6], throw_floor)[:, None]), 1)
-    slots = logits[:, 11:14]
-    peak = slots.max(dim=1, keepdim=True).values.detach()
-    melee = torch.stack([obs[:, m] > 0 for m in MELEE], 1) & (contact & (distance < 6))[:, None]
-    slots = torch.maximum(slots, peak + torch.where(melee, TRY_FLOOR, SLOT_FLOOR))
-    return torch.cat((logits[:, :4], keys, slots), 1)
+    ability = (contact & (obs[:, ABILITY_READY_OBS] > 0)).to(logits.dtype) * bonus
+    throw = (contact & (obs[:, UTILITY_READY_OBS] > 0) & (obs[:, 3] * 45 >= 8)).to(logits.dtype) * bonus
+    extra = torch.zeros_like(logits)
+    extra[:, ABILITY_KEY] = ability
+    extra[:, THROW_KEY] = throw
+    return logits + extra
 
 
-def distributions(logits, log_std, obs):
-    logits = exploration_logits(logits, obs)
+def reset_keys(actor, keys, bias):
+    """Give keys the policy has learned never to press a small, state-independent probability again, so
+    self-play can find where they pay off. Clamped floors cannot do this: they pass no gradient below them."""
+    with torch.no_grad():
+        for k in keys:
+            actor.out.weight[k].zero_()
+            actor.out.bias[k] = bias
+            actor.skip.weight[k].zero_()
+
+
+def distributions(logits, log_std, obs, bonus=0.):
+    logits = exploration_logits(logits, obs, bonus)
     return (Normal(logits[:, :4], log_std.exp().expand_as(logits[:, :4])), Bernoulli(logits=logits[:, 4:11]),
             Categorical(logits=logits[:, 11:14]))
 
@@ -326,7 +332,7 @@ class League:
         return {n: round(self.win_rate(n), 3) for n in self.entries}
 
 
-def match_specs(rng, league, count, seconds, encounter=0.):
+def match_specs(rng, league, count, seconds, encounter=0., smoke=0.):
     specs = []
     for _ in range(count):
         name, opponent = league.pick(rng)
@@ -334,11 +340,12 @@ def match_specs(rng, league, count, seconds, encounter=0.):
         team = rng.choice(["A", "B"])
         full = rng.random() < .25
         clock = MATCH_TICKS if full else rng.randint(seconds * 60, MATCH_TICKS)
-        close = rng.random() < encounter
+        smoked = rng.random() < smoke
+        close = smoked or rng.random() < encounter
         # Encounter starts are short: the first engagement is what they are for.
         specs.append({"map": rng.choice(MAPS), "layout": layout, "team": team, "seconds": max(20, seconds // 3) if close else seconds,
                       "clockStart": clock, "seed": rng.randrange(2**31), "opponent": opponent, "opponentName": name,
-                      "encounter": close})
+                      "encounter": close, **({"smoke": rng.choice(["edge", "edge", "between"])} if smoked else {})})
     return specs
 
 
@@ -426,6 +433,13 @@ def train(args):
         with torch.no_grad():
             actor.log_std.copy_(torch.tensor([args.aim_std, args.aim_std, args.move_std, args.move_std]).log())
         print(f"initialized from {args.init}", flush=True)
+    if args.reset_keys:
+        reset_keys(actor, [int(k) for k in args.reset_keys.split(",")], args.reset_bias)
+        for opt_state in opt_actor.state.values():
+            for value in opt_state.values():
+                if torch.is_tensor(value) and value.dim() >= 1 and value.shape[0] == OUTPUTS:
+                    value[[int(k) for k in args.reset_keys.split(",")]] = 0
+        print(f"re-initialized key outputs {args.reset_keys} to bias {args.reset_bias}", flush=True)
     device = torch.device(args.device if args.device != "auto" else ("mps" if torch.backends.mps.is_available() else "cpu"))
     actor.to(device)
     critic.to(device)
@@ -444,12 +458,18 @@ def train(args):
         frac = iteration / max(1, args.iterations)
         shaping = max(0., 1 - frac / args.shaping_until)
         policy_path = run / "policies" / f"policy-{iteration}.json"
-        policy_path.write_text(json.dumps(actor.export(rules, args.interval)))
+        policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
         job = {"iteration": iteration, "path": policy_path, "state": {k: v.detach().clone() for k, v in actor.state_dict().items()},
                "std": actor.log_std.exp().tolist(), "approach": args.approach * shaping}
-        rewards = {"approach": args.approach * shaping, "aim": args.aim * shaping, "onTarget": args.on_target * shaping, "stuck": args.stuck}
+        bonus = args.key_bonus * max(0., 1 - (iteration - args.key_bonus_from) / max(1, args.key_bonus_until - args.key_bonus_from)) \
+            if args.key_bonus and iteration < args.key_bonus_until else 0.
+        job["bonus"] = bonus
+        rewards = {"approach": max(args.approach * shaping, args.approach_floor), "aim": args.aim * shaping, "onTarget": args.on_target * shaping,
+                   "stuck": args.stuck, "spin": args.spin, "loop": args.loop, "wall": args.wall, "idle": args.idle,
+                   "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken,
+                   "keyBonus": bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
-        specs = match_specs(rng, league, args.workers * args.matches, args.seconds, encounter)
+        specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke)
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
                      "out": str(run / "rollouts" / f"i{iteration % 2}w{w}"), "rewards": rewards} for w in range(args.workers)]
         job["t0"] = time.time()
@@ -507,7 +527,7 @@ def train(args):
                 values = torch.empty(n, device=device)
                 for chunk in torch.arange(n, device=device).split(8192):
                     logits = behavior(windows(chunk))
-                    old_logp[chunk] = log_prob(distributions(logits, behavior.log_std, obs_d[chunk]), act_d[chunk])
+                    old_logp[chunk] = log_prob(distributions(logits, behavior.log_std, obs_d[chunk], job["bonus"]), act_d[chunk])
                     values[chunk] = critic.head.value(critic(obs_d[chunk], pr_d[chunk]))
             adv, ret = gae(rew, values.cpu(), flags, args.gamma, args.lam)
             adv, ret = adv.to(device), ret.to(device)
@@ -518,7 +538,7 @@ def train(args):
                     if len(mb) < args.minibatch // 4:
                         continue
                     logits = actor(windows(mb))
-                    parts_ = distributions(logits, actor.log_std, obs_d[mb])
+                    parts_ = distributions(logits, actor.log_std, obs_d[mb], job["bonus"])
                     logp = log_prob(parts_, act_d[mb])
                     log_ratio = (logp - old_logp[mb]).clamp(-20, 20)
                     ratio = log_ratio.exp()
@@ -571,14 +591,14 @@ def train(args):
                 "league": league.summary(),
             }
             policy_path = run / "policies" / f"policy-{iteration + 1}.json"
-            policy_path.write_text(json.dumps(actor.export(rules, args.interval)))
+            policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
             if evaluating:
                 opponents = {"scripted-normal": {"kind": "scripted", "skill": "normal"},
                              "scripted-hard": {"kind": "scripted", "skill": "hard"}}
                 for path in args.opponent:
                     opponents[Path(path).stem] = {"kind": "model", "path": str(Path(path).resolve())}
                 record["eval"] = evaluate(workers, policy_path, actor.log_std.exp().tolist(), opponents, random.Random(iteration),
-                                          args.eval_matches, args.eval_seconds, True)
+                                          args.eval_matches, args.eval_seconds, not args.play_keys)
                 if args.eval_greedy:
                     record["evalGreedy"] = evaluate(workers, policy_path, actor.log_std.exp().tolist(),
                                                     {"scripted-normal": opponents["scripted-normal"]}, random.Random(iteration),
@@ -598,7 +618,7 @@ def train(args):
                     stale.unlink(missing_ok=True)
             if (iteration + 1) % args.save_every == 0 or iteration + 1 == args.iterations:
                 save(run, actor, critic, opt_actor, opt_critic, iteration + 1, league, rng, args)
-                (run / "latest.json").write_text(json.dumps(actor.export(rules, args.interval)))
+                (run / "latest.json").write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
             if (run / "stop").exists():
                 print("stop requested", flush=True)
                 break
@@ -610,6 +630,11 @@ def train(args):
         save(run, actor, critic, opt_actor, opt_critic, iteration + 1, league, rng, args)
         for w in workers:
             w.close()
+
+
+def play_mode(args):
+    keys = getattr(args, "play_keys", 0)
+    return {"axisStd": 0, "sample": False, "keys": keys} if keys else None
 
 
 def save(run, actor, critic, opt_actor, opt_critic, iteration, league, rng, args):
@@ -770,6 +795,17 @@ def main():
     t.add_argument("--sparring-weight", type=float, default=3.)
     t.add_argument("--shaping-until", type=float, default=.6)
     t.add_argument("--stuck", type=float, default=.01)
+    t.add_argument("--approach-floor", type=float, default=0., help="approach shaping never decays below this")
+    t.add_argument("--spin", type=float, default=0., help="cost per radian turned beyond 1.5 rad/s while searching")
+    t.add_argument("--loop", type=float, default=0., help="cost per decision after 3 s of travel that went nowhere")
+    t.add_argument("--wall", type=float, default=0., help="cost per decision walking forward into a wall")
+    t.add_argument("--idle", type=float, default=0., help="cost per decision after 5 s without noticing an enemy")
+    t.add_argument("--kill", type=float, default=1.)
+    t.add_argument("--death", type=float, default=1.)
+    t.add_argument("--dealt", type=float, default=.003)
+    t.add_argument("--taken", type=float, default=.002)
+    t.add_argument("--smoke", type=float, default=0., help="share of matches that start beside a fresh smoke")
+    t.add_argument("--encounter-floor", type=float, default=0.)
     t.add_argument("--aim", type=float, default=.4)
     t.add_argument("--on-target", type=float, default=.02)
     t.add_argument("--encounter", type=float, default=.6, help="initial share of matches that start in sight of the rival")
@@ -787,6 +823,12 @@ def main():
     t.add_argument("--seed", type=int, default=7)
     t.add_argument("--device", default="auto")
     t.add_argument("--critic-warmup", type=int, default=0, help="iterations that train only the critic (after --init)")
+    t.add_argument("--reset-keys", default="", help="comma-separated logit indices to re-initialize after loading (7 ability, 10 throw)")
+    t.add_argument("--reset-bias", type=float, default=-3.5)
+    t.add_argument("--play-keys", type=int, default=0, help="BTN mask sampled at play time in exported policies (8 ability, 64 throw)")
+    t.add_argument("--key-bonus", type=float, default=0., help="annealed logit bonus for contextual ability/throw tries")
+    t.add_argument("--key-bonus-from", type=int, default=0)
+    t.add_argument("--key-bonus-until", type=int, default=0)
     d = sub.add_parser("distill")
     d.add_argument("--teacher", required=True)
     d.add_argument("--output", required=True)

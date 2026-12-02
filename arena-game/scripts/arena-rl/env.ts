@@ -7,8 +7,9 @@ import { Bot, BOT_SKILL } from '../../shared/bot.ts';
 import { neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
 import { learnedTactics } from '../../shared/botTactics.ts';
 import tacticsModel from '../../shared/botTacticsModel.json';
-import { CHARACTERS, DASH, MATCH_TICKS, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Team, type TeamLayout } from '../../shared/content.ts';
+import { CHARACTERS, DASH, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Team, type TeamLayout } from '../../shared/content.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
+import { settleSmoke } from '../../shared/grenade.ts';
 import { lineOfSight, type Vec3 } from '../../shared/map.ts';
 import { Match, type Controller } from '../../shared/match.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
@@ -28,13 +29,22 @@ export interface MatchSpec {
   opponent: OpponentSpec; opponentName: string;
   /** Curriculum: start both teams 6-22 m apart with a clear line, instead of at their spawns. */
   encounter?: boolean;
+  /** Curriculum: a fresh smoke at the start, with the rival just inside its near rim ('edge') or the cloud
+   * across the line between the teams ('between'). Implies an encounter start. */
+  smoke?: 'edge' | 'between';
 }
 
 export interface Rewards {
   kill: number; death: number; team: number; dealt: number; taken: number; win: number;
   approach: number; aim: number; onTarget: number; stuck: number;
+  /** Annealed exploration bonus for the ability and the throw (logit units). */
+  keyBonus: number;
+  /** Behaviour costs while searching (no enemy noticed for a second): turning faster than 1.5 rad/s,
+   * looping (3 s of travel that went nowhere), walking into a wall, and going long without any contact. */
+  spin: number; loop: number; wall: number; idle: number;
 }
-export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01 };
+export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01, keyBonus: 0,
+  spin: 0, loop: 0, wall: 0, idle: 0 };
 
 /** Curriculum sparring partner: the rule-based bot's movement with very slow, inaccurate shooting. */
 const SPARRING = { reaction: 90, aimRate: .03, aimError: .12, fireCone: .03, settle: .4, lag: 12, burst: [4, 8] as [number, number],
@@ -51,31 +61,25 @@ export function loadModel(path: string): NeuralPolicyModel {
   return model;
 }
 
-/** Training-time exploration floor (tools/arena_rl.py applies the same transform). Low everywhere, raised
- * where a player would plausibly try the action: the ability when it is ready and an enemy is noticed, a
- * throw when it is ready and the enemy is 8 m or more away, and the melee slot when the enemy is within
- * 6 m. Self-play can then learn when they pay off. Play is greedy and never sees the floor. */
-export const KEY_FLOOR = -6, SLOT_FLOOR = -6.5, TRY_FLOOR = -2.5;
-const ABILITY_READY = 76, UTILITY_READY = 79, MELEE = [81, 85, 89];
-export function explorationLogits(raw: readonly number[], obs: readonly number[]): number[] {
+/** Training-time transform of the logits before sampling (tools/arena_rl.py mirrors it). An additive,
+ * annealed bonus makes the policy try the ability when it is ready and an enemy is noticed, and a throw when
+ * it is ready with the enemy 8 m or more away. Additive, so gradients reach the policy's own logits (a clamped
+ * floor passes none); the trainer anneals `bonus` to 0, and play never applies it. */
+const ABILITY_READY = 76, UTILITY_READY = 79;
+export function explorationLogits(raw: readonly number[], obs: readonly number[], bonus = 0): number[] {
   const logits = raw.slice();
-  const contact = obs[0] > 0, distance = obs[3] * 45;
-  logits[7] = Math.max(logits[7], contact && obs[ABILITY_READY] > 0 ? TRY_FLOOR : KEY_FLOOR); // ability (BTN.SHIELD)
-  logits[10] = Math.max(logits[10], contact && obs[UTILITY_READY] > 0 && distance >= 8 ? TRY_FLOOR : KEY_FLOOR); // throw
-  const peak = Math.max(logits[11], logits[12], logits[13]);
-  for (let slot = 0; slot < 3; slot++) {
-    const tryMelee = contact && distance < 6 && obs[MELEE[slot]] > 0;
-    logits[11 + slot] = Math.max(logits[11 + slot], peak + (tryMelee ? TRY_FLOOR : SLOT_FLOOR));
-  }
+  if (!bonus || !(obs[0] > 0)) return logits;
+  if (obs[ABILITY_READY] > 0) logits[7] += bonus;
+  if (obs[UTILITY_READY] > 0 && obs[3] * 45 >= 8) logits[10] += bonus;
   return logits;
 }
 
 /** Sample from the training distribution: Gaussian axes (pre-tanh), Bernoulli keys, categorical slot. */
-export function sampler(axisStd: readonly number[], random: () => number, record?: (logits: number[], action: NeuralAction, raw: number[]) => void) {
+export function sampler(axisStd: readonly number[], random: () => number, record?: (logits: number[], action: NeuralAction, raw: number[]) => void, bonus = 0) {
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   const BUTTONS = [1, 2, 4, 8, 16, 32, 64];
   return (obs: number[], rawLogits: number[]): NeuralAction => {
-    const logits = explorationLogits(rawLogits, obs);
+    const logits = explorationLogits(rawLogits, obs, bonus);
     const axes = logits.slice(0, 4).map((mean, i) => mean + axisStd[i] * normal());
     const keys: number[] = [];
     let buttons = 0;
@@ -179,12 +183,12 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   m.phase = 'countdown'; m.phaseT = 1;
   m.step(); m.snapshot();
   m.phaseT = Math.max(TICK_HZ, Math.min(MATCH_TICKS, Math.round(spec.clockStart)));
-  if (spec.encounter) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random);
+  if (spec.encounter || spec.smoke) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random, spec.smoke);
   return { match: m, ids, random };
 }
 
 /** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */
-function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number) {
+function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number, smoke?: 'edge' | 'between') {
   const nav = navFor(m), nodes = nav.nodes.filter(n => n.links.length >= 4);
   const eye = (n: { x: number; y: number; z: number }): Vec3 => [n.x, n.y + m.map.eye, n.z];
   for (let attempt = 0; attempt < 400; attempt++) {
@@ -209,6 +213,14 @@ function placeEncounter(m: Match, mine: string[], theirs: string[], random: () =
     });
     place(mine, a, b, Math.PI / 3);
     place(theirs, b, a, Math.PI / 2);
+    if (smoke) {
+      // Centre behind the rival (rival just inside the near rim) or across the middle of the line.
+      const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d;
+      const c = smoke === 'edge' ? { x: b.x + ux * SMOKE.radius * (.75 + .2 * random()), z: b.z + uz * SMOKE.radius * (.75 + .2 * random()) }
+        : { x: (a.x + b.x) / 2 + (random() - .5) * 2, z: (a.z + b.z) / 2 + (random() - .5) * 2 };
+      const node = nav.nearest(c.x, (a.y + b.y) / 2, c.z);
+      if (node) m.smokes.push(settleSmoke(m.map, { id: -1, owner: theirs[0], x: node.x, y: node.y, z: node.z, life: SMOKE.life - SMOKE.bloom }));
+    }
     return;
   }
 }

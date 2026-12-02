@@ -37,9 +37,19 @@ export function seededRandom(seed = Math.random() * 4294967296) {
 }
 
 /** Version 5 keeps a little of its training exploration when it plays: aim noise and sampled keys. */
-export function playAction(play: { axisStd: number; sample: boolean }, random: () => number): SelectAction {
+export function playAction(play: { axisStd: number; sample: boolean; keys?: number; threshold?: number }, random: () => number): SelectAction {
   return (observation, logits) => {
-    if (!play.sample) return greedyAction(observation, logits);
+    if (!play.sample) {
+      const action = greedyAction(observation, logits);
+      if (!play.keys) return action;
+      let buttons = action.buttons & ~play.keys;
+      BUTTONS.forEach((button, i) => {
+        if (!(play.keys! & button)) return;
+        const p = 1 / (1 + Math.exp(-logits[4 + i]));
+        if (play.threshold !== undefined ? p > play.threshold : random() < p) buttons |= button;
+      });
+      return { ...action, buttons };
+    }
     const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
     const axes = logits.slice(0, 4).map(mean => mean + play.axisStd * normal());
     let buttons = 0;
