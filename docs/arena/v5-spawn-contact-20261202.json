@@ -1,0 +1,1250 @@
+{
+  "rulesVersion": 43,
+  "releaseCommit": "d19fc009b6ee425805a22415196c4e0d16bba55c",
+  "evaluationFixCommit": "634d064765ec28a5a4e3e1991fb3319db4bdea3a",
+  "method": {
+    "spawn": "30 s trials. Each panel contains two unseen seeds x nine maps x both seats x four starts. Low displacement means under 1.5 m excursion in a 3 s unseen window. Signed forward velocity is averaged across equally weighted map/seat/seed groups. Post-scan stall is under 1.5 m net movement in the two seconds after at least 45 degrees of scanning. Discovery uses initially hidden stationary opponents. Other spawn trials face released v5.",
+    "close": "Same visible 3\u201312 m starts and equipment across actors and static or left/right strafing targets. Six layouts per map and seed, tested in both directions. Positive damage by ticks 30 and 120 at 60 Hz. Action statistics stop at first damage or timeout.",
+    "match": "Held-out full rounds on frostcourt, homeward and blackflag, two seeds, both seats and 1v1/2v2. Each tested model faces the live v5 export. Counts are wins/draws/losses from the tested side.",
+    "candidate": "Resume the released v5 actor weights. Optimize route, clearance, last sighting and motor output weights in simulation. Only development seeds select weights. An additional ten-way movement/contact tradeoff screen retained the original v5 in preference to all changes.",
+    "humanValidation": "The v4 learner has a separate replay holdout. This study has no candidate-specific v5 holdout score or verified human match on these three maps after release."
+  },
+  "seeds": {
+    "searchTraining": [
+      9213757,
+      7653499,
+      23341003
+    ],
+    "spawnPanels": [
+      [
+        646483,
+        32839411
+      ],
+      [
+        90714371,
+        147384643
+      ]
+    ],
+    "closePanels": [
+      [
+        24564731,
+        134195671
+      ],
+      [
+        127009471,
+        97051361
+      ]
+    ],
+    "match": [
+      2018124107,
+      222541429
+    ],
+    "jointDevelopment": [
+      173573939,
+      150511999
+    ],
+    "independentScreen": [
+      621853417,
+      467120593
+    ]
+  },
+  "policies": {
+    "previousV4": {
+      "sha256": "091e3994667018f4587831074809120460314266cec81895342381e9b6d0314d",
+      "spawn": {
+        "trials": 288,
+        "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.85677,
+        "lowDisplacementWindows": 349,
+        "unseenWindows": 2405,
+        "postScanStalls": 63,
+        "postScanWindows": 742,
+        "wallRecoveries": 38,
+        "wallRecoveryTrials": 98,
+        "initiallyHiddenStationaryFound": 11,
+        "initiallyHiddenStationaryTrials": 144
+      },
+      "spawnPanels": [
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.86549,
+          "lowDisplacementWindows": 181,
+          "unseenWindows": 1217,
+          "postScanStalls": 23,
+          "postScanWindows": 388,
+          "wallRecoveries": 21,
+          "wallRecoveryTrials": 50,
+          "initiallyHiddenStationaryFound": 6,
+          "initiallyHiddenStationaryTrials": 72
+        },
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.84806,
+          "lowDisplacementWindows": 168,
+          "unseenWindows": 1188,
+          "postScanStalls": 40,
+          "postScanWindows": 354,
+          "wallRecoveries": 17,
+          "wallRecoveryTrials": 48,
+          "initiallyHiddenStationaryFound": 5,
+          "initiallyHiddenStationaryTrials": 72
+        }
+      ],
+      "spawnByMapAndSeat": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.15863,
+            "lowDisplacementWindows": 3,
+            "unseenWindows": 137,
+            "postScanStalls": 3,
+            "postScanWindows": 41,
+            "wallRecoveries": 3,
+            "wallRecoveryTrials": 3,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.79172,
+            "lowDisplacementWindows": 4,
+            "unseenWindows": 132,
+            "postScanStalls": 3,
+            "postScanWindows": 61,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 2,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.07407,
+            "lowDisplacementWindows": 13,
+            "unseenWindows": 148,
+            "postScanStalls": 3,
+            "postScanWindows": 28,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 5,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.85958,
+            "lowDisplacementWindows": 34,
+            "unseenWindows": 106,
+            "postScanStalls": 0,
+            "postScanWindows": 12,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 9,
+            "initiallyHiddenStationaryFound": 1,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.62383,
+            "lowDisplacementWindows": 20,
+            "unseenWindows": 132,
+            "postScanStalls": 1,
+            "postScanWindows": 34,
+            "wallRecoveries": 2,
+            "wallRecoveryTrials": 5,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.71191,
+            "lowDisplacementWindows": 6,
+            "unseenWindows": 144,
+            "postScanStalls": 0,
+            "postScanWindows": 51,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 2,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.80794,
+            "lowDisplacementWindows": 16,
+            "unseenWindows": 147,
+            "postScanStalls": 17,
+            "postScanWindows": 60,
+            "wallRecoveries": 13,
+            "wallRecoveryTrials": 14,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.80311,
+            "lowDisplacementWindows": 20,
+            "unseenWindows": 144,
+            "postScanStalls": 1,
+            "postScanWindows": 29,
+            "wallRecoveries": 6,
+            "wallRecoveryTrials": 9,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.2644,
+            "lowDisplacementWindows": 4,
+            "unseenWindows": 149,
+            "postScanStalls": 6,
+            "postScanWindows": 68,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 2,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.12943,
+            "lowDisplacementWindows": 25,
+            "unseenWindows": 154,
+            "postScanStalls": 4,
+            "postScanWindows": 70,
+            "wallRecoveries": 2,
+            "wallRecoveryTrials": 8,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.73857,
+            "lowDisplacementWindows": 8,
+            "unseenWindows": 125,
+            "postScanStalls": 4,
+            "postScanWindows": 41,
+            "wallRecoveries": 2,
+            "wallRecoveryTrials": 3,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.40231,
+            "lowDisplacementWindows": 34,
+            "unseenWindows": 102,
+            "postScanStalls": 3,
+            "postScanWindows": 31,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 4,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.63117,
+            "lowDisplacementWindows": 1,
+            "unseenWindows": 143,
+            "postScanStalls": 5,
+            "postScanWindows": 71,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.53013,
+            "lowDisplacementWindows": 40,
+            "unseenWindows": 122,
+            "postScanStalls": 0,
+            "postScanWindows": 19,
+            "wallRecoveries": 2,
+            "wallRecoveryTrials": 13,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.1327,
+            "lowDisplacementWindows": 9,
+            "unseenWindows": 114,
+            "postScanStalls": 0,
+            "postScanWindows": 32,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 1,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.57229,
+            "lowDisplacementWindows": 15,
+            "unseenWindows": 124,
+            "postScanStalls": 2,
+            "postScanWindows": 25,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 3,
+            "initiallyHiddenStationaryFound": 5,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.22871,
+            "lowDisplacementWindows": 22,
+            "unseenWindows": 141,
+            "postScanStalls": 10,
+            "postScanWindows": 57,
+            "wallRecoveries": 2,
+            "wallRecoveryTrials": 6,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 0.96142,
+            "lowDisplacementWindows": 75,
+            "unseenWindows": 141,
+            "postScanStalls": 1,
+            "postScanWindows": 12,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 11,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        }
+      },
+      "close": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            61,
+            91
+          ],
+          "turnPerSecond": 0.4926423944762479,
+          "lateralPerSecond": 1.8576489395454934,
+          "heldTicks": {
+            "3": 2693,
+            "2": 3448,
+            "1": 2601
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            70,
+            112
+          ],
+          "turnPerSecond": 0.6271962262935252,
+          "lateralPerSecond": 2.1949190023145198,
+          "heldTicks": {
+            "3": 8789,
+            "2": 8325,
+            "1": 7855
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            22,
+            33
+          ],
+          "turnPerSecond": 0.5527393202547795,
+          "lateralPerSecond": 1.84488989521769,
+          "heldTicks": {
+            "3": 2693
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            17,
+            33
+          ],
+          "turnPerSecond": 0.6772947714162593,
+          "lateralPerSecond": 2.1631606655162225,
+          "heldTicks": {
+            "3": 8789
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            15,
+            25
+          ],
+          "turnPerSecond": 0.5676633693110862,
+          "lateralPerSecond": 2.3395262289142034,
+          "heldTicks": {
+            "2": 3448
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            22,
+            36
+          ],
+          "turnPerSecond": 0.5995852986491175,
+          "lateralPerSecond": 2.5722052194334513,
+          "heldTicks": {
+            "2": 8325
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            24,
+            33
+          ],
+          "turnPerSecond": 0.3309686757710929,
+          "lateralPerSecond": 1.23206155493629,
+          "heldTicks": {
+            "1": 2601
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            31,
+            43
+          ],
+          "turnPerSecond": 0.6004037195533579,
+          "lateralPerSecond": 1.8305926197053697,
+          "heldTicks": {
+            "1": 7855
+          },
+          "switches": 0
+        }
+      },
+      "fullRoundsAgainstV5": {
+        "1v1": [
+          0,
+          3,
+          9
+        ],
+        "2v2": [
+          0,
+          0,
+          12
+        ]
+      }
+    },
+    "liveV5": {
+      "sha256": "615d79e30a151e64750688ab1338bc104d89f9770fdbfb0b327729b5b9a542c9",
+      "spawn": {
+        "trials": 288,
+        "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.61166,
+        "lowDisplacementWindows": 1,
+        "unseenWindows": 2425,
+        "postScanStalls": 141,
+        "postScanWindows": 2202,
+        "wallRecoveries": 1,
+        "wallRecoveryTrials": 2,
+        "initiallyHiddenStationaryFound": 0,
+        "initiallyHiddenStationaryTrials": 144
+      },
+      "spawnPanels": [
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.66311,
+          "lowDisplacementWindows": 1,
+          "unseenWindows": 1213,
+          "postScanStalls": 65,
+          "postScanWindows": 1096,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0,
+          "initiallyHiddenStationaryFound": 0,
+          "initiallyHiddenStationaryTrials": 72
+        },
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.5602,
+          "lowDisplacementWindows": 0,
+          "unseenWindows": 1212,
+          "postScanStalls": 76,
+          "postScanWindows": 1106,
+          "wallRecoveries": 1,
+          "wallRecoveryTrials": 2,
+          "initiallyHiddenStationaryFound": 0,
+          "initiallyHiddenStationaryTrials": 72
+        }
+      ],
+      "spawnByMapAndSeat": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.5651,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 141,
+            "postScanStalls": 8,
+            "postScanWindows": 130,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.20813,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 137,
+            "postScanStalls": 1,
+            "postScanWindows": 114,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.24956,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 108,
+            "postScanStalls": 6,
+            "postScanWindows": 98,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.10567,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 107,
+            "postScanStalls": 5,
+            "postScanWindows": 88,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.56706,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 159,
+            "postScanStalls": 8,
+            "postScanWindows": 149,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.48607,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 156,
+            "postScanStalls": 5,
+            "postScanWindows": 150,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.91436,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 137,
+            "postScanStalls": 19,
+            "postScanWindows": 132,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.05446,
+            "lowDisplacementWindows": 1,
+            "unseenWindows": 150,
+            "postScanStalls": 2,
+            "postScanWindows": 136,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.44071,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 157,
+            "postScanStalls": 14,
+            "postScanWindows": 154,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.97431,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 154,
+            "postScanStalls": 6,
+            "postScanWindows": 142,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.84198,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 119,
+            "postScanStalls": 27,
+            "postScanWindows": 106,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.68818,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 115,
+            "postScanStalls": 3,
+            "postScanWindows": 108,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.32491,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 147,
+            "postScanStalls": 9,
+            "postScanWindows": 139,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.21608,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 136,
+            "postScanStalls": 7,
+            "postScanWindows": 107,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.31838,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 122,
+            "postScanStalls": 5,
+            "postScanWindows": 112,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.28895,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 129,
+            "postScanStalls": 1,
+            "postScanWindows": 110,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 1.91912,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 130,
+            "postScanStalls": 11,
+            "postScanWindows": 119,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.84678,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 121,
+            "postScanStalls": 4,
+            "postScanWindows": 108,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 0,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        }
+      },
+      "close": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            99,
+            128
+          ],
+          "turnPerSecond": 0.8051104135144994,
+          "lateralPerSecond": 2.2490908682640196,
+          "heldTicks": {
+            "3": 1451,
+            "2": 2052,
+            "1": 1436
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            67,
+            239
+          ],
+          "turnPerSecond": 0.8767053632999549,
+          "lateralPerSecond": 2.425361673913706,
+          "heldTicks": {
+            "3": 5744,
+            "2": 6409,
+            "1": 4549
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            35,
+            45
+          ],
+          "turnPerSecond": 0.6363433616426828,
+          "lateralPerSecond": 1.8791934226328093,
+          "heldTicks": {
+            "3": 1451
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            20,
+            78
+          ],
+          "turnPerSecond": 0.8504426065245598,
+          "lateralPerSecond": 2.1897986506900864,
+          "heldTicks": {
+            "3": 5744
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            26,
+            39
+          ],
+          "turnPerSecond": 0.9843460457326929,
+          "lateralPerSecond": 2.8517051535770115,
+          "heldTicks": {
+            "2": 2052
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            19,
+            70
+          ],
+          "turnPerSecond": 0.9561437294668846,
+          "lateralPerSecond": 2.8565637418420193,
+          "heldTicks": {
+            "2": 6409
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            38,
+            44
+          ],
+          "turnPerSecond": 0.7195181258781995,
+          "lateralPerSecond": 1.7617347959441216,
+          "heldTicks": {
+            "1": 1436
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            28,
+            91
+          ],
+          "turnPerSecond": 0.7979480069917588,
+          "lateralPerSecond": 2.115293516526129,
+          "heldTicks": {
+            "1": 4549
+          },
+          "switches": 0
+        }
+      }
+    },
+    "v5SearchCandidate": {
+      "sha256": "a342066434daf1de3d7037f80ad5cbf55ed91651b4ca005e85eb513605f36706",
+      "spawn": {
+        "trials": 288,
+        "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.50414,
+        "lowDisplacementWindows": 5,
+        "unseenWindows": 1900,
+        "postScanStalls": 74,
+        "postScanWindows": 1530,
+        "wallRecoveries": 0,
+        "wallRecoveryTrials": 1,
+        "initiallyHiddenStationaryFound": 95,
+        "initiallyHiddenStationaryTrials": 144
+      },
+      "spawnPanels": [
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.53984,
+          "lowDisplacementWindows": 1,
+          "unseenWindows": 923,
+          "postScanStalls": 35,
+          "postScanWindows": 765,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0,
+          "initiallyHiddenStationaryFound": 50,
+          "initiallyHiddenStationaryTrials": 72
+        },
+        {
+          "trials": 144,
+          "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.46843,
+          "lowDisplacementWindows": 4,
+          "unseenWindows": 977,
+          "postScanStalls": 39,
+          "postScanWindows": 765,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 1,
+          "initiallyHiddenStationaryFound": 45,
+          "initiallyHiddenStationaryTrials": 72
+        }
+      ],
+      "spawnByMapAndSeat": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.76596,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 123,
+            "postScanStalls": 2,
+            "postScanWindows": 79,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 5,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.70349,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 68,
+            "postScanStalls": 1,
+            "postScanWindows": 43,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 8,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.52339,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 98,
+            "postScanStalls": 3,
+            "postScanWindows": 60,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 4,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.72196,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 106,
+            "postScanStalls": 2,
+            "postScanWindows": 84,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 6,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.63039,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 108,
+            "postScanStalls": 0,
+            "postScanWindows": 86,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 8,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.53314,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 126,
+            "postScanStalls": 7,
+            "postScanWindows": 119,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 5,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 2.93658,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 129,
+            "postScanStalls": 8,
+            "postScanWindows": 104,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 1,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.58619,
+            "lowDisplacementWindows": 1,
+            "unseenWindows": 121,
+            "postScanStalls": 4,
+            "postScanWindows": 97,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 2,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.54245,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 149,
+            "postScanStalls": 7,
+            "postScanWindows": 127,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 3,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.64518,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 123,
+            "postScanStalls": 2,
+            "postScanWindows": 112,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 5,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.07827,
+            "lowDisplacementWindows": 4,
+            "unseenWindows": 101,
+            "postScanStalls": 13,
+            "postScanWindows": 86,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1,
+            "initiallyHiddenStationaryFound": 4,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.4735,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 89,
+            "postScanStalls": 3,
+            "postScanWindows": 79,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 6,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.34581,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 130,
+            "postScanStalls": 5,
+            "postScanWindows": 108,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 4,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.66124,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 94,
+            "postScanStalls": 5,
+            "postScanWindows": 78,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 8,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.37833,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 95,
+            "postScanStalls": 4,
+            "postScanWindows": 77,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 6,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.71601,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 61,
+            "postScanStalls": 0,
+            "postScanWindows": 49,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 8,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.16492,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 115,
+            "postScanStalls": 6,
+            "postScanWindows": 98,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 4,
+            "initiallyHiddenStationaryTrials": 8
+          },
+          "B": {
+            "trials": 16,
+            "meanNetForwardMetersPerSecondAcrossMapSeatSeed": 3.6677,
+            "lowDisplacementWindows": 0,
+            "unseenWindows": 64,
+            "postScanStalls": 2,
+            "postScanWindows": 44,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0,
+            "initiallyHiddenStationaryFound": 8,
+            "initiallyHiddenStationaryTrials": 8
+          }
+        }
+      },
+      "close": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            25,
+            80
+          ],
+          "turnPerSecond": 1.0432165682886534,
+          "lateralPerSecond": 2.458910331160233,
+          "heldTicks": {
+            "3": 3668,
+            "2": 3789,
+            "1": 4183
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            41,
+            130
+          ],
+          "turnPerSecond": 1.0634120479324678,
+          "lateralPerSecond": 2.4560589546329377,
+          "heldTicks": {
+            "3": 9161,
+            "2": 8583,
+            "1": 8330
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            10,
+            28
+          ],
+          "turnPerSecond": 1.053405203295887,
+          "lateralPerSecond": 2.461288212181517,
+          "heldTicks": {
+            "3": 3668
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            11,
+            35
+          ],
+          "turnPerSecond": 1.0470682824553794,
+          "lateralPerSecond": 2.2967617792597252,
+          "heldTicks": {
+            "3": 9161
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            6,
+            27
+          ],
+          "turnPerSecond": 1.2795325250024796,
+          "lateralPerSecond": 2.5162256318657867,
+          "heldTicks": {
+            "2": 3789
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            12,
+            45
+          ],
+          "turnPerSecond": 1.3008032729145125,
+          "lateralPerSecond": 2.6111324393619326,
+          "heldTicks": {
+            "2": 8583
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            9,
+            25
+          ],
+          "turnPerSecond": 0.8202251570538412,
+          "lateralPerSecond": 2.4049084803451684,
+          "heldTicks": {
+            "1": 4183
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            18,
+            50
+          ],
+          "turnPerSecond": 0.8367849592787722,
+          "lateralPerSecond": 2.4714642012313823,
+          "heldTicks": {
+            "1": 8330
+          },
+          "switches": 0
+        }
+      },
+      "fullRoundsAgainstV5": {
+        "1v1": [
+          0,
+          2,
+          10
+        ],
+        "2v2": [
+          2,
+          0,
+          10
+        ]
+      }
+    }
+  },
+  "candidateFailedSimulationGates": [
+    [
+      "rearSearch",
+      "smokeContact",
+      "closeMovingDamage"
+    ],
+    [
+      "smokeContact",
+      "closeMovingDamage"
+    ]
+  ],
+  "decision": "Keep v5 live. The candidate reproduced a large stationary discovery gain but lost close-contact damage and full rounds. Keep the checkpoint for further training."
+}
