@@ -1,0 +1,47 @@
+name: Arena rendering comparison
+on:
+  push:
+    branches: [qa/arena-render-997c3b9]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prepare the two production builds
+        run: |
+          mkdir -p "$RUNNER_TEMP/arena-render" "$RUNNER_TEMP/arena-pages"
+          cp .github/qa/arena-render.mjs "$RUNNER_TEMP/arena-render/run.mjs"
+          npm install --prefix "$RUNNER_TEMP/arena-render" playwright-core@1.56.1 --no-audit --no-fund
+          npm ci --prefix arena-game --no-audit --no-fund
+          for item in before-ff23b0699759a49637ed14a238d1520e769d1b83 after-997c3b92aa3fa9dbc6203324bfb1387035019004; do
+            label=${item%%-*}
+            sha=${item#*-}
+            git checkout --detach "$sha"
+            (cd arena-game && ./node_modules/.bin/vite build > "$RUNNER_TEMP/build-$label.log")
+            mv arena-game/dist "$RUNNER_TEMP/arena-pages/$label"
+          done
+          ls "$RUNNER_TEMP/arena-pages/after/assets/index-"*.js
+      - name: Render before and after and fire in the training range
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/arena-pages" > "$RUNNER_TEMP/http.log" 2>&1 &
+          trap 'kill $! || true' EXIT
+          for label in before after; do
+            QA_LABEL="$label" QA_OUTPUT="$RUNNER_TEMP/$label.png" QA_URL="http://127.0.0.1:4173/$label/" node "$RUNNER_TEMP/arena-render/run.mjs"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arena-range-frames
+          path: |
+            ${{ runner.temp }}/before.png
+            ${{ runner.temp }}/after.png
+          retention-days: 3
