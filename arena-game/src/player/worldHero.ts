@@ -4,6 +4,8 @@ import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {clone as cloneSkeleton} from 'three/examples/jsm/utils/SkeletonUtils.js';
 import {buildFighter,FighterAnimator} from './fighter.ts';
+import type { GunPresentation } from '../weapons/gunArt.ts';
+import type { ReloadMotion } from '../weapons/reloadMotion.ts';
 import {rimLightCharacter} from '../../../shared-client/rimLight.ts';
 
 /** World heroes, as their Arena match copies (assets/characters/ARENA_HEROES_MANIFEST.json, built by
@@ -85,7 +87,9 @@ export class ArenaCharacter {
   private pitch=0;private attack=false;private crouch=0;
   constructor(readonly char:number,team:number,load:()=>Promise<GLTF>=()=>loadWorldHero(char)){
     this.root.name=`Arena World hero ${char}`;this.aim.position.y=1.35;this.root.add(this.aim,this.normalizedRoot);
-    if(char<2){const rig=buildFighter(char,team);this.root.remove(this.aim);this.aim=rig.aim;this.legacyRoot=rig.root;rimLightCharacter(rig.root);this.root.add(rig.root);this.legacy=new FighterAnimator(rig);this.state='ready';this.ready=Promise.resolve();return;}
+    if(char<2){const rig=buildFighter(char,team);this.root.remove(this.aim);this.aim=rig.aim;this.legacyRoot=rig.root;rimLightCharacter(rig.root);this.root.add(rig.root);this.legacy=new FighterAnimator(rig);
+      this.arms[0]={upper:rig.joints.Arm_L,lower:rig.joints.Forearm_L,hand:rig.joints.Hand_L};
+      this.state='ready';this.ready=Promise.resolve();return;}
     this.ready=load().then(gltf=>{if(this.dead)return;this.install(gltf);this.state='ready';}).catch(error=>{this.state='failed';throw error;});
     // Consumers surface readiness before entering a match; this prevents an unhandled stale preview load.
     void this.ready.catch(()=>{});
@@ -128,6 +132,16 @@ export class ArenaCharacter {
   }
   ability(kind:string,phase:string){this.abilityPhase=phase;this.legacy?.ability(kind,phase);}
   melee(windup:number,hit:number,weapon=0){this.attack=windup>0||hit>0;this.legacy?.melee(windup,hit,weapon);}
+  /** Overlay only the support arm on this frame's locomotion and aim. The gun keeps its sampled heading. */
+  reload(motion: Readonly<ReloadMotion>, gun: Pick<GunPresentation, 'group' | 'reloadContact'>) {
+    const arm = this.arms[0];
+    if (!arm || this.attack || motion.reach <= 0) return;
+    if (!abilityAllowsGunplay(this.char) && this.abilityPhase !== 'idle' && this.abilityPhase !== 'recovery') return;
+    const contact = gun.group.localToWorld(gun.reloadContact.clone());
+    const target = point(arm.hand).lerp(contact, motion.reach);
+    // The locomotion/aim pose already supplies the elbow's bend direction.
+    armIK(arm.upper, arm.lower, arm.hand, target, point(arm.lower));
+  }
   reset(crouched=false,grounded=true){this.abilityPhase='idle';this.attack=false;this.legacy?.reset(crouched,grounded);}
   private xray?:{material:THREE.MeshBasicMaterial;meshes:THREE.Mesh[]};
   /** Qin's edict reveal: above 0 the body is drawn as a flat silhouette over everything (callers show it only while

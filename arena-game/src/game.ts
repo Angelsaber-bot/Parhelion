@@ -18,6 +18,8 @@ import { SnapshotInterpolation, type RemotePose } from './network/snapshotInterp
 import { BackgroundTicker } from './network/backgroundTicker.ts';
 import { BTN, aimDir, applyInput, clonePlayer, playerEye, quantAngle, type Input, type PlayerState, type SimEvent } from '../shared/sim.ts';
 import { remoteShotMix, sfx } from './rendering/audio.ts';
+import { ReloadAudioTimeline } from './weapons/reloadTimeline.ts';
+import { reloadProgress } from './weapons/reloadMotion.ts';
 import type { Controls } from './player/controls.ts';
 import type { Hud } from './ui/hud.ts';
 import { Feel } from './player/feel.ts';
@@ -41,6 +43,7 @@ export class Game {
   private outbox: Input[] = [];
   private seq = 0;
   private readonly interpolation = new SnapshotInterpolation();
+  private readonly reloadAudio = new ReloadAudioTimeline();
   private remotes: RemotePose[] = [];
   private latest: Snapshot | null = null;
   private queuedShot: { event: LocalShot; born: number; lifeId: number } | null = null;
@@ -123,6 +126,7 @@ export class Game {
     this.lesson?.dispose();this.lesson=null;
     if (!this.running) return;
     this.running = false;
+    this.reloadAudio.reset();
     this.humanDemo?.flush();
     cancelAnimationFrame(this.raf);
     this.background.stop();
@@ -175,6 +179,7 @@ export class Game {
     const resetRound = (previousPhase === 'ended' && s.phase !== 'ended') || (s.phase === 'live' && previousPhase !== 'live');
     if (resetRound) {
       const wasEnded = this.ended;
+      this.reloadAudio.reset();
       this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.inputConfirmationMs = null;
       this.smooth = [0, 0, 0]; this.acc = 0; this.streak = 0;
       this.feel = new Feel(); this.controls.clearAll(); this.controls.resultsScoreboard = false;
@@ -183,6 +188,9 @@ export class Game {
       if (wasEnded) this.onRestart();
     }
     const now = performance.now();
+    for (const previous of this.latest?.players ?? []) {
+      if (!s.players.some(player => player.id === previous.id)) this.reloadAudio.cancel(previous.id);
+    }
     this.latest = s;
     this.interpolation.push(s, now);
     for (const p of s.players) this.names.set(p.id, p);
@@ -472,9 +480,10 @@ export class Game {
     }
     if (this.me) {
       const me = this.me;
-      const { x, y, z } = me;
+      const { x, y, z, weapon, reload } = me;
       predictAbility(this.map, me, inp, this.latest);
       const events = applyInput(this.map, me, inp, this.foes(me), this.reticleMovement);
+      if (weapon !== me.weapon || (reload > 0 && me.reload === 0)) this.reloadAudio.cancel(me.id);
       const movement: Vec3 = [me.x - x, me.y - y, me.z - z];
       this.lastMovement = me.alive && Math.hypot(...movement) < 2 ? movement : null;
       for (const event of events) this.onLocal(event, tickTime);
@@ -533,7 +542,6 @@ export class Game {
         this.scene.ownSwing(e.weapon, WEAPONS[e.weapon]?.skins[this.names.get(this.session.id)?.skins[e.weapon] ?? 0]?.id);
         break;
       case 'dash': sfx.dash(); break;
-      case 'reload': sfx.reload(); break;
     }
   }
 
@@ -584,8 +592,8 @@ export class Game {
     const shot = queued && me?.alive && !this.ended && queued.lifeId === me.lifeId &&
       queued.event.weapon === me.weapon && shotAge < SHOT_PRESENTATION_SECONDS ? queued.event : null;
     if (me) {
-      const activeAim = canAimWeapon(me.weapon) && me.alive && this.controls.locked && document.visibilityState === 'visible' && document.hasFocus() && !this.ended && me.reload <= 0;
-      const aim = this.aim.update(dt, this.controls.aimHeld, activeAim, me.weapon);
+      const activeAim = canAimWeapon(me.weapon) && me.alive && this.controls.locked && document.visibilityState === 'visible' && document.hasFocus() && !this.ended;
+      const aim = this.aim.update(dt, this.controls.aimHeld && me.reload <= 0, activeAim, me.weapon);
       if (this.controls.inspect) { this.controls.inspect = false; if (me.alive && !this.ended) this.scene.viewmodel.inspect(); }
       this.controls.lookScale = aimSensitivity(this.aim.fov(me.weapon), this.controls.adsSensitivity, aim);
       this.hud.aim(aim, isScopedWeapon(me.weapon));
@@ -624,7 +632,12 @@ export class Game {
       vm.aim = aim;
       if (shot) vm.fire(shotAge);
       vm.meleeWindup = me.meleeWindup;
-      vm.reloading = me.reload > 0 ? 1 - me.reload / w.reload : 0;
+      vm.reloading = me.alive && !this.ended ? reloadProgress(me.reload, w.reload, this.acc / DT) : null;
+      vm.reloadEmpty = me.ammo[me.weapon] === 0;
+      if (this.latest?.phase === 'live') {
+        const cue = this.reloadAudio.sample(me);
+        if (cue && document.visibilityState === 'visible') sfx.reload(cue, me.weapon);
+      }
       vm.moving = me.grounded ? Math.min(1, Math.hypot(me.vx, me.vz) / 5) : 0;
     }
     // Resolve avatar labels against this frame's camera and smoke snapshot.
@@ -634,10 +647,14 @@ export class Game {
       const ally = r.snap.team === this.me?.team, revealed = !ally && r.snap.alive && (r.snap.revealedUntil ?? 0) > (this.latest?.tick ?? 0);
       const eye = this.scene.camera.position;
       this.scene.syncAvatar(r.snap, r.pos, r.yaw, r.pitch, ally, revealed && hiddenFromView(this.map, [eye.x, eye.y, eye.z], r.pos, r.snap.crouched, this.latest?.smokes ?? []) ? 1 : 0);
+      if (this.latest?.phase === 'live') {
+        const cue = this.reloadAudio.sample(r.snap);
+        if (cue && document.visibilityState === 'visible') sfx.reload(cue, r.snap.weapon, remoteShotMix(r.pos, this.scene.camera));
+      }
     }
     for(const e of this.latest?.entities??[])if(e.kind==='decoy') {
       const owner=this.latest!.players.find(p=>p.id===e.owner);if(!owner)continue;
-      const fake={...owner,id:`echo-${e.id}`,x:e.x,y:e.y,z:e.z,hp:e.shownHp,alive:true,weapon:e.weapon,char:e.char,ability:{...owner.ability,phase:'idle' as const},name:e.team===this.me?.team?`${e.name} ◇`:e.name};
+      const fake={...owner,id:`echo-${e.id}`,x:e.x,y:e.y,z:e.z,hp:e.shownHp,alive:true,weapon:e.weapon,reload:0,char:e.char,ability:{...owner.ability,phase:'idle' as const},name:e.team===this.me?.team?`${e.name} ◇`:e.name};
       ids.add(fake.id);this.scene.syncAvatar(fake,[e.x,e.y,e.z],e.yaw,0,fake.team===this.me?.team);
     }
     this.scene.endAvatars();

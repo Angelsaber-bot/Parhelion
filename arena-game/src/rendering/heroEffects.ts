@@ -1,13 +1,17 @@
 import {smokeBlocks} from '../../shared/grenade.ts';
 import * as THREE from 'three';
-import { HERO_COMBAT as H, CHARACTERS, abilityAllowsGunplay, type AbilityId } from '../../shared/content.ts';
+import { HERO_COMBAT as H, CHARACTERS, WEAPONS, abilityAllowsGunplay, type AbilityId } from '../../shared/content.ts';
 import type { Snapshot } from '../../shared/match.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 import type { TacticalEntity,HeroEvent } from '../../shared/heroState.ts';
 import type { ArenaMap } from '../../shared/map.ts';
 import { disposeTree } from '../weapons/weaponArt.ts';
 import { FIGHTER_PALETTES } from '../player/fighter.ts';
+import { isScopedWeapon } from '../player/aim.ts';
 import { puffTexture } from './grenades.ts';
+import { FirstPersonGlove } from './firstPersonGlove.ts';
+import type { GunPresentation } from '../weapons/gunArt.ts';
+import type { ReloadMotion } from '../weapons/reloadMotion.ts';
 
 const GUARD_COLD=new THREE.Color(0xc3deff),GUARD_FULL=new THREE.Color(0xffe6a3);
 const now=()=>typeof performance!=='undefined'?performance.now():Date.now();
@@ -177,35 +181,67 @@ export class HeroEffects {
   dispose(){this.clear();this.preview.removeFromParent();disposeTree(this.preview);for(const t of this.puffs??[])t.dispose();this.puffs=null;}
 }
 
-/** First-person identity remains independent of the equipped public weapon. */
+// Wrist angles in gun space. Corona's broad moving fore-end keeps the palm underneath.
+const reloadWrist: Record<string, readonly [number, number, number]> = {
+  lumen: [.18, -1.16, -.80],
+  corona: [.46, -.74, -1.06],
+  halo: [.08, -1.33, -.69],
+  firefly: [.32, -1.08, -.56],
+  longnight: [.12, -1.26, -.94],
+};
+
+/** Hero-specific gloves follow the held first-person prop and yield to ability gestures. */
 export class HeroHands {
   readonly root=new THREE.Group();
   private char=-1;
-  private left=new THREE.Group();
-  private right=new THREE.Group();
+  private left!: FirstPersonGlove;
+  private right!: FirstPersonGlove;
+  private readonly point = new THREE.Vector3();
   private token=new THREE.Group();
-  constructor(parent:THREE.Object3D){parent.add(this.root);}
+  constructor(parent:THREE.Object3D){this.hide();parent.add(this.root);}
+  hide(){this.root.visible=false;}
   update(p:PlayerState,aim:number) {
     if(p.char!==this.char){this.build(p.char);this.char=p.char;}
     const active=!abilityAllowsGunplay(p.char)&&p.ability.phase!=='idle'&&p.ability.phase!=='recovery';
-    this.left.position.set(active?-.18:-.23,active?-.19:-.34,active?-.42:-.57);
+    this.token.visible=active;this.root.visible=p.alive&&(!isScopedWeapon(p.weapon)||aim<.7);
+    if(!this.root.visible || (!active && WEAPONS[p.weapon]?.kind==='gun')) return;
+    this.left.loosen();this.right.loosen();
+    this.left.root.position.set(active?-.18:-.23,active?-.19:-.34,active?-.42:-.57);
     const kind=CHARACTERS[p.char].ability;
-    this.left.rotation.set(active?(kind==='guard'?-.25:kind==='prayer'?-.55:-.8):-.3,active&&kind==='edict'?.25:0,active?(kind==='curtain'?.35:-.3):.2);
-    this.right.position.set(.16,-.29,-.38);this.right.rotation.set(active&&kind==='prayer'?-.9:-.4,0,active&&kind==='prayer'?.35:-.1);
-    this.token.visible=active;this.root.visible=p.alive&&aim<.7;
+    this.left.root.rotation.set(active?(kind==='guard'?-.25:kind==='prayer'?-.55:-.8):-.3,active&&kind==='edict'?.25:0,active?(kind==='curtain'?.35:-.3):.2);
+    this.right.root.position.set(.16,-.29,-.38);this.right.root.rotation.set(active&&kind==='prayer'?-.9:-.4,0,active&&kind==='prayer'?.35:-.1);
+  }
+  /** Run after the gun pose, moving parts, and any inspect/equip offsets have been sampled. */
+  poseFirearm(gun: GunPresentation, weapon: number, motion: ReloadMotion) {
+    if (!this.root.visible || this.token.visible) return;
+    const wrist = reloadWrist[WEAPONS[weapon]?.id];
+    if (!wrist) return;
+    const group = gun.group;
+    group.updateMatrix();
+    this.point.copy(gun.gripContact).applyMatrix4(group.matrix);
+    this.right.hold(this.point, group.quaternion, .16, .86, .28, .86);
+
+    const reach = motion.reach;
+    this.point.lerpVectors(gun.supportContact, gun.reloadContact, reach);
+    // The incoming hand clears the side of the prop, then meets its socket exactly.
+    const arc = 4 * reach * (1 - reach);
+    this.point.x -= .044 * arc;
+    this.point.y -= .038 * arc;
+    this.point.applyMatrix4(group.matrix);
+    const pitch = .48 + (wrist[0] - .48) * reach - .09 * motion.travel;
+    const yaw = -.8 + (wrist[1] + .8) * reach;
+    const roll = -.48 + (wrist[2] + .48) * reach + .06 * motion.seatImpact;
+    this.left.hold(this.point, group.quaternion, pitch, yaw, roll, .72 - .46 * arc + .18 * reach);
   }
   private build(char:number){
     for(const o of [...this.root.children]){o.removeFromParent();disposeTree(o);}
     const palette=FIGHTER_PALETTES[char],accent=CHARACTERS[char].color;
-    this.left=new THREE.Group();this.right=new THREE.Group();this.token=new THREE.Group();
-    for(const [side,hand] of [this.left,this.right].entries()) {
-      const sleeve=mesh(new THREE.CylinderGeometry(.042,.055,.22,10),new THREE.Color(palette.coat).getHex());sleeve.rotation.x=Math.PI/2;sleeve.position.z=.12;
-      const gloveColor=new THREE.Color(palette.inner).getHex(),glove=mesh(new THREE.BoxGeometry(.075,.055,.095),gloveColor);
-      const cuff=mesh(new THREE.TorusGeometry(.046,.007,5,12),[2,6].includes(char)?0xc8dcec:accent);cuff.position.z=.045;
-      hand.add(sleeve,glove,cuff);
-      for(let finger=0;finger<4;finger++){const tip=mesh(new THREE.CapsuleGeometry(.008,.043,2,5),gloveColor);tip.rotation.x=Math.PI/2-.28;tip.position.set((finger-1.5)*.017,-.006,-.056);hand.add(tip);}
-      const thumb=mesh(new THREE.CapsuleGeometry(.012,.03,2,5),gloveColor);thumb.rotation.z=side?-.65:.65;thumb.position.set(side?-.039:.039,-.012,-.018);hand.add(thumb);this.root.add(hand);
-    }
+    const trim = [2,6].includes(char) ? 0xc8dcec : accent;
+    this.left = new FirstPersonGlove(true,palette.coat,palette.inner,trim);
+    this.right = new FirstPersonGlove(false,palette.coat,palette.inner,trim);
+    this.root.add(this.left.root,this.right.root);
+    this.token=new THREE.Group();
+    this.token.name='Ability prop';
     const kind=CHARACTERS[char].ability;
     const add=(geometry:THREE.BufferGeometry,color:number,x=0,y=.14,z=-.08)=>{const object=mesh(geometry,color);object.position.set(x,y,z);this.token.add(object);return object;};
     if(kind==='guard'||kind==='decoy'){
@@ -225,7 +261,7 @@ export class HeroHands {
     }else{
       add(new THREE.BoxGeometry(.1,.2,.025),0x83b7a3);for(let i=-1;i<=1;i++)add(new THREE.BoxGeometry(.058,.008,.004),0xeff1d4,0,.14+i*.045,-.095);
     }
-    this.left.add(this.token);
+    this.left.root.add(this.token);
   }
   dispose(){for(const o of this.root.children)disposeTree(o);this.root.removeFromParent();}
 }

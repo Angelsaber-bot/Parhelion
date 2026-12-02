@@ -1,11 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { CHARACTERS, DT, type Loadout } from '../shared/content.ts';
+import { CHARACTERS, DT, WEAPONS, type Loadout } from '../shared/content.ts';
 import { buildMap } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { BTN, quant, type Input } from '../shared/sim.ts';
+import { applyPracticeLoadout } from '../shared/trainingRange.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';
 import { sfx } from '../src/rendering/audio.ts';
+import { reloadBeats } from '../src/weapons/reloadMotion.ts';
 
 const map = buildMap({
   mapId: 'camera', version: '1', bounds: { min: [-10, -1, -10], max: [10, 5, 10] },
@@ -37,18 +39,18 @@ function play(loadout?: Loadout) {
     sample: () => ({ mx: 0, mz: 1, buttons: 0 }), clearAll: noop, clearAim: noop };
   const setView = vi.fn((_x: number, _y: number, _z: number, _yaw: number) => {});
   const fire = vi.fn((_age: number) => {}), tracer = vi.fn();
-  const scene = { setView, camera: { fov: 78, updateProjectionMatrix: noop }, viewmodel: { set: noop, look: noop, fire, clear: noop, resetMotion: noop, hands: { update: noop } },
+  const scene = { setView, camera: { fov: 78, updateProjectionMatrix: noop }, viewmodel: { reloading: null as number | null, reloadEmpty: false, set: noop, look: noop, fire, clear: noop, resetMotion: noop, hands: { update: noop } },
     localMuzzle: () => [0, 1.6, 0], muzzleFlash: noop, skinTracer: tracer, skinImpact: noop,
     clearCombatEffects: noop, syncHeroes: noop, syncShields: noop, syncGrenades: noop, endAvatars: noop, pruneAvatars: noop, update: noop, render: noop };
   const hud = { resetRound: noop, aim: noop, scope: noop, reticle: noop, update: noop };
   new Game(session, scene as never, controls as never, hud as never, noop);
-  function snapshot() {
+  function snapshot(ack = inputs.at(-1)?.seq ?? -1) {
     match.tick++;
-    player.lastSeq = inputs.at(-1)?.seq ?? -1;
+    player.lastSeq = ack;
     session.onSnapshot({ ...match.snapshot(), events: [] });
   }
   snapshot();
-  return { controls, inputs, player, snapshot, fire, tracer, frame(ms: number) {
+  return { controls, inputs, player, match, snapshot, viewmodel: scene.viewmodel, fire, tracer, frame(ms: number) {
     now = ms;
     nextFrame(now);
     return setView.mock.lastCall!;
@@ -126,4 +128,75 @@ it('keeps a late semi-auto click fresh when it is consumed on the first catch-up
   game.frame(100);
   expect(game.fire).toHaveBeenCalledTimes(1);
   expect(game.fire.mock.calls[0][0]).toBeCloseTo(.002, 8);
+});
+
+it('plays predicted reload beats in the running game and silences the remaining beats after a quick swap', () => {
+  const game = play(), sound = vi.spyOn(sfx, 'reload').mockImplementation(() => {});
+  game.player.ammo[0] = 10;
+  game.snapshot();
+  game.controls.sample = () => ({ mx: 0, mz: 0, buttons: BTN.RELOAD });
+  const tickMs = DT * 1000;
+  const releaseTick = 1 + Math.ceil(reloadBeats(0).release * WEAPONS[0].reload);
+  for (let tick = 1; tick < releaseTick; tick++) game.frame(tick * tickMs + .01);
+  expect(sound).not.toHaveBeenCalled();
+  game.frame(releaseTick * tickMs + .01);
+  expect(sound.mock.calls).toEqual([['release', 0]]);
+  game.controls.weapon = 1;
+  game.controls.sample = () => ({ mx: 0, mz: 0, buttons: 0 });
+  game.frame((releaseTick + 1) * tickMs + .01);
+  game.controls.weapon = 0;
+  for (let tick = releaseTick + 2; tick < WEAPONS[0].reload + 10; tick++) game.frame(tick * tickMs + .01);
+  expect(sound.mock.calls).toEqual([['release', 0]]);
+});
+
+it('renders the accepted reload at progress zero, advances between ticks, and keeps its phase on input replay', () => {
+  const game = play(), tick = DT * 1000, total = WEAPONS[0].reload;
+  game.player.ammo[0] = 9;
+  game.snapshot();
+  expect(game.viewmodel.reloading).toBeNull();
+  game.controls.sample = () => ({ mx: 0, mz: 0, buttons: BTN.RELOAD });
+  game.frame(tick);
+  expect(game.inputs).toHaveLength(1);
+  expect(game.viewmodel.reloading).toBeCloseTo(0, 12);
+  expect(game.viewmodel.reloadEmpty).toBe(false);
+  game.controls.sample = () => ({ mx: 0, mz: 0, buttons: 0 });
+  game.frame(1.5 * tick);
+  expect(game.inputs).toHaveLength(1);
+  expect(game.viewmodel.reloading).toBeCloseTo(.5 / total, 8);
+
+  // Server has not consumed this press. Replaying the pending input must produce the same visual phase.
+  game.snapshot(-1);
+  game.frame(1.5 * tick);
+  expect(game.viewmodel.reloading).toBeCloseTo(.5 / total, 8);
+  game.frame(2.25 * tick);
+  expect(game.viewmodel.reloading).toBeCloseTo(1.25 / total, 8);
+  game.controls.weapon = 1;
+  game.frame(3.25 * tick);
+  expect(game.viewmodel.reloading).toBeNull();
+});
+
+it('clears a predicted empty reload on death, respawn and a live training loadout change', () => {
+  const game = play(['longnight', 'lumen', 'blade']), tick = DT * 1000;
+  game.player.ammo[4] = 0;
+  game.snapshot();
+  game.frame(tick);
+  expect(game.viewmodel.reloading).toBeCloseTo(0, 12);
+  expect(game.viewmodel.reloadEmpty).toBe(true);
+  // The simulation can retain an old countdown on the dead player until respawn.
+  game.player.reload = WEAPONS[4].reload - 8;
+  game.player.alive = false;
+  game.snapshot(); game.frame(tick + 1);
+  expect(game.viewmodel.reloading).toBeNull();
+  game.match.respawnNow('a');
+  game.snapshot(); game.frame(tick + 2);
+  expect(game.viewmodel.reloading).toBeNull();
+  expect(game.viewmodel.reloadEmpty).toBe(false);
+  game.player.reload = WEAPONS[4].reload / 2;
+  game.player.ammo[4] = 1;
+  game.snapshot(); game.frame(tick + 3);
+  expect(game.viewmodel.reloading).toBeGreaterThanOrEqual(.5);
+  expect(applyPracticeLoadout(game.match, 'a', { loadout: ['lumen', 'halo', 'blade'], utility: 'frag', skins: [] })).toBe(true);
+  game.snapshot(); game.frame(tick + 4);
+  expect(game.viewmodel.reloading).toBeNull();
+  expect(game.viewmodel.reloadEmpty).toBe(false);
 });

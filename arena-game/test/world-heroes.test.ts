@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {ArenaCharacter,decodeWorldHero,WORLD_HERO_ASSETS,prepareWorldUVs} from '../src/player/worldHero.ts';
-import {PLAYABLE_HERO_INDICES} from '../shared/content.ts';
+import {abilityAllowsGunplay,PLAYABLE_HERO_INDICES} from '../shared/content.ts';
+import {reloadMotion} from '../src/weapons/reloadMotion.ts';
 const assets:Record<number,string[]>={
   2:['artoria_refined/runtime_revision2/armor/artoria_armor.glb.gz'],3:['blackbeard/remaster_v2/Blackbeard_Captain_Remaster.glb.gz'],4:['musashi/remaster_v2/Musashi_Runtime.glb.gz'],5:['napoleon/remaster_v2/Napoleon_WhiteHorse_Remaster.glb.gz'],6:['jeanne/final_20261110/runtime.part1.bin','jeanne/final_20261110/runtime.part2.bin'],7:['ozymandias/final_20261110/runtime.glb.gz'],8:['qin-shi-huang/final_20261110/runtime.glb.gz']};
 async function read(char:number):Promise<GLTF>{
@@ -12,7 +13,48 @@ async function read(char:number):Promise<GLTF>{
  const loader=new GLTFLoader();loader.register(()=>({name:'TEST_TEXTURE',loadTexture:async()=>new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1)}));
  const gltf=await loader.parseAsync(data,'');prepareWorldUVs(gltf.scene);if(char===5)gltf.animations=(await read(3)).animations;return gltf;
 }
+function checkSupportHand(visual: ArenaCharacter, left: THREE.Object3D, right: THREE.Object3D) {
+ const position = (obj: THREE.Object3D) => obj.getWorldPosition(new THREE.Vector3());
+ const weapon = new THREE.Group();
+ weapon.position.set(.16,-.08,-.32);
+ weapon.scale.setScalar(1.15);
+ visual.aim.add(weapon);
+ visual.root.rotation.y = .7;
+ visual.aim.rotation.x = -.2;
+ visual.update(0,0,0);
+ visual.melee(0,0,0);
+ const start = position(left), rightGrip = position(right), muzzle = position(weapon);
+ const contact = start.clone().lerp(position(left.parent!), .58);
+ const gun = {group: weapon, reloadContact: weapon.worldToLocal(contact.clone())};
+ const pose = reloadMotion(0,.48,true);
+ visual.reload(pose,gun);
+ expect(position(left).distanceTo(contact)).toBeLessThan(start.distanceTo(contact) * .55);
+ expect(position(right).distanceTo(rightGrip)).toBeLessThan(1e-6);
+ expect(position(weapon).distanceTo(muzzle)).toBeLessThan(1e-6);
+
+ // Changing weapon or ending the reload returns the ordinary support pose in one frame.
+ visual.update(0,0,0); visual.melee(0,0,0);
+ expect(position(left).distanceTo(start)).toBeLessThan(.001);
+ visual.melee(.6,0,5);
+ const inSwing = position(left);
+ visual.reload(pose,gun);
+ expect(position(left).distanceTo(inSwing)).toBeLessThan(1e-6);
+ visual.melee(0,0,0);
+ if (!abilityAllowsGunplay(visual.char)) {
+   visual.ability('guard','windup'); visual.update(0,0,0);
+   const casting = position(left);
+   visual.reload(pose,gun);
+   expect(position(left).distanceTo(casting)).toBeLessThan(1e-6);
+ }
+ visual.ability('guard','idle'); weapon.removeFromParent();
+}
+
 describe('original World characters in Arena',()=>{
+ for (const char of [0,1]) it(`poses the support glove for legacy rig ${char} without moving its weapon grip`,()=>{
+   const visual = new ArenaCharacter(char,0xffffff);
+   try { checkSupportHand(visual,visual.root.getObjectByName('Hand_L')!,visual.root.getObjectByName('Hand_R')!); }
+   finally { visual.dispose(); }
+ });
  for(const char of PLAYABLE_HERO_INDICES)it(`loads and independently animates real World character ${char}`,async()=>{
   const source=await read(char),visual=new ArenaCharacter(char,0xffffff,async()=>source),other=new ArenaCharacter(char,0xffffff,async()=>source);
   visual.root.position.set(10,2.6,-4);await Promise.all([visual.ready,other.ready]);
@@ -25,6 +67,11 @@ describe('original World characters in Arena',()=>{
   expect(mesh(visual.root).geometry).toBe(mesh(other.root).geometry);expect(mesh(visual.root).skeleton).not.toBe(mesh(other.root).skeleton);
   const lit=(mesh(visual.root).material as THREE.Material);if(lit.type!=='MeshBasicMaterial')expect(lit.userData.rimLight,'heroes carry the rim light').toBe(true);
   expect(source.animations.some(a=>a.name===WORLD_HERO_ASSETS[char].run)).toBe(true);
+  const wrist = (side: 'left'|'right') => bones.find(b => {
+    const name = b.name.toLowerCase().replace(/mixamorig|[\s:_.-]/g,'');
+    return name === side+'hand' || name === 'hand'+side[0];
+  })!;
+  checkSupportHand(visual,wrist('left'),wrist('right'));
   visual.dispose();other.update(1/60,5.2,0);expect(other.state).toBe('ready');other.dispose();
  },30000);
  it('the edict reveal overlays share geometry and skeleton, draw over walls and clean up',async()=>{

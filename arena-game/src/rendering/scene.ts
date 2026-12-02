@@ -56,6 +56,7 @@ import { BLACKFLAG_ATMOSPHERE, BlackflagEffects, blackflagCastsShadow } from './
 import {graphicsPixelRatio,type GraphicsQuality} from './graphics.ts';
 import {lightWeaponScene,renderHeldWeapon} from '../weapons/weaponLighting.ts';
 import {firearmIdlePose} from '../weapons/weaponPose.ts';
+import { reloadMotion, reloadProgress } from '../weapons/reloadMotion.ts';
 import {renderTelemetry} from './renderTelemetry.ts';
 import {worldRenderVisible} from './renderScheduling.ts';
 
@@ -484,7 +485,8 @@ export class ArenaScene {
     a.root.position.set(pos[0], pos[1], pos[2]);
     a.root.rotation.y = facing;
     a.aim.rotation.x = p.meleeWindup > 0 ? p.meleePitch : pitch;
-    a.animate(pos, now - this.lastAnim, p.crouched, p.meleeWindup, p.grounded, facing);
+    const reload = p.alive ? reloadProgress(p.reload, WEAPONS[p.weapon].reload) : null;
+    a.animate(pos, now - this.lastAnim, p.crouched, p.meleeWindup, p.grounded, facing, reload, p.ammo[p.weapon] === 0);
     a.setHp(p.hp / CHARACTERS[p.char].hp, p.name);
   }
 
@@ -614,7 +616,8 @@ function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; m
     box(0.068, 0.09, 0.4, body);
     box(0.07, 0.022, 0.28, accent, 0, 0.056, -0.02);
     box(0.05, 0.12, 0.06, dark, 0, -0.1, 0.07);                 // grip
-    box(0.045, 0.13, 0.07, metal, 0, -0.1, -0.05).rotation.x = 0.18; // magazine
+    const magazine = box(0.045, 0.13, 0.07, metal, 0, -0.1, -0.05);
+    magazine.name = 'Reload magazine'; magazine.rotation.x = .18;
     box(0.074, 0.03, 0.18, dark, 0, -0.035, -0.22);             // handguard
     cyl(0.017, 0.2, metal, 0, 0.005, -0.33);                    // barrel
     cyl(0.025, 0.05, dark, 0, 0.005, -0.43);                    // flash hider
@@ -628,8 +631,10 @@ function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; m
     box(0.09, 0.105, 0.42, body);
     cyl(0.026, 0.42, metal, -0.022, 0.02, -0.27);
     cyl(0.026, 0.42, metal, 0.022, 0.02, -0.27);
-    box(0.1, 0.07, 0.16, dark, 0, -0.045, -0.22);               // pump
-    for (let i = 0; i < 4; i++) box(0.102, 0.012, 0.012, glow, 0, -0.045, -0.28 + i * 0.04);
+    const foreEnd = new THREE.Group(); foreEnd.name = 'Reload fore-end';
+    foreEnd.position.set(0, -.045, -.22); g.add(foreEnd);
+    foreEnd.add(box(.1, .07, .16, dark));
+    for (let i = 0; i < 4; i++) foreEnd.add(box(.102, .012, .012, glow, 0, 0, -.06 + i * .04));
     box(0.092, 0.024, 0.36, accent, 0, 0.064, 0.02);
     box(0.05, 0.12, 0.06, dark, 0, -0.11, 0.12);
     box(0.082, 0.1, 0.2, body, 0, -0.02, 0.32);
@@ -645,7 +650,7 @@ function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; m
     cyl(0.016, 0.005, glow, 0, 0.07, -0.115);                  // lens glint
     box(0.06, 0.014, 0.44, accent, 0, -0.046, -0.02);
     box(0.045, 0.12, 0.05, dark, 0, -0.1, 0.08);
-    box(0.04, 0.09, 0.05, metal, 0, -0.085, -0.04);
+    box(0.04, 0.09, 0.05, metal, 0, -0.085, -0.04).name = 'Reload magazine';
     box(0.06, 0.1, 0.2, body, 0, -0.02, 0.34);
     const halo = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.005, 6, 20), glow);
     halo.position.set(0.031, 0, 0.12);
@@ -705,7 +710,8 @@ export class Viewmodel {
   private inspectT = 0;
   private throwT = 0;
   aspect=16/9;
-  reloading = 0; // 0..1 progress, set by game
+  reloading: number | null = null;
+  reloadEmpty = false;
   moving = 0;
   aim = 0;
 
@@ -727,6 +733,7 @@ export class Viewmodel {
   set(weapon: number, skin: number) {
     const k = `${weapon}:${skin}`;
     if (k === this.key) return;
+    const equipping = !this.key || this.weapon !== weapon;
     this.key = k;
     this.presentation?.dispose();
     const { group, muzzle } = this.presentation = buildGun(weapon, skin, true);
@@ -735,7 +742,9 @@ export class Viewmodel {
     this.gun = group;
     this.muzzle = muzzle;
     this.root.add(group);
-    this.swap = 1;
+    if (equipping) {
+      this.swap = 1; this.reloading = null; this.reloadEmpty = false;
+    }
     const style=skinEffect(WEAPONS[weapon].skins[skin]?.id);
     this.flash.material.color.setHex(style?.color??0xfff1b0);
     this.flash.material.rotation=style?.particle==='crystal'?Math.PI/4:0;
@@ -756,7 +765,8 @@ export class Viewmodel {
     for (const shell of this.shells) this.root.remove(shell.m); this.shells = [];
     this.fx.clear(); this.vfx.clear(); this.trailSamples.length = 0; this.trail.visible = false; this.inspectT = 0;
     this.flash.visible = false; this.flashLife = 0; this.aim = 0; this.meleeHit = 0; this.hitStop = 0; this.meleeWindup = 0;
-    this.kick = 0; this.firstShotAge = null; this.swap = 0; this.stride.reset(); this.sway = [0, 0]; this.reloading = 0; this.moving = 0;
+    this.kick = 0; this.firstShotAge = null; this.swap = 0; this.stride.reset(); this.sway = [0, 0]; this.reloading = null; this.reloadEmpty = false; this.moving = 0;
+    this.hands.hide();
   }
 
   clear() {
@@ -875,25 +885,32 @@ export class Viewmodel {
     this.firstShotAge = null;
     const fastTime = Math.min(shotDt, Math.max(0, this.kick / this.kickMax - .4) / 14);
     this.kick = Math.max(0, this.kick - this.kickMax * (fastTime * 14 + (shotDt - fastTime) * 6));
-    this.swap = Math.max(0, this.swap - dt * 5);
+    this.swap = Math.max(0, this.swap - dt * 4);
     this.stride.update(dt, this.moving);
     const k = 1 - Math.exp(-dt * 10);
     this.sway[0] -= this.sway[0] * k;
     this.sway[1] -= this.sway[1] * k;
     const bobY = Math.sin(this.stride.phase * 2) * 0.006 * this.stride.weight, bobX = Math.cos(this.stride.phase) * 0.008 * this.stride.weight;
-    const rel = Math.sin(this.reloading * Math.PI);
+    const reload = reloadMotion(this.weapon, this.reloading, this.reloadEmpty);
     const kick = this.kick;
     const held=firearmIdlePose(this.weapon,this.aspect);
-    this.gun.position.set(held.x + bobX - this.sway[0], held.y + bobY - this.swap * 0.2 - rel * 0.1 + this.sway[1] * 0.6 + kick * 0.012, held.z + kick * 0.06);
-    this.gun.rotation.set(kick * 0.16 + rel * 0.6, held.yaw + this.sway[0] * 1.5, held.roll + rel * 0.4 - kick * 0.03 + this.sway[0] * 0.8);
+    // Raise the receiver and show its flank, leaving space below it for the moving hand.
+    const lift = reload.lift, bump = reload.seatImpact;
+    this.gun.position.set(held.x + bobX - this.sway[0] - lift * .024,
+      held.y + bobY - this.swap * .2 + lift * .076 + bump * .009 + this.sway[1] * .6 + kick * .012,
+      held.z + kick * .06 - lift * .065);
+    this.gun.rotation.set(kick * .16 - lift * .105 + bump * .025,
+      held.yaw + this.sway[0] * 1.5 + lift * (this.weapon === 3 ? .51 : .36),
+      held.roll - lift * (this.weapon === 1 ? .24 : .46) - kick * .03 + this.sway[0] * .8);
     // At full ADS the authored optic axis runs through the centre of the view camera.
     if (this.presentation) {
       const sight = this.presentation.sight;
       this.aimPosition.set(-sight.x * .72, -sight.y * .72, -.34 - sight.z * .72);
       this.gun.position.lerp(this.aimPosition, this.aim);
-      this.gun.rotation.x *= 1 - this.aim; this.gun.rotation.y *= 1 - this.aim; this.gun.rotation.z *= 1 - this.aim;
+      if (this.aim === 1) this.gun.rotation.set(0, 0, 0);
+      else { this.gun.rotation.x *= 1 - this.aim; this.gun.rotation.y *= 1 - this.aim; this.gun.rotation.z *= 1 - this.aim; }
       const melee = WEAPONS[this.weapon].kind === 'melee';
-      this.presentation.animate(melee ? Math.max(meleeWindupProgress(this.meleeWindup, WEAPONS[this.weapon].windup ?? 1), this.meleeHit) : kick, this.reloading);
+      this.presentation.animate(melee ? Math.max(meleeWindupProgress(this.meleeWindup, WEAPONS[this.weapon].windup ?? 1), this.meleeHit) : kick, this.reloading ?? 0, reload);
       this.presentation.focus?.(this.aim);
     }
     if (WEAPONS[this.weapon].kind === 'melee') {
@@ -902,7 +919,7 @@ export class Viewmodel {
       else this.meleeHit = Math.max(0, this.meleeHit - dt / meleeRecoverySeconds(this.weapon));
     }
     if (this.inspectT > 0) {
-      if (this.kick > .01 || this.aim > .05 || this.reloading > 0 || this.meleeHit > 0 || this.meleeWindup > 0 || this.swap > .3) this.inspectT = 0;
+      if (this.kick > .01 || this.aim > .05 || this.reloading !== null || this.meleeHit > 0 || this.meleeWindup > 0 || this.swap > .3) this.inspectT = 0;
       else {
         this.inspectT = Math.max(0, this.inspectT - dt);
         const p = 1 - this.inspectT / 2.1, bell = Math.sin(Math.PI * Math.min(1, p * 1.05)) ** 2, ease = Math.sin(p * Math.PI);
@@ -915,6 +932,7 @@ export class Viewmodel {
       const k = Math.sin((1 - this.throwT / .5) * Math.PI);
       this.gun.position.y -= k * .16; this.gun.position.x += k * .05; this.gun.rotation.z -= k * .5; this.gun.rotation.x -= k * .35;
     }
+    if (this.presentation) this.hands.poseFirearm(this.presentation, this.weapon, reload);
     this.updateTrail(dt);
     this.fx.update(dt); this.vfx.update(dt);
     // The flash expires in real time from the input tick even on a long display frame.
@@ -1002,7 +1020,7 @@ class Avatar {
     this.anim.reset(crouched, grounded);
   }
 
-  animate(pos: Vec3, dt: number, crouched = false, meleeWindup = 0, grounded = true, yaw = 0) {
+  animate(pos: Vec3, dt: number, crouched = false, meleeWindup = 0, grounded = true, yaw = 0, reload: number | null = null, empty = false) {
     const motion = this.motion.sample(pos, yaw, dt);
     if (motion.discontinuity) { this.meleeHit = 0; this.anim.reset(crouched, grounded); }
     dt = motionDt(dt);
@@ -1014,7 +1032,12 @@ class Avatar {
       this.anim.melee(windup, this.meleeHit, this.weapon);
       this.presentation?.animate(Math.max(windup, this.meleeHit), 0); // sculpted rotors speed up through the swing
       this.meleeHit = Math.max(0, this.meleeHit - dt / meleeRecoverySeconds(this.weapon));
-    } else { this.anim.melee(0, 0, this.weapon); this.presentation?.animate(0, 0); }
+    } else if (this.presentation) {
+      this.anim.melee(0, 0, this.weapon);
+      const motion = reloadMotion(this.weapon, reload, empty);
+      this.presentation.animate(0, reload ?? 0, motion);
+      if (reload !== null && this.gun?.visible) this.anim.reload(motion, this.presentation);
+    }
   }
 
   setWeapon(weapon: number, skin: number) {

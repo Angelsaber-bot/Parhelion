@@ -1,5 +1,6 @@
 import { Vector3, type Camera } from 'three';
 import type { Vec3 } from '../../shared/map.ts';
+import type { ReloadCue } from '../weapons/reloadTimeline.ts';
 
 // Synthesized sound set (no audio assets yet). Shots are layered the way mature shooters build
 // them: a sharp transient, a filtered noise body, a low thump you feel, and a reverb tail; the
@@ -59,6 +60,18 @@ export function remoteShotMix(origin: Vec3, camera: Camera) {
 }
 
 interface Opt { delay?: number; send?: number; lowpass?: number; target?: AudioNode }
+
+function positionedLayers(a: AudioContext, remote: ReturnType<typeof remoteShotMix> | undefined, send: number): Opt {
+  if (!remote) return { send };
+  const filter = a.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = remote.lowpass;
+  const panner = a.createStereoPanner();
+  panner.pan.value = remote.pan;
+  filter.connect(panner);
+  out(a, panner, { send });
+  return { target: filter };
+}
 
 function out(a: AudioContext, node: AudioNode, o: Opt) {
   let last = node;
@@ -130,17 +143,7 @@ export const sfx = {
     const a = ac();
     if (!a) return;
     const v = remote?.gain ?? 1;
-    let o: Opt = { send: .5 };
-    if (remote) {
-      const filter = a.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = remote.lowpass;
-      const panner = a.createStereoPanner();
-      panner.pan.value = remote.pan;
-      filter.connect(panner);
-      out(a, panner, o);
-      o = { target: filter };
-    }
+    const o = positionedLayers(a, remote, .5);
     if (weapon === 0) { // Lumen AR: tight crack + punchy body
       noise(0.018, 4200, 0.55 * v, 0.7, o);
       noise(0.09, 1300, 0.6 * v, 0.9, o);
@@ -203,7 +206,24 @@ export const sfx = {
   dash() { noise(0.2, 3000, 0.25, 0.4, { send: 0.3 }); },
   shield() { tone(420, 0.35, 0.18, 'sine', 2, { send: 0.5 }); },
   shieldBreak() { noise(0.3, 2500, 0.4, 2, { send: 0.6 }); tone(900, 0.25, 0.12, 'triangle', 0.3); },
-  reload() { noise(0.03, 1800, 0.2, 4); noise(0.04, 1200, 0.22, 4, { delay: 0.18 }); tone(600, 0.04, 0.06, 'square', 1, { delay: 0.3 }); },
+  reload(cue: ReloadCue, weapon: number, remote?: ReturnType<typeof remoteShotMix>) {
+    if (remote && remote.distance >= 18) return;
+    const a = ac();
+    if (!a) return;
+    const gain = remote ? .5 * remote.gain * (1 - remote.distance / 18) ** 2 : 1;
+    const pitch = [1, .72, 1.1, 1.25, .82][weapon] ?? 1;
+    const output = positionedLayers(a, remote, .08);
+    if (cue === 'release') {
+      noise(.035, 2200 * pitch, .16 * gain, 2.8, output);
+      tone(450 * pitch, .025, .04 * gain, 'triangle', .65, output);
+    } else if (cue === 'seat') {
+      noise(.052, 950 * pitch, .22 * gain, 1.6, output);
+      tone(170 * pitch, .065, .09 * gain, 'sine', .5, output);
+    } else {
+      noise(weapon === 1 ? .11 : .065, 1700 * pitch, .19 * gain, 1.4, output);
+      tone(660 * pitch, .035, .045 * gain, 'triangle', .7, output);
+    }
+  },
   empty() { tone(300, 0.04, 0.08, 'square'); },
   throw() { noise(0.12, 1600, 0.16, 0.8); tone(520, 0.06, 0.05, 'triangle', 1.6, { delay: 0.04 }); },
   bounce(dist = 0) { if (dist < 35) tone(1300 + Math.random() * 400, 0.05, Math.max(0.02, 0.12 - dist / 300), 'triangle', 0.7); },

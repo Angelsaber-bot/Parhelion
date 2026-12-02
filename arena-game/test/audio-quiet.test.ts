@@ -8,7 +8,7 @@ it.each(['?test','?low&test','?mute'])('%s never creates an audio device for any
  vi.stubGlobal('AudioContext',class{constructor(){attempts++;throw Error('no real audio during tests');}});
  const {sfx}=await import('../src/rendering/audio.ts');
  sfx.unlock();for(let weapon=0;weapon<8;weapon++){sfx.shot(weapon);sfx.melee(weapon,true);sfx.melee(weapon,false);sfx.meleeHit(weapon);}
- sfx.impact(2);sfx.hit(true);sfx.hit(false);sfx.kill();sfx.hurt();sfx.dash();sfx.shield();sfx.shieldBreak();sfx.reload();sfx.empty();
+ sfx.impact(2);sfx.hit(true);sfx.hit(false);sfx.kill();sfx.hurt();sfx.dash();sfx.shield();sfx.shieldBreak();sfx.reload('seat',0);sfx.empty();
  expect(attempts).toBe(0);
 });
 it('ordinary play retains its audio initialization path',async()=>{
@@ -97,6 +97,13 @@ it('reuses the prepared noise across a firefight and schedules independently var
   const remote = remoteShotMix([-8, 0, 0], new PerspectiveCamera());
   sfx.shot(0, remote);
   expect(panners.map(p => p.value)).toEqual([remote.pan]);
+  const beforeReload = starts.length;
+  sfx.reload('release', 0);
+  sfx.reload('seat', 0, remote);
+  sfx.reload('action', 1, remote);
+  sfx.reload('action', 4, { ...remote, distance: 18 });
+  expect(starts.slice(beforeReload).map(s => s.time)).toEqual([10, 10, 10]);
+  expect(panners.map(p => p.value)).toEqual([remote.pan, remote.pan, remote.pan]);
 });
 
 it('positions a shot relative to the camera and fades continuously through 25 metres', async () => {

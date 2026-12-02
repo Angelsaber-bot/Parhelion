@@ -242,6 +242,8 @@ export function buildFighter(char: number, team: number): FighterRig {
       [cyl(0.058, 0.058, 0.03, 8), TEAM, T(0, -0.25, 0)],
     ]);
     const fore = joint(`Forearm_${side}`, arm, 0, -0.27, 0);
+    const wrist = joint(`Hand_${side}`, fore, 0, -0.27, 0); // centre of the modelled glove
+    wrist.name = `Hand_${side}`;
     part(fore, [
       [cyl(0.047, 0.04, 0.24, 8), P.inner, T(0, -0.12, 0)],
       [sphere(1), TEAM, T(0, -0.27, 0, 0.048, 0.056, 0.042)],
