@@ -32,6 +32,18 @@ describe('self-play search outcomes', () => {
     const before = assess(still, still, trials, 4);
     const after = assess(moving, still, trials, 4);
     expect(before.waitingTrials).toBeGreaterThan(0);
+    for (const map of ['camlann', 'frostcourt']) {
+      for (const side of ['A', 'B'] as const) {
+        const subset = trials.filter(trial => trial.map === map && trial.side === side);
+        const reference = assess(still, still, subset, 4);
+        expect(before.stationaryBySpawn[map][side]).toEqual({
+          trials: reference.waitingTrials,
+          found: Math.round(reference.waitingAcquired * reference.waitingTrials),
+        });
+      }
+    }
+    const movingOnly = trials.map(trial => ({ ...trial, waiting: false }));
+    expect(assess(still, still, movingOnly, 4).stationaryBySpawn).toEqual({});
     expect(before.forwardMetersPerSecond).toBeCloseTo(0);
     expect(after.forwardMetersPerSecond).toBeGreaterThan(.2);
     expect(after.reach).toBeGreaterThan(before.reach);

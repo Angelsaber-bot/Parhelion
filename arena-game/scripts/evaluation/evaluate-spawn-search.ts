@@ -113,7 +113,18 @@ export function assess(model: NeuralPolicyModel, opponent: NeuralPolicyModel, tr
   const rows = trials.map(t => play(model, opponent, t, seconds));
   const mean = (key: Exclude<keyof typeof rows[number], 'openingRoute'>) => rows.reduce((total, r) => total + r[key], 0) / rows.length;
   const waiting = rows.filter((row, i) => trials[i].waiting && row.initiallyVisible === 0);
+  const stationaryBySpawn: Record<string, Partial<Record<Trial['side'], { trials: number; found: number }>>> = {};
+  for (const [i, trial] of trials.entries()) {
+    if (!trial.waiting) continue;
+    const bySide = stationaryBySpawn[trial.map] ??= {};
+    const count = bySide[trial.side] ??= { trials: 0, found: 0 };
+    if (rows[i].initiallyVisible === 0) {
+      count.trials++;
+      count.found += rows[i].acquired;
+    }
+  }
   const stats = {
+    stationaryBySpawn,
     cells: mean('cells'), reach: mean('reach'), spins: mean('spins'), stalled: mean('stalled'), windows: mean('windows'),
     acquired: mean('acquired'), contacts: mean('contacts'), damage: mean('damage'), received: mean('received'), travel: mean('travel'),
     recoveryTrials: rows.reduce((n, r) => n + r.recovered + r.stayedBlocked, 0),
