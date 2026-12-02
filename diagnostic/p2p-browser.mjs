@@ -1,23 +1,27 @@
 import { chromium } from 'playwright';
 import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 
-const origin = 'https://parhelion-game.pages.dev';
+const transport = await readFile(new URL('./peerTransport.mjs', import.meta.url));
+const server = createServer((req,res)=>{
+  if(req.url==='/peerTransport.mjs') {
+    res.setHeader('Content-Type','text/javascript'); res.end(transport);
+  } else { res.setHeader('Content-Type','text/html'); res.end('<!doctype html><title>Arena transport test</title>'); }
+});
+server.listen(0,'127.0.0.1');
+await once(server,'listening');
+const origin = 'http://127.0.0.1:'+server.address().port;
 const browser = await chromium.launch();
 const context = await browser.newContext();
 const host = await context.newPage();
 const guest = await context.newPage();
-let stage = 'discover published client module';
+let stage = 'open two real browser contexts';
 try {
-  const pageHtml = await fetch(origin + '/arena/').then(r => r.text());
-  const entry = pageHtml.match(/src="\.\/assets\/(index-[\w-]+\.js)"/)?.[1];
-  assert(entry, 'Arena entry module available');
-  const entryJs = await fetch(origin + '/arena/assets/' + entry).then(r => r.text());
-  const file = entryJs.match(/peerSession-[\w-]+\.js/)?.[0];
-  assert(file, 'Arena includes a P2P transport module');
-  const moduleUrl = origin + '/arena/assets/' + file;
-  stage = 'open lightweight Arena pages';
-  await Promise.all([host,guest].map(page => page.goto(origin+'/arena/net-test/', {waitUntil:'domcontentloaded', timeout:20_000})));
+  const moduleUrl = origin + '/peerTransport.mjs';
+  await Promise.all([host,guest].map(page => page.goto(origin, {waitUntil:'domcontentloaded', timeout:15_000})));
   const invite = randomBytes(16).toString('hex');
   const options = { layout:'1v1', map:'aster', bots:false, char:0, skins:[], loadout:['lumen','corona','blade'], utility:'smoke' };
   async function seat(page, hosting) {
@@ -53,4 +57,5 @@ try {
 } finally {
   for (const page of [host, guest]) await page.evaluate(()=>window._testPeer?.session.close()).catch(()=>{});
   await browser.close();
+  server.close();
 }

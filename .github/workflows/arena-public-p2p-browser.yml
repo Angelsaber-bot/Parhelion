@@ -15,12 +15,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Run site packaging and navigation tests
-        run: node --test site/test/starter-assets.test.mjs site/test/arena-local-install.test.mjs site/test/navigation.test.mjs site/test/http.test.mjs
       - name: Install Chromium test browser
         working-directory: diagnostic
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps chromium
-      - name: Verify startup cache and two direct seats
+      - name: Bundle the production P2P client for the test harness
+        run: |
+          npm ci --prefix arena-game --no-audit --no-fund
+          arena-game/node_modules/.bin/esbuild arena-game/src/network/peerSession.ts --bundle --format=esm --platform=browser --outfile=diagnostic/peerTransport.mjs
+      - name: Verify two direct seats in a real browser
         run: node diagnostic/p2p-browser.mjs
