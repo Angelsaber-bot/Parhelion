@@ -25,6 +25,10 @@ function summarizeSpawn(result: ReturnType<typeof assess>, trials: number) {
   return {
     netForwardMetersPerSecond: result.forwardMetersPerSecond,
     lowDisplacementWindows, windows, lowDisplacementFraction: windows ? lowDisplacementWindows / windows : null,
+    postScanStalls: result.postScanStalls, postScanWindows: result.postScanWindows,
+    postScanStallFraction: result.postScanWindows ? result.postScanStalls / result.postScanWindows : null,
+    wallRecoveries: result.recoveries, wallRecoveryTrials: result.recoveryTrials,
+    wallRecoveryFraction: result.recoveryTrials ? result.recoveries / result.recoveryTrials : null,
     stationaryFound, stationaryTrials, stationaryDiscoveryFraction: stationaryTrials ? stationaryFound / stationaryTrials : null,
   };
 }
