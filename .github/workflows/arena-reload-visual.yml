@@ -46,11 +46,16 @@ jobs:
       - name: Make review images accessible on the temporary QA branch
         if: success()
         run: |
-          git fetch origin qa/arena-reload-visual-dec02
-          git checkout -B qa/arena-reload-visual-dec02 FETCH_HEAD
-          target=.github/qa/reload-results/"$(cat "$RUNNER_TEMP/qa/source.txt")"
-          mkdir -p "$target"
-          cp "$RUNNER_TEMP"/reload-media/{overview.jpg,*-phases.jpg,*-interrupt.jpg,*-empty.jpg,measurements.json} "$target/"
-          git add .github/qa/reload-results
-          git -c user.name='Arena visual QA' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'QA: archive observed training range frames'
-          git push origin HEAD:qa/arena-reload-visual-dec02
+          for attempt in 1 2 3; do
+            git fetch origin qa/arena-reload-visual-dec02
+            git checkout -B qa/arena-reload-visual-dec02 FETCH_HEAD
+            target=.github/qa/reload-results/"$(cat "$RUNNER_TEMP/qa/source.txt")"
+            mkdir -p "$target"
+            find "$RUNNER_TEMP/reload-media" -maxdepth 1 -type f \( -name 'overview.jpg' -o -name 'exchange-details.jpg' -o -name '*-phases.jpg' -o -name '*-interrupt.jpg' -o -name '*-empty.jpg' -o -name 'measurements.json' \) -exec cp {} "$target"/ \;
+            test -s "$target/overview.jpg"
+            git add "$target"
+            if git diff --quiet --cached; then exit 0; fi
+            git -c user.name='Arena visual QA' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'QA: archive observed training range frames'
+            if git push origin HEAD:qa/arena-reload-visual-dec02; then exit 0; fi
+          done
+          exit 1

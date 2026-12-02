@@ -33,6 +33,22 @@ try {
    const hand=(name)=>glove(name)?.getWorldPosition(held.sight.clone());
    const socket=(name)=>held.group.localToWorld(held[name].clone());
    const project=(v)=>{const q=v.clone().project(s.vmCamera);return [(q.x+1)*innerWidth/2,(1-q.y)*innerHeight/2];};
+   const rect=(node)=>{
+    if(!node)return null;
+    let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    node.traverse(mesh=>{
+     if(!mesh.geometry)return;
+     mesh.geometry.computeBoundingBox();const box=mesh.geometry.boundingBox;
+     for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const p=project(mesh.localToWorld(held.sight.clone().set(x,y,z)));
+      x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);
+     }
+    });
+    return{visible:node.visible,name:node.name,bounds:[x0,y0,x1,y1]};
+   };
+   const incoming=vm.gun.getObjectByName('Incoming reload magazine'),cell=vm.gun.getObjectByName('Corona charge cell');
+   const original=incoming?.parent.children.find(child=>child!==incoming&&/magazine/i.test(child.name));
+   state.parts={incoming:rect(incoming),original:rect(original),cell:rect(cell)};
    const support=hand('Support glove'),grip=hand('Grip glove');
    if(support&&grip&&held.reloadContact){
     const target=socket('reloadContact');
