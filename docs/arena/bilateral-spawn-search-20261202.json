@@ -1,0 +1,2672 @@
+{
+  "scope": "Offline Arena simulation, rules 43. No experimental actor promoted.",
+  "incumbentSha256": "091e3994667018f4587831074809120460314266cec81895342381e9b6d0314d",
+  "priorStudy": "d5664dd6e819da9fc2cb8f214e06d50c4c776c96",
+  "auditCommit": "2a609bad4a86f73b1a09960591173a725aa4ff8d",
+  "setup": {
+    "search": "30 s at 60 Hz from official starts, both sides, half with randomized initial yaw by layout seed. Mix of stationary and learned rivals. Stationary discovery excludes initially visible rivals. Net forward speed projects actual displacement onto heading over unseen ticks. Low displacement means less than 1.5 m maximum excursion in an unseen 3 s window. Post-scan stalls mean at least 45 degrees of turn in the first second followed by less than 1.5 m net movement in two seconds.",
+    "wall": "Wall recoveries are conditional on an observed blocked episode. Compare escape count with its denominator.",
+    "frostcourt": "Two separate 16-seed panels with 12 fixtures per side per seed. Values [found, initially hidden]. Dedicated offset runs jitter only the searching player using deterministic legal swept positions, with identical starts and equipment across actors. Values [found, eligible hidden and legally placed, attempted].",
+    "contact": "Three maps, 3-12 m initial line of sight; both seats and motion directions; identical paired positions, gear and initial aim. firstHit = [positive damage at or before tick 30, at or before tick 120]. Action rates and weapon counts cover time until first damage or timeout.",
+    "matches": "Four seeds times three maps times two seats per mode. Counts are wins, draws, losses against incumbent. Primary and replication seeds differ from training.",
+    "candidateRuntime": "The regular distilled actor uses the stock format. The learned opening selectors were evaluated in an isolated extension of the game runtime. Selection reads only the first observation. Map and side supervise offline labels. The rival position is not a selector input.",
+    "holdout": "No reserved-human-replay result for these experimental selectors. Production replay comparisons are recorded in the authenticated training checkpoint.",
+    "maps": [
+      "blackflag",
+      "camlann",
+      "frostcourt",
+      "homeward",
+      "aster",
+      "lishan",
+      "suntemple",
+      "orleans",
+      "sakura"
+    ]
+  },
+  "seeds": {
+    "panelA": [
+      42625514,
+      227502618,
+      360207014,
+      573483631
+    ],
+    "panelB": [
+      348766372,
+      638146764,
+      737081821,
+      1062683203
+    ],
+    "blindMap": [
+      546441701,
+      566719961,
+      830148313,
+      852640003,
+      900928027,
+      994475537
+    ],
+    "focus": [
+      5169577,
+      200611176,
+      258877981,
+      286900379,
+      357489624,
+      376923224,
+      571725153,
+      574280437,
+      703656832,
+      729951166,
+      796417991,
+      860218074,
+      905241738,
+      933334205,
+      1011839779,
+      1019540558
+    ],
+    "rep": [
+      64856893,
+      239956342,
+      247213271,
+      478252204,
+      538949983,
+      576176742,
+      618822004,
+      731658786,
+      737658765,
+      864972311,
+      873100232,
+      908275241,
+      995307736,
+      997439889,
+      1034683603,
+      1067214248
+    ],
+    "near": [
+      7649910,
+      228802251,
+      247948134,
+      718150220,
+      834035624,
+      904757882
+    ],
+    "blindNear": [
+      136637611,
+      240925097,
+      311550077,
+      453934853,
+      563683501,
+      734134987
+    ],
+    "match": [
+      421082378,
+      454659805,
+      719610785,
+      864192151
+    ],
+    "offset": [
+      101372869,
+      143691931,
+      162682679,
+      205522549,
+      250995139,
+      610501201
+    ],
+    "offsetBlind": [
+      264562619,
+      287914171,
+      311360363,
+      341332873,
+      483512699,
+      524237927,
+      557912791,
+      682020073,
+      745187371,
+      865151617,
+      866032489,
+      953797003
+    ]
+  },
+  "variants": {
+    "baseline": "Official rules-43 actor.",
+    "guarded": "Prior close-contact training checkpoint.",
+    "distilled": "Regular v4 actor with ridge-distilled movement outputs initialized from the west checkpoint.",
+    "opening": "Learned nearest-position opening selection trained for frostcourt with guarded defaults after acquisition.",
+    "general": "Nearest-position opening selection on all nine maps.",
+    "robust": "General selection with radii learned from different-label neighbors.",
+    "handoff": "Robust selection with incumbent fallback on unsupported starts and at first sight.",
+    "terrain": "Trained first-observation decision tree for nine maps with incumbent fallback.",
+    "terrainGuard": "Nine-map first-observation tree with guarded defaults.",
+    "courtTree": "First-observation tree trained on offset starts with frostcourt specialist labels and guarded defaults elsewhere and after first sight."
+  },
+  "experiments": {
+    "baseline": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 1.90385,
+        "lowWindows": 375,
+        "unseenWindows": 2464,
+        "stationaryFound": 11,
+        "stationaryHidden": 144,
+        "postScanStalls": 55,
+        "postScanWindows": 735,
+        "wallEscapes": 28,
+        "wallEpisodes": 97
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 1.92157,
+        "lowWindows": 361,
+        "unseenWindows": 2467,
+        "stationaryFound": 10,
+        "stationaryHidden": 144,
+        "postScanStalls": 53,
+        "postScanWindows": 768,
+        "wallEscapes": 33,
+        "wallEpisodes": 102
+      },
+      "blindMap": {
+        "trials": 432,
+        "forwardMps": 1.89908,
+        "lowWindows": 584,
+        "unseenWindows": 3700,
+        "stationaryFound": 15,
+        "stationaryHidden": 216,
+        "postScanStalls": 71,
+        "postScanWindows": 1102,
+        "wallEscapes": 44,
+        "wallEpisodes": 150
+      },
+      "blindMapBySide": {
+        "blackflag": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.19182,
+            "lowWindows": 21,
+            "unseenWindows": 227,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 3,
+            "postScanWindows": 26,
+            "wallEscapes": 1,
+            "wallEpisodes": 10
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 1.67594,
+            "lowWindows": 55,
+            "unseenWindows": 182,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 0,
+            "postScanWindows": 23,
+            "wallEscapes": 1,
+            "wallEpisodes": 15
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.83384,
+            "lowWindows": 38,
+            "unseenWindows": 206,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 47,
+            "wallEscapes": 0,
+            "wallEpisodes": 4
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.59989,
+            "lowWindows": 12,
+            "unseenWindows": 214,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 64,
+            "wallEscapes": 1,
+            "wallEpisodes": 4
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.6064,
+            "lowWindows": 24,
+            "unseenWindows": 220,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 18,
+            "postScanWindows": 74,
+            "wallEscapes": 10,
+            "wallEpisodes": 12
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 1.664,
+            "lowWindows": 41,
+            "unseenWindows": 216,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 43,
+            "wallEscapes": 8,
+            "wallEpisodes": 14
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.22634,
+            "lowWindows": 13,
+            "unseenWindows": 234,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 5,
+            "postScanWindows": 105,
+            "wallEscapes": 4,
+            "wallEpisodes": 6
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.2957,
+            "lowWindows": 28,
+            "unseenWindows": 231,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 6,
+            "postScanWindows": 106,
+            "wallEscapes": 3,
+            "wallEpisodes": 9
+          }
+        },
+        "aster": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.36383,
+            "lowWindows": 1,
+            "unseenWindows": 207,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 4,
+            "postScanWindows": 59,
+            "wallEscapes": 2,
+            "wallEpisodes": 2
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.88932,
+            "lowWindows": 0,
+            "unseenWindows": 224,
+            "stationaryFound": 1,
+            "stationaryHidden": 12,
+            "postScanStalls": 0,
+            "postScanWindows": 119,
+            "wallEscapes": 0,
+            "wallEpisodes": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.68021,
+            "lowWindows": 26,
+            "unseenWindows": 174,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 4,
+            "postScanWindows": 55,
+            "wallEscapes": 1,
+            "wallEpisodes": 7
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 1.54176,
+            "lowWindows": 32,
+            "unseenWindows": 161,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 6,
+            "postScanWindows": 58,
+            "wallEscapes": 3,
+            "wallEpisodes": 7
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.68479,
+            "lowWindows": 19,
+            "unseenWindows": 226,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 11,
+            "postScanWindows": 97,
+            "wallEscapes": 0,
+            "wallEpisodes": 5
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 0.76579,
+            "lowWindows": 133,
+            "unseenWindows": 211,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 3,
+            "postScanWindows": 22,
+            "wallEscapes": 3,
+            "wallEpisodes": 22
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 1.71754,
+            "lowWindows": 32,
+            "unseenWindows": 231,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 4,
+            "postScanWindows": 86,
+            "wallEscapes": 0,
+            "wallEpisodes": 5
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 1.4951,
+            "lowWindows": 84,
+            "unseenWindows": 204,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 2,
+            "postScanWindows": 18,
+            "wallEscapes": 4,
+            "wallEpisodes": 23
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.08782,
+            "lowWindows": 21,
+            "unseenWindows": 175,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 55,
+            "wallEscapes": 1,
+            "wallEpisodes": 3
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.96545,
+            "lowWindows": 4,
+            "unseenWindows": 157,
+            "stationaryFound": 4,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 45,
+            "wallEscapes": 2,
+            "wallEpisodes": 2
+          }
+        }
+      },
+      "focus": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          0,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          0,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            193,
+            292
+          ],
+          "lateralMps": 1.892,
+          "turnRadPerSecond": 0.5394,
+          "weaponSwitches": 2,
+          "weaponTicks": {
+            "3": 9309,
+            "2": 10054,
+            "1": 6153
+          }
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            202,
+            329
+          ],
+          "lateralMps": 2.2737,
+          "turnRadPerSecond": 0.6653,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 27375,
+            "2": 27476,
+            "1": 20896
+          }
+        },
+        "frostcourt-still": {
+          "tests": 144,
+          "firstHit": [
+            52,
+            93
+          ],
+          "lateralMps": 1.8453,
+          "turnRadPerSecond": 0.4995,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 9297
+          }
+        },
+        "frostcourt-moving": {
+          "tests": 288,
+          "firstHit": [
+            47,
+            95
+          ],
+          "lateralMps": 2.356,
+          "turnRadPerSecond": 0.6316,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 27375
+          }
+        },
+        "homeward-still": {
+          "tests": 144,
+          "firstHit": [
+            50,
+            82
+          ],
+          "lateralMps": 2.3601,
+          "turnRadPerSecond": 0.6491,
+          "weaponSwitches": 2,
+          "weaponTicks": {
+            "2": 10054,
+            "3": 12
+          }
+        },
+        "homeward-moving": {
+          "tests": 288,
+          "firstHit": [
+            49,
+            86
+          ],
+          "lateralMps": 2.4943,
+          "turnRadPerSecond": 0.6585,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "2": 27476
+          }
+        },
+        "blackflag-still": {
+          "tests": 144,
+          "firstHit": [
+            91,
+            117
+          ],
+          "lateralMps": 1.1966,
+          "turnRadPerSecond": 0.4203,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 6153
+          }
+        },
+        "blackflag-moving": {
+          "tests": 288,
+          "firstHit": [
+            106,
+            148
+          ],
+          "lateralMps": 1.8757,
+          "turnRadPerSecond": 0.7184,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 20896
+          }
+        }
+      },
+      "blindNear": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            204,
+            282
+          ],
+          "lateralMps": 1.8335,
+          "turnRadPerSecond": 0.5471,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 9203,
+            "2": 9589,
+            "1": 6961
+          }
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            194,
+            349
+          ],
+          "lateralMps": 2.239,
+          "turnRadPerSecond": 0.6739,
+          "weaponSwitches": 3,
+          "weaponTicks": {
+            "3": 26689,
+            "2": 26736,
+            "1": 22027
+          }
+        },
+        "frostcourt-still": {
+          "tests": 144,
+          "firstHit": [
+            60,
+            91
+          ],
+          "lateralMps": 1.8814,
+          "turnRadPerSecond": 0.5054,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 9203
+          }
+        },
+        "frostcourt-moving": {
+          "tests": 288,
+          "firstHit": [
+            51,
+            105
+          ],
+          "lateralMps": 2.2628,
+          "turnRadPerSecond": 0.6347,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 26665
+          }
+        },
+        "homeward-still": {
+          "tests": 144,
+          "firstHit": [
+            59,
+            82
+          ],
+          "lateralMps": 2.2245,
+          "turnRadPerSecond": 0.6762,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "2": 9589
+          }
+        },
+        "homeward-moving": {
+          "tests": 288,
+          "firstHit": [
+            47,
+            105
+          ],
+          "lateralMps": 2.4548,
+          "turnRadPerSecond": 0.7087,
+          "weaponSwitches": 3,
+          "weaponTicks": {
+            "2": 26736,
+            "3": 24
+          }
+        },
+        "blackflag-still": {
+          "tests": 144,
+          "firstHit": [
+            85,
+            109
+          ],
+          "lateralMps": 1.2317,
+          "turnRadPerSecond": 0.4243,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 6961
+          }
+        },
+        "blackflag-moving": {
+          "tests": 288,
+          "firstHit": [
+            96,
+            139
+          ],
+          "lateralMps": 1.9481,
+          "turnRadPerSecond": 0.679,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 22027
+          }
+        }
+      },
+      "match": {
+        "1v1": [
+          8,
+          8,
+          8
+        ],
+        "2v2": [
+          6,
+          12,
+          6
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        }
+      },
+      "offsetBlind": {
+        "0": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            0,
+            96,
+            96
+          ]
+        },
+        "0.5": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            0,
+            96,
+            96
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            0,
+            96,
+            96
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            0,
+            96,
+            96
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 1.91271,
+        "lowWindows": 736,
+        "unseenWindows": 4931,
+        "stationaryFound": 21,
+        "stationaryHidden": 288,
+        "postScanStalls": 108,
+        "postScanWindows": 1503,
+        "wallEscapes": 61,
+        "wallEpisodes": 199
+      }
+    },
+    "guarded": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.87167,
+        "lowWindows": 224,
+        "unseenWindows": 2265,
+        "stationaryFound": 22,
+        "stationaryHidden": 144,
+        "postScanStalls": 101,
+        "postScanWindows": 1456,
+        "wallEscapes": 5,
+        "wallEpisodes": 41
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.92321,
+        "lowWindows": 202,
+        "unseenWindows": 2239,
+        "stationaryFound": 24,
+        "stationaryHidden": 144,
+        "postScanStalls": 83,
+        "postScanWindows": 1476,
+        "wallEscapes": 10,
+        "wallEpisodes": 40
+      },
+      "focus": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          5,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          2,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          11,
+          11,
+          2
+        ],
+        "2v2": [
+          13,
+          7,
+          4
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.89745,
+        "lowWindows": 426,
+        "unseenWindows": 4504,
+        "stationaryFound": 46,
+        "stationaryHidden": 288,
+        "postScanStalls": 184,
+        "postScanWindows": 2932,
+        "wallEscapes": 15,
+        "wallEpisodes": 81
+      }
+    },
+    "distilled": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.81544,
+        "lowWindows": 143,
+        "unseenWindows": 2270,
+        "stationaryFound": 30,
+        "stationaryHidden": 144,
+        "postScanStalls": 73,
+        "postScanWindows": 1438,
+        "wallEscapes": 33,
+        "wallEpisodes": 59
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.91708,
+        "lowWindows": 106,
+        "unseenWindows": 2202,
+        "stationaryFound": 31,
+        "stationaryHidden": 144,
+        "postScanStalls": 73,
+        "postScanWindows": 1404,
+        "wallEscapes": 26,
+        "wallEpisodes": 44
+      },
+      "focus": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          29,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          0,
+          192
+        ],
+        "B": [
+          43,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            139,
+            213
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            259,
+            394
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          5,
+          10,
+          9
+        ],
+        "2v2": [
+          5,
+          8,
+          11
+        ]
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.86601,
+        "lowWindows": 249,
+        "unseenWindows": 4472,
+        "stationaryFound": 61,
+        "stationaryHidden": 288,
+        "postScanStalls": 146,
+        "postScanWindows": 2842,
+        "wallEscapes": 59,
+        "wallEpisodes": 103
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "improved",
+            "bothModes"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "improved",
+            "bothModes"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "opening": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.86397,
+        "lowWindows": 224,
+        "unseenWindows": 2260,
+        "stationaryFound": 28,
+        "stationaryHidden": 144,
+        "postScanStalls": 94,
+        "postScanWindows": 1449,
+        "wallEscapes": 5,
+        "wallEpisodes": 42
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.86085,
+        "lowWindows": 224,
+        "unseenWindows": 2248,
+        "stationaryFound": 26,
+        "stationaryHidden": 144,
+        "postScanStalls": 79,
+        "postScanWindows": 1472,
+        "wallEscapes": 10,
+        "wallEpisodes": 43
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          8,
+          12,
+          4
+        ],
+        "2v2": [
+          14,
+          6,
+          4
+        ]
+      },
+      "offsetBlind": {
+        "0": {
+          "A": [
+            15,
+            96,
+            96
+          ],
+          "B": [
+            35,
+            96,
+            96
+          ]
+        },
+        "0.5": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            1,
+            96,
+            96
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            2,
+            96,
+            96
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            96,
+            96
+          ],
+          "B": [
+            1,
+            96,
+            96
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.86241,
+        "lowWindows": 448,
+        "unseenWindows": 4508,
+        "stationaryFound": 54,
+        "stationaryHidden": 288,
+        "postScanStalls": 173,
+        "postScanWindows": 2921,
+        "wallEscapes": 15,
+        "wallEpisodes": 85
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "wallStalls"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "general": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.68609,
+        "lowWindows": 185,
+        "unseenWindows": 2265,
+        "stationaryFound": 35,
+        "stationaryHidden": 144,
+        "postScanStalls": 153,
+        "postScanWindows": 1524,
+        "wallEscapes": 14,
+        "wallEpisodes": 43
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.67333,
+        "lowWindows": 197,
+        "unseenWindows": 2232,
+        "stationaryFound": 42,
+        "stationaryHidden": 144,
+        "postScanStalls": 132,
+        "postScanWindows": 1472,
+        "wallEscapes": 19,
+        "wallEpisodes": 47
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          8,
+          11,
+          5
+        ],
+        "2v2": [
+          14,
+          6,
+          4
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.67971,
+        "lowWindows": 382,
+        "unseenWindows": 4497,
+        "stationaryFound": 77,
+        "stationaryHidden": 288,
+        "postScanStalls": 285,
+        "postScanWindows": 2996,
+        "wallEscapes": 33,
+        "wallEpisodes": 90
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "wallStalls"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "robust": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.68609,
+        "lowWindows": 185,
+        "unseenWindows": 2265,
+        "stationaryFound": 35,
+        "stationaryHidden": 144,
+        "postScanStalls": 153,
+        "postScanWindows": 1524,
+        "wallEscapes": 14,
+        "wallEpisodes": 43
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.67333,
+        "lowWindows": 197,
+        "unseenWindows": 2232,
+        "stationaryFound": 42,
+        "stationaryHidden": 144,
+        "postScanStalls": 132,
+        "postScanWindows": 1472,
+        "wallEscapes": 19,
+        "wallEpisodes": 47
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          8,
+          11,
+          5
+        ],
+        "2v2": [
+          14,
+          6,
+          4
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.67971,
+        "lowWindows": 382,
+        "unseenWindows": 4497,
+        "stationaryFound": 77,
+        "stationaryHidden": 288,
+        "postScanStalls": 285,
+        "postScanWindows": 2996,
+        "wallEscapes": 33,
+        "wallEpisodes": 90
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "wallStalls"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "handoff": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.09423,
+        "lowWindows": 285,
+        "unseenWindows": 2431,
+        "stationaryFound": 26,
+        "stationaryHidden": 144,
+        "postScanStalls": 103,
+        "postScanWindows": 1077,
+        "wallEscapes": 27,
+        "wallEpisodes": 77
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.04947,
+        "lowWindows": 281,
+        "unseenWindows": 2392,
+        "stationaryFound": 29,
+        "stationaryHidden": 144,
+        "postScanStalls": 101,
+        "postScanWindows": 1071,
+        "wallEscapes": 34,
+        "wallEpisodes": 86
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          76,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            193,
+            292
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            202,
+            329
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          5,
+          10,
+          9
+        ],
+        "2v2": [
+          4,
+          15,
+          5
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            0,
+            36,
+            36
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.07191,
+        "lowWindows": 566,
+        "unseenWindows": 4823,
+        "stationaryFound": 55,
+        "stationaryHidden": 288,
+        "postScanStalls": 204,
+        "postScanWindows": 2148,
+        "wallEscapes": 61,
+        "wallEpisodes": 163
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "rearSearch"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "rearSearch"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "candidateHasSearch",
+            "rearSearch",
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "terrain": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.10959,
+        "lowWindows": 279,
+        "unseenWindows": 2422,
+        "stationaryFound": 26,
+        "stationaryHidden": 144,
+        "postScanStalls": 105,
+        "postScanWindows": 1108,
+        "wallEscapes": 25,
+        "wallEpisodes": 76
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.07443,
+        "lowWindows": 270,
+        "unseenWindows": 2384,
+        "stationaryFound": 29,
+        "stationaryHidden": 144,
+        "postScanStalls": 104,
+        "postScanWindows": 1093,
+        "wallEscapes": 36,
+        "wallEpisodes": 87
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          68,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          70,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            193,
+            292
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            202,
+            329
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          5,
+          8,
+          11
+        ],
+        "2v2": [
+          5,
+          10,
+          9
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            13,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            2,
+            36,
+            36
+          ],
+          "B": [
+            10,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            1,
+            36,
+            36
+          ],
+          "B": [
+            6,
+            36,
+            36
+          ]
+        }
+      },
+      "offsetBlind": {
+        "0": {
+          "A": [
+            15,
+            96,
+            96
+          ],
+          "B": [
+            29,
+            96,
+            96
+          ]
+        },
+        "0.5": {
+          "A": [
+            5,
+            96,
+            96
+          ],
+          "B": [
+            20,
+            96,
+            96
+          ]
+        },
+        "1": {
+          "A": [
+            2,
+            96,
+            96
+          ],
+          "B": [
+            18,
+            96,
+            96
+          ]
+        },
+        "2": {
+          "A": [
+            1,
+            96,
+            96
+          ],
+          "B": [
+            15,
+            96,
+            96
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.09207,
+        "lowWindows": 549,
+        "unseenWindows": 4806,
+        "stationaryFound": 55,
+        "stationaryHidden": 288,
+        "postScanStalls": 209,
+        "postScanWindows": 2201,
+        "wallEscapes": 61,
+        "wallEpisodes": 163
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "improved",
+            "bothModes"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "candidateHasSearch",
+            "rearSearch",
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "terrainGuard": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.65982,
+        "lowWindows": 189,
+        "unseenWindows": 2272,
+        "stationaryFound": 35,
+        "stationaryHidden": 144,
+        "postScanStalls": 152,
+        "postScanWindows": 1538,
+        "wallEscapes": 15,
+        "wallEpisodes": 45
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.68745,
+        "lowWindows": 185,
+        "unseenWindows": 2230,
+        "stationaryFound": 42,
+        "stationaryHidden": 144,
+        "postScanStalls": 133,
+        "postScanWindows": 1481,
+        "wallEscapes": 19,
+        "wallEpisodes": 46
+      },
+      "blindMap": {
+        "trials": 432,
+        "forwardMps": 2.69864,
+        "lowWindows": 246,
+        "unseenWindows": 3373,
+        "stationaryFound": 64,
+        "stationaryHidden": 216,
+        "postScanStalls": 207,
+        "postScanWindows": 2332,
+        "wallEscapes": 33,
+        "wallEpisodes": 70
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          68,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          24,
+          192
+        ],
+        "B": [
+          70,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ]
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ]
+        }
+      },
+      "match": {
+        "1v1": [
+          7,
+          11,
+          6
+        ],
+        "2v2": [
+          8,
+          10,
+          6
+        ]
+      },
+      "offset": {
+        "0.5": {
+          "A": [
+            0,
+            36,
+            36
+          ],
+          "B": [
+            13,
+            36,
+            36
+          ]
+        },
+        "1": {
+          "A": [
+            2,
+            36,
+            36
+          ],
+          "B": [
+            10,
+            36,
+            36
+          ]
+        },
+        "2": {
+          "A": [
+            1,
+            36,
+            36
+          ],
+          "B": [
+            6,
+            36,
+            36
+          ]
+        }
+      },
+      "offsetBlind": {
+        "0": {
+          "A": [
+            15,
+            96,
+            96
+          ],
+          "B": [
+            29,
+            96,
+            96
+          ]
+        },
+        "0.5": {
+          "A": [
+            5,
+            96,
+            96
+          ],
+          "B": [
+            20,
+            96,
+            96
+          ]
+        },
+        "1": {
+          "A": [
+            2,
+            96,
+            96
+          ],
+          "B": [
+            18,
+            96,
+            96
+          ]
+        },
+        "2": {
+          "A": [
+            1,
+            96,
+            96
+          ],
+          "B": [
+            15,
+            96,
+            96
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.6736,
+        "lowWindows": 374,
+        "unseenWindows": 4502,
+        "stationaryFound": 77,
+        "stationaryHidden": 288,
+        "postScanStalls": 285,
+        "postScanWindows": 3019,
+        "wallEscapes": 34,
+        "wallEpisodes": 91
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "improved",
+            "bothModes"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        }
+      }
+    },
+    "courtTree": {
+      "panelA": {
+        "trials": 288,
+        "forwardMps": 2.85763,
+        "lowWindows": 227,
+        "unseenWindows": 2264,
+        "stationaryFound": 28,
+        "stationaryHidden": 144,
+        "postScanStalls": 91,
+        "postScanWindows": 1448,
+        "wallEscapes": 6,
+        "wallEpisodes": 43
+      },
+      "panelB": {
+        "trials": 288,
+        "forwardMps": 2.88129,
+        "lowWindows": 210,
+        "unseenWindows": 2241,
+        "stationaryFound": 25,
+        "stationaryHidden": 144,
+        "postScanStalls": 82,
+        "postScanWindows": 1466,
+        "wallEscapes": 11,
+        "wallEpisodes": 42
+      },
+      "blindMap": {
+        "trials": 432,
+        "forwardMps": 2.90852,
+        "lowWindows": 280,
+        "unseenWindows": 3373,
+        "stationaryFound": 47,
+        "stationaryHidden": 216,
+        "postScanStalls": 143,
+        "postScanWindows": 2238,
+        "wallEscapes": 6,
+        "wallEpisodes": 55
+      },
+      "blindMapBySide": {
+        "blackflag": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.98416,
+            "lowWindows": 0,
+            "unseenWindows": 219,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 30,
+            "postScanWindows": 183,
+            "wallEscapes": 1,
+            "wallEpisodes": 1
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 3.41914,
+            "lowWindows": 2,
+            "unseenWindows": 129,
+            "stationaryFound": 7,
+            "stationaryHidden": 12,
+            "postScanStalls": 8,
+            "postScanWindows": 78,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 3.39268,
+            "lowWindows": 5,
+            "unseenWindows": 223,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 12,
+            "postScanWindows": 170,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 3.30091,
+            "lowWindows": 7,
+            "unseenWindows": 201,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 10,
+            "postScanWindows": 152,
+            "wallEscapes": 0,
+            "wallEpisodes": 3
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.43532,
+            "lowWindows": 2,
+            "unseenWindows": 210,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 7,
+            "postScanWindows": 191,
+            "wallEscapes": 2,
+            "wallEpisodes": 2
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.26554,
+            "lowWindows": 43,
+            "unseenWindows": 205,
+            "stationaryFound": 3,
+            "stationaryHidden": 12,
+            "postScanStalls": 9,
+            "postScanWindows": 78,
+            "wallEscapes": 1,
+            "wallEpisodes": 8
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 3.28851,
+            "lowWindows": 2,
+            "unseenWindows": 235,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 7,
+            "postScanWindows": 193,
+            "wallEscapes": 0,
+            "wallEpisodes": 0
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 3.0148,
+            "lowWindows": 2,
+            "unseenWindows": 230,
+            "stationaryFound": 1,
+            "stationaryHidden": 12,
+            "postScanStalls": 6,
+            "postScanWindows": 179,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          }
+        },
+        "aster": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 3.57644,
+            "lowWindows": 0,
+            "unseenWindows": 202,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 3,
+            "postScanWindows": 146,
+            "wallEscapes": 0,
+            "wallEpisodes": 0
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 3.35181,
+            "lowWindows": 0,
+            "unseenWindows": 142,
+            "stationaryFound": 11,
+            "stationaryHidden": 12,
+            "postScanStalls": 1,
+            "postScanWindows": 79,
+            "wallEscapes": 0,
+            "wallEpisodes": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.85056,
+            "lowWindows": 7,
+            "unseenWindows": 166,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 7,
+            "postScanWindows": 131,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.64358,
+            "lowWindows": 8,
+            "unseenWindows": 158,
+            "stationaryFound": 1,
+            "stationaryHidden": 12,
+            "postScanStalls": 5,
+            "postScanWindows": 114,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.92019,
+            "lowWindows": 16,
+            "unseenWindows": 202,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 10,
+            "postScanWindows": 133,
+            "wallEscapes": 0,
+            "wallEpisodes": 5
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 2.34609,
+            "lowWindows": 53,
+            "unseenWindows": 162,
+            "stationaryFound": 10,
+            "stationaryHidden": 12,
+            "postScanStalls": 6,
+            "postScanWindows": 60,
+            "wallEscapes": 0,
+            "wallEpisodes": 7
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 2.3342,
+            "lowWindows": 25,
+            "unseenWindows": 193,
+            "stationaryFound": 2,
+            "stationaryHidden": 12,
+            "postScanStalls": 9,
+            "postScanWindows": 105,
+            "wallEscapes": 1,
+            "wallEpisodes": 5
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 1.54325,
+            "lowWindows": 99,
+            "unseenWindows": 219,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 10,
+            "postScanWindows": 75,
+            "wallEscapes": 1,
+            "wallEpisodes": 18
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 24,
+            "forwardMps": 3.41943,
+            "lowWindows": 9,
+            "unseenWindows": 155,
+            "stationaryFound": 0,
+            "stationaryHidden": 12,
+            "postScanStalls": 3,
+            "postScanWindows": 101,
+            "wallEscapes": 0,
+            "wallEpisodes": 1
+          },
+          "B": {
+            "trials": 24,
+            "forwardMps": 3.67687,
+            "lowWindows": 0,
+            "unseenWindows": 122,
+            "stationaryFound": 10,
+            "stationaryHidden": 12,
+            "postScanStalls": 0,
+            "postScanWindows": 70,
+            "wallEscapes": 0,
+            "wallEpisodes": 0
+          }
+        }
+      },
+      "focus": {
+        "A": [
+          18,
+          192
+        ],
+        "B": [
+          69,
+          192
+        ]
+      },
+      "rep": {
+        "A": [
+          23,
+          192
+        ],
+        "B": [
+          67,
+          192
+        ]
+      },
+      "near": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            234,
+            332
+          ],
+          "lateralMps": 2.1324,
+          "turnRadPerSecond": 0.8237,
+          "weaponSwitches": 1,
+          "weaponTicks": {
+            "3": 7752,
+            "2": 9030,
+            "1": 3914,
+            "7": 12
+          }
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            301,
+            473
+          ],
+          "lateralMps": 2.173,
+          "turnRadPerSecond": 0.9023,
+          "weaponSwitches": 20,
+          "weaponTicks": {
+            "3": 21916,
+            "2": 25625,
+            "1": 15333,
+            "7": 12,
+            "4": 12,
+            "5": 108
+          }
+        },
+        "frostcourt-still": {
+          "tests": 144,
+          "firstHit": [
+            63,
+            108
+          ],
+          "lateralMps": 2.0786,
+          "turnRadPerSecond": 0.7915,
+          "weaponSwitches": 1,
+          "weaponTicks": {
+            "3": 7752,
+            "7": 12
+          }
+        },
+        "frostcourt-moving": {
+          "tests": 288,
+          "firstHit": [
+            89,
+            165
+          ],
+          "lateralMps": 2.1232,
+          "turnRadPerSecond": 0.8599,
+          "weaponSwitches": 4,
+          "weaponTicks": {
+            "3": 21880,
+            "7": 12,
+            "4": 12
+          }
+        },
+        "homeward-still": {
+          "tests": 144,
+          "firstHit": [
+            60,
+            90
+          ],
+          "lateralMps": 2.4314,
+          "turnRadPerSecond": 0.8959,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "2": 9030
+          }
+        },
+        "homeward-moving": {
+          "tests": 288,
+          "firstHit": [
+            56,
+            107
+          ],
+          "lateralMps": 2.5124,
+          "turnRadPerSecond": 0.9395,
+          "weaponSwitches": 14,
+          "weaponTicks": {
+            "2": 25625,
+            "5": 108,
+            "3": 24
+          }
+        },
+        "blackflag-still": {
+          "tests": 144,
+          "firstHit": [
+            111,
+            134
+          ],
+          "lateralMps": 1.5495,
+          "turnRadPerSecond": 0.721,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 3914
+          }
+        },
+        "blackflag-moving": {
+          "tests": 288,
+          "firstHit": [
+            156,
+            201
+          ],
+          "lateralMps": 1.6745,
+          "turnRadPerSecond": 0.9005,
+          "weaponSwitches": 2,
+          "weaponTicks": {
+            "1": 15333,
+            "3": 12
+          }
+        }
+      },
+      "blindNear": {
+        "all-still": {
+          "tests": 432,
+          "firstHit": [
+            224,
+            326
+          ],
+          "lateralMps": 2.1127,
+          "turnRadPerSecond": 0.792,
+          "weaponSwitches": 4,
+          "weaponTicks": {
+            "3": 8323,
+            "2": 8896,
+            "1": 4968,
+            "5": 12
+          }
+        },
+        "all-moving": {
+          "tests": 864,
+          "firstHit": [
+            291,
+            473
+          ],
+          "lateralMps": 2.2208,
+          "turnRadPerSecond": 0.8992,
+          "weaponSwitches": 13,
+          "weaponTicks": {
+            "3": 22636,
+            "2": 25021,
+            "5": 84,
+            "1": 16222,
+            "7": 24
+          }
+        },
+        "frostcourt-still": {
+          "tests": 144,
+          "firstHit": [
+            69,
+            103
+          ],
+          "lateralMps": 1.9913,
+          "turnRadPerSecond": 0.715,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "3": 8311
+          }
+        },
+        "frostcourt-moving": {
+          "tests": 288,
+          "firstHit": [
+            82,
+            156
+          ],
+          "lateralMps": 2.2554,
+          "turnRadPerSecond": 0.8448,
+          "weaponSwitches": 1,
+          "weaponTicks": {
+            "3": 22636,
+            "7": 12
+          }
+        },
+        "homeward-still": {
+          "tests": 144,
+          "firstHit": [
+            57,
+            91
+          ],
+          "lateralMps": 2.5745,
+          "turnRadPerSecond": 0.9032,
+          "weaponSwitches": 4,
+          "weaponTicks": {
+            "2": 8896,
+            "3": 12,
+            "5": 12
+          }
+        },
+        "homeward-moving": {
+          "tests": 288,
+          "firstHit": [
+            63,
+            115
+          ],
+          "lateralMps": 2.5303,
+          "turnRadPerSecond": 0.9659,
+          "weaponSwitches": 11,
+          "weaponTicks": {
+            "2": 25021,
+            "5": 84
+          }
+        },
+        "blackflag-still": {
+          "tests": 144,
+          "firstHit": [
+            98,
+            132
+          ],
+          "lateralMps": 1.4866,
+          "turnRadPerSecond": 0.7212,
+          "weaponSwitches": 0,
+          "weaponTicks": {
+            "1": 4968
+          }
+        },
+        "blackflag-moving": {
+          "tests": 288,
+          "firstHit": [
+            146,
+            202
+          ],
+          "lateralMps": 1.6937,
+          "turnRadPerSecond": 0.8719,
+          "weaponSwitches": 1,
+          "weaponTicks": {
+            "1": 16222,
+            "7": 12
+          }
+        }
+      },
+      "match": {
+        "1v1": [
+          7,
+          13,
+          4
+        ],
+        "2v2": [
+          7,
+          12,
+          5
+        ]
+      },
+      "offsetBlind": {
+        "0": {
+          "A": [
+            14,
+            96,
+            96
+          ],
+          "B": [
+            29,
+            96,
+            96
+          ]
+        },
+        "0.5": {
+          "A": [
+            4,
+            96,
+            96
+          ],
+          "B": [
+            20,
+            96,
+            96
+          ]
+        },
+        "1": {
+          "A": [
+            2,
+            96,
+            96
+          ],
+          "B": [
+            21,
+            96,
+            96
+          ]
+        },
+        "2": {
+          "A": [
+            1,
+            96,
+            96
+          ],
+          "B": [
+            16,
+            96,
+            96
+          ]
+        }
+      },
+      "initialSearchPooled": {
+        "trials": 576,
+        "forwardMps": 2.86944,
+        "lowWindows": 437,
+        "unseenWindows": 4505,
+        "stationaryFound": 53,
+        "stationaryHidden": 288,
+        "postScanStalls": 173,
+        "postScanWindows": 2914,
+        "wallEscapes": 17,
+        "wallEpisodes": 85
+      },
+      "independentReleaseChecks": {
+        "1339619071": {
+          "passed": false,
+          "failed": [
+            "wallStalls"
+          ]
+        },
+        "483605269": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        },
+        "894617473": {
+          "passed": false,
+          "failed": [
+            "rearSearch",
+            "smokeContact"
+          ]
+        }
+      }
+    }
+  },
+  "training": {
+    "selectorRolloutSeeds": [
+      180871301,
+      581863771,
+      790764839,
+      194639113
+    ],
+    "offsetTrainingSeeds": [
+      172687993,
+      325572083,
+      184025917,
+      90111143,
+      999583723,
+      117969359
+    ],
+    "trainingOffsetMeters": [
+      0,
+      0.25,
+      0.75,
+      1.5,
+      2.25
+    ],
+    "courtTreeTrainingValidation": {
+      "depth": 10,
+      "seedValidation": {
+        "4": 0.9521604938271605,
+        "6": 0.9515432098765433,
+        "8": 0.9635802469135802,
+        "10": 0.9679012345679011
+      },
+      "examples": 3240
+    },
+    "terrainTrainingValidation": {
+      "depth": 10,
+      "seedValidation": {
+        "4": 0.7027777777777778,
+        "6": 0.754320987654321,
+        "8": 0.8540123456790124,
+        "10": 0.8907407407407408
+      },
+      "examples": 3240
+    }
+  },
+  "interpretation": "courtTree repeatedly improved motion, bilateral nominal frostcourt discovery and close contact relative to incumbent. A-side discovery was sensitive to perturbation. Independent rear search, smoke contact and wall recovery remained release failures. Human-versus-candidate games and reserved replay success have not been established."
+}
