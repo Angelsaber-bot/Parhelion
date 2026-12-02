@@ -158,6 +158,13 @@ describe('self-play search outcomes', () => {
     expect(escaped.recovered).toBe(1);
     expect(escaped.stayedBlocked).toBe(0);
   });
+  it('counts an escape completed on the first sighting and censors incomplete contact or respawn', () => {
+    const contact = (distance: number, resetAt = -1) =>
+      measuredTrial(i => [i === 16 ? distance : 0, 0, Number(i === 16)], 17, resetAt, 1);
+    expect(contact(2.1).recovered).toBe(1);
+    expect(contact(1.9).recovered).toBe(0);
+    expect(contact(3, 16).recovered).toBe(0);
+  });
   it('attributes novel-ground escape reward to measured movement and skips blocked inputs', () => {
     const result = measuredTrial(i => [3.5 + Math.max(0, i - 16) * .5, 0, 0], 21, -1, 1);
     expect(result.recovered).toBe(1);

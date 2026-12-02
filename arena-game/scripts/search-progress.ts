@@ -79,10 +79,10 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
     const z = obs[scene + 2] * (bounds.max[2] - bounds.min[2]) * .5;
     const yaw = Math.atan2(obs[scene + 3], obs[scene + 4]);
     const cell = Math.floor(x / 4) + ',' + Math.floor(z / 4);
-    if (reset || obs[0] > 0) recovery = undefined;
+    if (reset) recovery = undefined;
     if (recovery) {
       // A scan or wall press is one event even if it lasts several windows.
-      // End the observation on contact or respawn; a truncated wait is unscored.
+      // The first sighting can coincide with the step that clears an obstacle.
       recovery.newGround ||= !visited.has(cell);
       if (Math.hypot(x - recovery.x, z - recovery.z) >= 2) {
         if (!recovery.timedOut) {
@@ -95,6 +95,8 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
             positiveCredits += credits;
           }
         }
+        recovery = undefined;
+      } else if (obs[0] > 0) {
         recovery = undefined;
       } else if (i - recovery.start >= horizon && !recovery.timedOut) {
         recovery.timedOut = true;
