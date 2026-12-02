@@ -1,0 +1,4256 @@
+{
+  "source": "06f9ac2517ba47f45ba5808f70e2d793d0aca495",
+  "results": [
+    {
+      "gun": "lumen",
+      "skin": 0,
+      "name": "潮汐引擎 · Tidal Engine",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              661.5391827439045,
+              528.5052450426992
+            ],
+            "partPixels": [
+              687.7653491279299,
+              622.4016528699243
+            ],
+            "gripPixels": [
+              774.3466881066535,
+              700.4910433838585
+            ],
+            "graspGap": 0.13180130802582551,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 98,
+          "progress": 0.14035087719298245,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              578.1083086026065,
+              540.393782514803
+            ],
+            "partPixels": [
+              629.3585593132171,
+              547.6579944184194
+            ],
+            "gripPixels": [
+              725.1853001106135,
+              594.7361209559153
+            ],
+            "graspGap": 0.05560741804800082,
+            "restGap": 0.09912521401738485,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.3421052631578947,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              561.3131759791836,
+              559.8878372529904
+            ],
+            "partPixels": [
+              561.3131759791836,
+              559.8878372529904
+            ],
+            "gripPixels": [
+              702.6953985332183,
+              534.5419145027935
+            ],
+            "graspGap": 0,
+            "restGap": 0.17140007711105568,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 62,
+          "progress": 0.45614035087719296,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              535.1709250683227,
+              580.7435123142133
+            ],
+            "partPixels": [
+              535.1709250683227,
+              580.7435123142133
+            ],
+            "gripPixels": [
+              702.695398533416,
+              534.5419137284113
+            ],
+            "graspGap": 2.0816681711721685e-17,
+            "restGap": 0.1989337750901525,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.5263157894736843,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              550.0414421548966,
+              569.6700497125855
+            ],
+            "partPixels": [
+              550.0414421548966,
+              569.6700497125855
+            ],
+            "gripPixels": [
+              702.6953985334347,
+              534.5419135961031
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.18336056001137252,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 31,
+          "progress": 0.7280701754385965,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              590.3738399213886,
+              500.49566068722635
+            ],
+            "partPixels": [
+              601.4630626266694,
+              500.4155934928834
+            ],
+            "gripPixels": [
+              702.6189422508003,
+              532.7064142784044
+            ],
+            "graspGap": 0.009758775324591788,
+            "restGap": 0.1273009335611271,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.8947368421052632,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              587.9439689993095,
+              478.30420944210624
+            ],
+            "partPixels": [
+              621.1577867719285,
+              535.3058596509077
+            ],
+            "gripPixels": [
+              718.4886224447089,
+              578.022119029697
+            ],
+            "graspGap": 0.13180130802582557,
+            "restGap": 6.938893903907228e-18,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170523
+            ],
+            "partPixels": [
+              687.7642834896527,
+              622.4016831978602
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693883
+            ],
+            "graspGap": 0.13180130802582563,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "1:0",
+          "slot": 1,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              673.0416043130052,
+              539.7395501975295
+            ],
+            "partPixels": [
+              636.3582207877561,
+              517.9863431688199
+            ],
+            "gripPixels": [
+              772.8175095326678,
+              700.5830964127102
+            ],
+            "graspGap": 0.04508857794584291,
+            "restGap": 0.020557733727237525,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.237533081322
+            ],
+            "partPixels": [
+              687.7642834896528,
+              622.4016831979558
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326695093
+            ],
+            "graspGap": 0.08025144102897534,
+            "restGap": 0.05512567517953867,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 0,
+          "allAmmo": [
+            0,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 23,
+          "progress": 0.7982456140350878,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              541.5377637104863,
+              484.8740630740375
+            ],
+            "partPixels": [
+              601.4811732880929,
+              502.37301358261215
+            ],
+            "gripPixels": [
+              702.6953985238271,
+              534.54199716186
+            ],
+            "graspGap": 0.07982165390430397,
+            "restGap": 0.07194047081459898,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547223618
+            ],
+            "partPixels": [
+              687.7642834896528,
+              622.401683204486
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.491032677785
+            ],
+            "graspGap": 0.13180130802582563,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "lumen",
+      "skin": 4,
+      "name": "雷鸣回路 · Stormcoil",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170567
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854591477
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693952
+            ],
+            "graspGap": 0.11977681004855997,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 98,
+          "progress": 0.14035087719298245,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              573.6390503751859,
+              541.6368774728793
+            ],
+            "partPixels": [
+              620.3060330550428,
+              549.6627748664536
+            ],
+            "gripPixels": [
+              725.185300116864,
+              594.7361240939927
+            ],
+            "graspGap": 0.0502550776084584,
+            "restGap": 0.09414136766834186,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.3421052631578947,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              550.4762186703294,
+              562.5541766110314
+            ],
+            "partPixels": [
+              550.4762186703294,
+              562.5541766110314
+            ],
+            "gripPixels": [
+              702.6953985333481,
+              534.5419147105536
+            ],
+            "graspGap": 2.0816681711721685e-17,
+            "restGap": 0.16304543457319362,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 62,
+          "progress": 0.45614035087719296,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              524.3627660383667,
+              583.1466856964602
+            ],
+            "partPixels": [
+              524.3627660383667,
+              583.1466856964602
+            ],
+            "gripPixels": [
+              702.6953985334308,
+              534.5419137740732
+            ],
+            "graspGap": 5.551115123125783e-17,
+            "restGap": 0.1914705940547463,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.5263157894736843,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              539.2173568864845,
+              572.2081560158083
+            ],
+            "partPixels": [
+              539.2173568864845,
+              572.2081560158083
+            ],
+            "gripPixels": [
+              702.6953985334386,
+              534.5419136140692
+            ],
+            "graspGap": 0,
+            "restGap": 0.17546455803777905,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 31,
+          "progress": 0.7280701754385965,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              580.3016839804789,
+              503.8573422021732
+            ],
+            "partPixels": [
+              590.5191766024604,
+              503.99343102352833
+            ],
+            "gripPixels": [
+              702.6189422508003,
+              532.7064142796324
+            ],
+            "graspGap": 0.009096136002422603,
+            "restGap": 0.11644782427155025,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.8947368421052632,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              587.9439689993095,
+              478.30420944219725
+            ],
+            "partPixels": [
+              611.5746278216056,
+              537.7974506361195
+            ],
+            "gripPixels": [
+              718.4886224447089,
+              578.0221190298348
+            ],
+            "graspGap": 0.11977681004855992,
+            "restGap": 6.938893903907228e-18,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170523
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854591424
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693883
+            ],
+            "graspGap": 0.11977681004855996,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "1:0",
+          "slot": 1,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              673.0416043130057,
+              539.7395501980141
+            ],
+            "partPixels": [
+              636.3582207877564,
+              517.9863431692822
+            ],
+            "gripPixels": [
+              772.817509532668,
+              700.583096413446
+            ],
+            "graspGap": 0.04508857794584276,
+            "restGap": 0.020557733727237525,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 35,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.2375330813296
+            ],
+            "partPixels": [
+              699.4910876514018,
+              647.6574023081828
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326695205
+            ],
+            "graspGap": 0.10539849653439602,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "corona",
+      "skin": 0,
+      "name": "深渊巨口 · Abyssal Maw",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107436
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431637193
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045939
+            ],
+            "graspGap": 0.03288515682140957,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 118,
+          "progress": 0.14492753623188404,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              560.3362832694944,
+              497.7227682814987
+            ],
+            "partPixels": [
+              579.1043584722197,
+              473.576461783037
+            ],
+            "gripPixels": [
+              735.8486838155281,
+              597.858768835482
+            ],
+            "graspGap": 0.0331466754884964,
+            "restGap": 0.05521614252567451,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 91,
+          "progress": 0.3405797101449275,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              558.4660405189641,
+              447.5403469029555
+            ],
+            "partPixels": [
+              558.4660405189641,
+              447.5403469029555
+            ],
+            "gripPixels": [
+              717.0407983770598,
+              540.970804731121
+            ],
+            "graspGap": 0,
+            "restGap": 0.028663110806745058,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.44202898550724634,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              561.6420402090322,
+              447.83236508469406
+            ],
+            "partPixels": [
+              561.6420402090322,
+              447.83236508469406
+            ],
+            "gripPixels": [
+              717.0407983773206,
+              540.9708027781479
+            ],
+            "graspGap": 0,
+            "restGap": 0.03087034812144241,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.5217391304347826,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              557.1132751584547,
+              447.4159643128443
+            ],
+            "partPixels": [
+              557.1132751584547,
+              447.4159643128443
+            ],
+            "gripPixels": [
+              717.0407983773441,
+              540.970802435184
+            ],
+            "graspGap": 0,
+            "restGap": 0.028178764877069037,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 38,
+          "progress": 0.7246376811594203,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              562.9631356652593,
+              447.9538338135748
+            ],
+            "partPixels": [
+              562.9631356652593,
+              447.9538338135748
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023086544
+            ],
+            "graspGap": 0,
+            "restGap": 0.032160027995860256,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.8913043478260869,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              553.0742488267553,
+              491.07264953274387
+            ],
+            "partPixels": [
+              571.9136363776522,
+              467.5748377169979
+            ],
+            "gripPixels": [
+              731.4010468980217,
+              584.797008222852
+            ],
+            "graspGap": 0.03318701299611916,
+            "restGap": 0.05522298051774107,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107438
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431637195
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045942
+            ],
+            "graspGap": 0.03288515682140957,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "2:0",
+          "slot": 1,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              685.4346773124204,
+              548.9951340054602
+            ],
+            "partPixels": [
+              718.2588525442802,
+              648.3619717057056
+            ],
+            "gripPixels": [
+              771.2750636476275,
+              700.6575895011958
+            ],
+            "graspGap": 0.12753712760663657,
+            "restGap": 0.007689603370785827,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              673.0416043130058,
+              539.7395501923328
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431638618
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964048208
+            ],
+            "graspGap": 0.04508857794584276,
+            "restGap": 0.020557733727237525,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            0,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 29,
+          "progress": 0.7898550724637681,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              573.1123428460264,
+              448.88703003120037
+            ],
+            "partPixels": [
+              573.1123428460264,
+              448.88703003120037
+            ],
+            "gripPixels": [
+              717.0407983750815,
+              540.970829735825
+            ],
+            "graspGap": 0,
+            "restGap": 0.04622956146906799,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457125253
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431654632
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.583096407369
+            ],
+            "graspGap": 0.03288515682140957,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "corona",
+      "skin": 4,
+      "name": "铁壁重铳 · Bastion Breaker",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107453
+            ],
+            "partPixels": [
+              651.5265594685809,
+              516.2250872167315
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045964
+            ],
+            "graspGap": 0.018137918263479286,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 118,
+          "progress": 0.14492753623188404,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              570.3202542139552,
+              496.39841502055884
+            ],
+            "partPixels": [
+              595.9343712631963,
+              470.94610346301533
+            ],
+            "gripPixels": [
+              735.8486838266531,
+              597.8587520422003
+            ],
+            "graspGap": 0.03704221440346674,
+            "restGap": 0.04689592875820299,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 91,
+          "progress": 0.3405797101449275,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              576.9464387167393,
+              444.84520793359434
+            ],
+            "partPixels": [
+              576.9464387167393,
+              444.84520793359434
+            ],
+            "gripPixels": [
+              717.0407983771781,
+              540.9708040400473
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.02958050116343473,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.44202898550724634,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              580.3454135819843,
+              445.11572543131945
+            ],
+            "partPixels": [
+              580.3454135819843,
+              445.11572543131945
+            ],
+            "gripPixels": [
+              717.040798377332,
+              540.9708026430604
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.03526246665149353,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.5217391304347826,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              575.4989817277113,
+              444.73000617901243
+            ],
+            "partPixels": [
+              575.4989817277112,
+              444.73000617901243
+            ],
+            "gripPixels": [
+              717.0407983773458,
+              540.970802397734
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.027297503384745053,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 38,
+          "progress": 0.7246376811594203,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              581.7595308448015,
+              445.2282723205699
+            ],
+            "partPixels": [
+              581.7595308448015,
+              445.2282723205699
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023072257
+            ],
+            "graspGap": 0,
+            "restGap": 0.037709793947898376,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.8913043478260869,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              563.1760766746343,
+              489.708840961545
+            ],
+            "partPixels": [
+              588.9592064547649,
+              464.908987788865
+            ],
+            "gripPixels": [
+              731.4010468980217,
+              584.7970082227507
+            ],
+            "graspGap": 0.03710021939409685,
+            "restGap": 0.04694017564740405,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107438
+            ],
+            "partPixels": [
+              651.5265594685809,
+              516.22508721673
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045942
+            ],
+            "graspGap": 0.018137918263479286,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "2:0",
+          "slot": 1,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              685.4346773124207,
+              548.99513400579
+            ],
+            "partPixels": [
+              718.2588525442806,
+              648.3619717061245
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575895016733
+            ],
+            "graspGap": 0.12753712760663669,
+            "restGap": 0.00768960337078582,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 38,
+          "contact": {
+            "supportPixels": [
+              673.0416043130058,
+              539.7395501923374
+            ],
+            "partPixels": [
+              636.4292773414946,
+              543.4382357588419
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.583096404828
+            ],
+            "graspGap": 0.03612678528047682,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "halo",
+      "skin": 0,
+      "name": "青瓷山海 · Celadon Atlas",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783987
+            ],
+            "partPixels": [
+              718.2588525442806,
+              648.3619716924302
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860676
+            ],
+            "graspGap": 0.11992936302534152,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.1428571428571429,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              610.5638816263694,
+              560.8325367014667
+            ],
+            "partPixels": [
+              672.4571614266417,
+              571.0917771287928
+            ],
+            "gripPixels": [
+              727.5916669161246,
+              608.1512971573749
+            ],
+            "graspGap": 0.06369064314757039,
+            "restGap": 0.08155975540591884,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 83,
+          "progress": 0.3412698412698413,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              623.9965579594183,
+              548.6081410117556
+            ],
+            "partPixels": [
+              623.9965579594183,
+              548.6081410117555
+            ],
+            "gripPixels": [
+              699.2272686722303,
+              534.4801975865144
+            ],
+            "graspGap": 2.7755575615628914e-17,
+            "restGap": 0.1421381153670163,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 64,
+          "progress": 0.4920634920634921,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              597.5406437365177,
+              596.2074045156478
+            ],
+            "partPixels": [
+              597.5406437365177,
+              596.207404515648
+            ],
+            "gripPixels": [
+              699.2272686720144,
+              534.48019557536
+            ],
+            "graspGap": 5.721958498152797e-17,
+            "restGap": 0.1941833212436965,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.5238095238095238,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              598.9285559108082,
+              593.9062373402543
+            ],
+            "partPixels": [
+              598.9285559108082,
+              593.9062373402543
+            ],
+            "gripPixels": [
+              699.2272686720098,
+              534.480195483512
+            ],
+            "graspGap": 2.7755575615628914e-17,
+            "restGap": 0.19128394210045474,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 35,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              642.2030468725019,
+              497.5199252481071
+            ],
+            "partPixels": [
+              642.2030468725019,
+              497.5199252481071
+            ],
+            "gripPixels": [
+              698.8215733168067,
+              524.5772937812657
+            ],
+            "graspGap": 1.962615573354719e-17,
+            "restGap": 0.1199293630253416,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 13,
+          "progress": 0.8968253968253969,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              600.5054119682254,
+              474.11760200062963
+            ],
+            "partPixels": [
+              645.5237458159605,
+              515.1421266756595
+            ],
+            "gripPixels": [
+              702.1657076217211,
+              543.0048087947466
+            ],
+            "graspGap": 0.11884831790610198,
+            "restGap": 0.0015321558917153412,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783991
+            ],
+            "partPixels": [
+              718.2588525442806,
+              648.3619716924308
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860683
+            ],
+            "graspGap": 0.11992936302534153,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              679.9773619513488,
+              549.2375330948298
+            ],
+            "partPixels": [
+              682.0089319032944,
+              620.8425854742106
+            ],
+            "gripPixels": [
+              774.3455360048384,
+              700.491032689034
+            ],
+            "graspGap": 0.07066757338479261,
+            "restGap": 0.05512567517953866,
+            "gripGap": 3.925231146709438e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 37,
+          "contact": {
+            "supportPixels": [
+              685.4346773124207,
+              548.9951339952154
+            ],
+            "partPixels": [
+              706.8588241150652,
+              634.2931613689535
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894863624
+            ],
+            "graspGap": 0.10694159782250573,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            0,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 20,
+          "progress": 0.8412698412698413,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              575.4082251654838,
+              490.73173037928194
+            ],
+            "partPixels": [
+              642.3918314191712,
+              507.7281122052353
+            ],
+            "gripPixels": [
+              699.2272686458737,
+              534.4802298302844
+            ],
+            "graspGap": 0.0808865108121708,
+            "restGap": 0.05864824516663578,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 40,
+          "contact": {
+            "supportPixels": [
+              687.8059189917673,
+              554.4711135808074
+            ],
+            "partPixels": [
+              718.2588525442804,
+              648.3619716954527
+            ],
+            "gripPixels": [
+              771.2750636476276,
+              700.657589489512
+            ],
+            "graspGap": 0.11992936302534142,
+            "restGap": 0,
+            "gripGap": 6.206335383118183e-17
+          }
+        }
+      ]
+    },
+    {
+      "gun": "halo",
+      "skin": 4,
+      "name": "残樱刃鞘 · Petal Scabbard",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135784008
+            ],
+            "partPixels": [
+              711.2788830178994,
+              663.6475759349241
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860708
+            ],
+            "graspGap": 0.12089036651823229,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.1428571428571429,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              605.9063900924342,
+              567.4968706349789
+            ],
+            "partPixels": [
+              662.216323905664,
+              585.602306046475
+            ],
+            "gripPixels": [
+              727.5916669247392,
+              608.1512984004353
+            ],
+            "graspGap": 0.06045852164264242,
+            "restGap": 0.08469692539261041,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 83,
+          "progress": 0.3412698412698413,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              611.1913710065107,
+              561.7387693904121
+            ],
+            "partPixels": [
+              611.1913710065107,
+              561.7387693904121
+            ],
+            "gripPixels": [
+              699.2272686723572,
+              534.4801976510204
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.14585408812879228,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 64,
+          "progress": 0.4920634920634921,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              582.9490079127386,
+              610.2445929523695
+            ],
+            "partPixels": [
+              582.9490079127386,
+              610.2445929523695
+            ],
+            "gripPixels": [
+              699.2272686720197,
+              534.4801955823998
+            ],
+            "graspGap": 0,
+            "restGap": 0.1988053073866759,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.5238095238095238,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              584.4420660925198,
+              607.8930172959318
+            ],
+            "partPixels": [
+              584.4420660925198,
+              607.8930172959318
+            ],
+            "gripPixels": [
+              699.2272686720125,
+              534.4801954879275
+            ],
+            "graspGap": 5.551115123125783e-17,
+            "restGap": 0.19590220957458082,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 35,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              630.1048418926409,
+              510.0221473531148
+            ],
+            "partPixels": [
+              630.1048418926409,
+              510.0221473531148
+            ],
+            "gripPixels": [
+              698.8215733168067,
+              524.5772937815041
+            ],
+            "graspGap": 5.721958498152797e-17,
+            "restGap": 0.12089036651823228,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 13,
+          "progress": 0.8968253968253969,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              600.4398691373136,
+              474.1868238593885
+            ],
+            "partPixels": [
+              633.5982333902051,
+              528.0242234240045
+            ],
+            "gripPixels": [
+              702.1657076217211,
+              543.004808794765
+            ],
+            "graspGap": 0.11970309240672287,
+            "restGap": 0.0015884058125520773,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783991
+            ],
+            "partPixels": [
+              711.2788830178994,
+              663.6475759349219
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860683
+            ],
+            "graspGap": 0.12089036651823229,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              679.9773619513479,
+              549.2375330953377
+            ],
+            "partPixels": [
+              682.0089319032935,
+              620.8425854747738
+            ],
+            "gripPixels": [
+              774.3455360048375,
+              700.4910326897678
+            ],
+            "graspGap": 0.07066757338479274,
+            "restGap": 0.05512567517953867,
+            "gripGap": 6.206335383118183e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 37,
+          "contact": {
+            "supportPixels": [
+              685.4346773124207,
+              548.995133995223
+            ],
+            "partPixels": [
+              706.8588241150652,
+              634.2931613689628
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894863736
+            ],
+            "graspGap": 0.10694159782250574,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "firefly",
+      "skin": 0,
+      "name": "薄荷街机 · Mint Arcade",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              701.7334610879442,
+              645.2079604397967
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444026
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 113,
+          "progress": 0.14393939393939392,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              595.4720143091795,
+              546.4731387103235
+            ],
+            "partPixels": [
+              626.4902028654266,
+              539.1864906196585
+            ],
+            "gripPixels": [
+              731.7268761487201,
+              567.3362014432091
+            ],
+            "graspGap": 0.024765877335527858,
+            "restGap": 0.09214630021470781,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.34090909090909094,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              550.1605669468706,
+              561.3950712423583
+            ],
+            "partPixels": [
+              550.1605669468706,
+              561.3950712423583
+            ],
+            "gripPixels": [
+              723.3103564011788,
+              534.9523113334893
+            ],
+            "graspGap": 0,
+            "restGap": 0.1500107182485238,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.40909090909090906,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              546.5964383095368,
+              562.1166509314795
+            ],
+            "partPixels": [
+              546.5964383095368,
+              562.1166509314795
+            ],
+            "gripPixels": [
+              723.3103564011723,
+              534.9523111298449
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.15320678481518069,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.5227272727272727,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              596.3653471958144,
+              540.0078648595248
+            ],
+            "partPixels": [
+              596.3653471958144,
+              540.0078648595248
+            ],
+            "gripPixels": [
+              723.3103564011706,
+              534.9523110391617
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.11127544576228636,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.7272727272727273,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              537.4556551557737,
+              518.0044188580055
+            ],
+            "partPixels": [
+              614.004252385156,
+              513.0679995100332
+            ],
+            "gripPixels": [
+              723.3103564011705,
+              534.9523110208884
+            ],
+            "graspGap": 0.06738003935320142,
+            "restGap": 0.061562362573180644,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 14,
+          "progress": 0.8939393939393939,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              610.5089025963517,
+              544.5247986675297
+            ],
+            "partPixels": [
+              653.3326840851234,
+              583.4105355289395
+            ],
+            "gripPixels": [
+              750.2859180907217,
+              624.9974022560177
+            ],
+            "graspGap": 0.10168976259638436,
+            "restGap": 0,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              701.7334610879442,
+              645.2079604397967
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444029
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 35,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.2375330826866
+            ],
+            "partPixels": [
+              699.491087651402,
+              647.6574023098069
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326714815
+            ],
+            "graspGap": 0.10539849653439602,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 35,
+          "contact": {
+            "supportPixels": [
+              680.7793152737752,
+              550.8889469351792
+            ],
+            "partPixels": [
+              702.7715993442691,
+              653.6639352986045
+            ],
+            "gripPixels": [
+              785.0061489163347,
+              710.661233244436
+            ],
+            "graspGap": 0.10539849653439601,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            0,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 34,
+          "progress": 0.7424242424242424,
+          "rig": "ready",
+          "renderCalls": 43,
+          "contact": {
+            "supportPixels": [
+              536.872577163147,
+              513.6085671637668
+            ],
+            "partPixels": [
+              614.0042524034159,
+              513.0680258279207
+            ],
+            "gripPixels": [
+              723.3103564203219,
+              534.9523411822864
+            ],
+            "graspGap": 0.07547717342238935,
+            "restGap": 0.04743561358797097,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389911378
+            ],
+            "partPixels": [
+              701.7334610879443,
+              645.2079604422586
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332474331
+            ],
+            "graspGap": 0.10168976259638456,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "firefly",
+      "skin": 4,
+      "name": "蜂鸟旋翼 · Hummingbird",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891166
+            ],
+            "partPixels": [
+              690.9115068996377,
+              646.952525225476
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444055
+            ],
+            "graspGap": 0.08787764884794119,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 113,
+          "progress": 0.14393939393939392,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              581.0509617436354,
+              551.6362537964744
+            ],
+            "partPixels": [
+              608.7989678917626,
+              545.4466386916869
+            ],
+            "gripPixels": [
+              731.7268761538393,
+              567.3362021824238
+            ],
+            "graspGap": 0.02243600981654901,
+            "restGap": 0.08293622467585185,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.34090909090909094,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              529.2417901216514,
+              566.7012519339987
+            ],
+            "partPixels": [
+              529.2417901216514,
+              566.7012519339987
+            ],
+            "gripPixels": [
+              723.3103564012448,
+              534.9523113686039
+            ],
+            "graspGap": 2.7755575615628914e-17,
+            "restGap": 0.14323084184958995,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.40909090909090906,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              525.5820230227649,
+              567.343482327909
+            ],
+            "partPixels": [
+              525.5820230227649,
+              567.343482327909
+            ],
+            "gripPixels": [
+              723.3103564011869,
+              534.952311142144
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.14659409656570857,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.5227272727272727,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              576.8693647381796,
+              546.3218681890169
+            ],
+            "partPixels": [
+              576.8693647381796,
+              546.3218681890169
+            ],
+            "gripPixels": [
+              723.3103564011718,
+              534.9523110413007
+            ],
+            "graspGap": 0,
+            "restGap": 0.10068420524350143,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.7272727272727273,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              530.6772336727782,
+              520.5453244270868
+            ],
+            "partPixels": [
+              595.0005684347584,
+              519.8182699452225
+            ],
+            "gripPixels": [
+              723.3103564011705,
+              534.9523110209801
+            ],
+            "graspGap": 0.057060424255234825,
+            "restGap": 0.05997643915461368,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 14,
+          "progress": 0.8939393939393939,
+          "rig": "ready",
+          "renderCalls": 46,
+          "contact": {
+            "supportPixels": [
+              610.5089025963517,
+              544.524798667535
+            ],
+            "partPixels": [
+              638.2784641626823,
+              588.1884665231373
+            ],
+            "gripPixels": [
+              750.2859180907217,
+              624.9974022560252
+            ],
+            "graspGap": 0.08787764884794116,
+            "restGap": 0,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              690.9115068996377,
+              646.9525252254739
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.661233244403
+            ],
+            "graspGap": 0.08787764884794119,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.2375330827014
+            ],
+            "partPixels": [
+              682.008931903294,
+              620.8425854607644
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326715031
+            ],
+            "graspGap": 0.07066757338479265,
+            "restGap": 0.05512567517953866,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 35,
+          "contact": {
+            "supportPixels": [
+              680.7793152737752,
+              550.8889469351794
+            ],
+            "partPixels": [
+              702.7715993442691,
+              653.6639352986049
+            ],
+            "gripPixels": [
+              785.0061489163347,
+              710.6612332444363
+            ],
+            "graspGap": 0.105398496534396,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "longnight",
+      "skin": 0,
+      "name": "鲸落深蓝 · Abyssal Requiem",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.7863097806993
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 139,
+          "progress": 0.14197530864197527,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              586.956687827758,
+              530.6390426174426
+            ],
+            "partPixels": [
+              641.2866603807447,
+              545.9950900698469
+            ],
+            "gripPixels": [
+              721.5428612045772,
+              601.7446357440964
+            ],
+            "graspGap": 0.08013029174183839,
+            "restGap": 0.08841111555963223,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 106,
+          "progress": 0.345679012345679,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              585.8539430757293,
+              524.8058533934251
+            ],
+            "partPixels": [
+              585.8539430757293,
+              524.8058533934251
+            ],
+            "gripPixels": [
+              692.4531868380702,
+              526.5878572109159
+            ],
+            "graspGap": 0,
+            "restGap": 0.16507409356521988,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 80,
+          "progress": 0.5061728395061729,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              535.5052042428904,
+              573.0613932394007
+            ],
+            "partPixels": [
+              535.5052042428904,
+              573.0613932394007
+            ],
+            "gripPixels": [
+              692.4531868380858,
+              526.5878564476184
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.22143578066993125,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.5246913580246914,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              535.5052042428904,
+              573.0613932285542
+            ],
+            "partPixels": [
+              535.5052042428904,
+              573.0613932285542
+            ],
+            "gripPixels": [
+              692.4531868380859,
+              526.5878564362051
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.22143578066993125,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              605.733585255295,
+              481.6431435767682
+            ],
+            "partPixels": [
+              605.733585255295,
+              481.6431435767682
+            ],
+            "gripPixels": [
+              692.1567404497999,
+              518.9832763788904
+            ],
+            "graspGap": 1.1123893155135927e-16,
+            "restGap": 0.14787038391329108,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 17,
+          "progress": 0.8950617283950617,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              562.833538378087,
+              456.32291776673236
+            ],
+            "partPixels": [
+              606.2037871998917,
+              490.5076229447157
+            ],
+            "gripPixels": [
+              692.7695805474615,
+              527.521794406581
+            ],
+            "graspGap": 0.1421923019799607,
+            "restGap": 0.0075209492186096094,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.7863097806993
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 44,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.2375330854343
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854637943
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326754533
+            ],
+            "graspGap": 0.07066757338479271,
+            "restGap": 0.05512567517953867,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 38,
+          "contact": {
+            "supportPixels": [
+              682.5735106020629,
+              542.3016552136845
+            ],
+            "partPixels": [
+              701.2361889263236,
+              622.7456935996211
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.975743356608
+            ],
+            "graspGap": 0.10694159782250572,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            0,
+            0,
+            0,
+            0
+          ],
+          "remaining": 24,
+          "progress": 0.8518518518518519,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              547.3097411899165,
+              469.68569557733053
+            ],
+            "partPixels": [
+              605.8079987482714,
+              489.79293151751506
+            ],
+            "gripPixels": [
+              692.453186838044,
+              526.5878578384575
+            ],
+            "graspGap": 0.1065377872856377,
+            "restGap": 0.055488786159733364,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142468649
+            ],
+            "partPixels": [
+              686.9864303948987,
+              604.7863097808122
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433566627
+            ],
+            "graspGap": 0.14787038391329105,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "longnight",
+      "skin": 4,
+      "name": "星渊轨炮 · Void Lance",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              685.0632608989853,
+              608.9719038270579
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565214
+            ],
+            "graspGap": 0.14892266554800368,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 139,
+          "progress": 0.14197530864197527,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              585.8775483598881,
+              532.136697595851
+            ],
+            "partPixels": [
+              638.7527879150437,
+              549.6490927078077
+            ],
+            "gripPixels": [
+              721.5428612074362,
+              601.744649605209
+            ],
+            "graspGap": 0.0797325735777761,
+            "restGap": 0.08953239267418996,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 106,
+          "progress": 0.345679012345679,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              582.8389546189845,
+              527.7967943899982
+            ],
+            "partPixels": [
+              582.8389546189845,
+              527.7967943899982
+            ],
+            "gripPixels": [
+              692.4531868380811,
+              526.587857493127
+            ],
+            "graspGap": 3.1031676915590914e-17,
+            "restGap": 0.166802872688355,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 80,
+          "progress": 0.5061728395061729,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              532.1980844465337,
+              576.2666179525963
+            ],
+            "partPixels": [
+              532.1980844465337,
+              576.2666179525963
+            ],
+            "gripPixels": [
+              692.4531868380859,
+              526.5878564612208
+            ],
+            "graspGap": 2.7755575615628914e-17,
+            "restGap": 0.22371561668139855,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.5246913580246914,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              532.1980844465337,
+              576.2666179378872
+            ],
+            "partPixels": [
+              532.1980844465337,
+              576.2666179378872
+            ],
+            "gripPixels": [
+              692.4531868380861,
+              526.5878564457909
+            ],
+            "graspGap": 2.0816681711721685e-17,
+            "restGap": 0.22371561668139855,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              602.8464318238475,
+              484.4853337619167
+            ],
+            "partPixels": [
+              602.8464318238475,
+              484.4853337619168
+            ],
+            "gripPixels": [
+              692.1567404497999,
+              518.9832763791193
+            ],
+            "graspGap": 1.1123893155135927e-16,
+            "restGap": 0.1489226655480036,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 17,
+          "progress": 0.8950617283950617,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              562.7594706482435,
+              456.3910404709852
+            ],
+            "partPixels": [
+              603.3180410125643,
+              493.3672476379656
+            ],
+            "gripPixels": [
+              692.7695805474615,
+              527.5217944065897
+            ],
+            "graspGap": 0.14310433586950805,
+            "restGap": 0.00761001466193907,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 45,
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              685.0632608989853,
+              608.9719038270579
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14892266554800368,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 35,
+          "contact": {
+            "supportPixels": [
+              679.9773619513481,
+              549.237533086286
+            ],
+            "partPixels": [
+              699.4910876514018,
+              647.6574023141155
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326766843
+            ],
+            "graspGap": 0.10539849653439602,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "loading",
+          "renderCalls": 38,
+          "contact": {
+            "supportPixels": [
+              682.5735106020629,
+              542.3016552136968
+            ],
+            "partPixels": [
+              701.2361889263236,
+              622.745693599636
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433566256
+            ],
+            "graspGap": 0.10694159782250573,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
