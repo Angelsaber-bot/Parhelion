@@ -47,9 +47,9 @@ export function mountStarterDownload() {
   let active: AbortController | undefined;
   let manifest: Manifest | undefined;
   let initialized: Promise<void> | undefined;
-  const init = (signal: AbortSignal) => initialized ??= (async () => {
+  const init = () => initialized ??= (async () => {
     await navigator.serviceWorker.register('/starter-worker.js', { scope: '/' });
-    const response = await fetch('/site/starter-assets.json', { cache: 'no-store', signal, redirect: 'error' });
+    const response = await fetch('/site/starter-assets.json', { cache: 'no-store', signal: AbortSignal.timeout(10_000), redirect: 'error' });
     if (!response.ok) throw new Error('Starter pack unavailable');
     manifest = await response.json();
   })().catch(error => { initialized = undefined; throw error; });
@@ -87,7 +87,7 @@ export function mountStarterDownload() {
     game = requested; state = 'loading'; percent = 0; render();
     const deadline = setTimeout(() => controller.abort(), 30_000);
     try {
-      await init(signal);
+      await init();
       signal.throwIfAborted();
       const pack = manifest?.[requested];
       if (!Array.isArray(pack) || !pack.length) throw new Error('Empty starter pack');
