@@ -284,16 +284,22 @@ def cycle(args, service, work, progress):
         live = status.get("neural")
         incumbent = work / "incumbent.json"
         fallback = ROOT / "shared/directPolicy.json"
-        migration_pending = False
+        release_blocker = None
         if live:
             model = service.request("/neural?version=" + live["digest"], raw=True)
             if hashlib.sha256(model).hexdigest() != live["digest"]:
                 raise ValueError("Live Arena model changed while restoring the opponent pool")
-            if json.loads(model)["version"] in (1, 4) and live["digest"] != "5070318ab15e277f6b342b0c5d2769b3c694f03141493f3824cb9ef5c22a45bd":
+            live_version = json.loads(model)["version"]
+            if live_version == 5:
+                # Use the released actor in matches. The v4 learner cannot use
+                # its larger input as a replay reference or replace the v5 release.
+                release_blocker = "older_actor_version"
+                incumbent.write_bytes(model)
+            elif live_version in (1, 4) and live["digest"] != "5070318ab15e277f6b342b0c5d2769b3c694f03141493f3824cb9ef5c22a45bd":
                 incumbent.write_bytes(model)
             else:
                 # A runner can start during deployment while the previous Worker is still serving.
-                migration_pending = True
+                release_blocker = "incumbent_migration"
                 shutil.copyfile(fallback, incumbent)
             collect += ["--opponent", incumbent]
         else:
@@ -312,7 +318,7 @@ def cycle(args, service, work, progress):
             corpus = service.replay_corpus(work.parent / "human", revision, status["dataset"])
         update = [sys.executable, TRAINER, "update", "--resume", checkpoint, "--rollout", rollout, "--actor", actor,
                   "--checkpoint", output, "--output", candidate, "--metrics", metrics_file, "--prior", prior, "--seed", seed]
-        if live and not migration_pending:
+        if live and not release_blocker:
             update += ["--incumbent", incumbent]
         exercises = work / "practice.json"
         run(ts + ["scripts/sample-control-practice.ts", exercises, seed, 500, "--with-history"])
@@ -322,7 +328,7 @@ def cycle(args, service, work, progress):
         if not evaluate:
             update.append("--skip-holdout")
         # Reuse this batch's reserved replay loader without modifying its training or release inputs.
-        audit_key = (revision, live["digest"]) if service and live and not migration_pending else None
+        audit_key = (revision, live["digest"]) if service and live and not release_blocker else None
         challenger = ROOT / "tools/challengers/route-policy.json"
         audit = (evaluate and audit_key and getattr(service, "last_replay_audit", None) != audit_key
                  and challenger.is_file())
@@ -360,8 +366,8 @@ def cycle(args, service, work, progress):
             failed += [key for key, passed in results["gates"].items() if not passed]
             if not results["passed"] and all(results["gates"].values()):
                 failed.append("simulation")
-            if migration_pending:
-                failed.append("incumbent_migration")
+            if release_blocker:
+                failed.append(release_blocker)
             if results["passed"] and not failed:
                 reserved_seed = random.SystemRandom().randrange(1, 2**31)
                 distances = run(ts + ["scripts/evaluation/evaluate-sightlines.ts", candidate, reserved_seed,

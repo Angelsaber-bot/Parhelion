@@ -512,7 +512,7 @@ function main() {
     contactTransitions = compareTransitions(trial(true), trial(false));
     Object.assign(gates, contactTransitions.gates);
   }
-  const searchTrials = incumbent && candidate.model.version === 4 && incumbent.model.version === 4
+  const searchTrials = incumbent && candidate.model.version >= 4 && incumbent.model.version >= 4
     ? searchFixtures(maps, trialSeed(firstSeed, 'spawn-search', '', 0, version), 4) : [];
   const spawnSearch = incumbent && searchTrials.length ? {
     trials: searchTrials.length,

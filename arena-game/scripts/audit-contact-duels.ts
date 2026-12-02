@@ -15,7 +15,7 @@ const teams: Team[] = ['A', 'B'];
 
 function load(path: string) {
   const model = parseNeuralPolicy(JSON.parse(readFileSync(path, 'utf8')));
-  if (model?.version !== 4 || model.synthetic) throw Error('Expected a v4 Arena player policy');
+  if (!model || model.version < 4 || model.synthetic) throw Error('Expected a compatible direct-input Arena policy');
   return model;
 }
 

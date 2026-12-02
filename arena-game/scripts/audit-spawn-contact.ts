@@ -12,7 +12,7 @@ function loadActor(path: string) {
   const raw = readFileSync(path);
   const bytes = raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw;
   const model = parseNeuralPolicy(JSON.parse(bytes.toString('utf8')));
-  if (!model || model.synthetic || model.version !== 4) throw new Error(`Expected a compatible direct-input policy in ${path}`);
+  if (!model || model.synthetic || model.version < 4) throw new Error(`Expected a compatible direct-input policy in ${path}`);
   return { model, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 

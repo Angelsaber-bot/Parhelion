@@ -1,12 +1,11 @@
 import { scoreSearchProgress } from '../search-progress.ts';
-import { EXPLORATION_TICKS } from '../../shared/exploration.ts';
 import { getMap } from '../../shared/arenaMap.ts';
-import { greedyAction, neuralBotControl } from '../../shared/botNeuralControl.ts';
+import { greedyAction, neuralBotControl, playAction } from '../../shared/botNeuralControl.ts';
 import { randomBotLoadout, randomBotUtility, TICK_HZ } from '../../shared/content.ts';
-import { wrapAngle } from '../../shared/humanCombat.ts';
+import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
 import { learnedOpponent } from '../../shared/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
-import { type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { decisionTicks, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
 
 export function rng(seed: number) {
@@ -32,14 +31,22 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
   const cells = new Set<string>();
   const openingRoute = new Set<string>();
   const decisions: Parameters<typeof scoreSearchProgress>[0] = [];
+  const samplingRandom = model.version === 5 && model.play?.sample ? rng(trial.seed) : undefined;
+  const select = model.play && samplingRandom ? playAction(model.play, samplingRandom) : greedyAction;
   const actor = neuralBotControl(model, (obs, logits, reset) => {
     visible = !!obs[0]; acquired ||= visible;
-    firstSight ??= visible;
+    if (firstSight === undefined) {
+      const me = game.player('pilot')!, rival = game.player('rival')!;
+      // Eligibility uses the physical sightline before the noticing delay.
+      firstSight = !!humanObservation(game.map, me, [{ team: rival.team, crouched: rival.crouched,
+        feet: [rival.x, rival.y, rival.z] }], (a, b) => game.heroes.visible(a, b), [0, 0],
+        undefined, undefined, (a, b) => game.heroes.visible(a, b, true))[0];
+    }
     if (visible) contacts++;
-    const action = greedyAction(obs, logits);
-    decisions.push({ obs, reset, axes: logits.slice(0, 4), reward: 0 });
+    const action = select(obs, logits, reset);
+    decisions.push({ obs, reset, axes: action.axes.slice(0, 4), reward: 0 });
     return action;
-  });
+  }, samplingRandom);
   const kit = () => ({ skins: [], bot: true, char: Math.floor(random() * 7), loadout: randomBotLoadout(random), utility: randomBotUtility(random) });
   game.addPlayer('pilot', { ...kit(), name: 'pilot', team: trial.side }, {
     think(match, id) {
@@ -104,7 +111,7 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
       frames = 0;
     }
   }
-  const { recovered, stayedBlocked, clearRetreatWindows } = scoreSearchProgress(decisions, game.map.data.bounds, EXPLORATION_TICKS, TICK_HZ);
+  const { recovered, stayedBlocked, clearRetreatWindows } = scoreSearchProgress(decisions, game.map.data.bounds, decisionTicks(model), TICK_HZ);
   return { recovered, stayedBlocked, clearRetreatWindows, postScanWindows, postScanStalls, openingRoute, cells: cells.size, reach: bestReach, spins, stalled, windows, acquired: Number(acquired),
     contacts, damage, received, travel, forwardTravel, backwardTravel, lateralTravel, forwardRequests, unseenTicks, initiallyVisible: Number(firstSight) };
 }
