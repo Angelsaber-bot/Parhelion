@@ -1,6 +1,6 @@
 import { bilingual as bi, getLanguage } from '../../../shared-client/i18n.ts';
-import { PUBLIC_SERVER } from '../../shared/protocol.ts';
-import { runRoomProbe, type ProbePlacement, type ProbeReport, type ProbeStage } from './roomProbe.ts';
+import { newRoomCode, normalizeRoomCode, PUBLIC_SERVER } from '../../shared/protocol.ts';
+import { runRoomProbe, type ProbePlacement, type ProbeSeat, type ProbeReport, type ProbeStage } from './roomProbe.ts';
 
 const byId = (id: string) => document.getElementById(id)!;
 const start = byId('start') as HTMLButtonElement, cancel = byId('cancel') as HTMLButtonElement;
@@ -21,13 +21,40 @@ const title = bi('联机延迟测试', 'Online latency test');
 document.title = 'Arena · ' + title;
 byId('title').textContent = title;
 byId('back').textContent = bi('返回 Arena', 'Back to Arena');
-byId('intro').textContent = bi(
-  '这个浏览器会以两名玩家加入同一间临时私房，连续测量 30 秒。测试时请保持页面在前台。',
-  'This browser joins a temporary private match as two players and measures it for 30 seconds. Keep the page in the foreground.',
-);
+const seat = byId('seat') as HTMLSelectElement;
+const codeInput = byId('code') as HTMLInputElement;
+const query = new URLSearchParams(location.search);
+const invitedRoom = normalizeRoomCode(query.get('room'));
+if (invitedRoom) { seat.value = 'B'; codeInput.value = invitedRoom; }
+const seatNames = {
+  A: bi('双设备：创建房间', 'Two devices · host a room'),
+  B: bi('双设备：加入房间', 'Two devices · join a room'),
+  both: bi('单浏览器双席对照', 'Control · two seats in this browser'),
+};
+for (const option of seat.options) option.text = seatNames[option.value as ProbeSeat];
+byId('seat-label').textContent = bi('测速模式', 'Test mode');
+byId('code-label').textContent = bi('主机提供的房间号', 'Room code from the host');
+function configureSeat() {
+  const guest = seat.value === 'B';
+  byId('code-field').hidden = !guest;
+  byId('placement-field').hidden = guest;
+  byId('invite').hidden = true;
+  byId('intro').textContent = seat.value === 'both'
+    ? bi('这个浏览器会占用 A、B 两个席位。保持前台，测量本机线路 30 秒。', 'This browser occupies both seats. Keep it in the foreground to measure this connection for 30 seconds.')
+    : bi('每台设备只占一个席位。跨网测试时，请让另一台设备使用另一条网络或校园子网。双方入场后，保持页面在前台 30 秒。', 'Each device occupies one seat. To test across networks, connect the other device through a different network or school subnet. Keep both devices in the foreground during the 30-second match.');
+}
+seat.onchange = configureSeat;
+configureSeat();
 byId('placement-label').textContent = bi('新房间选区', 'New room placement');
 start.textContent = bi('开始 30 秒测速', 'Run 30-second test');
 cancel.textContent = bi('取消', 'Cancel');
+const copyInvite = byId('copy-invite') as HTMLButtonElement;
+copyInvite.textContent = bi('复制链接', 'Copy link');
+copyInvite.onclick = async () => {
+  const link = byId('guest-link') as HTMLAnchorElement;
+  try { await navigator.clipboard.writeText(link.href); copyInvite.textContent = bi('已复制', 'Copied'); }
+  catch { const range = document.createRange(); range.selectNodeContents(link); const selection = getSelection(); selection?.removeAllRanges(); selection?.addRange(range); }
+};
 byId('results-title').textContent = bi('正式对局', 'Live match');
 byId('details-title').textContent = bi('查看完整测量数据', 'View full measurements');
 
@@ -97,6 +124,7 @@ function progress(stage: ProbeStage, elapsed: number) {
   const labels = {
     routes: bi('正在比较可用线路…', 'Comparing available routes…'),
     connecting: bi('正在创建双人私房…', 'Opening the private match…'),
+    waiting: bi('已入座，正在等待另一台设备加入（最多三分钟）…', 'Connected. Waiting up to three minutes for the other device…'),
     warmup: bi('等待对局倒计时…', 'Waiting for the match countdown…'),
     live: bi('正在测量对局', 'Measuring the live match') + ' · ' + elapsed + ' / ' + seconds + ' s',
     'edge-ws': bi('正在测量边缘节点 WebSocket 往返…', 'Measuring the WebSocket round trip to the edge…'),
@@ -111,11 +139,31 @@ document.addEventListener('visibilitychange', () => {
 });
 start.onclick = async () => {
   if (controller) return;
+  const seatMode = seat.value as ProbeSeat;
+  const code = seatMode === 'B' ? normalizeRoomCode(codeInput.value) : newRoomCode();
+  if (!code) {
+    status.textContent = bi('请输入主机提供的五位房间号。', 'Enter the host’s five-character room code.');
+    codeInput.focus(); return;
+  }
   controller = new AbortController();
   const { signal } = controller;
-  start.disabled = true; placement.disabled = true; cancel.hidden = false; byId('results').hidden = true;
+  start.disabled = true; placement.disabled = true; seat.disabled = true; codeInput.disabled = true;
+  cancel.hidden = false; byId('results').hidden = true; byId('invite').hidden = true;
   try {
-    const report = await runRoomProbe({ url: PUBLIC_SERVER, seconds, placement: placement.value as ProbePlacement, signal, onProgress: progress });
+    const report = await runRoomProbe({
+      url: PUBLIC_SERVER, seconds, seat: seatMode, room: code, placement: placement.value as ProbePlacement, signal, onProgress: progress,
+      onSeated: room => {
+        if (seatMode !== 'A') return;
+        copyInvite.textContent = bi('复制链接', 'Copy link');
+        const invite = new URL(location.href);
+        invite.search = ''; invite.hash = ''; invite.searchParams.set('room', room);
+        const link = byId('guest-link') as HTMLAnchorElement;
+        link.href = invite.href; link.textContent = invite.href;
+        byId('invite-message').textContent = bi('房间号 ', 'Room ') + room +
+          bi(' · 在另一台设备上打开此链接，点击开始。', ' · Open this link on the other device and start its test.');
+        byId('invite').hidden = false;
+      },
+    });
     showReport(report);
     status.textContent = report.seats.every(s => s.live.roomRttMs && s.live.inputAppliedMs)
       ? bi('测速完成。', 'Test complete.')
@@ -125,6 +173,7 @@ start.onclick = async () => {
       ? bi('测速已取消。', 'Test cancelled.')
       : (error instanceof Error ? error.message : String(error));
   } finally {
-    controller = undefined; start.disabled = false; placement.disabled = false; cancel.hidden = true;
+    controller = undefined; start.disabled = false; placement.disabled = false; seat.disabled = false;
+    codeInput.disabled = false; cancel.hidden = true; byId('invite').hidden = true;
   }
 };

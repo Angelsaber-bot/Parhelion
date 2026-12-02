@@ -143,11 +143,14 @@ function joinProbeSeat(url: string, opts: JoinOptions, signal?: AbortSignal): Pr
   });
 }
 
+export type ProbeSeat = 'both' | Team;
 export type ProbePlacement = 'recommended' | RoomRouteResult['placement'];
-export type ProbeStage = 'routes' | 'connecting' | 'warmup' | 'live' | 'edge-ws' | 'edge';
+export type ProbeStage = 'routes' | 'connecting' | 'waiting' | 'warmup' | 'live' | 'edge-ws' | 'edge';
 export interface ProbeOptions {
   url: string;
   room?: string;
+  seat?: ProbeSeat;
+  onSeated?: (room: string) => void;
   layout?: JoinOptions['layout'];
   seconds?: number;
   placement?: ProbePlacement;
@@ -155,26 +158,32 @@ export interface ProbeOptions {
   onProgress?: (stage: ProbeStage, elapsedSeconds: number) => void;
 }
 
-export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', seconds = 30, placement = 'recommended', signal, onProgress }: ProbeOptions) {
+export async function runRoomProbe(options: ProbeOptions) {
+  const { url, layout = '1v1', seconds = 30, seat = 'both', placement = 'recommended', signal, onProgress, onSeated } = options;
+  if (seat !== 'both' && layout !== '1v1') throw new Error('A two-device test requires a private 1v1 room.');
+  if (seat === 'B' && !options.room) throw new Error('Joining seat B requires the host’s private room code.');
+  const room = options.room ?? newRoomCode();
   signal?.throwIfAborted();
   const worker = isWorkerUrl(url);
   let routeCheck: Awaited<ReturnType<typeof inspectRoomRoutes>> | undefined;
-  if (worker && placement === 'recommended') {
+  if (worker && seat !== 'B' && placement === 'recommended') {
     onProgress?.('routes', 0);
     routeCheck = await inspectRoomRoutes(url, signal);
     signal?.throwIfAborted();
   }
   const routeComparison = routeCheck?.selection;
   const requestedPlacement = placement === 'recommended' ? routeComparison?.placement ?? 'auto' : placement;
-  const opts: JoinOptions = { layout, room, ...(worker ? { roomPlacement: requestedPlacement } : {}), map: 'aster', team: 'A', name: 'Latency A', char: 0, bots: false, skins: [], loadout: ['lumen', 'corona', 'blade'], utility: 'smoke' };
+  const opts: JoinOptions = { layout, room, ...(worker && seat !== 'B' ? { roomPlacement: requestedPlacement } : {}), map: 'aster', team: 'A', name: 'Latency A', char: 0, bots: false, skins: [], loadout: ['lumen', 'corona', 'blade'], utility: 'smoke' };
   const peers: ReturnType<typeof observe>[] = [];
   const joinsMs: number[] = [];
+  const teams: Team[] = seat === 'both' ? ['A', 'B'] : [seat];
+  const oppositeIds = new Map<string, string>();
   const closeSeats = () => { for (const p of peers) p.session.close(); };
   signal?.throwIfAborted();
   signal?.addEventListener('abort', closeSeats, { once: true });
   try {
     onProgress?.('connecting', 0);
-    for (const team of ['A', 'B'] as Team[]) {
+    for (const team of teams) {
       const started = performance.now();
       const session = await joinProbeSeat(url, { ...opts, team, name: 'Latency ' + team }, signal);
       joinsMs.push(round(performance.now() - started));
@@ -182,22 +191,50 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
       signal?.throwIfAborted();
     }
     const ids = new Set(peers.map(p => p.session.id));
+    onSeated?.(room);
     const stepMs = 1000 / TICK_HZ, start = performance.now();
-    onProgress?.('warmup', 0);
+    let waitStage: ProbeStage = seat === 'both' ? 'warmup' : 'waiting';
+    onProgress?.(waitStage, 0);
     let previous = start - stepMs, displayed = -1;
     while (true) {
       signal?.throwIfAborted();
       const now = performance.now();
       for (const p of peers) {
         if (p.failure) throw new Error(p.failure);
-        if (p.latest?.players.some(player => !ids.has(player.id))) throw new Error('Room already occupied; use a fresh private code.');
+        const snap = p.latest;
+        if (!snap) continue;
+        if (seat === 'both' && snap.players.some(player => !ids.has(player.id))) {
+          throw new Error('Room already occupied; use a fresh private code.');
+        }
+        const me = snap.players.find(player => player.id === p.session.id);
+        const other = me && snap.players.find(player => player.id !== me.id && player.team !== me.team && !player.bot);
+        if (seat !== 'both' && (snap.players.some(player => player.bot) || (me && me.team !== seat) ||
+          (other && other.name !== 'Latency ' + other.team))) throw new Error('Use a dedicated private room with one diagnostic client on each team.');
+        if (other && snap.phase === 'live') {
+          const locked = oppositeIds.get(p.session.id);
+          if (locked && locked !== other.id) throw new Error('The other seat changed during the live measurement.');
+          oppositeIds.set(p.session.id, other.id);
+        }
+        if (oppositeIds.has(p.session.id) && (!other || snap.phase !== 'live')) {
+          throw new Error('The other seat left before the live measurement finished.');
+        }
       }
-      if (peers.every(p => p.liveAt > 0)) {
+      if (peers.every(p => p.liveAt > 0 && oppositeIds.has(p.session.id))) {
         const elapsed = (now - Math.max(...peers.map(p => p.liveAt))) / 1000;
         const wholeSeconds = Math.floor(elapsed);
         if (wholeSeconds !== displayed) { displayed = wholeSeconds; onProgress?.('live', wholeSeconds); }
         if (elapsed >= seconds) break;
-      } else if (now - start > 15000) throw new Error('Both private clients did not enter the live phase.');
+      } else {
+        const partnered = peers.every(p => (p.latest?.players.length ?? 0) >= 2);
+        const stage = seat === 'both' || partnered ? 'warmup' : 'waiting';
+        if (waitStage !== stage) { waitStage = stage; onProgress?.(stage, 0); }
+        if (now - start > (seat === 'both' ? 15000 : 180000)) throw new Error('Timed out waiting for both private seats to enter the live phase.');
+        if (seat !== 'both' && !partnered) {
+          previous = now;
+          await wait(80);
+          continue;
+        }
+      }
       const elapsedSeconds = (now - previous) / 1000;
       previous = now;
       const next = Math.min(...peers.map(peer => peer.advance(elapsedSeconds, now)));
@@ -206,6 +243,13 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
     // Count the last outstanding batches without inflating steady-state snapshot cadence with a long idle tail.
     await wait(250);
     for (const p of peers) if (p.failure) throw new Error(p.failure);
+    if (seat !== 'both') {
+      // Allow the other device to finish its return path without extending this seat's sample window.
+      for (const { session } of peers) {
+        session.onSnapshot = () => {}; session.onFeedback = undefined; session.onRoomRtt = undefined;
+      }
+      await wait(1800);
+    }
   } finally {
     signal?.removeEventListener('abort', closeSeats);
     closeSeats();
@@ -224,12 +268,14 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
   const edgeHealth = isWorkerUrl(url) ? await measureEdge(url, signal) : undefined;
   signal?.throwIfAborted();
   return {
-    url, layout, room, liveSeconds: seconds,
-    requestedPlacement: worker ? requestedPlacement : undefined, routeComparison: routeComparison ?? undefined,
+    url, layout, room, seatMode: seat, liveSeconds: seconds,
+    requestedPlacement: worker && seat !== 'B' ? requestedPlacement : undefined, routeComparison: routeComparison ?? undefined,
     routeCheck: routeCheck ? { health: routeCheck.health, candidates: routeCheck.candidates, outcome: routeCheck.outcome } : undefined,
     edgeWebSocket, edgeHealth,
     seats: peers.map((p, i) => ({
-      team: i === 0 ? 'A' : 'B', joinMs: joinsMs[i], fastFeedbackObserved: p.fast,
+      team: teams[i], sessionId: p.session.id, remoteSessionId: oppositeIds.get(p.session.id),
+      joinMs: joinsMs[i], fastFeedbackObserved: p.fast,
+      rawLiveMs: seat === 'both' ? undefined : { roomRtt: p.live.rtt, inputApplied: p.live.applied },
       warmup: summary(p.warmup), live: summary(p.live),
     })),
   };

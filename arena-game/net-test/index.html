@@ -15,6 +15,10 @@
     a { color:#9ed9c9; }
     label { display:block; color:#b5c5c1; margin:16px 0 4px; }
     select { display:block; width:min(100%,320px); font:inherit; padding:9px; border:1px solid #4c6766; border-radius:4px; color:inherit; background:#172a29; margin-bottom:16px; }
+    input { display:block; padding:9px; width:min(100%,320px); border-radius:4px; border:1px solid #4c6766; background:#172a29; color:inherit; font:inherit; }
+    #code { text-transform:uppercase; letter-spacing:.08em; }
+    #invite { padding:12px 0; }
+    #invite a { overflow-wrap:anywhere; }
     button { cursor:pointer; border:1px solid #8abcae; padding:10px 16px; border-radius:5px; background:#bbecda; color:#102421; font:inherit; font-weight:650; }
     button:disabled { opacity:.5; cursor:default; }
     #cancel { color:#c8d9d2; background:transparent; }
@@ -33,15 +37,21 @@
     <a href="../" id="back">返回 Arena</a>
     <h1 id="title">联机延迟测试</h1>
     <p id="intro">在你的浏览器里以两名玩家加入一间临时私房，连续测量 30 秒。测试时请保持页面在前台。</p>
-    <label for="placement" id="placement-label">新房间选区</label>
+    <label for="seat" id="seat-label">测速模式</label>
+    <select id="seat">
+      <option value="A">双设备：创建房间</option><option value="B">双设备：加入房间</option><option value="both">单浏览器双席对照</option>
+    </select>
+    <div id="code-field" hidden><label for="code" id="code-label">另一台设备的房间号</label><input id="code" maxlength="7" autocomplete="off" spellcheck="false" /></div>
+    <div id="placement-field"><label for="placement" id="placement-label">新房间选区</label>
     <select id="placement">
       <option value="recommended">按实测线路选择</option>
       <option value="auto">Cloudflare 默认选址</option>
       <option value="wnam">北美西部</option>
       <option value="enam">北美东部</option>
-    </select>
+    </select></div>
     <button id="start" type="button">开始 30 秒测速</button>
     <button id="cancel" type="button" hidden>取消</button>
+    <div id="invite" hidden><p id="invite-message"></p><a id="guest-link" target="_blank" rel="noopener"></a> <button id="copy-invite" type="button">复制链接</button></div>
     <p id="status" role="status"></p>
     <section id="results" hidden>
       <h2 id="results-title">对局结果</h2>
