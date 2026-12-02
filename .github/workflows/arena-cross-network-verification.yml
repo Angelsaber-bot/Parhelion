@@ -1,0 +1,49 @@
+name: Arena cross-network room verification
+run-name: Arena independent seat B
+on:
+  workflow_dispatch:
+    inputs:
+      room:
+        description: Dedicated five-character private test room
+        type: string
+        required: true
+  push:
+    branches: [diagnostics/arena-cross-network-20261202]
+    paths: [.github/arena-cross-network-room.txt]
+permissions:
+  contents: read
+jobs:
+  independent-seat:
+    if: github.ref == 'refs/heads/diagnostics/arena-cross-network-20261202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: arena-game/package-lock.json
+      - name: Install Arena dependencies
+        run: npm ci --prefix arena-game --no-audit --no-fund
+      - name: Join the existing public authority as seat B
+        working-directory: arena-game
+        shell: bash
+        env:
+          MANUAL_ROOM: ${{ inputs.room }}
+        run: |
+          set -euo pipefail
+          room="${MANUAL_ROOM:-$(head -n1 ../.github/arena-cross-network-room.txt)}"
+          if [[ ! "$room" =~ ^[A-HJ-NP-Z2-9]{5}$ ]]; then echo 'Invalid diagnostic room code'; exit 2; fi
+          echo "Seat B on GitHub-hosted Ubuntu for private room $room, revision $GITHUB_SHA"
+          node --import tsx tools/latency-probe.ts --seat B --room "$room" --seconds 30 --require-fast | tee "$RUNNER_TEMP/arena-seat-B.json"
+      - name: Retain the independent-seat measurement
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena-seat-B-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/arena-seat-B.json
+          if-no-files-found: error
+          retention-days: 2
