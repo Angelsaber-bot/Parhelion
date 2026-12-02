@@ -23,9 +23,13 @@ def sheet(rows,phases,out,cellw):
    frame=frame.crop((350,300,1120,700)).resize((cellw,cellh),Image.Resampling.LANCZOS)
    image.paste(frame,(margin+j*(cellw+gap),y+title))
  image.save(folder/(out+'.jpg'),quality=88,optimize=True)
-allphases=[('ready','Ready'),('reach','14%'),('extract','34%'),('carry','52%'),('seat','72%'),('return','89%'),('recovered','Recovered')]
+allphases=[('ready','Ready'),('reach','14%'),('extract','34%'),('exchange','Exchange'),('carry','52%'),('seat','72%'),('return','89%'),('recovered','Recovered')]
 for gun in dict.fromkeys(r['gun'] for r in data['results']):
  rs=[r for r in data['results'] if r['gun']==gun]
  sheet(rs,allphases,gun+'-phases',276)
  sheet(rs,[('ready','Ready'),('carry','During reload'),('interrupted','Switched away'),('returned','Switched back')],gun+'-interrupt',320)
 sheet(data['results'][::2],[('ready','Ready'),('extract','34%'),('carry','52%'),('seat','72%'),('recovered','Recovered')],'overview',260)
+
+for row in data['results'][::2]:
+ if any(sample['tag']=='empty-action' for sample in row['samples']):
+  sheet([row],[('exchange','Exchange'),('empty-action','Empty action'),('empty-recovered','Recovered')],row['gun']+'-empty',385)

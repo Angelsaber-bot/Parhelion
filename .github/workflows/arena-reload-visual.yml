@@ -46,9 +46,11 @@ jobs:
       - name: Make review images accessible on the temporary QA branch
         if: success()
         run: |
-          git switch qa/arena-reload-visual-dec02
-          mkdir -p .github/qa/reload-results
-          cp "$RUNNER_TEMP"/reload-media/{overview.jpg,*-phases.jpg,*-interrupt.jpg,measurements.json} .github/qa/reload-results/
+          git fetch origin qa/arena-reload-visual-dec02
+          git checkout -B qa/arena-reload-visual-dec02 FETCH_HEAD
+          target=.github/qa/reload-results/"$(cat "$RUNNER_TEMP/qa/source.txt")"
+          mkdir -p "$target"
+          cp "$RUNNER_TEMP"/reload-media/{overview.jpg,*-phases.jpg,*-interrupt.jpg,*-empty.jpg,measurements.json} "$target/"
           git add .github/qa/reload-results
           git -c user.name='Arena visual QA' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'QA: archive observed training range frames'
           git push origin HEAD:qa/arena-reload-visual-dec02
