@@ -650,9 +650,17 @@ def run(args):
              "playerBase": saved.get("playerBase"), "optimizer": optimizer.state_dict(), "reference": reference.state_dict(), "split": human_split,
              "dynamics": dynamics.state_dict(), "dynamicsOptimizer": dynamics_optimizer.state_dict(),
              **{k: metrics[k] for k in ("generation", "optimizerSteps", "totalSteps", "totalGames", "totalEnvironmentSteps", "actorHash")}}
+    if "replayComparison" in metrics:
+        # The authenticated checkpoint carries the audit. Public logs keep the normal optimizer summary.
+        state["replayComparison"] = {"generation": generation + 1, "actors": metrics["replayComparison"],
+                                     "controller": output_controller, "windows": len(test),
+                                     "captures": capture_count, "reference": metrics["referenceHoldout"]}
+    elif "replayComparison" in saved:
+        state["replayComparison"] = saved["replayComparison"]
     bc.atomic_write(args.checkpoint, lambda path: torch.save(state, path))
     bc.write_json(args.metrics, metrics)
-    print(json.dumps(metrics, allow_nan=False), flush=True)
+    public_metrics = {key: value for key, value in metrics.items() if key != "replayComparison"}
+    print(json.dumps(public_metrics, allow_nan=False), flush=True)
 
 
 def main():

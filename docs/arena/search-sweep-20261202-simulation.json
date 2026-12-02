@@ -1,0 +1,836 @@
+{
+  "rules": 43,
+  "incumbentRuntime": "89160e93ccffe2f1f4948e234f0d48c6cc7631f8",
+  "seeds": {
+    "spawnPanels": [
+      [
+        1704844487,
+        81027747,
+        1563385721,
+        86489319
+      ],
+      [
+        50443327,
+        721687759,
+        171445211,
+        370985127
+      ]
+    ],
+    "close": [
+      101439809,
+      2001010073,
+      173355163,
+      2000585011,
+      906325279,
+      414712405
+    ],
+    "round": [
+      179312465,
+      1879561903,
+      19958427,
+      1997137191
+    ]
+  },
+  "units": {
+    "speed": "signed forward meters per unseen second",
+    "lowFraction": "fraction of unseen 3 s windows with peak displacement <1.5 m",
+    "afterScanLow": "fraction of unseen windows with first-second yaw travel >=45 degrees and net displacement <1.5 m in subsequent two seconds",
+    "found": "initially unseen stationary rivals acquired during 30 s",
+    "closeHits": "first positive damage by 30 and 120 ticks respectively after visible contact at 60 Hz",
+    "spawnByMap": "pair [stationary targets found, initially hidden stationary targets]"
+  },
+  "setup": "Simulated Arena fixtures only. Nine maps, paired seats, 30 s spawn horizons. Three maps, identical starting gear and visible close-range starts, both strafe directions. Full rounds compare each actor against the shipped incumbent.",
+  "simulatedResults": {
+    "baseline": {
+      "spawn": {
+        "trials": 576,
+        "speed": 1.9278923025486143,
+        "lowFraction": 0.14282856571314262,
+        "found": 30,
+        "stationaryInitiallyHidden": 288,
+        "afterScanLow": 0.072265625,
+        "recovered": 67,
+        "wallEpisodes": 201
+      },
+      "spawnByMap": {
+        "aster": [
+          3,
+          32
+        ],
+        "blackflag": [
+          3,
+          32
+        ],
+        "camlann": [
+          3,
+          32
+        ],
+        "frostcourt": [
+          0,
+          32
+        ],
+        "homeward": [
+          4,
+          32
+        ],
+        "lishan": [
+          0,
+          32
+        ],
+        "orleans": [
+          4,
+          32
+        ],
+        "sakura": [
+          13,
+          32
+        ],
+        "suntemple": [
+          0,
+          32
+        ]
+      },
+      "fullMatches": {
+        "1v1": {
+          "w": 8,
+          "d": 8,
+          "l": 8
+        },
+        "2v2": {
+          "w": 8,
+          "d": 8,
+          "l": 8
+        }
+      },
+      "nativeFailedGates": {},
+      "firstDamage": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            190,
+            285
+          ],
+          "hitFractions": [
+            0.43981,
+            0.65972
+          ]
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            200,
+            349
+          ],
+          "hitFractions": [
+            0.23148,
+            0.40394
+          ]
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            57,
+            90
+          ],
+          "hitFractions": [
+            0.39583,
+            0.625
+          ]
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            60,
+            113
+          ],
+          "hitFractions": [
+            0.20833,
+            0.39236
+          ]
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            58,
+            84
+          ],
+          "hitFractions": [
+            0.40278,
+            0.58333
+          ]
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            36,
+            84
+          ],
+          "hitFractions": [
+            0.125,
+            0.29167
+          ]
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            75,
+            111
+          ],
+          "hitFractions": [
+            0.52083,
+            0.77083
+          ]
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            104,
+            152
+          ],
+          "hitFractions": [
+            0.36111,
+            0.52778
+          ]
+        }
+      }
+    },
+    "parent": {
+      "spawn": {
+        "trials": 576,
+        "speed": 2.2193443126318413,
+        "lowFraction": 0.10162518000411438,
+        "found": 23,
+        "stationaryInitiallyHidden": 288,
+        "afterScanLow": 0.058823529411764705,
+        "recovered": 67,
+        "wallEpisodes": 164
+      },
+      "spawnByMap": {
+        "aster": [
+          7,
+          32
+        ],
+        "blackflag": [
+          1,
+          32
+        ],
+        "camlann": [
+          3,
+          32
+        ],
+        "frostcourt": [
+          0,
+          32
+        ],
+        "homeward": [
+          1,
+          32
+        ],
+        "lishan": [
+          1,
+          32
+        ],
+        "orleans": [
+          3,
+          32
+        ],
+        "sakura": [
+          7,
+          32
+        ],
+        "suntemple": [
+          0,
+          32
+        ]
+      },
+      "fullMatches": {
+        "1v1": {
+          "w": 5,
+          "d": 12,
+          "l": 7
+        },
+        "2v2": {
+          "w": 8,
+          "d": 7,
+          "l": 9
+        }
+      },
+      "nativeFailedGates": {},
+      "firstDamage": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            223,
+            309
+          ],
+          "hitFractions": [
+            0.5162,
+            0.71528
+          ]
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            308,
+            483
+          ],
+          "hitFractions": [
+            0.35648,
+            0.55903
+          ]
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            80,
+            111
+          ],
+          "hitFractions": [
+            0.55556,
+            0.77083
+          ]
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            102,
+            164
+          ],
+          "hitFractions": [
+            0.35417,
+            0.56944
+          ]
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            61,
+            80
+          ],
+          "hitFractions": [
+            0.42361,
+            0.55556
+          ]
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            57,
+            114
+          ],
+          "hitFractions": [
+            0.19792,
+            0.39583
+          ]
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            82,
+            118
+          ],
+          "hitFractions": [
+            0.56944,
+            0.81944
+          ]
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            149,
+            205
+          ],
+          "hitFractions": [
+            0.51736,
+            0.71181
+          ]
+        }
+      }
+    },
+    "selected": {
+      "spawn": {
+        "trials": 576,
+        "speed": 2.184473444119199,
+        "lowFraction": 0.10263808738664468,
+        "found": 20,
+        "stationaryInitiallyHidden": 288,
+        "afterScanLow": 0.051307350764676865,
+        "recovered": 41,
+        "wallEpisodes": 119
+      },
+      "spawnByMap": {
+        "aster": [
+          7,
+          32
+        ],
+        "blackflag": [
+          2,
+          32
+        ],
+        "camlann": [
+          1,
+          32
+        ],
+        "frostcourt": [
+          0,
+          32
+        ],
+        "homeward": [
+          0,
+          32
+        ],
+        "lishan": [
+          1,
+          32
+        ],
+        "orleans": [
+          1,
+          32
+        ],
+        "sakura": [
+          6,
+          32
+        ],
+        "suntemple": [
+          2,
+          32
+        ]
+      },
+      "fullMatches": {
+        "1v1": {
+          "w": 10,
+          "d": 7,
+          "l": 7
+        },
+        "2v2": {
+          "w": 11,
+          "d": 8,
+          "l": 5
+        }
+      },
+      "nativeFailedGates": {
+        "1594289017": [
+          "smokeContact",
+          "wallStalls",
+          "spawnSearchProgress"
+        ],
+        "148453921": [
+          "spawnSearchProgress"
+        ]
+      },
+      "firstDamage": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            229,
+            311
+          ],
+          "hitFractions": [
+            0.53009,
+            0.71991
+          ]
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            302,
+            479
+          ],
+          "hitFractions": [
+            0.34954,
+            0.5544
+          ]
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            81,
+            112
+          ],
+          "hitFractions": [
+            0.5625,
+            0.77778
+          ]
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            96,
+            161
+          ],
+          "hitFractions": [
+            0.33333,
+            0.55903
+          ]
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            63,
+            81
+          ],
+          "hitFractions": [
+            0.4375,
+            0.5625
+          ]
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            57,
+            110
+          ],
+          "hitFractions": [
+            0.19792,
+            0.38194
+          ]
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            85,
+            118
+          ],
+          "hitFractions": [
+            0.59028,
+            0.81944
+          ]
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            149,
+            208
+          ],
+          "hitFractions": [
+            0.51736,
+            0.72222
+          ]
+        }
+      }
+    },
+    "second": {
+      "spawn": {
+        "trials": 576,
+        "speed": 1.5055244255548361,
+        "lowFraction": 0.25286901464186784,
+        "found": 29,
+        "stationaryInitiallyHidden": 288,
+        "afterScanLow": 0.10426008968609865,
+        "recovered": 59,
+        "wallEpisodes": 244
+      },
+      "spawnByMap": {
+        "aster": [
+          7,
+          32
+        ],
+        "blackflag": [
+          0,
+          32
+        ],
+        "camlann": [
+          0,
+          32
+        ],
+        "frostcourt": [
+          0,
+          32
+        ],
+        "homeward": [
+          1,
+          32
+        ],
+        "lishan": [
+          3,
+          32
+        ],
+        "orleans": [
+          11,
+          32
+        ],
+        "sakura": [
+          2,
+          32
+        ],
+        "suntemple": [
+          5,
+          32
+        ]
+      },
+      "fullMatches": {
+        "1v1": {
+          "w": 5,
+          "d": 18,
+          "l": 1
+        },
+        "2v2": {
+          "w": 5,
+          "d": 7,
+          "l": 12
+        }
+      },
+      "nativeFailedGates": {
+        "68276551": [
+          "candidateHasSearch",
+          "rearSearch",
+          "wallStalls",
+          "spawnSearchProgress"
+        ],
+        "1513704883": [
+          "candidateHasSearch",
+          "rearSearch",
+          "spawnSearchProgress"
+        ]
+      },
+      "firstDamage": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            217,
+            326
+          ],
+          "hitFractions": [
+            0.50231,
+            0.75463
+          ]
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            325,
+            585
+          ],
+          "hitFractions": [
+            0.37616,
+            0.67708
+          ]
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            62,
+            114
+          ],
+          "hitFractions": [
+            0.43056,
+            0.79167
+          ]
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            97,
+            201
+          ],
+          "hitFractions": [
+            0.33681,
+            0.69792
+          ]
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            40,
+            78
+          ],
+          "hitFractions": [
+            0.27778,
+            0.54167
+          ]
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            66,
+            129
+          ],
+          "hitFractions": [
+            0.22917,
+            0.44792
+          ]
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            115,
+            134
+          ],
+          "hitFractions": [
+            0.79861,
+            0.93056
+          ]
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            162,
+            255
+          ],
+          "hitFractions": [
+            0.5625,
+            0.88542
+          ]
+        }
+      }
+    },
+    "archive-route": {
+      "spawn": {
+        "trials": 576,
+        "speed": 2.5270977640492593,
+        "lowFraction": 0.011876006441223833,
+        "found": 0,
+        "stationaryInitiallyHidden": 288,
+        "afterScanLow": 0.559041394335512,
+        "recovered": 11,
+        "wallEpisodes": 26
+      },
+      "spawnByMap": {
+        "aster": [
+          0,
+          32
+        ],
+        "blackflag": [
+          0,
+          32
+        ],
+        "camlann": [
+          0,
+          32
+        ],
+        "frostcourt": [
+          0,
+          32
+        ],
+        "homeward": [
+          0,
+          32
+        ],
+        "lishan": [
+          0,
+          32
+        ],
+        "orleans": [
+          0,
+          32
+        ],
+        "sakura": [
+          0,
+          32
+        ],
+        "suntemple": [
+          0,
+          32
+        ]
+      },
+      "fullMatches": {
+        "1v1": {
+          "w": 9,
+          "d": 13,
+          "l": 2
+        },
+        "2v2": {
+          "w": 17,
+          "d": 3,
+          "l": 4
+        }
+      },
+      "nativeFailedGates": {
+        "route-log-native.mts": [
+          "closeMovingDamage",
+          "spawnSearchProgress"
+        ]
+      },
+      "firstDamage": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            193,
+            275
+          ],
+          "hitFractions": [
+            0.44676,
+            0.63657
+          ]
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            321,
+            480
+          ],
+          "hitFractions": [
+            0.37153,
+            0.55556
+          ]
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            65,
+            97
+          ],
+          "hitFractions": [
+            0.45139,
+            0.67361
+          ]
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            93,
+            168
+          ],
+          "hitFractions": [
+            0.32292,
+            0.58333
+          ]
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            59,
+            89
+          ],
+          "hitFractions": [
+            0.40972,
+            0.61806
+          ]
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            89,
+            150
+          ],
+          "hitFractions": [
+            0.30903,
+            0.52083
+          ]
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            69,
+            89
+          ],
+          "hitFractions": [
+            0.47917,
+            0.61806
+          ]
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            139,
+            162
+          ],
+          "hitFractions": [
+            0.48264,
+            0.5625
+          ]
+        }
+      }
+    }
+  }
+}

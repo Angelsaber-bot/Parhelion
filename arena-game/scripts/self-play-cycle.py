@@ -330,14 +330,9 @@ def cycle(args, service, work, progress):
             update += ["--replay-challenger", challenger]
         run(update)
         metrics = json.loads(metrics_file.read_bytes())
-        if audit:
+        if audit and metrics.get("replayComparison"):
             service.last_replay_audit = audit_key
-            comparison = metrics.get("replayComparison", {})
-            for label, row in comparison.items():
-                gates = human_gates({**metrics, "holdout": row["holdout"]})
-                print("Research replay gates", json.dumps({"actor": label, "digest": row["digest"],
-                      "generation": generation, "revision": revision, "windows": metrics["holdoutWindows"],
-                      "gates": gates}), flush=True)
+            print("Reserved replay comparison recorded in checkpoint", flush=True)
 
         if service:
             print("Human replay coverage", json.dumps({
