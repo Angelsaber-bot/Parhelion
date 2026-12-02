@@ -4,7 +4,7 @@ import { smokeAllowsGlimpse, smokeBlocks } from './grenade.ts';
 import { playerHitbox, rayCapsule, rayPlayer, rayShield } from './hit.ts';
 import { blockedAt, groundAt, lineOfSight, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
 import type { Match } from './match.ts';
-import { aimDir, BTN, clonePlayer, forward, playerEye, type Input, type PlayerState } from './sim.ts';
+import { actionAim, aimDir, BTN, pressedButtons, clonePlayer, forward, playerEye, type Input, type PlayerState } from './sim.ts';
 import type { Smoke } from './grenade.ts';
 import { freshAbility, type HeroEvent, type ReconMark, type TacticalEntity } from './heroState.ts';
 
@@ -140,13 +140,14 @@ export class HeroSystem {
   input(p:PlayerState,inp:Input) {
     const tick=this.m.tick,a=p.ability,kind=CHARACTERS[p.char].ability;
     p.abilityTick=tick-1; p.shieldCd=Math.max(0,a.readyAt-tick);
-    const pressed=inp.buttons&~p.prevButtons;
+    const pressed=pressedButtons(inp,p.prevButtons);
     if(!p.alive)return;
     if(a.phase==='channel'&&(pressed&(BTN.SHIELD|BTN.JUMP|BTN.DASH))) {this.cancel(p);return;}
     if(a.phase==='guard'&&!(inp.buttons&BTN.SHIELD)) {a.yaw=inp.yaw;this.windSlash(p);}
     if(!(pressed&BTN.SHIELD))return;
     if(this.m.phase!=='live'){this.fail(p,'等待比赛开始 / Match not live');return;}
     if(a.phase!=='idle'||p.dashT>0||p.meleeWindup>0||this.m.slots.get(p.id)!.meleeReadyTick>tick){this.fail(p,'动作忙碌 / Action busy');return;}
+    const aim=actionAim(inp,BTN.SHIELD);
     const anchor=this.entities.find(e=>e.owner===p.id&&e.kind==='anchor'&&e.expires>tick&&e.hp>0);
     if(kind==='anchor'&&anchor) {
       if(!returnPathClear(this.m.map,p,at(anchor))){this.fail(p,'回位须在 5 米内、同层且无遮挡 / Return path blocked');return;}
@@ -154,15 +155,15 @@ export class HeroSystem {
       p.reload=0;p.dashQueue=[];this.entities=this.entities.filter(e=>e!==anchor);this.emit(p,'trigger');return;
     }
     const active=this.entities.find(e=>e.owner===p.id&&e.lifeId===p.lifeId&&e.kind===kind&&e.expires>tick&&e.hp>0);
-    if(kind==='lens'&&active){active.yaw=inp.yaw;this.recover(p,12);this.emit(p,'trigger',at(active));return;}
+    if(kind==='lens'&&active){active.yaw=aim.yaw;this.recover(p,12);this.emit(p,'trigger',at(active));return;}
     if(tick<a.readyAt){this.fail(p,'技能冷却中 / Ability cooling down');return;}
-    const candidate={...p,yaw:inp.yaw,pitch:inp.pitch};
+    const candidate={...p,yaw:aim.yaw,pitch:aim.pitch};
     const placement=kind==='edict'?edictPlacement(this.m.map,candidate,[...this.m.slots.values()].map(s=>s.state),this.m.smokes):quickAbilityPlacement(this.m.map,candidate,kind);
     if(placement.error){this.fail(p,placement.error);return;}
-    const dodge=kind==='decoy'?swallowTarget(this.m.map,p,inp.yaw):null;
+    const dodge=kind==='decoy'?swallowTarget(this.m.map,p,aim.yaw):null;
     if(kind==='decoy'&&!dodge){this.fail(p,'燕返路线受阻 / Swallow cut path blocked');return;}
     const def=abilityFor(p.char);
-    Object.assign(a,{phase:'windup',readyAt:tick+def.cooldown,castSeq:a.castSeq+1,startTick:tick,endTick:tick+def.windup,lockUntil:tick+def.windup+def.recovery,target:placement.point,dodgeTarget:dodge??undefined,yaw:inp.yaw,guardBudget:0,failure:'',failureUntil:0,struck:[]});
+    Object.assign(a,{phase:'windup',readyAt:tick+def.cooldown,castSeq:a.castSeq+1,startTick:tick,endTick:tick+def.windup,lockUntil:tick+def.windup+def.recovery,target:placement.point,dodgeTarget:dodge??undefined,yaw:aim.yaw,guardBudget:0,failure:'',failureUntil:0,struck:[]});
     this.m.slots.get(p.id)!.spawnProtectedUntilTick=tick;
     if(!abilityAllowsGunplay(p.char)){p.reload=0;p.dashQueue=[];}
     this.emit(p,'accepted',placement.point);
@@ -185,9 +186,9 @@ export class HeroSystem {
     return raw-absorb;
   }
   /** Ability damage that comes from a point: a front guard takes it like a bullet. */
-  heroHit(owner:string,team:PlayerState['team'],victim:PlayerState,damage:number,weapon:number,origin:Vec3){
+  heroHit(owner:string,team:PlayerState['team'],victim:PlayerState,damage:number,weapon:number,origin:Vec3,cast?:TacticalEntity){
     const left=this.m.spawnProtected(victim.id)?0:this.absorb(victim,damage,origin,undefined,owner);
-    if(left>0)this.m.heroDamage(owner,team,victim.id,left,weapon);
+    if(left>0)this.m.heroDamage(owner,team,victim.id,left,weapon,cast);
   }
   visible(a:Vec3,b:Vec3,allowGlimpse=false):boolean {
     if(!lineOfSight(this.m.map,a,b))return false;
@@ -264,7 +265,7 @@ export class HeroSystem {
         for(const {state:p} of this.m.slots.values()) {
           if(!p.alive||p.team===e.team||distance([e.x,e.y+1.3,e.z],[p.x,p.y+1.1,p.z])>H.lens.range)continue;
           if(Math.abs(angle(Math.atan2(-(p.x-e.x),-(p.z-e.z))-e.yaw))>H.lens.halfAngle+1e-8||!this.visible([e.x,e.y+1.3,e.z],[p.x,p.y+1.1,p.z]))continue;
-          this.heroHit(e.owner,e.team,p,H.lens.damage,SOLAR_KILL,[e.x,e.y+1.3,e.z]);
+          this.heroHit(e.owner,e.team,p,H.lens.damage,SOLAR_KILL,[e.x,e.y+1.3,e.z],e);
           this.marks.push({id:`${e.id}:${e.pulse}:${p.id}:${p.lifeId}`,source:e.id,team:e.team,victim:p.id,lifeId:p.lifeId,x:p.x,y:p.y,z:p.z,expires:tick+H.lens.mark});
         }
       }
@@ -311,7 +312,7 @@ export class HeroSystem {
       struck.push(p.id);
       if(this.guardStops(e,p,spec.damage,o))return;
       this.m.emit({t:'ability',id:e.owner,castSeq:e.castSeq,kind:e.kind,action:'trigger',at:[p.x,p.y+1.1,p.z]});
-      this.m.heroDamage(e.owner,e.team,p.id,spec.damage,BARRAGE_KILL);
+      this.m.heroDamage(e.owner,e.team,p.id,spec.damage,BARRAGE_KILL,e);
       if(p.alive&&!this.m.spawnProtected(p.id)){p.vx+=d[0]/l*spec.knockback;p.vz+=d[2]/l*spec.knockback;p.vy=Math.max(p.vy,spec.lift);p.grounded=false;p.dashT=0;p.dashQueue=[];}
     }
     e.x=o[0]+d[0]*stop;e.y=o[1]+d[1]*stop;e.z=o[2]+d[2]*stop;e.travelled+=stop;
@@ -322,7 +323,7 @@ export class HeroSystem {
   private guardStops(e:TacticalEntity,p:PlayerState,damage:number,from:Vec3):boolean{
     if(p.ability.phase!=='guard')return false;
     const left=this.absorb(p,damage,from,undefined,e.owner);if(left>=damage)return false;
-    if(left>0)this.m.heroDamage(e.owner,e.team,p.id,left,e.kind==='barrage'?BARRAGE_KILL:BROADSIDE_KILL);
+    if(left>0)this.m.heroDamage(e.owner,e.team,p.id,left,e.kind==='barrage'?BARRAGE_KILL:BROADSIDE_KILL,e);
     e.x=p.x;e.y=p.y+1.1;e.z=p.z;e.hp=0;this.m.emit({t:'ability',id:e.owner,castSeq:e.castSeq,kind:e.kind,action:'break',at:[p.x,p.y+1.1,p.z]});
     return true;
   }
@@ -345,7 +346,7 @@ export class HeroSystem {
     if(hit!=='player'||!victim){if(device)this.hit(device,H.curtain.damage);this.miss(e,point);return;}
     if(this.guardStops(e,victim,H.curtain.damage,o))return;
     this.m.emit({t:'ability',id:e.owner,castSeq:e.castSeq,kind:e.kind,action:'pulse',at:[victim.x,victim.y+1.1,victim.z]});
-    this.m.heroDamage(e.owner,e.team,victim.id,H.curtain.damage,BROADSIDE_KILL);
+    this.m.heroDamage(e.owner,e.team,victim.id,H.curtain.damage,BROADSIDE_KILL,e);
     const owner=this.m.player(e.owner);
     if(!victim.alive||!owner?.alive||this.m.spawnProtected(victim.id)){e.hp=0;return;}
     // Drag the catch to a spot just in front of the caster; walls still stop the body on the way.
@@ -368,7 +369,7 @@ export class HeroSystem {
   }
   private strike(e:TacticalEntity,point:Vec3,radius:number,damage:number,weapon:number,damaged=new Set<string>(),spared:unknown=null){
     this.m.emit({t:'ability',id:e.owner,castSeq:e.castSeq,kind:e.kind,action:'pulse',at:point});const blast={...e,x:point[0],y:point[1],z:point[2]};
-    for(const {state:p} of this.m.slots.values())if(p.alive&&p.team!==e.team&&!damaged.has(p.id)&&this.blastVisible(blast,p,radius)){damaged.add(p.id);this.heroHit(e.owner,e.team,p,damage,weapon,point);}
+    for(const {state:p} of this.m.slots.values())if(p.alive&&p.team!==e.team&&!damaged.has(p.id)&&this.blastVisible(blast,p,radius)){damaged.add(p.id);this.heroHit(e.owner,e.team,p,damage,weapon,point,e);}
     for(const d of this.entities)if(d!==e&&d!==spared&&this.destructible(d))this.points(d).forEach((pos,index)=>{if(distance(point,pos)<=radius&&lineOfSight(this.m.map,[point[0],point[1]+.2,point[2]],pos))this.hit(d,damage,index);});
     for(const shield of this.m.shields)if(shield!==spared&&distance(point,at(shield))<=radius&&lineOfSight(this.m.map,[point[0],point[1]+.2,point[2]],[shield.x,shield.y+.5,shield.z]))this.m.damageShield(shield,damage);
   }

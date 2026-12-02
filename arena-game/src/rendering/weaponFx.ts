@@ -199,10 +199,12 @@ export class WeaponFx {
 
   /** A glowing slug that flies from the muzzle to the hit, thick hot head and thin fading tail.
    *  `skip` keeps the first metres empty (your own shot while aiming down the sights). */
-  streak(from: Vec3, to: Vec3, color: number, width = .022, speed = 420, opacity = 1, skip = 0, look: StreakLook = {}) {
-    if (this.disposed || ![...from, ...to, width, speed, opacity].every(Number.isFinite)) return;
+  streak(from: Vec3, to: Vec3, color: number, width = .022, speed = 420, opacity = 1, skip = 0, look: StreakLook = {}, age = 0) {
+    if (this.disposed || ![...from, ...to, width, speed, opacity, age].every(Number.isFinite)) return;
     const dir = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]), dist = dir.length();
     if (dist < .3) return; dir.divideScalar(dist);
+    const { travel, fade } = streakTiming(dist, speed);
+    if (age >= travel + fade) return;
     const slot = this.acquire(this.streaks, this.budget.streaks, () => {
       const material = new THREE.ShaderMaterial({
         uniforms: { uTail: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3() }, uWidth: { value: .02 }, uColor: { value: new THREE.Color() }, uColor2: { value: new THREE.Color() }, uOpacity: { value: 1 }, uStyle: { value: 0 }, uSeed: { value: 0 }, uTime: { value: 0 } },
@@ -211,11 +213,11 @@ export class WeaponFx {
       const mesh = new THREE.Mesh(this.streakGeo, material); mesh.frustumCulled = false; mesh.name = 'Arena tracer streak'; mesh.renderOrder = 2;
       return { mesh, life: 0, max: 0, order: 0, from: new THREE.Vector3(), dir: new THREE.Vector3(), dist: 0, travel: 0, length: 0, skip: 0, base: 1 };
     });
-    const { travel, fade } = streakTiming(dist, speed);
     slot.from.set(...from); slot.dir.copy(dir); slot.dist = dist; slot.travel = travel; slot.skip = Math.min(skip, dist * .5);
     const style = look.style ?? 'slug';
     slot.length = Math.min(dist * .6, Math.max(1.5, dist / travel * .018) * STREAK_LENGTH[style]);
-    slot.life = slot.max = travel + fade;
+    slot.max = travel + fade;
+    slot.life = slot.max - Math.max(0, age);
     const u = slot.mesh.material.uniforms; u.uColor.value.setHex(color); u.uColor2.value.setHex(look.tail ?? color); u.uWidth.value = width; u.uOpacity.value = slot.base = opacity;
     u.uStyle.value = TRACER_STYLES.indexOf(style); u.uSeed.value = Math.random(); u.uTime.value = 0;
     this.placeStreak(slot); this.parent.add(slot.mesh);
@@ -226,6 +228,8 @@ export class WeaponFx {
     // After arrival the tail catches up with the head, so the streak shrinks into the impact.
     const tailAfter = age > s.travel ? Math.min(head, tail + (age - s.travel) / (s.max - s.travel) * s.length) : tail;
     u.uTail.value.copy(s.from).addScaledVector(s.dir, tailAfter); u.uHead.value.copy(s.from).addScaledVector(s.dir, head);
+    u.uOpacity.value = s.base * (age > s.travel ? s.life / (s.max - s.travel) : 1);
+    u.uTime.value = age;
   }
 
   /** World-space muzzle flash (other players' guns): a star that pops and shrinks in two frames. */
@@ -302,8 +306,6 @@ export class WeaponFx {
     for (const s of this.streaks) if (s.life > 0) {
       s.life -= dt; if (s.life <= 0) { s.mesh.removeFromParent(); continue; }
       this.placeStreak(s);
-      const age = s.max - s.life; s.mesh.material.uniforms.uOpacity.value = s.base * (age > s.travel ? Math.max(0, s.life / (s.max - s.travel)) : 1);
-      s.mesh.material.uniforms.uTime.value = age;
     }
     for (const f of this.flashes) if (f.life > 0) {
       f.life -= dt; if (f.life <= 0) { f.sprite.removeFromParent(); continue; }

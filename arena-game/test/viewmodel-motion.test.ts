@@ -67,14 +67,27 @@ it('stock melee weapons (no finish) also leave a swing trail, and it clears on r
     vm.resetMotion(); vm.update(0); expect(trail.visible).toBe(false); vm.clear();
   }
 });
-it('the muzzle flash lasts two frames of time at any frame rate', () => {
-  for (const hz of [30, 60, 144, 240]) {
-    const vm = new Viewmodel(); vm.set(0, 0); vm.update(0); vm.fire();
-    const flash = () => vm.root.children.some((o) => o instanceof THREE.Sprite && o.visible && (o as THREE.Sprite).material.blending === THREE.AdditiveBlending && o.parent === vm.root);
-    expect(flash()).toBe(true); let t = 0; while (t < .03) { vm.update(1 / hz); t += 1 / hz; }
-    const at30 = (vm as unknown as { flashLife: number }).flashLife; for (let i = 0; i < 20; i++) vm.update(1 / hz);
-    expect((vm as unknown as { flashLife: number }).flashLife).toBe(0); expect(at30).toBeLessThan(.045); vm.clear();
+it.each([30, 60, 144, 240])('samples the same flash and recoil at %i Hz, including the first frame after a hitch', hz => {
+  const vm = new Viewmodel(); vm.set(0, 0); vm.resetMotion(); vm.update(0);
+  const flash = vm.root.children.find(o => o instanceof THREE.Sprite && o.material.blending === THREE.AdditiveBlending)!;
+  const gun = vm.root.getObjectByName('Equipped weapon')!;
+  const restZ = gun.position.z;
+  vm.fire(.005); vm.update(.1); // A five-millisecond-old shot in a 100 ms display frame.
+  expect(flash.visible).toBe(true);
+  expect(gun.position.z - restZ).toBeCloseTo(.85 * (1 - 14 * .005) * .06, 8);
+  let age = .005;
+  for (const target of [.04, .05, .075, .12]) {
+    while (age < target) {
+      const dt = Math.min(1 / hz, target - age);
+      vm.update(dt); age += dt;
+    }
+    expect(flash.visible).toBe(target < .045);
+    const returnFraction = target < .6 / 14 ? 1 - 14 * target : Math.max(0, .4 - 6 * (target - .6 / 14));
+    expect(gun.position.z - restZ).toBeCloseTo(.85 * returnFraction * .06, 8);
   }
+  vm.fire(.08); vm.update(.1);
+  expect(flash.visible).toBe(false); expect(gun.position.z).toBeGreaterThan(restZ);
+  vm.clear();
 });
 it('inspect turns the weapon and any shot cancels it at once', () => {
   const vm = new Viewmodel(); vm.set(0, 0); for (let i = 0; i < 30; i++) vm.update(1 / 60);

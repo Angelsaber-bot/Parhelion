@@ -8,6 +8,7 @@ import { RoomCore } from '../shared/room.ts';
 import { joinOnline, type Session } from '../src/network/session.ts';
 import type { Match, Snapshot } from '../shared/match.ts';
 import { COUNTDOWN_TICKS } from '../shared/content.ts';
+import { BTN } from '../shared/sim.ts';
 const PORT = 30000 + Math.floor(Math.random() * 500);
 let colyseus: Server, worker: WebSocketServer, room: ArenaRoom | undefined;
 const core = new RoomCore({ layout: '1v1' });
@@ -49,20 +50,42 @@ for (const transport of ['Colyseus', 'Worker JSON'] as const) it(`${transport}: 
       finish(match);
       const ended = waitSnapshot(a, (s) => s.phase === 'ended'); if (transport !== 'Colyseus') publish();
       expect((await ended).score).toEqual({ A: 7, B: 3 });
+      const lastInput = 999 + round * 2;
+      if (transport === 'Worker JSON') {
+        const received = waitSnapshot(a, s => s.phase === 'ended' && s.players.some(p => p.id === a.id && p.lastSeq === lastInput));
+        a.send([{ seq: lastInput, mx: 1, mz: 1, yaw: 0, pitch: 0, buttons: 1, weapon: 0, view: 0 }]);
+        await received;
+      }
       const nextA = waitSnapshot(a, (s) => s.phase === 'countdown'), nextB = waitSnapshot(b, (s) => s.phase === 'countdown');
-      if (transport === 'Worker JSON') a.send([{ seq: 999 + round, mx: 1, mz: 1, yaw: 0, pitch: 0, buttons: 1, weapon: 0, view: 0 }]);
       a.rematch(); a.rematch(); b.rematch();
       for (const snap of await Promise.all([nextA,nextB])) {
         expect(snap.score).toEqual({ A: 0, B: 0 }); expect(snap.phaseT).toBeLessThanOrEqual(COUNTDOWN_TICKS);
         expect(snap.players.every((p) => p.kills === 0 && p.deaths === 0 && p.alive && p.respawn === 0)).toBe(true);
         expect(snap.players.find((p) => p.id === a.id)!.loadout).toEqual(['longnight','firefly','hammer']);
         expect(snap.players.find((p) => p.id === a.id)!.name).toBe('Keep me');
-        if (transport === 'Worker JSON') expect(snap.players.find((p) => p.id === a.id)!.lastSeq).toBe(0); // pending old-round batch was discarded before rematch
+        if (transport === 'Worker JSON') {
+          // Already-applied inputs stay acknowledged across rounds. The new life starts at rest.
+          expect(snap.players.find(p => p.id === a.id)).toMatchObject({ lastSeq: lastInput, prevButtons: 0, vx: 0, vz: 0 });
+          expect(snap.events.some(e => e.t === 'shot')).toBe(false);
+        }
         expect(snap.events.filter((e) => e.t === 'phase' && e.phase === 'countdown').length).toBeLessThanOrEqual(1);
       }
       const live = waitSnapshot(a, (s) => s.phase === 'live'); match.phaseT = 1;
       if (transport !== 'Colyseus') publish();
-      expect((await live).score).toEqual({ A: 0, B: 0 }); expect([...match.slots.keys()].sort()).toEqual(ids);
+      const started = await live;
+      expect(started.score).toEqual({ A: 0, B: 0 }); expect([...match.slots.keys()].sort()).toEqual(ids);
+      if (transport === 'Worker JSON') {
+        const player = started.players.find(p => p.id === a.id)!;
+        const seq = lastInput + 1;
+        const acknowledged = waitSnapshot(a, s => s.players.some(p => p.id === a.id && p.lastSeq === seq));
+        const firstTick = match.tick + 1;
+        a.send([{ seq, mx: 0, mz: 1, yaw: player.yaw, pitch: 0, buttons: BTN.CROUCH, weapon: 0, view: started.tick }]);
+        const frame = await acknowledged;
+        const moved = frame.players.find(p => p.id === a.id)!;
+        expect(frame.tick).toBe(firstTick);
+        expect(moved).toMatchObject({ alive: true, crouched: true, prevButtons: BTN.CROUCH, lifeId: player.lifeId });
+        expect(Math.hypot(moved.x - player.x, moved.z - player.z)).toBeGreaterThan(0);
+      }
     }
   } finally { a.close(); b.close(); }
 }, 10000);

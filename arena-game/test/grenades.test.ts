@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FRAG, FRAG_KILL, GRENADE, SMOKE, SPAWN_PROTECTION_TICKS, TICK_HZ, validateUtility } from '../shared/content.ts';
 import { fragReaches, insideSmoke, launchGrenade, settleSmoke, smokeBlocks, stepGrenade, type Grenade, type Smoke } from '../shared/grenade.ts';
 import { buildMap, type MapData } from '../shared/map.ts';
@@ -6,8 +6,10 @@ import { Match, type NetEvent } from '../shared/match.ts';
 import { RoomCore } from '../shared/room.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { Bot, BOT_SKILL, throwPitch } from '../shared/bot.ts';
-import { applyInput, BTN, clonePlayer, newPlayer, type Input } from '../shared/sim.ts';
+import { applyInput, BTN, clonePlayer, newPlayer, type Input, type SimEvent } from '../shared/sim.ts';
 import { LoadoutStore } from '../src/ui/loadout.ts';
+import { Game } from '../src/game.ts';
+import { sfx } from '../src/rendering/audio.ts';
 
 const box = (id: string, position: [number, number, number], size: [number, number, number]): MapData['objects'][number] => ({ id, type: 'box', position, size, material: '', collision: true, role: 'wall' });
 const data = (walls = true): MapData => ({
@@ -22,6 +24,42 @@ const input = (seq: number, o: Partial<Input> = {}): Input => ({ seq, mx: 0, mz:
 const nade = (o: Partial<Grenade> = {}): Grenade => ({ id: 1, owner: 'a', team: 'A', kind: 'frag', x: 0, y: 1.5, z: 0, vx: 0, vy: 0, vz: 0, fuse: FRAG.fuse, rest: false, ...o });
 
 describe('throwing spends one recharging charge per life', () => {
+  it.each([true, false])('shows a local throw once through prediction and authority (throw receipt support: %s)', identified => {
+    const m = duel();
+    const p = clonePlayer(m.player('a')!);
+    const initial = m.snapshot();
+    if (!identified) delete initial.throwReceipts;
+    const throwGesture = vi.fn();
+    const game = Object.assign(Object.create(Game.prototype), {
+      latest: initial, me: p, session: { id: 'a' }, names: new Map(), lastThrowGid: 0, predictedThrows: new Map(),
+      scene: { viewmodel: { throwGesture } },
+    }) as { onLocal(event: SimEvent, tickTime: number): void; onEvent(event: NetEvent): void };
+    const sound = vi.spyOn(sfx, 'throw').mockImplementation(() => {});
+    try {
+      const fireAndThrow = input(1, { buttons: BTN.FIRE | BTN.THROW });
+      const events = applyInput(m.map, p, fireAndThrow);
+      expect(events.map(event => event.type)).toEqual(['throw']);
+      game.onLocal(events[0], 0);
+      expect(throwGesture).toHaveBeenCalledTimes(identified ? 1 : 0);
+      expect(sound).toHaveBeenCalledTimes(identified ? 1 : 0);
+      m.phaseT = 1000;
+      m.queueInputs('a', [fireAndThrow]); m.step();
+      const confirmed = m.snapshot().events.find(e => e.t === 'throw')!;
+      expect(confirmed).toMatchObject({ inputSeq: 1, ownerLife: p.lifeId, gid: 1 });
+      if (!identified) { delete confirmed.inputSeq; delete confirmed.ownerLife; }
+      game.onEvent(confirmed); game.onEvent(confirmed);
+      expect(throwGesture).toHaveBeenCalledTimes(1);
+      expect(sound).toHaveBeenCalledTimes(1);
+      // A legal throw with no local prediction still presents. A remote throw only emits audio.
+      game.onEvent({ ...confirmed, inputSeq: 20, gid: 2 });
+      game.onEvent({ ...confirmed, id: 'b', gid: 3 });
+      expect(throwGesture).toHaveBeenCalledTimes(2);
+      expect(sound).toHaveBeenCalledTimes(3);
+      game.onEvent({ ...confirmed, gid: 4, ownerLife: p.lifeId - 1 });
+      expect(throwGesture).toHaveBeenCalledTimes(2);
+      expect(sound).toHaveBeenCalledTimes(3);
+    } finally { sound.mockRestore(); }
+  });
   it('two charges per life: a short gap between throws, then one charge back per cooldown; prediction replays it', () => {
     const p = newPlayer('a', 'A', 0); p.alive = true;
     const shadow = clonePlayer(p);
@@ -170,6 +208,7 @@ describe('frag blasts', () => {
     const events = detonate(m, [0, GRENADE.radius, 0]);
     expect(m.player('b')!.hp).toBeLessThan(hpB); expect(m.player('b')!.alive).toBe(false); expect(m.player('c')!.hp).toBe(hpC);
     expect(m.player('a')!.hp).toBeGreaterThanOrEqual(1); expect(m.player('a')!.alive).toBe(true);
+    expect(events.find(e => e.t === 'hit' && e.victim === 'a')).toMatchObject({ shooter: 'a', w: FRAG_KILL, cause: 'frag', gid: 1 });
     expect(events.some((e) => e.t === 'blast')).toBe(true);
   });
   it('G03: a solid wall between the blast and the enemy shelters them; round its end it does not', () => {
@@ -212,7 +251,10 @@ describe('frag blasts', () => {
     const m = duel(); Object.assign(m.player('a')!, { x: 10, z: 10 }); Object.assign(m.player('b')!, { x: 0, z: -.5, hp: 20 }); Object.assign(m.player('c')!, { x: 12, z: 10 });
     const events = detonate(m, [0, GRENADE.radius, 0]);
     const kill = events.find((e): e is Extract<NetEvent, { t: 'kill' }> => e.t === 'kill');
-    expect(kill).toMatchObject({ killer: 'a', victim: 'b', w: FRAG_KILL }); expect(m.score.A).toBe(1);
+    expect(kill).toMatchObject({ killer: 'a', victim: 'b', w: FRAG_KILL, cause: 'frag', gid: 1 }); expect(m.score.A).toBe(1);
+    const hit = events.find(e => e.t === 'hit');
+    expect(hit).toMatchObject({ w: FRAG_KILL, cause: 'frag', gid: 1, victimLife: m.player('b')!.lifeId });
+    expect(hit?.eventId).not.toBe(kill?.eventId);
   });
   it('100% lethal sweep: every enemy within the radius and in open air dies — any direction, crouched or airborne, behind shields, any hp', () => {
     let cases = 0;
@@ -233,6 +275,19 @@ describe('frag blasts', () => {
     m.removePlayer('a');
     (m as unknown as { stepGrenades(): void }).stepGrenades();
     expect(m.player('b')!.alive).toBe(false); expect(m.score.A).toBe(1);
+  });
+  it('attributes a live frag to the life that threw it when its owner has already respawned', () => {
+    const m = duel(), owner = m.player('a')!, lifeAtThrow = owner.lifeId;
+    m.phaseT = 1000;
+    m.queueInputs('a', [input(1, { buttons: BTN.THROW })]); m.step();
+    const frag = m.grenades[0];
+    m.respawnNow('a');
+    Object.assign(frag, { x: 0, y: GRENADE.radius, z: -2, rest: true, fuse: 1 });
+    Object.assign(m.player('b')!, { x: 0, y: 0, z: -2.5 });
+    m.step();
+    const kill = m.snapshot().events.find(e => e.t === 'kill');
+    expect(owner.lifeId).not.toBe(lifeAtThrow);
+    expect(kill).toMatchObject({ cause: 'frag', gid: frag.id, killer: 'a', shooterLife: lifeAtThrow, victim: 'b' });
   });
   it('spawn protection and the warm-up phase still apply', () => {
     const m = duel(); Object.assign(m.player('b')!, { x: 0, z: -1 }); m.slots.get('b')!.spawnProtectedUntilTick = m.tick + SPAWN_PROTECTION_TICKS;

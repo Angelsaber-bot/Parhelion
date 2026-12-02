@@ -26,6 +26,19 @@ it('a tracer streak flies from the muzzle to the hit, then shrinks into it and i
 it('travel stays readable: never a single frame, never a long float', () => {
   expect(streakTiming(3, 800).travel).toBeGreaterThanOrEqual(.035); expect(streakTiming(500, 300).travel).toBeLessThanOrEqual(.14);
 });
+it('a delayed tracer starts at the same position and opacity as a shot already in flight', () => {
+  const parent = new THREE.Group(), fx = new WeaponFx(parent);
+  fx.streak([0, 1, 0], [0, 1, -40], 1, .02, 400, .7);
+  fx.update(.12);
+  fx.streak([0, 1, 0], [0, 1, -40], 1, .02, 400, .7, 0, {}, .12);
+  const [original, delayed] = parent.children.map(uniforms);
+  expect(delayed.uHead.value).toEqual(original.uHead.value);
+  expect(delayed.uTail.value).toEqual(original.uTail.value);
+  expect(delayed.uOpacity.value).toBeCloseTo(original.uOpacity.value, 8);
+  fx.streak([0, 1, 0], [0, 1, -40], 1, .02, 400, .7, 0, {}, .2);
+  expect(parent.children).toHaveLength(2);
+  fx.dispose();
+});
 it('your own aimed shot keeps the first metres of the sight line empty', () => {
   const parent = new THREE.Group(), fx = new WeaponFx(parent); fx.streak([0, 1, 0], [0, 1, -30], 0xffffff, .02, 400, .3, 2.5);
   const u = uniforms(parent.children[0]); expect(u.uTail.value.z).toBeLessThanOrEqual(-2.5 + 1e-9); expect(u.uOpacity.value).toBeCloseTo(.3);

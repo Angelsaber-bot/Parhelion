@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTERS, FRAG_KILL, TICK_HZ, WEAPONS, weaponIndex } from '../shared/content.ts';
+import { CHARACTERS, TICK_HZ, WEAPONS, weaponIndex } from '../shared/content.ts';
+import { BARRAGE_KILL } from '../shared/heroes.ts';
 import { groundAt, lineOfSight } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { MAPS } from '../shared/arenaMap.ts';
@@ -47,7 +48,8 @@ describe('a practice match', () => {
     const shots = (n: number) => { let k = 0; for (let i = 0; i < n; i++) { m.step(); k += m.snapshot().events.filter((e) => e.t === 'shot' || e.t === 'meleeStart').length; } return k; };
     expect(shots(300)).toBe(0);
     const id = 'dummy-static-20', slot = m.slots.get(id)!;
-    (m as unknown as { damage(from: unknown, v: string, d: number, h: boolean, w: number): void }).damage(m.slots.get('you'), id, 999, false, FRAG_KILL);
+    m.heroDamage('you', 'A', id, 999, BARRAGE_KILL);
+    expect(m.snapshot().events.find(e => e.t === 'hit')).toMatchObject({ w: BARRAGE_KILL, cause: 'ability' });
     expect(slot.state.alive).toBe(false);
     for (let i = 0; i < DUMMY_RESPAWN_TICKS + 1; i++) m.step();
     expect(slot.state.alive).toBe(true); expect(slot.state.hp).toBe(CHARACTERS[slot.state.char].hp);

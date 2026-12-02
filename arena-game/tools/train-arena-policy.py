@@ -167,9 +167,9 @@ def synthetic_captures():
     return result
 
 
-def capture_windows(batches, include_smoke=False):
+def capture_windows(batches, include_smoke=False, mouse_targets=False, camera_sources=None):
     """Yield causal inputs and contiguous labels. Gaps and respawns reset history."""
-    rows, scenes, views = [], [], {}
+    rows, scenes, views, mouse = [], [], {}, {}
     start = 0
     current_map = None
     for item in batches:
@@ -181,11 +181,19 @@ def capture_windows(batches, include_smoke=False):
         if rows and batch_start != start + len(rows):
             if batch_start < start + len(rows):
                 raise ValueError(f"{item}: overlapping input ranges within a capture")
-            yield from windows(rows, scenes, start, views)
-            rows, scenes, views = [], [], {}
+            yield from windows(rows, scenes, start, views, mouse, camera_sources)
+            rows, scenes, views, mouse = [], [], {}, {}
         if not rows:
             start = batch_start
         new_rows = batch_rows(batch, item)
+        if "mouseLookV1" in batch:
+            deltas = batch["mouseLookV1"]
+            if (not isinstance(deltas, list) or len(deltas) != len(new_rows) or
+                    any(pair is not None and (not isinstance(pair, list) or len(pair) != 2 or
+                        not all(bounded(value, 64) for value in pair)) for pair in deltas)):
+                raise ValueError(f"{item}: invalid mouse look samples")
+            if mouse_targets:
+                mouse.update((batch_start + offset, pair) for offset, pair in enumerate(deltas))
         for view in batch.get("views", []):
             if (not isinstance(view, list) or len(view) != 3 or
                     not integer(view[0], max(0, batch_start - 18), batch_start + len(new_rows)) or
@@ -197,10 +205,10 @@ def capture_windows(batches, include_smoke=False):
                 views[view[0]] = view
         scenes.extend(batch_scenes(batch, new_rows, batch_start, item, include_smoke))
         rows.extend(new_rows)
-    yield from windows(rows, scenes, start, views)
+    yield from windows(rows, scenes, start, views, mouse, camera_sources)
 
 
-def windows(rows, scenes, start, views):
+def windows(rows, scenes, start, views, mouse, camera_sources):
     ticks = sorted(views)
     frames = [views[tick] for tick in ticks]
     last_segment, last_tick = None, None
@@ -217,6 +225,17 @@ def windows(rows, scenes, start, views):
         obs = rows[index][1:AXES_START]
         axes = [sum(row[column] for row in chunk) / scale
                 for column, scale in zip(range(AXES_START, BUTTON_COLUMN), (YAW_SCALE, PITCH_SCALE, len(chunk), len(chunk)))]
+        source = "executedView"
+        if mouse and any(t in mouse for t in range(tick, tick + len(chunk))):
+            samples = [mouse.get(t) for t in range(tick, tick + len(chunk))]
+            if any(sample is None for sample in samples):
+                if camera_sources is not None:
+                    camera_sources["incompleteMouseSkipped"] = camera_sources.get("incompleteMouseSkipped", 0) + 1
+                continue
+            axes[:2] = [sum(sample[i] for sample in samples) / scale for i, scale in enumerate((YAW_SCALE, PITCH_SCALE))]
+            source = "measuredMouse"
+        if camera_sources is not None:
+            camera_sources[source] = camera_sources.get(source, 0) + 1
         buttons = [float(any(row[BUTTON_COLUMN] & (1 << flag) for row in chunk)) for flag in range(BUTTONS)]
         target = [max(-1, min(1, value)) for value in axes] + buttons + [float(chunk[-1][SLOT_COLUMN])]
         contiguous = last_segment == segment and last_tick is not None and tick - last_tick == CHUNK
@@ -224,10 +243,10 @@ def windows(rows, scenes, start, views):
         last_segment, last_tick = segment, tick
 
 
-def usable_captures(captures, include_smoke=False):
+def usable_captures(captures, include_smoke=False, mouse_targets=False, camera_sources=None):
     usable = {}
     for capture, batches in captures.items():
-        examples = list(capture_windows(batches, include_smoke))
+        examples = list(capture_windows(batches, include_smoke, mouse_targets, camera_sources))
         if examples:
             usable[capture] = examples
     return usable
@@ -480,7 +499,9 @@ def train(args):
     config = Config(args.context, args.width, args.heads, args.layers, args.ff or args.width * 4, args.dropout)
     rules, batches = ((args.rules_version or 42), synthetic_captures()) if args.synthetic else load_captures(args.dataset, args.rules_version)
     scope = None if args.synthetic else player_scope()
-    captures = usable_captures(batches, include_smoke=scope is not None)
+    camera_sources = defaultdict(int)
+    # This command exports a v1 actor without a recoil actuator. Its labels remain executed turns.
+    captures = usable_captures(batches, include_smoke=scope is not None, camera_sources=camera_sources)
     if len(captures) < 2:
         raise ValueError(f"Found {len(captures)} usable captures. Record at least two separately started Arena matches.")
     # For a small confirmed corpus use a fixed epoch budget from the same base. Uploads
@@ -560,7 +581,7 @@ def train(args):
         "rulesVersion": rules, "data": "synthetic-fixture" if args.synthetic else "human-demonstrations",
         "parameters": sum(parameter.numel() for parameter in model.parameters()),
         "trainCaptures": len(train_groups), "trainWindows": len(train_set),
-        "visualTeacher": vision,
+        "visualTeacher": vision, "cameraLabelWindows": dict(camera_sources),
         "holdoutCaptures": len(holdout_groups), "holdoutWindows": len(holdout_set), **best,
     }
     if args.metrics:

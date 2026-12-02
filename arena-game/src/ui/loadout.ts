@@ -114,15 +114,21 @@ export function sanitizedSkins(raw: unknown): number[] {
 export function weaponHud(state: {
   weapon: number; weaponSlot: number; loadout: Loadout; ammo: number[];
   reload: number; fireCd: number; meleeWindup: number;
-}, skins: number[]) {
+}, skins: number[], waitingToFire = false) {
   const w = WEAPONS[state.weapon];
   const melee = w.kind === 'melee';
   const windup = state.meleeWindup / TICK_HZ;
   const cooldown = state.fireCd / TICK_HZ;
+  const fireWait = state.fireCd > 0 && (waitingToFire || !w.auto);
+  const seconds = (ticks: number) => (Math.ceil(ticks * 10 / TICK_HZ) / 10).toFixed(1);
+  let gunDetail = `/ ${w.mag}`;
+  if (state.reload > 0) gunDetail = `${seconds(state.reload)}s`;
+  else if (fireWait) gunDetail = bilingual(`开火等待 ${seconds(state.fireCd)}s`, `Ready in ${seconds(state.fireCd)}s`);
   return {
     melee,
+    waiting: !melee && (state.reload > 0 || fireWait),
     ammo: melee ? localizeText(windup > 0 ? '蓄势' : cooldown > 0 ? '恢复' : '就绪') : state.reload > 0 ? localizeText('装填中') : String(state.ammo[state.weapon]),
-    detail: melee ? (windup > 0 ? bilingual(`${windup.toFixed(1)}s · 攻击已起手`, `${windup.toFixed(1)}s · Windup`) : cooldown > 0 ? `${cooldown.toFixed(1)}s` : bilingual(`${w.range}m · 近战`, `${w.range}m · Melee`)) : `/ ${w.mag}`,
+    detail: melee ? (windup > 0 ? bilingual(`${windup.toFixed(1)}s · 攻击已起手`, `${windup.toFixed(1)}s · Windup`) : cooldown > 0 ? `${cooldown.toFixed(1)}s` : bilingual(`${w.range}m · 近战`, `${w.range}m · Melee`)) : gunDetail,
     name: displayWeaponName(w.id),
     scope: w.id === 'longnight' ? bilingual('狙击镜', 'SNIPER SCOPE') : 'DMR',
     slots: state.loadout.map((id, slot) => ({ name: displayWeaponName(id), active: slot === state.weaponSlot })),

@@ -1,5 +1,5 @@
 import { botGunRecoil } from './aimRecoil.ts';
-import { WEAPONS, loadoutWeapon } from './content.ts';
+import { CHARACTERS, WEAPONS, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from './exploration.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import type { Match } from './match.ts';
@@ -27,8 +27,11 @@ export function greedyAction(_observation: number[], logits: number[]): NeuralAc
 /** Structured and rendered actors both emit ordinary player controls at the same cadence. */
 export function applyNeuralAction(input: Input, me: PlayerState, raw: NeuralAction, choose: boolean): Input {
   const selected = WEAPONS[loadoutWeapon(me.loadout, raw.weapon)];
+  // Guard reads the held key during startup as well as while blocking.
+  const holdingGuard = CHARACTERS[me.char].ability === 'guard' &&
+    (me.ability.phase === 'windup' || me.ability.phase === 'guard');
   const edge = EDGE_BUTTONS | (selected.auto && selected.kind === 'gun' ? 0 : BTN.FIRE) |
-    (me.ability.phase === 'guard' ? 0 : BTN.SHIELD);
+    (holdingGuard ? 0 : BTN.SHIELD);
   input.yaw = wrapAngle(me.yaw + Math.tanh(raw.axes[0]) * .9 / EXPLORATION_TICKS);
   input.pitch = Math.max(-1.45, Math.min(1.45, me.pitch + Math.tanh(raw.axes[1]) * .55 / EXPLORATION_TICKS));
   input.mx = Math.tanh(raw.axes[2]);

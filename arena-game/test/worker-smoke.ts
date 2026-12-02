@@ -2,9 +2,10 @@
 // npx tsx test/worker-smoke.ts wss://parhelion-arena.lejiazhang-us.workers.dev/arena
 import { WebSocket } from 'ws';
 import { RULES_VERSION, newRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { CONTENT_MANIFEST } from '../shared/manifest.ts';
 import { BTN } from '../shared/sim.ts';
-import type { Snapshot } from '../shared/match.ts';
-import { GRENADE, loadoutWeapon, WEAPONS, type Loadout, type UtilityId } from '../shared/content.ts';
+import type { ImmediateDamage, Snapshot } from '../shared/match.ts';
+import { GRENADE, loadoutWeapon, SNAPSHOT_EVERY, WEAPONS, type Loadout, type UtilityId } from '../shared/content.ts';
 import { ARENA_MAP } from '../shared/arenaMap.ts';
 import { groundAt } from '../shared/map.ts';
 const url = process.argv[2] ?? 'ws://127.0.0.1:8787/arena';
@@ -27,13 +28,13 @@ const releaseSkins = WEAPONS.map(weapon => {
 class JoinRejected extends Error {}
 
 function join(team: 'A' | 'auto', name: string, loadout: Loadout, version = RULES_VERSION, utility: UtilityId = 'frag', extra: Partial<JoinOptions> = {}) {
-  return new Promise<{ ws: WebSocket; id: string; snaps: Snapshot[]; map: string }>((resolve, reject) => {
-    const opts: JoinOptions = { rulesVersion: version, layout: '1v1', team, name, char: 0, skins: releaseSkins, map: 'aster', loadout, utility, ...extra };
+  return new Promise<{ ws: WebSocket; id: string; snaps: Snapshot[]; map: string; early: ImmediateDamage[] }>((resolve, reject) => {
+    const opts: JoinOptions = { rulesVersion: version, contentManifest: CONTENT_MANIFEST, layout: '1v1', team, name, char: 0, skins: releaseSkins, map: 'aster', loadout, utility, ...extra };
     const endpoint = new URL(url);
     endpoint.searchParams.set('o', JSON.stringify(opts));
     const stage = `${name} (${opts.room ? 'private room' : 'quick match'}, ${opts.map})`;
     const ws = new WebSocket(endpoint); sockets.push(ws);
-    const client = { ws, id: '', snaps: [] as Snapshot[], map: '' };
+    const client = { ws, id: '', snaps: [] as Snapshot[], map: '', early: [] as ImmediateDamage[] };
     let settled = false;
     const fail = (detail: string, rejected = false) => {
       if (settled) return;
@@ -47,10 +48,15 @@ function join(team: 'A' | 'auto', name: string, loadout: Loadout, version = RULE
       const msg = JSON.parse(data.toString());
       if (msg.t === 'welcome') {
         if (msg.d.rulesVersion !== RULES_VERSION) { fail('rules version mismatch'); return; }
+        if (opts.fastFeedback && msg.d.fastFeedback !== true) { fail('Worker does not advertise fast room feedback'); return; }
+        if ((msg.d.immediateDamage === true) !== (opts.immediateDamage === true)) {
+          fail('early damage negotiation mismatch'); return;
+        }
         clearTimeout(timer);
         settled = true;
         client.id = msg.d.id; client.map = msg.d.map; resolve(client);
-      } else if (msg.t === 'snap') client.snaps.push(msg.d);
+      } else if (msg.t === 'damage') client.early.push(...msg.d);
+      else if (msg.t === 'snap') client.snaps.push(msg.d);
       else if (msg.t === 'error') fail(String(msg.d), true);
     });
     ws.on('unexpected-response', (_request, response) => {
@@ -72,6 +78,30 @@ function join(team: 'A' | 'auto', name: string, loadout: Loadout, version = RULE
     ws.on('close', (code, reason) => fail(`closed before welcome (${code}${reason.length ? ` ${reason.toString()}` : ''})`));
   });
 }
+async function sampleRoomFeedback(ws: WebSocket, seq: number) {
+  const token = Math.floor(Math.random() * 0x7fffffff);
+  return new Promise<{ roomRttMs: number; inputAppliedMs: number }>((resolve, reject) => {
+    let rtt: number | undefined, applied: number | undefined;
+    const started = performance.now();
+    const onMessage = (raw: Buffer) => {
+      const elapsed = Math.round((performance.now() - started) * 10) / 10;
+      const msg = JSON.parse(raw.toString());
+      if (msg.t === 'pong' && msg.d === token) rtt = elapsed;
+      if (msg.t === 'feedback' && msg.d.seq === seq && Number.isInteger(msg.d.tick)) applied = elapsed;
+      if (rtt !== undefined && applied !== undefined) {
+        clearTimeout(timer); ws.off('message', onMessage);
+        resolve({ roomRttMs: rtt, inputAppliedMs: applied });
+      }
+    };
+    const timer = setTimeout(() => {
+      ws.off('message', onMessage);
+      reject(new Error('Real room did not return both the echo token and applied input sequence.'));
+    }, 4000);
+    ws.on('message', onMessage);
+    ws.send(JSON.stringify({ t: 'ping', d: token }));
+    ws.send(JSON.stringify({ t: 'input', d: [{ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: 0 }] }));
+  });
+}
 async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<JoinOptions> = {}) {
   try { await join('auto', 'InvalidSmoke', choice, version, 'frag', extra); }
   catch (error) {
@@ -85,7 +115,7 @@ try {
   // A fresh private room: strangers' quick-match games can never land in it. The second player picked
   // another map and must still join the first player's room and map.
   const code = newRoomCode();
-  const a = await join('A', 'SmokeA', choice, RULES_VERSION, 'frag', { room: code }), b = await join('auto', 'SmokeB', ['halo', 'corona', 'polearm'], RULES_VERSION, 'smoke', { room: code, map: 'sakura' });
+  const a = await join('A', 'SmokeA', choice, RULES_VERSION, 'frag', { room: code, immediateDamage: true, fastFeedback: true }), b = await join('auto', 'SmokeB', ['halo', 'corona', 'polearm'], RULES_VERSION, 'smoke', { room: code, map: 'sakura', fastFeedback: true });
   await wait(500);
   const first = a.snaps.at(-1)!;
   if (!first?.players.some((p) => p.id === b.id)) throw new Error(`private room ${code}: clients are not in the same room`);
@@ -139,6 +169,16 @@ try {
       await wait(100);
     }
   }
+  const latency = await Promise.all([sampleRoomFeedback(a.ws, ++seq), sampleRoomFeedback(b.ws, 2)]);
+  console.log('Live private 1v1 room echo and executed input (one sample per seat):', JSON.stringify(latency));
+  const expectedReceipts = a.snaps.flatMap(s => s.events)
+    .filter((e): e is ImmediateDamage => (e.t === 'hit' || e.t === 'kill') && e.eventId !== undefined &&
+      e.eventTick !== undefined && e.eventTick % SNAPSHOT_EVERY !== 0);
+  const earlyIds = new Set(a.early.map(e => e.eventId));
+  if (b.early.length || earlyIds.size !== a.early.length || expectedReceipts.some(e => !earlyIds.has(e.eventId))) {
+    throw new Error('early damage stream did not match the negotiated seats and snapshot receipts');
+  }
+  console.log(`Early damage negotiation passed; matched ${expectedReceipts.length} between-snapshot receipts.`);
   a.ws.close(); b.ws.close(); await wait(250);
   // Quick match: two players asking for the same game meet in one room.
   const qa = await join('A', 'QuickA', choice, RULES_VERSION, 'frag', { layout: '2v2', map: 'frostcourt' }), qb = await join('auto', 'QuickB', choice, RULES_VERSION, 'frag', { layout: '2v2', map: 'frostcourt' });

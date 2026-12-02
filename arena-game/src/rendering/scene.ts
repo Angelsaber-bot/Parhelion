@@ -95,7 +95,8 @@ export class ArenaScene {
   private outline: OutlinePass | null = null;
   private fxaa: ShaderPass | null = null;
   private smokeVolume: SmokeVolumePass | null = null;
-  private telemetry: ReturnType<typeof renderTelemetry> = null;
+  readonly telemetry: ReturnType<typeof renderTelemetry>;
+  get graphicsQuality() { return this.quality; }
   private mapPresentation: MapPresentation | undefined;
   private shownMapId='';
   private particles: Particles | null = null;
@@ -353,11 +354,11 @@ export class ArenaScene {
 
   /** A travelling slug of light from the muzzle to the hit, in the finish's colour. Your own shot
    *  while aiming starts a few metres out and stays faint, so the sight picture stays clear. */
-  skinTracer(from:Vec3,to:Vec3,id?:string,width=1,accent=true,weapon=0,aiming=false){
+  skinTracer(from:Vec3,to:Vec3,id?:string,width=1,accent=true,weapon=0,aiming=false,age=0){
     const style=skinEffect(id),fx=gunFx(id),color=fx?.head??style?.color??0xffa63d,p=TRACER_PROFILE[weapon]??TRACER_PROFILE[0];
     if(!this.weaponFx){this.combatEffects.tracer(from,to,color,width,accent?style:undefined);return;}
     // Each finish flies its own way: helix, beads, bolt, ribbon, comet, dashes or a wave.
-    this.weaponFx.streak(from,to,color,p.width,p.speed,aiming?.3:Math.min(1,.45+width*.8),aiming?2.5:0,{style:fx?.tracer,tail:fx?.tail});
+    this.weaponFx.streak(from,to,color,p.width,p.speed,aiming?.3:Math.min(1,.45+width*.8),aiming?2.5:0,{style:fx?.tracer,tail:fx?.tail},age);
     if(accent&&style)this.combatEffects.accent(from,to,style);
   }
   /** Bullet contact. On the map: the finish's own mark flush with the surface (a plain hole for
@@ -568,7 +569,6 @@ export class ArenaScene {
 
   render(showViewmodel: boolean) {
     if(typeof document!=='undefined'&&!worldRenderVisible(document)){this.telemetry?.pause();return;}
-    const start=this.telemetry?.begin();
     const r = this.renderer;
     r.clear();
     this.chapterEffects?.sync(this.camera, r.getDrawingBufferSize(this.bufferSize).y, this.scene.fog as THREE.Fog);
@@ -577,7 +577,6 @@ export class ArenaScene {
     if (showViewmodel) {
       renderHeldWeapon(r,this.vmScene,this.vmCamera);
     }
-    if(start!==undefined)this.telemetry?.end(start);
   }
 }
 
@@ -673,6 +672,7 @@ export class Viewmodel {
   private flash: THREE.Sprite;
   private key = '';
   private kick = 0;
+  private firstShotAge: number | null = null;
   private kickMax = 1;
   private meleeHit = 0;
   private hitStop = 0;
@@ -748,13 +748,15 @@ export class Viewmodel {
     this.style=style;this.shellMat.color.setHex(style?.secondary??0xe6b55a);this.shellMat.emissive.setHex(style?.color??0x3a2400).multiplyScalar(.18);
     this.trailSamples.length=0;this.inspectT=0;
     this.weapon = weapon; this.meleeHit = 0; this.meleeWindup = 0; this.kick = 0;
+    this.flash.visible = false; this.flashLife = 0; this.firstShotAge = null;
   }
 
   resetMotion() {
+    this.throwT = 0;
     for (const shell of this.shells) this.root.remove(shell.m); this.shells = [];
     this.fx.clear(); this.vfx.clear(); this.trailSamples.length = 0; this.trail.visible = false; this.inspectT = 0;
     this.flash.visible = false; this.flashLife = 0; this.aim = 0; this.meleeHit = 0; this.hitStop = 0; this.meleeWindup = 0;
-    this.kick = 0; this.swap = 0; this.stride.reset(); this.sway = [0, 0]; this.reloading = 0; this.moving = 0;
+    this.kick = 0; this.firstShotAge = null; this.swap = 0; this.stride.reset(); this.sway = [0, 0]; this.reloading = 0; this.moving = 0;
   }
 
   clear() {
@@ -820,11 +822,12 @@ export class Viewmodel {
   /** Confirmed melee contact: hold the follow-through pose for a few frames (cosmetic only). */
   contact(seconds: number) { if (this.meleeHit > 0) this.hitStop = seconds; }
 
-  fire() {
+  fire(age = 0) {
     const w = this.weapon;
     if (WEAPONS[w].kind === 'melee') return;
     this.kickMax = w === 1 ? 1.9 : (w === 2 || w === 4) ? 1.4 : 0.85;
     this.kick = this.kickMax;
+    this.firstShotAge = age;
     this.flash.visible = true; this.flashLife = FLASH_LIFE;
     this.flash.material.rotation = Math.random() * Math.PI;
     this.flashSize = (w===1?.15:w===4?.13:.1) * (.85 + Math.random() * .3); this.flash.scale.setScalar(this.flashSize);
@@ -867,8 +870,11 @@ export class Viewmodel {
 
   update(dt: number) {
     if (!this.gun) return;
-    // fast snap back, then a softer settle: reads as a punchy shot rather than a slide
-    this.kick = Math.max(0, this.kick - dt * (this.kick > 0.4 * this.kickMax ? 14 : 6) * this.kickMax);
+    // A new shot only ages from its input tick. Older poses consume the entire display interval.
+    const shotDt = this.firstShotAge ?? dt;
+    this.firstShotAge = null;
+    const fastTime = Math.min(shotDt, Math.max(0, this.kick / this.kickMax - .4) / 14);
+    this.kick = Math.max(0, this.kick - this.kickMax * (fastTime * 14 + (shotDt - fastTime) * 6));
     this.swap = Math.max(0, this.swap - dt * 5);
     this.stride.update(dt, this.moving);
     const k = 1 - Math.exp(-dt * 10);
@@ -911,10 +917,10 @@ export class Viewmodel {
     }
     this.updateTrail(dt);
     this.fx.update(dt); this.vfx.update(dt);
-    // Two frames of flash, shrinking, whatever the frame rate.
+    // The flash expires in real time from the input tick even on a long display frame.
     if (this.flashLife > 0) {
-      this.flashLife = Math.max(0, this.flashLife - dt);
-      if (this.flashLife <= 0) this.flash.visible = false;
+      this.flashLife = Math.max(0, this.flashLife - shotDt);
+      if (this.flashLife <= 0 || (isScopedWeapon(this.weapon) && this.aim > .5)) this.flash.visible = false;
       else { const k = this.flashLife / FLASH_LIFE; this.flash.scale.setScalar(this.flashSize * (.65 + .35 * k)); }
     }
     this.gun.visible = !(isScopedWeapon(this.weapon) && this.aim > 0.92); // scopes have an unobstructed magnified view

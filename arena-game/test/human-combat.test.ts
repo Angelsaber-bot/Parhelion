@@ -67,12 +67,13 @@ it('retains bounded grayscale observations aligned to future controls in a conse
     const me = newPlayer('a', 'A', 0), features = HUMAN_FEATURES.map(() => .1234);
     for (let seq = 0; seq < 240; seq++) {
       demo.record(me, { seq, yaw: .0091, pitch: -.003, mx: .2345, mz: .6789, buttons: 0, weapon: 1, view: 0 },
-        () => features, () => Array(12).fill(.2345));
+        () => features, () => Array(12).fill(.2345), undefined, [-.0123, .0456]);
       demo.captureView({ width: 192, height: 108 } as HTMLCanvasElement);
     }
     const [batch] = batches;
     expect(JSON.stringify(batch).length).toBeLessThanOrEqual(MAX_TRAINING_BODY);
     expect(parseTrainingBatch(batch)).toEqual(batch);
+    expect(batch.mouseLookV1).toHaveLength(240);
     const detail = batch.views.find(([, , bytes]) => bytes.length === DETAIL_FRAME_CHARS)!;
     expect(detail[0]).toBeGreaterThanOrEqual(1);
     expect(atob(coarseFrame(detail[2]))).toBe(String.fromCharCode(51).repeat(144));

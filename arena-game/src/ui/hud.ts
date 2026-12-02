@@ -7,7 +7,7 @@ import { bilingual, getLanguage, localizeText } from '../../../shared-client/i18
 
 import { CHARACTERS, DASH, FRAG_KILL, GRENADE, abilityFor, TICK_HZ, WEAPONS, type Team } from '../../shared/content.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
-import type { PlayerState } from '../../shared/sim.ts';
+import { maxSpreadSlope, type PlayerState } from '../../shared/sim.ts';
 import { displayWeaponName, weaponHud } from './loadout.ts';
 import { ScopeOverlay, type ScopeFrame } from './scopeOverlay.ts';
 
@@ -19,6 +19,10 @@ export class Hud {
   private banner = $('banner');
   private bannerT = 0;
   private hitT = 0;
+  private lastWeapon = -1;
+  private lastLife = -1;
+  private lastAmmo = 0;
+  private equipWait = false;
   private hurtT = 0;
   private bannerText = '';
   private boardMarkup = '';
@@ -44,6 +48,9 @@ export class Hud {
 
   show(on: boolean) { $('hud').classList.toggle('hidden', !on); }
   resetRound() {
+    this.lastWeapon = this.lastLife = -1;
+    this.equipWait = false;
+    $('weapon').classList.remove('waiting');
     this.bannerT = this.hitT = this.hurtT = 0; this.bannerText = ''; this.pop = null;
     this.banner.textContent = ''; this.banner.classList.add('hidden');
     $('scoreA').textContent = '0'; $('scoreB').textContent = '0'; $('clock').textContent = '—';
@@ -100,8 +107,16 @@ export class Hud {
       document.getElementById('vitals')?.classList.toggle('low',me.hp/maxHp<=0.3);
       ($('hpfill') as HTMLElement).style.width = `${(100 * me.hp) / maxHp}%`;
       $('hptext').textContent = `${Math.ceil(me.hp)}`;
-      const equipment = weaponHud(me, self.skins);
+      const ammo = me.ammo[me.weapon];
+      const sameLife = this.lastLife === me.lifeId;
+      const swapped = sameLife && this.lastWeapon !== me.weapon;
+      const fired = sameLife && !swapped && ammo < this.lastAmmo;
+      if (!sameLife || !me.alive || !me.fireCd || fired) this.equipWait = false;
+      if (me.alive && me.fireCd > 0 && (swapped || me.fireCd > WEAPONS[me.weapon].interval)) this.equipWait = true;
+      this.lastLife = me.lifeId; this.lastWeapon = me.weapon; this.lastAmmo = ammo;
+      const equipment = weaponHud(me, self.skins, this.equipWait);
       $('weapon').classList.toggle('melee', equipment.melee);
+      $('weapon').classList.toggle('waiting', equipment.waiting);
       $('ammo').textContent = equipment.ammo;
       $('mag').textContent = equipment.detail;
       $('wname').textContent = equipment.name;
@@ -197,8 +212,15 @@ export class Hud {
     const el = $('killpop'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
   }
 
-  /** Crosshair spread from recoil and movement, 0..1. */
-  bloom(v: number) { ($('crosshair') as HTMLElement).style.setProperty('--bloom', v.toFixed(3)); }
+  reticle(weapon: number, moving: boolean, grounded: boolean, verticalFov: number) {
+    const crosshair = $('crosshair');
+    const slope = maxSpreadSlope(weapon, moving, grounded);
+    const melee = WEAPONS[weapon].kind === 'melee';
+    // One unit of tangent-plane spread projects to half the viewport height / tan(FOV/2).
+    const radius = melee ? '4px' : `${(50 * slope / Math.tan(verticalFov * Math.PI / 360)).toFixed(4)}vh`;
+    crosshair.style.setProperty('--spread-radius', radius);
+    crosshair.classList.toggle('precise', !melee && slope === 0);
+  }
 
   announce(text: string, secs = 2) {
     this.bannerText = text; this.banner.textContent = localizeText(text);

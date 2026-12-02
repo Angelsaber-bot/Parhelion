@@ -18,4 +18,16 @@ describe('background ticker', () => {
     const ticker = new BackgroundTicker(() => {});
     expect(() => { ticker.start(); ticker.stop(); }).not.toThrow();
   });
+  it('resumes with only unsimulated time even when a queued animation timestamp predates the last heartbeat', () => {
+    let backgroundSeconds = 0;
+    const ticker = new BackgroundTicker(seconds => { backgroundSeconds += seconds; }, () => 0);
+    expect(ticker.frame(16)).toBe(.016);
+    ticker.beat(150);
+    ticker.beat(200);
+    expect(backgroundSeconds).toBeCloseTo(.184);
+    expect(ticker.frame(198)).toBe(0);
+    expect(ticker.frame(215)).toBe(.015);
+    expect(ticker.beat(250)).toBe(false);
+    expect(ticker.frame(260)).toBe(.045);
+  });
 });

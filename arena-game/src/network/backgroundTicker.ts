@@ -33,8 +33,13 @@ export class BackgroundTicker {
     if (this.url) { URL.revokeObjectURL(this.url); this.url = ''; }
   }
 
-  /** Call from every real animation frame. */
-  frame(t = this.now()): void { this.lastFrame = this.lastBeat = t; }
+  /** Return only time the heartbeat has not already simulated. The rAF timestamp can predate a beat. */
+  frame(t = this.now()): number {
+    this.lastFrame = t;
+    const seconds = Math.max(0, (t - this.lastBeat) / 1000);
+    this.lastBeat = Math.max(t, this.lastBeat);
+    return seconds;
+  }
 
   /** A heartbeat: if frames have stalled, advance the game by the time since the last frame or beat. */
   beat(t = this.now()): boolean {

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { joinOnline } from '../src/network/session.ts';
-import { RULES_VERSION } from '../shared/protocol.ts';
+import { MAX_INPUTS_PER_MESSAGE, RULES_VERSION } from '../shared/protocol.ts';
+import { BTN, type Input } from '../shared/sim.ts';
 
 class Socket {
   static OPEN = 1; static CONNECTING = 0; static CLOSING = 2; static CLOSED = 3;
@@ -9,12 +10,81 @@ class Socket {
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   onclose: ((event: { code: number }) => void) | null = null;
-  constructor(_url: string) { Socket.instances.push(this); }
+  constructor(readonly url: string) { Socket.instances.push(this); }
   send(value: string) { this.sent.push(value); }
   close(code?: number) { this.closes.push(code); this.readyState = Socket.CLOSING; }
   message(value: unknown) { this.onmessage?.({ data: JSON.stringify(value) }); }
 }
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); Socket.instances = []; });
+
+async function openSession() {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', Socket);
+  const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Test', char: 0, skins: [] });
+  const socket = Socket.instances[0];
+  socket.message({ t: 'welcome', d: { id: 'p', rulesVersion: RULES_VERSION } });
+  return { session: await pending, socket };
+}
+
+const input = (seq: number, changes: Partial<Input> = {}): Input =>
+  ({ seq, mx: 0, mz: 1, yaw: seq / 10, pitch: 0, buttons: 0, weapon: 0, view: seq, ...changes });
+
+it('routes an early Worker confirmation without consuming the following snapshot', async () => {
+  const { socket, session } = await openSession();
+  const onDamage = vi.fn(), onSnapshot = vi.fn();
+  session.onDamage = onDamage; session.onSnapshot = onSnapshot;
+  const hit = { t: 'hit', eventId: 3, eventTick: 5, shooter: 'a', victim: 'b', dmg: 10, head: false };
+  socket.message({ t: 'damage', d: [hit] });
+  expect(onDamage).toHaveBeenCalledWith([hit]);
+  expect(onSnapshot).not.toHaveBeenCalled();
+  socket.message({ t: 'snap', d: { rulesVersion: RULES_VERSION, tick: 6, events: [hit] } });
+  expect(onSnapshot).toHaveBeenCalledOnce();
+  session.close();
+  socket.message({ t: 'damage', d: [hit] });
+  expect(onDamage).toHaveBeenCalledOnce();
+});
+
+it('sends movement, slot changes, held actions and fresh presses in sample order', async () => {
+  const { socket, session } = await openSession();
+  const samples = [input(1), input(2, { weapon: 1 }), input(3, { weapon: 1, buttons: BTN.FIRE }),
+    input(4, { weapon: 1, buttons: BTN.FIRE }), input(5, { weapon: 1, buttons: BTN.FIRE, pressed: BTN.FIRE })];
+  for (const sample of samples) session.send([sample]);
+  expect(socket.sent.map(body => JSON.parse(body).d)).toEqual(samples.map(sample => [sample]));
+  vi.advanceTimersByTime(30);
+  expect(socket.sent).toHaveLength(samples.length);
+  session.close();
+});
+
+it.each([BTN.FIRE, BTN.RELOAD, BTN.JUMP, BTN.DASH, BTN.SHIELD, BTN.THROW])('sends a fresh action %i without a timer', async buttons => {
+  const { socket, session } = await openSession();
+  const action = input(1, { buttons });
+  session.send([action]);
+  await Promise.resolve();
+  expect(JSON.parse(socket.sent[0]).d).toEqual([action]);
+  session.close();
+});
+
+it('splits a backlog at the shared limit and preserves every remaining input exactly once', async () => {
+  const { socket, session } = await openSession();
+  const batch = Array.from({ length: MAX_INPUTS_PER_MESSAGE * 2 + 3 }, (_, i) => input(i + 1));
+  session.send(batch);
+  await Promise.resolve();
+  const messages = socket.sent.map(body => JSON.parse(body).d as Input[]);
+  expect(messages.map(message => message.length)).toEqual([MAX_INPUTS_PER_MESSAGE, MAX_INPUTS_PER_MESSAGE, 3]);
+  expect(messages.flat()).toEqual(batch);
+  session.close();
+});
+
+it('retains wire order across a rematch with no stale timer', async () => {
+  const { socket, session } = await openSession();
+  session.send([input(1, { buttons: BTN.SHIELD })]);
+  session.rematch();
+  session.send([input(2)]);
+  expect(socket.sent.map(body => JSON.parse(body).t)).toEqual(['input', 'rematch', 'input']);
+  vi.advanceTimersByTime(30);
+  expect(socket.sent).toHaveLength(3);
+  session.close();
+});
 for (const failure of ['server-error', 'socket-error', 'timeout', 'bad-welcome', 'bad-snapshot', 'closed'] as const) it(`rejected Worker ${failure} releases client ownership and ignores late messages`, async () => {
   vi.useFakeTimers(); vi.stubGlobal('WebSocket', Socket);
   const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Test', char: 0, skins: [], map: 'blackflag' });
@@ -33,7 +103,7 @@ for (const failure of ['server-error', 'socket-error', 'timeout', 'bad-welcome',
   staleMessage({ data: JSON.stringify({ t: 'snap', d: { rulesVersion: RULES_VERSION } }) });
   expect(socket.closes.length).toBe(failure === 'closed' ? 0 : 1); expect(socket.sent).toEqual([]); expect(vi.getTimerCount()).toBe(0);
 });
-it('healthy Worker join keeps normal input batching, rematch and server-close delivery', async () => {
+it('older Worker receives input immediately and keeps rematch and server-close delivery', async () => {
   vi.useFakeTimers(); vi.stubGlobal('WebSocket', Socket);
   const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Test', char: 0, skins: [] });
   const socket = Socket.instances[0]; socket.message({ t: 'welcome', d: { id: 'live', rulesVersion: RULES_VERSION } });
@@ -41,13 +111,14 @@ it('healthy Worker join keeps normal input batching, rematch and server-close de
   session.onSnapshot = () => snapshots++; session.onClose = () => closes++;
   socket.message({ t: 'snap', d: { rulesVersion: RULES_VERSION } }); expect(snapshots).toBe(1);
   session.send([{ seq: 1, mx: 1, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: 0 }]);
-  vi.advanceTimersByTime(30); expect(JSON.parse(socket.sent[0]).t).toBe('input');
+  expect(JSON.parse(socket.sent[0]).t).toBe('input');
+  vi.advanceTimersByTime(2000); expect(socket.sent).toHaveLength(1);
   session.rematch(); expect(JSON.parse(socket.sent[1]).t).toBe('rematch');
   socket.onclose!({ code: 1006 }); expect(closes).toBe(1); expect(vi.getTimerCount()).toBe(0);
   expect(session.closeReason).toBe('disconnected (1006)');
 });
 
-it('remembers a dropped private room while assets load, and clears pending sends exactly once', async () => {
+it('remembers a dropped private room while assets load, preserving only inputs sent before the drop', async () => {
   vi.useFakeTimers(); vi.stubGlobal('WebSocket', Socket);
   const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Guest', char: 0, skins: [], map: 'aster', room: 'ABCDE' });
   const socket = Socket.instances[0];
@@ -68,6 +139,50 @@ it('remembers a dropped private room while assets load, and clears pending sends
   expect(session.onClose).not.toHaveBeenCalled();
   expect(session.onSnapshot).not.toHaveBeenCalled();
   expect(session.closeReason).toBe('disconnected (1006)');
-  expect(socket.sent).toEqual([]);
+  expect(socket.sent.map(body => JSON.parse(body).t)).toEqual(['input']);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('sends every sampled input immediately, splitting catch-up batches in order', async () => {
+  vi.useFakeTimers(); vi.stubGlobal('WebSocket', Socket);
+  const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Test', char: 0, skins: [] });
+  const socket = Socket.instances[0];
+  socket.message({ t: 'welcome', d: { id: 'live', rulesVersion: RULES_VERSION } });
+  const session = await pending;
+  const inputs = Array.from({ length: MAX_INPUTS_PER_MESSAGE * 2 + 1 }, (_, i) =>
+    ({ seq: i + 1, mx: 0, mz: 1, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: 0 }));
+  session.send([]); session.send(inputs); session.rematch();
+  const messages = socket.sent.map(body => JSON.parse(body));
+  expect(messages.map(m => m.t)).toEqual(['input', 'input', 'input', 'rematch']);
+  expect(messages.slice(0, 3).map(m => m.d.length)).toEqual([MAX_INPUTS_PER_MESSAGE, MAX_INPUTS_PER_MESSAGE, 1]);
+  expect(messages.slice(0, 3).flatMap(m => m.d)).toEqual(inputs);
+  session.close(); session.send(inputs);
+  expect(socket.sent).toHaveLength(4);
+});
+
+it('negotiates room echoes, ignores superseded or duplicate tokens and stops on peer close', async () => {
+  vi.useFakeTimers(); vi.stubGlobal('WebSocket', Socket);
+  const pending = joinOnline('wss://mock.invalid/arena', { layout: '1v1', team: 'A', name: 'Test', char: 0, skins: [] });
+  const socket = Socket.instances[0], joined = JSON.parse(new URL(socket.url).searchParams.get('o')!);
+  expect(joined.fastFeedback).toBe(true);
+  socket.message({ t: 'welcome', d: { id: 'live', rulesVersion: RULES_VERSION, fastFeedback: true } });
+  const session = await pending;
+  session.onRoomRtt = vi.fn(); session.onFeedback = vi.fn();
+  vi.advanceTimersByTime(1000);
+  const first = JSON.parse(socket.sent[0]);
+  vi.advanceTimersByTime(1000);
+  const current = JSON.parse(socket.sent[1]);
+  expect(first.t).toBe('ping'); expect(current.t).toBe('ping');
+  vi.advanceTimersByTime(18);
+  socket.message({ t: 'pong', d: first.d });
+  expect(session.onRoomRtt).not.toHaveBeenCalled();
+  socket.message({ t: 'pong', d: current.d }); socket.message({ t: 'pong', d: current.d });
+  expect(session.onRoomRtt).toHaveBeenCalledExactlyOnceWith(18);
+  const feedback = { seq: 52, tick: 139 };
+  socket.message({ t: 'feedback', d: feedback });
+  expect(session.onFeedback).toHaveBeenCalledExactlyOnceWith(feedback);
+  socket.onclose!({ code: 1006 });
+  vi.advanceTimersByTime(3000);
+  expect(socket.sent).toHaveLength(2);
   expect(vi.getTimerCount()).toBe(0);
 });

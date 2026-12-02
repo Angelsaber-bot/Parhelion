@@ -34,8 +34,15 @@ export class ArenaRoom extends Room {
     this.setMetadata({ layout: core.layout, map: core.mapId, bots: core.fillBots, ...(typeof options.room === 'string' ? { room: options.room } : {}) });
     this.onMessage('rematch', () => core.rematch());
     this.onMessage('input', (client: Client, inputs: unknown) => core.input(client.sessionId, inputs));
+    this.onMessage('ping', (client: Client, token: unknown) => {
+      if (core.acceptsPing(client.sessionId, token)) client.send('pong', token);
+    });
     this.setSimulationInterval(() => {
-      const snap = core.step();
+      const snap = core.step((id, feedback) => this.clients.getById(id)?.send('feedback', feedback), events => {
+        for (const client of this.clients) {
+          if (core.damageSubscribers.has(client.sessionId)) client.send('damage', events);
+        }
+      });
       if (snap) this.broadcast('snap', snap);
       this.saveStats();
     }, 1000 / TICK_HZ);

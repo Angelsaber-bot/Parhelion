@@ -3,7 +3,7 @@ import { HUMAN_FEATURES, wrapAngle } from '../../shared/humanCombat.ts';
 import { EXPLORATION_TICKS, type ExplorationSample, type LastObservedBearing, type SmokeDepths } from '../../shared/exploration.ts';
 import { RULES_VERSION } from '../../shared/protocol.ts';
 import { BTN, type Input, type PlayerState } from '../../shared/sim.ts';
-import { MAX_TRAINING_BODY, TRAINING_BATCH_TICKS, type TrainingBatch, type TrainingView } from '../../shared/trainingData.ts';
+import { MAX_MOUSE_TURN, MAX_TRAINING_BODY, TRAINING_BATCH_TICKS, type TrainingBatch, type TrainingView } from '../../shared/trainingData.ts';
 import { coarseFrame, COARSE_FRAME_CHARS, encodeDetailFrame } from '../../shared/trainingView.ts';
 
 const MAX_FRAMES = 12 * 60 * TICK_HZ;
@@ -27,6 +27,7 @@ export function readArenaCamera(view: CanvasRenderingContext2D, canvas: HTMLCanv
 export class HumanDemo {
   private capture = newCapture();
   private frames: number[][] = [];
+  private mouseLook: TrainingBatch['mouseLookV1'];
   private lastSeq = -2;
   private life = -1;
   private segment = 0;
@@ -66,7 +67,7 @@ export class HumanDemo {
     const views = this.trainingViews.filter(view => view[0] >= start - 18);
     const batch: TrainingBatch = { version: 1, rulesVersion: RULES_VERSION, capture: this.capture, map: this.map,
       sequence: this.sequence++, start, rows: this.frames, views, ...(this.exploration.length ? { exploration: this.exploration } : {}),
-      ...(this.sampledSmoke ? { smokeDepths: this.smokeDepths } : {}) };
+      ...(this.sampledSmoke ? { smokeDepths: this.smokeDepths } : {}), ...(this.mouseLook ? { mouseLookV1: this.mouseLook } : {}) };
     let bytes = JSON.stringify(batch).length;
     for (let i = 0; bytes > MAX_TRAINING_BODY && i < views.length; i++) {
       const [tick, segment, frame] = views[i];
@@ -76,6 +77,7 @@ export class HumanDemo {
     }
     this.transmit(batch, this.startedAt);
     this.frames = [];
+    this.mouseLook = undefined;
     this.trainingViews = views.slice(-1);
     this.exploration = [];
     this.smokeDepths = [];
@@ -83,10 +85,11 @@ export class HumanDemo {
   }
 
   record(me: PlayerState, input: Input, observe: (previous: readonly [number, number]) => number[], scene?: (lastContact: LastObservedBearing) => number[],
-    smoke?: () => SmokeDepths | undefined) {
+    smoke?: () => SmokeDepths | undefined, mouseLook?: [number, number]) {
     if (!this.automatic && this.size >= MAX_FRAMES) return;
     if (!this.recorded) this.startedAt = Date.now();
-    if (this.life !== me.lifeId || input.seq !== this.lastSeq + 1) {
+    const continuous = this.life === me.lifeId && input.seq === this.lastSeq + 1;
+    if (!continuous) {
       this.segment++;
       this.life = me.lifeId;
       this.previous = [0, 0];
@@ -105,6 +108,9 @@ export class HumanDemo {
         if (depths) this.smokeDepths.push([this.size, ...depths]);
       }
     }
+    if (mouseLook && !this.mouseLook) this.mouseLook = Array(this.frames.length).fill(null);
+    this.mouseLook?.push(continuous && mouseLook?.every(n => Number.isFinite(n) && Math.abs(n) <= MAX_MOUSE_TURN)
+      ? [round(mouseLook[0]), round(mouseLook[1])] : null);
     this.frames.push([this.segment, ...features.map(round), round(yaw), round(pitch), ...actions]);
     this.recorded++;
     this.previous = [yaw, pitch];
@@ -149,7 +155,8 @@ export class HumanDemo {
 
   serialize(): string {
     return JSON.stringify({ version: 1, rulesVersion: RULES_VERSION, tickHz: TICK_HZ, capture: this.capture, map: this.map,
-      features: HUMAN_FEATURES, frames: this.frames, viewFormat: { width: VIEW_WIDTH, height: VIEW_HEIGHT, encoding: 'jpeg', featureGrid: [PIXEL_COLS, PIXEL_ROWS] }, views: this.views });
+      features: HUMAN_FEATURES, frames: this.frames, ...(this.mouseLook ? { mouseLookV1: this.mouseLook } : {}),
+      viewFormat: { width: VIEW_WIDTH, height: VIEW_HEIGHT, encoding: 'jpeg', featureGrid: [PIXEL_COLS, PIXEL_ROWS] }, views: this.views });
   }
 
   download() {

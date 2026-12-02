@@ -22,7 +22,7 @@ function input(seq: number, yaw: number, mz = 0): Input {
 function client(snap: Snapshot) {
   const controls = { yaw: .9, pitch: .7 };
   const game = Object.assign(Object.create(Game.prototype), {
-    session: { id: 'player' }, latest: snap, controls, names: new Map(), smooth: [1, 2, 3],
+    session: { id: 'player' }, scene: {}, latest: snap, controls, names: new Map(), smooth: [1, 2, 3],
   }) as { onEvent(event: NetEvent): void; smooth: number[] };
   return { game, controls };
 }

@@ -8,6 +8,10 @@ import { HERO_COMBAT, abilityAllowsGunplay, CHARACTERS, CROUCH, DASH, DT, GRENAD
 import { blockedAt, ceilingAt, constrainToBounds, groundAt, recover, type ArenaMap, type Vec3 } from './map.ts';
 
 export const BTN = { FIRE: 1, JUMP: 2, DASH: 4, SHIELD: 8, RELOAD: 16, CROUCH: 32, THROW: 64 } as const;
+export const AIMED_BUTTONS = [BTN.FIRE, BTN.THROW, BTN.SHIELD, BTN.DASH] as const;
+export const PRESS_BUTTONS = BTN.FIRE | BTN.THROW | BTN.SHIELD | BTN.DASH | BTN.JUMP | BTN.RELOAD;
+type Angles = { yaw: number; pitch: number };
+export type PressAim = Partial<Record<number, Angles>>;
 
 export interface Input {
   seq: number;
@@ -16,8 +20,20 @@ export interface Input {
   yaw: number;
   pitch: number;
   buttons: number;
+  /** Physical up-to-down transitions since the last sample, including a release/repress within a tick. */
+  pressed?: number;
+  /** Aimed actions can occur at different mouse angles in the same sample. */
+  pressAim?: PressAim;
   weapon: number; // selected loadout slot 0..2; never a catalog ID
   view: number; // server tick of the remote frame the client was showing (lag compensation)
+}
+
+export function pressedButtons(input: Input, previous: number): number {
+  return input.buttons & (~previous | ((input.pressed ?? 0) & PRESS_BUTTONS));
+}
+
+export function actionAim(input: Input, bit: number, fallback: Angles = input): Angles {
+  return (input.buttons & (input.pressed ?? 0) & bit ? input.pressAim?.[bit] : undefined) ?? fallback;
 }
 
 export interface PlayerState {
@@ -68,7 +84,7 @@ export type SimEvent =
   | { type: 'meleeStart'; weapon: number; yaw: number; pitch: number }
   | { type: 'meleeStrike'; weapon: number; origin: Vec3; dir: Vec3 }
   | { type: 'shield'; x: number; y: number; z: number; yaw: number }
-  | { type: 'throw'; utility: UtilityId; origin: Vec3; dir: Vec3; carry: [number, number] }
+  | { type: 'throw'; seq: number; utility: UtilityId; origin: Vec3; dir: Vec3; carry: [number, number] }
   | { type: 'dash' }
   | { type: 'reload' }
   | { type: 'jump' }
@@ -120,12 +136,24 @@ function hash01(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-export function spreadDirs(p: PlayerState, seq: number, wi: number, moving: boolean): Vec3[] {
+const PELLET_RING_JITTER = .15;
+
+function spreadSlope(wi: number, moving: boolean, grounded: boolean) {
   const w = WEAPONS[wi];
-  const cone = w.spread + (moving || !p.grounded ? w.spreadMove : 0);
-  const base = aimDir(p.yaw, p.pitch);
+  return w.spread + (moving || !grounded ? w.spreadMove : 0);
+}
+
+/** Maximum lateral displacement per unit forward distance, including outer pellet jitter. */
+export function maxSpreadSlope(wi: number, moving: boolean, grounded: boolean) {
+  return spreadSlope(wi, moving, grounded) * (WEAPONS[wi].pellets > 1 ? 1 + PELLET_RING_JITTER : 1);
+}
+
+export function spreadDirs(p: PlayerState, seq: number, wi: number, moving: boolean, aim: Angles = p): Vec3[] {
+  const w = WEAPONS[wi];
+  const cone = spreadSlope(wi, moving, p.grounded);
+  const base = aimDir(aim.yaw, aim.pitch);
   // basis perpendicular to the aim direction
-  const right: Vec3 = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
+  const right: Vec3 = [Math.cos(aim.yaw), 0, -Math.sin(aim.yaw)];
   const up: Vec3 = [
     base[1] * right[2] - base[2] * right[1],
     base[2] * right[0] - base[0] * right[2],
@@ -138,7 +166,7 @@ export function spreadDirs(p: PlayerState, seq: number, wi: number, moving: bool
       // shotgun: fixed ring pattern with a little jitter; others: uniform disc
       let r: number, a: number;
       if (w.pellets > 1) {
-        r = i === 0 ? 0 : cone * (i <= 4 ? 0.5 : 1) * (0.85 + 0.3 * hash01(seq, i));
+        r = i === 0 ? 0 : cone * (i <= 4 ? 0.5 : 1) * (1 - PELLET_RING_JITTER + 2 * PELLET_RING_JITTER * hash01(seq, i));
         a = (i % 4) * (Math.PI / 2) + (i > 4 ? Math.PI / 4 : 0) + 0.3 * hash01(seq, i + 31);
       } else {
         r = cone * Math.sqrt(hash01(seq, i + 7));
@@ -203,13 +231,13 @@ function lungeBlocked(p: PlayerState, fx: number, fz: number, foes: readonly Foe
   });
 }
 
-export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readonly Foe[] = []): SimEvent[] {
+export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readonly Foe[] = [], movementSample?: { moving: boolean }): SimEvent[] {
   const events: SimEvent[] = [];
   if (inp.seq <= p.lastSeq) return events;
   p.lastSeq = inp.seq;
   p.yaw = inp.yaw;
   p.pitch = Math.max(-1.45, Math.min(1.45, inp.pitch));
-  const pressed = inp.buttons & ~p.prevButtons;
+  const pressed = pressedButtons(inp, p.prevButtons);
   p.prevButtons = inp.buttons;
 
   if (p.fireCd > 0) p.fireCd--;
@@ -255,10 +283,13 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   const wishX = (fx * mz + -fz * mx) * speed; // right = (cos yaw, -sin yaw) = (-fz, fx)
   const wishZ = (fz * mz + fx * mx) * speed;
   const moving = len > 0.01;
+  if (movementSample) movementSample.moving = moving;
 
   if (!p.crouched) {
     if (p.dashSealedUntil <= p.abilityTick && inp.buttons & pressed & BTN.DASH && p.dashQueue.length < p.dashCharges) {
-      const dx = moving ? wishX : fx, dz = moving ? wishZ : fz;
+      const [dashFX, dashFZ] = forward(actionAim(inp, BTN.DASH).yaw);
+      const dx = moving ? (dashFX * mz - dashFZ * mx) * speed : dashFX;
+      const dz = moving ? (dashFZ * mz + dashFX * mx) * speed : dashFZ;
       const length = Math.hypot(dx, dz);
       p.dashQueue.push([dx / length, dz / length]);
     }
@@ -336,7 +367,8 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
     p.utilityCharges--; p.utilityLock = GRENADE.throwGap;
     if (p.utilityCd === 0) p.utilityCd = GRENADE.cooldown;
     p.fireCd = Math.max(p.fireCd, GRENADE.throwLock);
-    events.push({ type: 'throw', utility: p.utility, origin: [quant(p.x), quant(p.y + playerEye(m, p) - .12), quant(p.z)], dir: aimDir(p.yaw, p.pitch), carry: [quant(p.vx), quant(p.vz)] });
+    const aim = actionAim(inp, BTN.THROW, p);
+    events.push({ type: 'throw', seq: inp.seq, utility: p.utility, origin: [quant(p.x), quant(p.y + playerEye(m, p) - .12), quant(p.z)], dir: aimDir(aim.yaw, aim.pitch), carry: [quant(p.vx), quant(p.vz)] });
   }
 
   // --- weapons: input selects a slot, only the server-approved loadout resolves to an ID ---
@@ -355,7 +387,8 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
         origin: [p.x, p.y + playerEye(m, p), p.z], dir: aimDir(p.yaw, p.pitch) });
     } else if (pressed & BTN.FIRE && p.fireCd === 0) {
       p.fireCd = w.interval; p.meleeWindup = w.windup!;
-      p.meleeYaw = p.yaw; p.meleePitch = p.pitch;
+      const aim = actionAim(inp, BTN.FIRE, p);
+      p.meleeYaw = aim.yaw; p.meleePitch = aim.pitch;
       events.push({ type: 'meleeStart', weapon: p.weapon, yaw: p.meleeYaw, pitch: p.meleePitch });
     }
   } else if (p.reload > 0) {
@@ -370,7 +403,7 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
     events.push({
       type: 'fire', weapon: p.weapon, seq: inp.seq, view: inp.view,
       origin: [p.x, p.y + playerEye(m, p), p.z],
-      dirs: spreadDirs(p, inp.seq, p.weapon, moving),
+      dirs: spreadDirs(p, inp.seq, p.weapon, moving, actionAim(inp, BTN.FIRE, p)),
     });
   }
 

@@ -1,9 +1,10 @@
 // Client <-> server message contract.
 import type { Loadout, TeamLayout, UtilityId } from './content.ts';
-import type { Snapshot } from './match.ts';
+import type { ImmediateDamage, NetEvent, Snapshot } from './match.ts';
 import type { Input } from './sim.ts';
 
 export const ROOM_NAME = 'arena';
+export const MAX_INPUTS_PER_MESSAGE = 16;
 /** v3 adds validated two-gun/one-melee loadouts, slot input, and authoritative melee windup; v4 adds the melee move-speed bonus; v5 widens melee contact and spear reach; v6 adds melee lunge, turn-swept hits and gun resistance; v7 added a U test key, removed again in v8; v9 compacts the curated cosmetic catalog, so old numeric skin indices cannot be mixed. v10 retunes shotgun damage/spread/cadence; old predictive clients must refresh. */
 // v11 increases the shotgun to twenty 20-damage pellets; refresh predictive clients together with the server.
 // v12 appends three historical finishes; old servers must not clamp their new indices to a different skin.
@@ -52,6 +53,9 @@ export const isWorkerUrl = (url: string) => /^wss?:\/\/[^/]+\/arena\/?(\?|$)/.te
 export interface JoinOptions {
   /** Online handshake, injected by joinOnline; never silently mix pre-crouch servers/clients. */
   rulesVersion?: number;
+  /** Clients with a damage-message handler also receive confirmations between full snapshots. */
+  immediateDamage?: boolean;
+  fastFeedback?: boolean;
   layout: TeamLayout;
   team: 'A' | 'B' | 'auto';
   name: string;
@@ -72,13 +76,23 @@ export interface JoinOptions {
 }
 
 export interface ClientMessages {
+  ping: number;
   input: Input[];
   rematch: true;
 }
 
+export interface RoomFeedback {
+  seq: number;
+  tick: number;
+  events?: Extract<NetEvent, { t: 'hit' }>[];
+}
+
 export interface ServerMessages {
-  welcome: { id: string; tick: number; map: string; rulesVersion: number; contentManifest?: string };
+  welcome: { id: string; tick: number; map: string; rulesVersion: number; contentManifest?: string; immediateDamage?: true; fastFeedback?: true };
   snap: Snapshot;
+  damage: ImmediateDamage[];
+  pong: number;
+  feedback: RoomFeedback;
 }
 
 export const LAYOUTS: TeamLayout[] = ['1v1', '1v2', '2v2'];

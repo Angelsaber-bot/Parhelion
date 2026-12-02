@@ -3,6 +3,7 @@
 //   connect  wss://<worker>/arena?o=<encodeURIComponent(JSON JoinOptions)>
 //   client → {t:'input', d:Input[]} | {t:'rematch'}
 //   server → {t:'welcome', d:{id,tick,map,rulesVersion}} | {t:'snap', d:Snapshot} | {t:'error', d:string}
+//   fastFeedback clients also exchange ping/pong tokens and receive per-tick confirmations.
 // Lobby (one DO) keeps open rooms per layout/map/bots key; each ArenaRoomDO runs one 60 Hz match.
 // Weapon telemetry (human shooters only, no names) lands in one ArenaStats DO:
 //   GET  /stats?since=<ms>&limit=<n>  → {records: MatchRecord[]} oldest first
@@ -172,6 +173,7 @@ export class ArenaRoomDO extends DurableObject<Env> {
       try { msg = JSON.parse(typeof ev.data === 'string' ? ev.data : ''); } catch { return; }
       if (msg.t === 'input') this.core?.input(id, msg.d);
       else if (msg.t === 'rematch') this.core?.rematch();
+      else if (msg.t === 'ping' && this.core?.acceptsPing(id, msg.d)) ws.send(JSON.stringify({ t: 'pong', d: msg.d }));
     });
     const gone = () => this.drop(id);
     ws.addEventListener('close', gone);
@@ -194,7 +196,14 @@ export class ArenaRoomDO extends DurableObject<Env> {
       last = now;
       while (acc >= dt) {
         acc -= dt;
-        const snap = core.step();
+        const snap = core.step((id, feedback) => {
+          try { this.sockets.get(id)?.send(JSON.stringify({ t: 'feedback', d: feedback })); } catch { /* closing */ }
+        }, events => {
+          const data = JSON.stringify({ t: 'damage', d: events });
+          for (const id of core.damageSubscribers) {
+            try { this.sockets.get(id)?.send(data); } catch { /* closing */ }
+          }
+        });
         if (snap) {
           const data = JSON.stringify({ t: 'snap', d: snap });
           for (const ws of this.sockets.values()) { try { ws.send(data); } catch { /* closing */ } }

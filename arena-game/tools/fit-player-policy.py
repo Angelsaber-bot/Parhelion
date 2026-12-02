@@ -15,7 +15,7 @@ def fit_player(model, recordings, holdout):
     actor = actor_from_json(model)
     groups = []
     for batches in recordings:
-        samples = list(bc.capture_windows(batches, include_smoke=True))
+        samples = list(bc.capture_windows(batches, include_smoke=True, mouse_targets=model["version"] == 4))
         ds = bc.ArenaDataset([samples], actor.config.context)
         with torch.no_grad():
             x = actor.encode(torch.stack([ds[i][0] for i in range(len(ds))]))

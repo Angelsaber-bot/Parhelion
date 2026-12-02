@@ -8,13 +8,13 @@ import type { HeroEvent, TacticalEntity, ReconMark } from './heroState.ts';
 import {
   CHARACTERS, COUNTDOWN_TICKS, END_TICKS, MATCH_TICKS, MAX_REWIND_TICKS, RESPAWN_TICKS, SCORE_LIMIT,
   MELEE_MOVE, SHIELD, SPAWN_PROTECTION_TICKS, TEAM_CAPACITY, WEAPONS, falloff, validateLoadout, loadoutWeapon, type Loadout, type Team, type TeamLayout,
-  DASH, FRAG, FRAG_KILL, GRENADE, SMOKE, TICK_HZ, UTILITY_CHARGES, validateUtility, type UtilityId,
+  DASH, FRAG, FRAG_KILL, GRENADE, SMOKE, SNAPSHOT_EVERY, TICK_HZ, UTILITY_CHARGES, validateUtility, type UtilityId,
 } from './content.ts';
 import { fragReaches, settleSmoke, smokeBlocks, launchGrenade, stepGrenade, type Grenade, type Smoke } from './grenade.ts';
 import { RULES_VERSION } from './protocol.ts';
 import { playerHitbox, rayPlayer, rayShield } from './hit.ts';
 import { lineOfSight, raycastMap, spawnAnchors, type ArenaMap, type MapAnchor, type Vec3 } from './map.ts';
-import { aimDir, applyInput, clonePlayer, newPlayer, playerEye, quant, type Input, type PlayerState, type SimEvent } from './sim.ts';
+import { AIMED_BUTTONS, PRESS_BUTTONS, aimDir, applyInput, clonePlayer, newPlayer, playerEye, quant, type Input, type PlayerState, type PressAim, type SimEvent } from './sim.ts';
 import { AIM_CONE, StatsCollector, type StatsPlayer } from './weaponStats.ts';
 
 export type Phase = 'waiting' | 'countdown' | 'live' | 'ended';
@@ -36,20 +36,32 @@ export interface Shield {
   created?: number; expires?: number;
 }
 
+interface DamageSource {
+  w: number;
+  cause: 'gun' | 'melee' | 'frag' | 'ability';
+  shooterLife?: number;
+  shotId?: number;
+  gid?: number;
+  castSeq?: number;
+  impact?: Vec3;
+}
+// Older hosts omit the damage provenance. Clients can still show a generic confirmation.
+type DamageReceipt = Partial<DamageSource> & { eventId?: number; eventTick?: number; victimLife?: number };
+
 export type NetEvent = HeroEvent
 
-  | { t: 'shot'; id: string; w: number; from: Vec3; to: Vec3[] }
+  | { t: 'shot'; id: string; w: number; from: Vec3; to: Vec3[]; shotId?: number; inputSeq?: number; eventTick?: number; shooterLife?: number }
   | { t: 'meleeStart'; id: string; w: number; windup: number; yaw: number; pitch: number }
   | { t: 'meleeStrike'; id: string; w: number; from: Vec3; to: Vec3 }
-  | { t: 'hit'; shooter: string; victim: string; dmg: number; head: boolean }
-  | { t: 'kill'; killer: string; victim: string; w: number; head: boolean }
+  | ({ t: 'hit'; shooter: string; victim: string; dmg: number; head: boolean } & DamageReceipt)
+  | ({ t: 'kill'; killer: string; victim: string; w: number; head: boolean } & DamageReceipt)
   | { t: 'shieldUp'; sid: number; owner: string }
   | { t: 'shieldBreak'; sid: number }
   // Preserve the birth heading even when later inputs change player yaw before the snapshot.
   | { t: 'spawn'; id: string; yaw?: number }
   | { t: 'phase'; phase: Phase; winner?: Team | 'draw' }
   | { t: 'fx'; id: string; kind: 'dash' | 'jump' | 'reload' }
-  | { t: 'throw'; id: string; gid: number; kind: UtilityId }
+  | { t: 'throw'; id: string; gid: number; kind: UtilityId; inputSeq?: number; ownerLife?: number }
   | { t: 'bounce'; gid: number; at: Vec3 }
   | { t: 'blast'; gid: number; owner: string; at: Vec3 }
   | { t: 'smoke'; sid: number; owner: string; at: Vec3 };
@@ -65,6 +77,9 @@ export interface PlayerInfo {
   bot: boolean;
 }
 
+/** Damage receipts can also arrive before the next full snapshot. */
+export type ImmediateDamage = Extract<NetEvent, { t: 'hit' | 'kill' }> & { eventId: number; eventTick: number };
+
 export interface PlayerSnap extends PlayerState {
   name: string;
   skins: number[];
@@ -78,6 +93,10 @@ export interface PlayerSnap extends PlayerState {
 
 export interface Snapshot {
   rulesVersion: number;
+  /** True when every accepted throw echoes its input sequence and originating life. */
+  throwReceipts?: true;
+  /** This host consumes optional physical press edges and the aim recorded at each press. */
+  inputEdges?: true;
   tick: number;
   layout: TeamLayout;
   phase: Phase;
@@ -98,6 +117,8 @@ interface Slot {
   info: PlayerInfo;
   queue: Input[];
   credits: number;
+  /** Last input simulated, excluding queued inputs discarded between rounds. */
+  lastAppliedSeq: number;
   controller?: Controller;
   kills: number;
   deaths: number;
@@ -123,7 +144,12 @@ export class Match {
   tick = 0;
   readonly heroes = new HeroSystem(this);
   emit(event: NetEvent) { this.events.push(event); if(event.t==='ability')this.stats.abilityEvent(event.id,event.action,event.amount??1); }
-  heroDamage(owner:string, team:Team, victim:string, damage:number, weapon:number) { this.damage(this.slots.get(owner) ?? {state:{id:owner,team},kills:0},victim,damage,false,weapon); }
+  heroDamage(owner: string, team: Team, victim: string, damage: number, weapon: number, cast?: Pick<TacticalEntity, 'lifeId' | 'castSeq'>) {
+    const attacker = this.slots.get(owner);
+    this.damage(attacker ?? { state: { id: owner, team }, kills: 0 }, victim, damage, false, {
+      w: weapon, cause: 'ability', shooterLife: cast?.lifeId ?? attacker?.state.lifeId, castSeq: cast?.castSeq ?? attacker?.state.ability.castSeq,
+    });
+  }
   phase: Phase = 'waiting';
   /** After a match ends: false (default) holds on the results until rematch(); true restarts by itself. */
   autoRestart = false;
@@ -133,6 +159,7 @@ export class Match {
   grenades: Grenade[] = [];
   smokes: Smoke[] = [];
   private nextGrenade = 1;
+  private nextEventId = 1;
   /** Training range only: untimed, never ends, dummies seated at fixed posts and back in a second. */
   practice: { homes: Map<string, { x: number; y: number; z: number; yaw: number }>; respawnTicks: number } | null = null;
   readonly slots = new Map<string, Slot>();
@@ -177,7 +204,7 @@ export class Match {
     const slot: Slot = {
       state: newPlayer(id, info.team, char, loadout, utility),
       info: { ...info, char, skins, loadout, utility },
-      queue: [], credits: 0, controller, kills: 0, deaths: 0, respawn: 0, spawnProtectedUntilTick: 0, meleeReadyTick: 0, melee: null,
+      queue: [], credits: 0, lastAppliedSeq: -1, controller, kills: 0, deaths: 0, respawn: 0, spawnProtectedUntilTick: 0, meleeReadyTick: 0, melee: null,
     };
     this.slots.set(id, slot);
     this.stats.join(statsPlayer(slot));
@@ -234,6 +261,7 @@ export class Match {
         slot.credits--;
         this.heroes.input(slot.state, inp);
         const events = applyInput(this.map, slot.state, inp, this.foesOf(slot.state));
+        slot.lastAppliedSeq = slot.state.lastSeq;
         // A swap cancels the armed hit immediately, even if a catch-up batch swaps back.
         if (slot.melee && slot.melee.weapon !== slot.state.weapon) slot.melee = null;
         for (const ev of events) this.handle(slot, ev);
@@ -445,8 +473,9 @@ export class Match {
         if (this.phase === 'ended') break;
         if (ev.utility === 'frag') this.endProtection(slot);
         const g = launchGrenade(this.map, this.nextGrenade++, id, slot.state.team, ev.utility, ev.origin, ev.dir, ev.carry);
+        g.ownerLife = slot.state.lifeId;
         this.grenades.push(g);
-        this.events.push({ t: 'throw', id, gid: g.id, kind: g.kind });
+        this.events.push({ t: 'throw', id, gid: g.id, kind: g.kind, inputSeq: ev.seq, ownerLife: g.ownerLife });
         break;
       }
       case 'dash': case 'jump': case 'reload':
@@ -479,7 +508,7 @@ export class Match {
     const w = WEAPONS[ev.weapon];
     const pos = this.rewound(ev.view);
     const ends: Vec3[] = [];
-    const damage = new Map<string, { dmg: number; head: boolean; t: number }>();
+    const damage = new Map<string, { dmg: number; head: boolean; t: number; impact: Vec3 }>();
     const human = this.stats.on && !slot.info.bot;
     const aim = human ? this.aimedDistance(shooter, ev.origin, ev.dirs, pos) : null;
     let pelletHits = 0, shieldHit = false;
@@ -501,7 +530,8 @@ export class Match {
       }
       const device = this.heroes.shoot(ev.origin,d,best,t=>w.damage*falloff(w,t));
       if(device<best) {best=device; target=null;}
-      ends.push([quant(ev.origin[0] + d[0] * best), quant(ev.origin[1] + d[1] * best), quant(ev.origin[2] + d[2] * best)]);
+      const end: Vec3 = [quant(ev.origin[0] + d[0] * best), quant(ev.origin[1] + d[1] * best), quant(ev.origin[2] + d[2] * best)];
+      ends.push(end);
       if (!target) continue;
       let dmg = w.damage * falloff(w, best);
       if (target.kind === 'shield') {
@@ -509,24 +539,26 @@ export class Match {
         this.damageShield(target.sh, dmg);
       } else {
         pelletHits++;
-        const acc = damage.get(target.id) ?? { dmg: 0, head: false, t: best };
+        const acc = damage.get(target.id) ?? { dmg: 0, head: false, t: best, impact: end };
         acc.dmg += dmg * (target.head ? w.headMul : 1);
         acc.head ||= target.head;
-        acc.t = Math.min(acc.t, best);
+        if (best < acc.t) { acc.t = best; acc.impact = end; }
         damage.set(target.id, acc);
       }
     }
-    this.events.push({ t: 'shot', id: shooter.id, w: ev.weapon, from: ev.origin.map(quant) as Vec3, to: ends });
+    const shotId = this.nextEventId++;
+    this.events.push({ t: 'shot', id: shooter.id, w: ev.weapon, from: ev.origin.map(quant) as Vec3, to: ends,
+      shotId, inputSeq: ev.seq, eventTick: this.tick, shooterLife: shooter.lifeId });
     if (human) {
       let hitDist: number | null = null, head = false;
       for (const v of damage.values()) { hitDist = Math.min(hitDist ?? Infinity, v.t); head ||= v.head; }
       this.stats.shot(shooter.id, ev.weapon, { pellets: ev.dirs.length, pelletHits, head, shield: shieldHit, hitDist, aimDist: aim!.dist, enemyAlive: aim!.enemyAlive });
     }
     if (this.phase === 'ended') return;
-    for (const [vid, { dmg, head, t }] of damage) {
+    for (const [vid, { dmg, head, t, impact }] of damage) {
       const v=this.player(vid)!,h=pos.get(vid)!;
       const raw=this.spawnProtected(vid)?0:this.heroes.absorb(v,dmg,ev.origin,{x:h[0],y:h[1],z:h[2],life:h[5],yaw:h[6],pitch:h[7],guard:h[8],guardSeq:h[9]},shooter.id);
-      this.damage(slot,vid,Math.round(raw),head,ev.weapon,t);
+      this.damage(slot, vid, Math.round(raw), head, { w: ev.weapon, cause: 'gun', shooterLife: shooter.lifeId, shotId, impact }, t);
     }
   }
 
@@ -624,7 +656,8 @@ export class Match {
     }
     if (victim) {
       if (human) this.stats.swingHit(p.id, attack.weapon, 'player');
-      this.damage(slot, victim, this.spawnProtected(victim)?0:this.heroes.absorb(this.player(victim)!,w.damage,origin,undefined,p.id), false, attack.weapon, nearest);
+      this.damage(slot, victim, this.spawnProtected(victim)?0:this.heroes.absorb(this.player(victim)!,w.damage,origin,undefined,p.id), false,
+        { w: attack.weapon, cause: 'melee', shooterLife: p.lifeId, impact: end.map(quant) as Vec3 }, nearest);
       return true;
     }
     return false;
@@ -655,11 +688,12 @@ export class Match {
     if (shield.hp <= 0) this.events.push({ t: 'shieldBreak', sid: shield.id });
   }
 
-  private damage(from: Pick<Slot, 'kills'> & { state: { id: string; team: Team } }, victimId: string, dmg: number, head: boolean, weapon: number, dist: number | null = null): void {
+  private damage(from: Pick<Slot, 'kills'> & { state: { id: string; team: Team } }, victimId: string, dmg: number, head: boolean, source: DamageSource, dist: number | null = null): void {
     // Warmup/countdown shots may be visible, but cannot pre-populate the next round's score.
     if (this.phase !== 'live') return;
     const v = this.slots.get(victimId);
     if (!v || !v.state.alive || dmg <= 0 || this.spawnProtected(victimId)) return;
+    const weapon = source.w;
     if (WEAPONS[weapon]?.kind === 'gun' && WEAPONS[v.state.weapon]?.kind === 'melee') dmg = Math.max(1, Math.round(dmg * MELEE_MOVE.gunDamageTaken));
     if (WEAPONS[weapon]?.kind === 'gun' && this.heroes.protectedByBanner(v.state)) dmg = Math.max(1, Math.round(dmg * HERO_COMBAT.prayer.resist));
     if (v.state.exposedUntil > this.tick) dmg = Math.round(dmg * HERO_COMBAT.edict.vulnerable);
@@ -667,7 +701,8 @@ export class Match {
     const applied = Math.min(v.state.hp, dmg);
     v.state.hp = Math.max(0, v.state.hp - dmg);
     this.stats.damage(from.state.id, victimId, weapon, applied, head, v.state.hp <= 0, this.tick, dist);
-    this.events.push({ t: 'hit', shooter: from.state.id, victim: victimId, dmg, head });
+    const receipt = { ...source, eventTick: this.tick, victimLife: v.state.lifeId };
+    this.events.push({ t: 'hit', shooter: from.state.id, victim: victimId, dmg, head, ...receipt, eventId: this.nextEventId++ });
     if (v.state.hp > 0) return;
     v.state.alive = false;
     this.heroes.clearLife(victimId);
@@ -676,7 +711,7 @@ export class Match {
     v.deaths++;
     from.kills++;
     if (this.phase === 'live') this.score[from.state.team]++;
-    this.events.push({ t: 'kill', killer: from.state.id, victim: victimId, w: weapon, head });
+    this.events.push({ t: 'kill', killer: from.state.id, victim: victimId, head, ...receipt, eventId: this.nextEventId++ });
   }
 
   /** Flight, fuses, frag blasts and smoke clouds; all on the authoritative tick. */
@@ -716,6 +751,7 @@ export class Match {
     if (this.phase !== 'live') return;
     // A thrower who already left still owns the blast: it kills, credited to their team.
     const owner = this.slots.get(g.owner) ?? { state: { id: g.owner, team: g.team }, kills: 0 };
+    const source: DamageSource = { w: FRAG_KILL, cause: 'frag', shooterLife: g.ownerLife, gid: g.id };
     for (const [id, s] of this.slots) {
       const p = s.state;
       if (!p.alive || (p.team === g.team && id !== g.owner)) continue;
@@ -744,8 +780,12 @@ export class Match {
       if (id === g.owner) {
         if (this.spawnProtected(id)) continue;
         const self = Math.min(p.hp - 1, FRAG.selfDamage);
-        if (self > 0) { this.heroes.damaged(p); p.hp -= self; this.events.push({ t: 'hit', shooter: id, victim: id, dmg: self, head: false }); }
-      } else this.damage(owner, id, p.hp, false, FRAG_KILL); // reached = dead
+        if (self > 0) {
+          this.heroes.damaged(p); p.hp -= self;
+          this.events.push({ t: 'hit', shooter: id, victim: id, dmg: self, head: false, ...source,
+            victimLife: p.lifeId, eventTick: this.tick, eventId: this.nextEventId++ });
+        }
+      } else this.damage(owner, id, p.hp, false, source); // reached = dead
     }
     this.heroes.blast(at,FRAG.radius);
     // Enemy shields caught in the radius are blown apart too.
@@ -756,6 +796,19 @@ export class Match {
     const frame = new Map<string, HistoricalPose>();
     for (const [id, s] of this.slots) frame.set(id, [s.state.x, s.state.y, s.state.z, s.state.alive, s.state.crouched, s.state.lifeId, s.state.yaw, s.state.pitch, s.state.ability.phase==='guard', s.state.ability.castSeq]);
     this.history[this.tick % HISTORY] = frame;
+  }
+
+  /** All three hosts publish the same fixed-step stream. Full snapshots retain every receipt. */
+  stepSnapshot(onDamage?: (events: ImmediateDamage[]) => void, afterStep?: (events: readonly NetEvent[]) => void): Snapshot | null {
+    this.step();
+    afterStep?.(this.events);
+    if (this.tick % SNAPSHOT_EVERY === 0) return this.snapshot();
+    if (onDamage && this.events.length) {
+      const receipts = this.events.filter((e): e is ImmediateDamage =>
+        (e.t === 'hit' || e.t === 'kill') && e.eventId !== undefined && e.eventTick === this.tick);
+      if (receipts.length) onDamage(receipts);
+    }
+    return null;
   }
 
   /** Full snapshot; drains pending events. */
@@ -770,7 +823,7 @@ export class Match {
     const events = this.events;
     this.events = [];
     return {
-      rulesVersion: RULES_VERSION, tick: this.tick, layout: this.layout, phase: this.phase, phaseT: this.phaseT,
+      rulesVersion: RULES_VERSION, throwReceipts: true, inputEdges: true, tick: this.tick, layout: this.layout, phase: this.phase, phaseT: this.phaseT,
       score: { ...this.score }, players, shields: this.shields.map((s) => ({ ...s })),
       entities: this.heroes.entities.map(e=>({...e})), marks: this.heroes.marks.map(e=>({...e})),
       grenades: this.grenades.map((g) => ({ ...g })), smokes: this.smokes.map((s) => ({ ...s })), events,
@@ -792,12 +845,27 @@ export function sanitize(raw: unknown): Input | null {
   const seq = num(r.seq, 0, 2 ** 31);
   const yaw = num(r.yaw, -1e4, 1e4), pitch = num(r.pitch, -1.5, 1.5);
   if (seq === null || yaw === null || pitch === null) return null;
+  const buttons = ((num(r.buttons, 0, 2 ** 31 - 1) ?? 0) | 0) & 255;
+  const edgeBits = r.pressed;
+  const pressed = typeof edgeBits === 'number' && Number.isInteger(edgeBits) && edgeBits >= 0 && edgeBits <= 255
+    ? edgeBits & PRESS_BUTTONS & buttons : 0;
+  let pressAim: PressAim | undefined;
+  if (pressed && r.pressAim && typeof r.pressAim === 'object') {
+    for (const bit of AIMED_BUTTONS) {
+      if (!(pressed & bit)) continue;
+      const pair = (r.pressAim as Record<number, Partial<Input> | null>)[bit];
+      const clickYaw = num(pair?.yaw, -1e4, 1e4), clickPitch = num(pair?.pitch, -1.45, 1.45);
+      if (clickYaw !== null && clickPitch !== null) (pressAim ??= {})[bit] = { yaw: clickYaw, pitch: clickPitch };
+    }
+  }
   return {
     seq: Math.floor(seq),
     mx: Math.round(num(r.mx, -1, 1) ?? 0),
     mz: Math.round(num(r.mz, -1, 1) ?? 0),
     yaw, pitch,
-    buttons: ((num(r.buttons, 0, 2 ** 31 - 1) ?? 0) | 0) & 255,
+    buttons,
+    ...(pressed ? { pressed } : {}),
+    ...(pressAim ? { pressAim } : {}),
     weapon: typeof r.weapon === 'number' && Number.isInteger(r.weapon) && r.weapon >= 0 && r.weapon < 3 ? r.weapon : -1,
     view: num(r.view, 0, 2 ** 31) ?? 0,
   };

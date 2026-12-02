@@ -8,6 +8,7 @@ import { quant } from './sim.ts';
 
 export interface Grenade {
   id: number; owner: string; team: Team; kind: UtilityId;
+  ownerLife?: number;
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   fuse: number; // frag ticks left, zero while waiting for contact; smoke has no fuse
   rest: boolean;

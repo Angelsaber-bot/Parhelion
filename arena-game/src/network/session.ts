@@ -7,12 +7,12 @@ import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
 import { learnedOpponent } from '../../shared/learnedOpponent.ts';
 import type { ExplorationModel } from '../../shared/exploration.ts';
 import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
-import { randomBotHero, DT, SNAPSHOT_EVERY, TEAM_CAPACITY, randomBotLoadout, randomBotUtility, type Team } from '../../shared/content.ts';
+import { randomBotHero, DT, TEAM_CAPACITY, randomBotLoadout, randomBotUtility, type Team } from '../../shared/content.ts';
 import type { ArenaMap } from '../../shared/map.ts';
-import { Match, type Snapshot } from '../../shared/match.ts';
+import { Match, type ImmediateDamage, type Snapshot } from '../../shared/match.ts';
 import { applyPracticeLoadout, getRangeMap, resetDummies, setupRange } from '../../shared/trainingRange.ts';
 import type { Loadout, UtilityId } from '../../shared/content.ts';
-import { isWorkerUrl, normalizeRoomCode, PRIVATE_ROOM_NAME, ROOM_NAME, RULES_VERSION, assertRulesVersion, type JoinOptions } from '../../shared/protocol.ts';
+import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
 import type { Input } from '../../shared/sim.ts';
 import type { MatchRecord } from '../../shared/weaponStats.ts';
 
@@ -28,6 +28,9 @@ export interface Session {
   readonly closeReason?: string;
   send(inputs: Input[]): void;
   onSnapshot: (s: Snapshot) => void;
+  onDamage?: (events: ImmediateDamage[]) => void;
+  onRoomRtt?: (ms: number) => void;
+  onFeedback?: (feedback: RoomFeedback) => void;
   onClose: (reason: string) => void;
   close(): void;
   /** Ask for the next match after the results screen. */
@@ -46,9 +49,36 @@ export interface PracticeControls {
   resetDummies(): void;
 }
 
+function sendInputBatches(inputs: Input[], send: (batch: Input[]) => void) {
+  if (!inputs.length) return;
+  if (inputs.length <= MAX_INPUTS_PER_MESSAGE) { send(inputs); return; }
+  for (let start = 0; start < inputs.length; start += MAX_INPUTS_PER_MESSAGE) {
+    send(inputs.slice(start, start + MAX_INPUTS_PER_MESSAGE));
+  }
+}
+
+/** Echoes travel over the live match socket, independently of input and snapshot cadence. */
+function startRoomRtt(send: (token: number) => void, sample: (ms: number) => void) {
+  let token = 0, sentAt: number | undefined;
+  const interval = setInterval(() => {
+    token = (token + 1) & 0x7fffffff;
+    sentAt = performance.now();
+    send(token);
+  }, 1000);
+  return {
+    pong(value: unknown) {
+      if (value !== token || sentAt === undefined) return;
+      const elapsed = performance.now() - sentAt;
+      sentAt = undefined;
+      sample(elapsed);
+    },
+    stop() { clearInterval(interval); sentAt = undefined; },
+  };
+}
+
 export async function joinOnline(url: string, opts: JoinOptions): Promise<Session> {
   // An absent false filter matches rooms of either bot policy; always send a boolean.
-  opts = { ...opts, rulesVersion: RULES_VERSION, contentManifest:CONTENT_MANIFEST, bots: opts.bots === true };
+  opts = { ...opts, rulesVersion: RULES_VERSION, contentManifest:CONTENT_MANIFEST, immediateDamage: true, fastFeedback: true, bots: opts.bots === true };
   if (opts.room !== undefined) {
     const code = normalizeRoomCode(opts.room);
     if (!code) throw new Error('房间号应为 5 位字母或数字（不含 O、0、I、1）');
@@ -61,9 +91,10 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
   // Do not let the SDK silently retry a session that the server cannot restore.
   room.reconnection.enabled = false;
   let closed = false, closeReason: string | undefined;
+  let roomRtt: ReturnType<typeof startRoomRtt> | undefined;
   const closeRoom = () => {
     if (closed) return;
-    closed = true; room.reconnection.enabled = false;
+    closed = true; roomRtt?.stop(); room.reconnection.enabled = false;
     try { void room.leave().catch(() => {}); } catch { /* terminal local ownership */ }
   };
   const s: Session = {
@@ -73,35 +104,43 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
     mapId: mapIdOf(opts.map),
     roomCode: opts.room,
     get closeReason() { return closeReason; },
-    send: (inputs) => { if (!closed) room.send('input', inputs); },
+    send: (inputs) => { if (!closed) sendInputBatches(inputs, batch => room.send('input', batch)); },
     onSnapshot: () => {},
     onClose: () => {},
     close: closeRoom,
     rematch: () => { if (!closed) room.send('rematch', true); },
     setPaused: () => {},
   };
+  room.onMessage('damage', (events: ImmediateDamage[]) => { if (!closed) s.onDamage?.(events); });
+  room.onMessage('pong', token => roomRtt?.pong(token));
+  room.onMessage('feedback', (feedback: RoomFeedback) => { if (!closed && roomRtt) s.onFeedback?.(feedback); });
   room.onMessage('snap', (snap: Snapshot) => {
     if (closed) return;
     try { assertRulesVersion(snap.rulesVersion); }
     catch (error) { closeReason = (error as Error).message; closeRoom(); s.onClose(closeReason); return; }
     s.onSnapshot(snap);
   });
+  room.onLeave((code: number) => {
+    if (closed) return;
+    closed = true; roomRtt?.stop(); closeReason = `disconnected (${code})`; s.onClose(closeReason);
+  });
   // Old servers accept unknown join fields but advertise no current rules version: fail before starting prediction.
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => { closeRoom(); reject(new Error('服务器版本握手超时，请更新客户端与服务器到同一版本。')); }, 5000);
-    room.onMessage('welcome', (welcome: { rulesVersion?: number;contentManifest?:string;map?:string }) => {
+    room.onMessage('welcome', (welcome: ServerMessages['welcome']) => {
       if (closed) return;
       clearTimeout(timeout);
       // A private room plays its first player's map, whatever this player had selected.
       if (typeof welcome.map === 'string') Object.assign(s, { map: getMap(welcome.map), mapId: mapIdOf(welcome.map) });
-      try { assertRulesVersion(welcome.rulesVersion);assertContentManifest(welcome.contentManifest); resolve(); }
+      try {
+        assertRulesVersion(welcome.rulesVersion);
+        assertContentManifest(welcome.contentManifest);
+        if (welcome.fastFeedback === true) roomRtt ??= startRoomRtt(token => room.send('ping', token), ms => s.onRoomRtt?.(ms));
+        resolve();
+      }
       catch (error) { closeRoom(); reject(error); }
     });
     room.onLeave(() => { clearTimeout(timeout); reject(new Error('服务器在版本确认前断开连接')); });
-  });
-  room.onLeave((code: number) => {
-    if (closed) return;
-    closed = true; closeReason = `disconnected (${code})`; s.onClose(closeReason);
   });
   return s;
 }
@@ -109,21 +148,13 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
 /** Public server: plain-JSON WebSocket to the Cloudflare Durable Object room (worker/index.ts). */
 function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
   const ws = new WebSocket(`${url.trim().replace(/\/?(\?.*)?$/, '')}?o=${encodeURIComponent(JSON.stringify(opts))}`);
-  // batch inputs to ~30 Hz: halves the message count (the free Cloudflare tier counts messages)
-  let outbox: Input[] = [];
-  let flush: ReturnType<typeof setTimeout> | null = null;
-  const clearQueued = () => { if (flush) clearTimeout(flush); flush = null; outbox = []; };
-  const sendNow = () => {
-    flush = null;
-    if (outbox.length && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'input', d: outbox }));
-    outbox = [];
-  };
   return new Promise((resolve, reject) => {
     let s: Session | null = null, terminal = false, closeReason: string | undefined;
+    let roomRtt: ReturnType<typeof startRoomRtt> | undefined;
     const endSocket = (notify?: string, closeCode?: number) => {
       if (terminal) return;
       terminal = true; closeReason = notify;
-      clearTimeout(timeout); clearQueued();
+      clearTimeout(timeout); roomRtt?.stop();
       ws.onmessage = null; ws.onerror = null; ws.onclose = null;
       try {
         if (closeCode !== undefined && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) ws.close(closeCode);
@@ -146,30 +177,35 @@ function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
         catch (error) { if (s) endSocket((error as Error).message, 1000); else failJoin(error); return; }
         s?.onSnapshot(snap);
       }
+      else if (msg.t === 'damage' && Array.isArray(msg.d)) s?.onDamage?.(msg.d as ImmediateDamage[]);
+      else if (msg.t === 'pong') roomRtt?.pong(msg.d);
+      else if (msg.t === 'feedback' && roomRtt) s?.onFeedback?.(msg.d as RoomFeedback);
       else if (msg.t === 'welcome' && !s) {
         clearTimeout(timeout);
-        try { assertRulesVersion((msg.d as { rulesVersion?: number }).rulesVersion);assertContentManifest((msg.d as {contentManifest?:string}).contentManifest); }
+        const welcome = msg.d as ServerMessages['welcome'];
+        try { assertRulesVersion(welcome.rulesVersion); assertContentManifest(welcome.contentManifest); }
         catch (error) { failJoin(error); return; }
         s = {
-          id: (msg.d as { id: string }).id,
+          id: welcome.id,
           online: true,
           // A private room plays its first player's map, whatever this player had selected.
-          map: getMap((msg.d as { map?: string }).map ?? opts.map),
-          mapId: mapIdOf((msg.d as { map?: string }).map ?? opts.map),
+          map: getMap(welcome.map ?? opts.map),
+          mapId: mapIdOf(welcome.map ?? opts.map),
           roomCode: opts.room,
           get closeReason() { return closeReason; },
           send: (inputs) => {
             if (terminal || ws.readyState !== WebSocket.OPEN) return;
-            outbox.push(...inputs);
-            if (outbox.length > 16) sendNow();
-            else flush ??= setTimeout(sendNow, 30);
+            sendInputBatches(inputs, batch => ws.send(JSON.stringify({ t: 'input', d: batch })));
           },
           onSnapshot: () => {},
           onClose: () => {},
           close: () => endSocket(undefined, 1000),
-          rematch: () => { clearQueued(); if (!terminal && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'rematch' })); },
+          rematch: () => { if (!terminal && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'rematch' })); },
           setPaused: () => {},
         };
+        if (welcome.fastFeedback === true) roomRtt = startRoomRtt(token => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'ping', d: token }));
+        }, ms => s?.onRoomRtt?.(ms));
         resolve(s);
       } else if (msg.t === 'error' && !s) failJoin(new Error(String(msg.d)));
     };
@@ -235,8 +271,8 @@ function runLocal(match: Match, id: string): Session {
     last = now;
     while (acc >= DT) {
       acc -= DT;
-      match.step();
-      if (match.tick % SNAPSHOT_EVERY === 0) s.onSnapshot(match.snapshot());
+      const snap = match.stepSnapshot(s.onDamage);
+      if (snap) s.onSnapshot(snap);
     }
     deliver();
   }, 4);

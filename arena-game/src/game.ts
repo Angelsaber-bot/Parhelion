@@ -13,10 +13,11 @@ import { explorationScene, visibleSmokeDepths } from '../shared/exploration.ts';
 import { rayPlayer, rayShield } from '../shared/hit.ts';
 import { tacticalArea, raycastMap, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
 import { type NetEvent, type PlayerSnap, type Snapshot } from '../shared/match.ts';
+import type { RoomFeedback } from '../shared/protocol.ts';
 import { SnapshotInterpolation, type RemotePose } from './network/snapshotInterpolation.ts';
 import { BackgroundTicker } from './network/backgroundTicker.ts';
-import { aimDir, applyInput, clonePlayer, playerEye, quantAngle, type Input, type PlayerState, type SimEvent } from '../shared/sim.ts';
-import { sfx } from './rendering/audio.ts';
+import { BTN, aimDir, applyInput, clonePlayer, playerEye, quantAngle, type Input, type PlayerState, type SimEvent } from '../shared/sim.ts';
+import { remoteShotMix, sfx } from './rendering/audio.ts';
 import type { Controls } from './player/controls.ts';
 import type { Hud } from './ui/hud.ts';
 import { Feel } from './player/feel.ts';
@@ -29,6 +30,10 @@ import { RangeStats } from './ui/rangeStats.ts';
 import { AIM_FOV } from './player/aim.ts';
 import type { HumanDemo } from './player/humanDemo.ts';
 
+type LocalShot = Extract<SimEvent, { type: 'fire' }>;
+// Covers the held weapon's fast kick and its softer return. Background ticks can outlive both.
+const SHOT_PRESENTATION_SECONDS = .12;
+
 export class Game {
   lesson:HeroLesson|null=null;
   private me: PlayerState | null = null;
@@ -38,22 +43,27 @@ export class Game {
   private readonly interpolation = new SnapshotInterpolation();
   private remotes: RemotePose[] = [];
   private latest: Snapshot | null = null;
-  private meleeContact: Vec3 | null = null; // server contact point of my latest swing
+  private queuedShot: { event: LocalShot; born: number; lifeId: number } | null = null;
   private acc = 0;
   private last = performance.now();
   private background = new BackgroundTicker((seconds) => { if (this.running && !this.paused) this.advance(Math.min(.25, seconds)); });
   private smooth: Vec3 = [0, 0, 0];
+  /** Last collision-resolved step, relative to the current predicted feet so it follows reconciliation. */
+  private lastMovement: Vec3 | null = null;
+  private readonly reticleMovement = { moving: false };
   private raf = 0;
   private running = true;
   private pausedFrames=new FrameGate(10);
-  /** Round trip from pressing a key to the server's snapshot confirming it (smoothed), and when each input left. */
-  private rtt = 0;
+  private roomRttMs: number | null = null;
+  private inputConfirmationMs: number | null = null;
   private sentAt = new Map<number, number>();
   private names = new Map<string, PlayerSnap>();
+  private readonly presentedDamage = new Set<number>();
+  private readonly predictedThrows = new Map<number, number>(); // input sequence → originating life
+  private lastThrowGid = 0;
   private readonly map: ArenaMap;
   private feel = new Feel();
   private aim = new AimState();
-  private aimWeapon = -1;
   /** Frozen: no input, no simulation (offline), no animation, effects or render clock. */
   paused = false;
   /** Results screen is up (match ended, waiting for 再来一局 / 返回大厅). */
@@ -75,11 +85,34 @@ export class Game {
   ) {
     this.map = session.map;
     this.rangeStats = session.practice ? new RangeStats() : null;
+    scene.telemetry?.session(session.mapId ?? session.map.data.mapId, session.practice ? 'range' : session.online ? 'online' : 'offline', scene.graphicsQuality);
     // Hud and ArenaScene are reused after returning to the lobby: clear them before
     // the first snapshot of a new session, not three seconds later at live phase.
     this.controls.clearAll(); this.controls.resultsScoreboard = false; this.controls.weapon = 0;
     this.resetAim(); this.hud.resetRound(); this.scene.clearCombatEffects();
     session.onSnapshot = (s) => this.onSnapshot(s);
+    session.onDamage = events => {
+      if (!this.running || this.latest?.phase !== 'live') return;
+      for (const event of events) {
+        // A late duplicate or a life first introduced in the upcoming snapshot needs no early UI.
+        if (event.eventTick <= this.latest.tick) continue;
+        const shooter = this.names.get(event.t === 'kill' ? event.killer : event.shooter);
+        const victim = this.names.get(event.victim);
+        if (!shooter || !victim || (event.victimLife !== undefined && victim.lifeId !== event.victimLife)) continue;
+        if (event.t === 'kill' && event.victimLife !== undefined) {
+          this.interpolation.confirmDeath(event.victim, event.victimLife, event.eventTick);
+          if (this.me?.id === event.victim && this.me.lifeId === event.victimLife) {
+            this.me.alive = false;
+            this.me.hp = 0;
+          }
+        }
+        this.onEvent(event);
+      }
+    };
+    if (session.online) {
+      session.onFeedback = (feedback) => this.onFeedback(feedback);
+      session.onRoomRtt = (ms) => { if (this.running && Number.isFinite(ms) && ms >= 0) this.roomRttMs = ms; };
+    }
     session.onClose = (r) => this.stop(r);
     this.raf = requestAnimationFrame((t) => this.frame(t));
     // Online only: a background window keeps sending its moves instead of freezing its player.
@@ -103,17 +136,49 @@ export class Game {
 
   // ---------- network ----------
 
+  /** Each input contributes once, at the first applied-sequence receipt or state snapshot that covers it. */
+  private confirmInputs(applied: number, now: number) {
+    let count = 0, totalMs = 0;
+    for (const [seq, sampledAt] of this.sentAt) {
+      if (seq > applied) break;
+      totalMs += now - sampledAt;
+      count++;
+      this.sentAt.delete(seq);
+    }
+    if (count) {
+      const average = totalMs / count;
+      // Give a three-input cumulative receipt three samples' weight, including its oldest input.
+      const weight = 1 - Math.pow(.96, count);
+      this.inputConfirmationMs = this.inputConfirmationMs === null ? average : this.inputConfirmationMs + (average - this.inputConfirmationMs) * weight;
+    }
+  }
+
+  private onFeedback(feedback: RoomFeedback) {
+    if (!this.running || (this.latest && feedback.tick <= this.latest.tick)) return;
+    this.confirmInputs(feedback.seq, performance.now());
+    if (this.latest?.phase !== 'live' || !this.me?.alive || this.ended) return;
+    for (const hit of feedback.events ?? []) {
+      if (hit.shooter !== this.session.id && hit.victim !== this.session.id) continue;
+      if (hit.eventId === undefined || !Number.isSafeInteger(hit.eventId)) continue;
+      const victim = this.names.get(hit.victim);
+      if (!victim || (hit.victimLife !== undefined && victim.lifeId !== hit.victimLife)) continue;
+      this.onEvent(hit);
+    }
+  }
+
   private onSnapshot(s: Snapshot) {
     if (!this.running || (this.latest && s.tick <= this.latest.tick)) return;
+    const snapshotStart = this.scene.telemetry ? performance.now() : 0;
     const previousPhase = this.latest?.phase;
     if (s.phase === 'live' && previousPhase !== 'live') this.humanDemo?.beginRound();
     if (s.phase === 'ended' && previousPhase !== 'ended') this.humanDemo?.pause();
-    if ((previousPhase === 'ended' && s.phase !== 'ended') || (s.phase === 'live' && previousPhase !== 'live')) {
+    const resetRound = (previousPhase === 'ended' && s.phase !== 'ended') || (s.phase === 'live' && previousPhase !== 'live');
+    if (resetRound) {
       const wasEnded = this.ended;
-      this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.rtt = 0;
+      this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.inputConfirmationMs = null;
       this.smooth = [0, 0, 0]; this.acc = 0; this.streak = 0;
       this.feel = new Feel(); this.controls.clearAll(); this.controls.resultsScoreboard = false;
-      this.controls.weapon = 0; this.aimWeapon = -1; this.resetAim(); this.hud.resetRound(); this.scene.clearCombatEffects();
+      this.controls.weapon = 0; this.resetAim(); this.hud.resetRound(); this.scene.clearCombatEffects();
       this.rematchPending = false; this.ended = false; this.paused = false; this.session.setPaused(false);
       if (wasEnded) this.onRestart();
     }
@@ -126,25 +191,37 @@ export class Game {
     if (mine) {
       const before = this.me;
       const next = clonePlayer(mine);
-      const sent = this.sentAt.get(mine.lastSeq);
-      if (sent !== undefined) { const sample = now - sent; this.rtt = this.rtt ? this.rtt + (sample - this.rtt) * .15 : sample; }
-      for (const seq of this.sentAt.keys()) if (seq <= mine.lastSeq) this.sentAt.delete(seq);
+      if (this.interpolation.confirmedDead(mine)) { next.alive = false; next.hp = 0; }
+      if (resetRound || before?.lifeId !== next.lifeId) this.reticleMovement.moving = false;
+      this.confirmInputs(mine.lastSeq, now);
       this.pending = this.pending.filter((i) => i.seq > mine.lastSeq);
       const foes = this.foes(next);
-      for (const i of this.pending) {predictAbility(this.map,next,i,s);applyInput(this.map, next, i, foes);}
-      if (before && before.alive && next.alive) {
-        const dx = before.x - next.x, dy = before.y - next.y, dz = before.z - next.z;
-        if (Math.hypot(dx, dy, dz) < 2) {
-          this.smooth[0] += dx; this.smooth[1] += dy; this.smooth[2] += dz;
-        } else this.smooth = [0, 0, 0];
+      for (const i of this.pending) {predictAbility(this.map,next,i,s);applyInput(this.map, next, i, foes, this.reticleMovement);}
+      if (!resetRound && before?.alive && next.alive && before.lifeId === next.lifeId
+        && Math.hypot(before.x - next.x, before.y - next.y, before.z - next.z) < 2) {
+        this.smooth[0] += before.x - next.x;
+        this.smooth[1] += before.y - next.y;
+        this.smooth[2] += before.z - next.z;
+      } else {
+        this.smooth = [0, 0, 0];
+        this.lastMovement = null;
       }
       if (!this.me) { this.controls.yaw = mine.yaw; this.controls.pitch = 0; }
+      if (before && before.lifeId !== mine.lifeId) {
+        this.feel = new Feel();
+        if (!resetRound) this.scene.viewmodel.resetMotion();
+        this.resetAim();
+      }
       this.me = next;
     }
     for (const e of s.events) this.onEvent(e);
+    // This snapshot includes all throw results through lastSeq. Drop rejected predictions
+    // only after their matching receipts had the opportunity to suppress the local echo.
+    if (mine) for (const seq of this.predictedThrows.keys()) if (seq <= mine.lastSeq) this.predictedThrows.delete(seq);
     // A late join or missed event batch still shows the current authoritative result state.
     if (s.phase === 'ended' && !this.ended) this.onEvent({ t: 'phase', phase: 'ended',
       winner: s.score.A === s.score.B ? 'draw' : s.score.A > s.score.B ? 'A' : 'B' });
+    this.scene.telemetry?.snapshot(snapshotStart, s.layout);
   }
 
   private distance(at: readonly number[]) { const me = this.me; return me ? Math.hypot(at[0] - me.x, at[1] - me.y, at[2] - me.z) : 30; }
@@ -153,7 +230,18 @@ export class Game {
   private rangeStatsAt = 0;
 
   private onEvent(e: NetEvent) {
+    if ((e.t === 'hit' || e.t === 'kill') && e.eventId !== undefined) {
+      if (this.presentedDamage.has(e.eventId)) return;
+      this.presentedDamage.add(e.eventId);
+      if (this.presentedDamage.size > 256) this.presentedDamage.delete(this.presentedDamage.values().next().value!);
+    }
     const myId = this.session.id;
+    if (this.scene.telemetry) {
+      if (e.t === 'shot' && e.id === myId) this.scene.telemetry.shot({ kind: 'shot', input: e.inputSeq, shot: e.shotId, weapon: e.w, tick: e.eventTick, life: e.shooterLife });
+      if ((e.t === 'hit' && e.shooter === myId) || (e.t === 'kill' && e.killer === myId)) {
+        this.scene.telemetry.shot({ kind: e.t, shot: e.shotId, event: e.eventId, weapon: e.w, tick: e.eventTick, life: e.shooterLife });
+      }
+    }
     this.rangeStats?.event(e, myId, performance.now() / 1000);
     this.lesson?.event(e);
     const name = (id: string) => this.names.get(id)?.name ?? id;
@@ -168,9 +256,9 @@ export class Game {
         if (e.id === myId) break; // already shown by prediction
         const from = this.scene.muzzleOf(e.id) ?? e.from;
         const shooter=this.names.get(e.id),skinId=WEAPONS[e.w]?.skins[shooter?.skins[e.w]??0]?.id;
-        const d = this.me ? Math.hypot(e.from[0]-this.me.x,e.from[1]-this.me.y,e.from[2]-this.me.z) : 99;
+        const mix = remoteShotMix(e.from, this.scene.camera);
         // Distant shots keep audio; nearby shotguns show two representative rays for the full pellet burst.
-        if(d<32){
+        if(this.me && mix.distance < 32){
           this.scene.remoteMuzzle(from,e.w,skinId);
           e.to.slice(0,WEAPONS[e.w].pellets>1?2:1).forEach((to,i)=>{
             this.scene.skinTracer(from,to,skinId,.45,true,e.w);
@@ -179,7 +267,7 @@ export class Game {
             if(i===0&&len>.5){const unit:Vec3=[dir[0]/len,dir[1]/len,dir[2]/len];if(Math.abs(raycastMap(this.map,e.from,unit,len+.05)-len)<.08)this.scene.skinImpact(to,false,skinId,surfaceNormal(this.map,to,unit));}
           });
         }
-        sfx.shot(e.w, d < 25, d);
+        sfx.shot(e.w, mix);
         break;
       }
       case 'meleeStart': {
@@ -191,8 +279,7 @@ export class Game {
       }
       case 'meleeStrike': {
         const wielder=this.names.get(e.id),skinId=WEAPONS[e.w]?.skins[wielder?.skins[e.w]??0]?.id;
-        if (e.id === myId) this.meleeContact = e.to;
-        else {
+        if (e.id !== myId) {
           this.scene.skinSwing(e.from,e.to,skinId,e.w);
           this.scene.meleeStrike(e.id);
           const d = this.me ? Math.hypot(e.from[0] - this.me.x, e.from[2] - this.me.z) : 99;
@@ -201,40 +288,46 @@ export class Game {
         break;
       }
       case 'hit': {
-        if (e.shooter === myId) {
+        const weapon = e.w;
+        const shooter = this.names.get(e.shooter);
+        const skin = weapon === undefined ? undefined : WEAPONS[weapon]?.skins[shooter?.skins[weapon] ?? 0]?.id;
+        const victim = this.remotes.find(r => r.snap.id === e.victim && (e.victimLife === undefined || r.snap.lifeId === e.victimLife));
+        const melee = weapon !== undefined && e.cause === 'melee';
+        if (e.shooter === myId && e.victim !== myId) {
           this.hud.hit(e.head, false);
-          const v = this.remotes.find((r) => r.snap.id === e.victim);
-          const weapon = this.names.get(myId)?.weapon ?? 0;
-          if (WEAPONS[weapon]?.kind === 'melee') {
-            // Contact weight: hit-stop on the blade, camera jolt, impact sparks and a body-blow sound.
-            sfx.meleeHit(weapon); this.feel.melee(weapon, true);
-            this.scene.viewmodel.contact(weapon === 7 ? .13 : weapon === 6 ? .09 : .075);
-            const at = this.meleeContact ?? (v ? [v.pos[0], v.pos[1] + 1.1, v.pos[2]] as Vec3 : null);
-            if (at) this.scene.meleeImpact(at, weapon,WEAPONS[weapon]?.skins[this.names.get(myId)?.skins[weapon]??0]?.id);
+          if (melee) {
+            sfx.meleeHit(weapon);
+            if (this.me?.alive && this.me.weapon === weapon && this.me.lifeId === e.shooterLife) {
+              this.feel.melee(weapon, true);
+              this.scene.viewmodel.contact(weapon === 7 ? .13 : weapon === 6 ? .09 : .075);
+            }
+            if (e.impact) this.scene.meleeImpact(e.impact, weapon, skin);
           } else sfx.hit(e.head);
-          if (v) this.scene.damageNumber([v.pos[0], v.pos[1] + (e.head ? 2.0 : 1.6), v.pos[2]], e.dmg, e.head, false);
+          if (e.cause === 'gun' && e.impact) this.scene.skinImpact(e.impact, true, skin);
+          if (victim) this.scene.damageNumber([victim.pos[0], victim.pos[1] + (e.head ? 2.0 : 1.6), victim.pos[2]], e.dmg, e.head, false);
         }
-        else if (e.victim !== myId && e.victim !== e.shooter) {
-          // Someone else's hit on someone else: you see it in their weapon's own style too —
-          // the finish's contact emblem for melee, its hit flash and particles for guns.
-          const shooter = this.names.get(e.shooter), v = this.remotes.find((r) => r.snap.id === e.victim), w = shooter?.weapon ?? 0;
-          const skinId = WEAPONS[w]?.skins[shooter?.skins[w] ?? 0]?.id;
-          if (v && this.distance(v.pos) < 40) {
-            const at: Vec3 = [v.pos[0], v.pos[1] + (e.head ? 1.65 : 1.15), v.pos[2]];
-            if (WEAPONS[w]?.kind === 'melee') this.scene.meleeImpact(at, w, skinId); else this.scene.skinImpact(at, true, skinId);
-          }
+        else if (e.victim !== myId && e.victim !== e.shooter && e.impact && this.distance(e.impact) < 40) {
+          if (melee) this.scene.meleeImpact(e.impact, weapon, skin);
+          if (e.cause === 'gun') this.scene.skinImpact(e.impact, true, skin);
         }
-        if (e.victim === myId) {
-          const melee = WEAPONS[this.names.get(e.shooter)?.weapon ?? 0]?.kind === 'melee';
+        if (e.victim === myId && (e.victimLife === undefined || this.me?.lifeId === e.victimLife)) {
           this.hud.hurt(); sfx.hurt(); this.feel.hurt(e.dmg, melee);
-          if (melee) sfx.meleeHit(this.names.get(e.shooter)!.weapon);
+          if (melee) sfx.meleeHit(weapon);
         }
         break;
       }
-      case 'throw':
-        if (e.id === myId) this.scene.viewmodel.throwGesture();
+      case 'throw': {
+        // Grenade IDs are room-wide, monotonic and delivered in ordered snapshots.
+        if (e.gid <= this.lastThrowGid) break;
+        this.lastThrowGid = e.gid;
+        if (e.id === myId) {
+          if (e.inputSeq !== undefined && e.ownerLife !== undefined && this.predictedThrows.get(e.inputSeq) === e.ownerLife) break;
+          if (!this.me?.alive || (e.ownerLife !== undefined && e.ownerLife !== this.me.lifeId)) break;
+          this.scene.viewmodel.throwGesture();
+        }
         sfx.throw();
         break;
+      }
       case 'bounce': sfx.bounce(this.distance(e.at)); break;
       case 'blast': this.scene.grenadeBlast(e.at); sfx.blast(this.distance(e.at)); break;
       case 'smoke': this.scene.smokePop(e.at); sfx.smoke(this.distance(e.at)); break;
@@ -242,10 +335,10 @@ export class Game {
         const k = this.names.get(e.killer), v = this.names.get(e.victim);
         this.hud.kill(name(e.killer), name(e.victim), e.w, e.head, k?.team ?? 'A', v?.team ?? 'B');
         if (e.killer === myId && e.victim !== myId) { this.hud.hit(e.head, true); sfx.kill(e.head); this.hud.killPop(e.head, ++this.streak); }
-        if (e.victim === myId) { this.hud.deathBy(name(e.killer)); this.streak = 0; }
+        if (e.victim === myId && (e.victimLife === undefined || this.me?.lifeId === e.victimLife)) { this.hud.deathBy(name(e.killer)); this.streak = 0; }
         // The killer's finish signs the kill with its own emblem where the victim fell.
         const victim = this.latest?.players.find((p) => p.id === e.victim), finish = WEAPONS[e.w]?.skins[k?.skins[e.w] ?? 0]?.id;
-        if (victim && e.victim !== myId) this.scene.killFinisher([victim.x, victim.y, victim.z], finish);
+        if (victim && e.victim !== myId && (e.victimLife === undefined || victim.lifeId === e.victimLife)) this.scene.killFinisher([victim.x, victim.y, victim.z], finish);
         break;
       }
       case 'spawn':
@@ -258,6 +351,7 @@ export class Game {
             this.controls.pitch = 0;
           }
           this.smooth = [0, 0, 0];
+          this.lastMovement = null;
         }
         break;
       case 'shieldUp': sfx.shield(); break;
@@ -297,10 +391,13 @@ export class Game {
     }
     this.session.setPaused(p);
     this.acc = 0;
+    this.lastMovement = null;
+    this.background.frame(performance.now());
   }
 
   private resetAim() {
-    this.aim.reset(); this.controls.clearAim(); this.scene.viewmodel.aim = 0; this.hud.aim(0, false);
+    this.queuedShot = null;
+    this.aim.reset(); this.controls.clearAim(); this.controls.lookScale = 1; this.scene.viewmodel.aim = 0; this.hud.aim(0, false);
     this.scene.camera.fov = 78; this.scene.camera.updateProjectionMatrix();
   }
 
@@ -318,33 +415,38 @@ export class Game {
     const real = Math.max(0, (t - this.last) / 1000);
     const dt = Math.min(0.1, real);
     this.last = t;
+    const inputSeconds = this.background.frame(t);
     if (this.paused) {
       // keep the last frame on screen; nothing moves, nothing ticks
+      this.scene.telemetry?.pause();
       if(this.pausedFrames.allow(t))this.scene.render(!!this.me?.alive);
       return;
     }
 
-    this.background.frame(t);
-    this.advance(dt);
+    this.scene.telemetry?.begin();
+    this.advance(Math.min(0.1, inputSeconds));
+    this.scene.telemetry?.stage('advance');
 
     this.interpolation.advance(real, performance.now());
 
     const k = Math.exp(-dt * 12);
     this.smooth = [this.smooth[0] * k, this.smooth[1] * k, this.smooth[2] * k];
     this.draw(dt);
+    this.scene.telemetry?.end();
   }
 
   /** Fixed-step input clock, from animation frames or (in a background window) the worker heartbeat. */
   private advance(seconds: number) {
+    const now = performance.now();
     this.acc = Math.min(this.acc + seconds, DT * 6);
     while (this.acc >= DT) {
       this.acc -= DT;
-      this.tickInput();
+      this.tickInput(now - this.acc * 1000);
     }
     if (this.outbox.length) { this.session.send(this.outbox); this.outbox = []; }
   }
 
-  private tickInput() {
+  private tickInput(tickTime: number) {
     const c = this.controls;
     const s = c.sample();
     const active = c.locked && !this.ended;
@@ -355,21 +457,34 @@ export class Game {
       yaw: quantAngle(c.yaw),
       pitch: quantAngle(c.pitch),
       buttons: active ? s.buttons : 0,
+      ...(active && s.pressed && (!this.session.online || this.latest?.inputEdges)
+        ? { pressed: s.pressed, pressAim: s.pressAim } : {}),
       weapon: c.weapon,
-      view: Math.round(this.interpolation.renderTick * 100) / 100,
+      view: Math.round(this.interpolation.displayedTick * 100) / 100,
     };
-    if (this.humanDemo && active && this.me?.alive && (this.humanDemo.automatic || WEAPONS[this.me.weapon].kind === 'gun') && this.latest?.phase === 'live' && document.visibilityState === 'visible' && document.hasFocus()) {
-      this.recordHumanDemo(this.humanDemo, this.me, inp, this.latest);
+    if (this.session.online) {
+      this.sentAt.set(inp.seq, performance.now());
+      if (this.sentAt.size > 600) this.sentAt.delete(this.sentAt.keys().next().value!);
     }
-    if (this.me) {predictAbility(this.map,this.me,inp,this.latest);for (const e of applyInput(this.map, this.me, inp, this.foes(this.me))) this.onLocal(e);}
+    if (inp.pressed && (inp.pressed & BTN.FIRE)) this.scene.telemetry?.shot({ kind: 'press', input: inp.seq, view: inp.view, life: this.me?.lifeId });
+    if (this.humanDemo && active && this.me?.alive && (this.humanDemo.automatic || WEAPONS[this.me.weapon].kind === 'gun') && this.latest?.phase === 'live' && document.visibilityState === 'visible' && document.hasFocus()) {
+      this.recordHumanDemo(this.humanDemo, this.me, inp, this.latest, s.mouseLook ?? [0, 0]);
+    }
+    if (this.me) {
+      const me = this.me;
+      const { x, y, z } = me;
+      predictAbility(this.map, me, inp, this.latest);
+      const events = applyInput(this.map, me, inp, this.foes(me), this.reticleMovement);
+      const movement: Vec3 = [me.x - x, me.y - y, me.z - z];
+      this.lastMovement = me.alive && Math.hypot(...movement) < 2 ? movement : null;
+      for (const event of events) this.onLocal(event, tickTime);
+    }
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
     this.outbox.push(inp);
-    this.sentAt.set(inp.seq, performance.now());
-    if (this.sentAt.size > 600) this.sentAt.delete(this.sentAt.keys().next().value!);
   }
 
-  private recordHumanDemo(demo: HumanDemo, me: PlayerState, input: Input, frame: Snapshot) {
+  private recordHumanDemo(demo: HumanDemo, me: PlayerState, input: Input, frame: Snapshot, mouseLook: [number, number]) {
     const contacts: CombatContact[] = this.remotes.filter(r => r.snap.alive).map(r => ({ team: r.snap.team, crouched: r.snap.crouched, feet: r.pos }));
     for (const effect of frame.entities ?? []) {
       if (effect.kind === 'decoy') contacts.push({ team: effect.team, crouched: false, feet: [effect.x, effect.y, effect.z] });
@@ -388,7 +503,7 @@ export class Game {
     demo.record(me, input, previous => humanObservation(this.map, me, contacts, canSee, previous, fov * Math.PI / 180, aspect,
       (a, b) => canSee(a, b, true)),
       lastContact => explorationScene(this.map, me, lastContact),
-      () => visibleSmokeDepths(this.map, me, frame.smokes ?? [], frame.shields, Math.atan(Math.tan(fov * Math.PI / 360) * aspect)));
+      () => visibleSmokeDepths(this.map, me, frame.smokes ?? [], frame.shields, Math.atan(Math.tan(fov * Math.PI / 360) * aspect)), mouseLook);
   }
 
   /** Latest authoritative enemy positions, so a predicted melee lunge stops where the server's does. */
@@ -396,48 +511,65 @@ export class Game {
     return this.latest?.players.filter((p) => p.alive && p.team !== me.team) ?? [];
   }
 
-  private onLocal(e: SimEvent) {
+  private onLocal(e: SimEvent, tickTime: number) {
     switch (e.type) {
-      case 'fire': {
-        this.scene.viewmodel.fire();
-        sfx.shot(e.weapon, true, 0);
-        this.feel.fire(e.weapon);
-        this.feel.kickAim(this.controls, e.weapon);
-        // Cosmetic tracer begins at the actual loaded-model muzzle, transformed from view space.
-        const start = this.scene.localMuzzle();
-        const w = WEAPONS[e.weapon],skinId=w.skins[this.names.get(this.session.id)?.skins[e.weapon]??0]?.id;
-        this.scene.muzzleFlash(start, e.weapon === 1 ? 1.4 : 1,skinId);
-        let visualRays=0;
-        for (const d of e.dirs) {
-          let t = raycastMap(this.map, e.origin, d, w.range);
-          if (t === Infinity) t = w.range;
-          for(const shield of this.latest?.shields??[])t=Math.min(t,rayShield(e.origin,d,shield.x,shield.y,shield.z,shield.yaw));
-          for(const entity of this.latest?.entities??[]){const hit=rayTactical(e.origin,d,entity);if(hit)t=Math.min(t,hit.t);}
-          let onPlayer = false;
-          for (const p of this.remotes) {
-            if (p.snap.team === this.me?.team || !p.snap.alive) continue;
-            const h = rayPlayer(e.origin, d, p.pos[0], p.pos[1], p.pos[2], p.snap.crouched);
-            if (h && h.t < t) { t = h.t; onPlayer = true; }
-          }
-          const end: Vec3 = [e.origin[0] + d[0] * t, e.origin[1] + d[1] * t, e.origin[2] + d[2] * t];
-          if(visualRays<(w.pellets>1?2:1)){
-            const aiming=this.scene.viewmodel.aim>=.3;
-            this.scene.skinTracer(start,end,skinId,w.pellets>1?.38:.65,!aiming,e.weapon,aiming);
-            if(t<w.range)this.scene.skinImpact(end,onPlayer,skinId,onPlayer?undefined:surfaceNormal(this.map,end,d));
-          }
-          visualRays++;
-          if (!onPlayer && t < w.range && Math.random() < (w.pellets > 1 ? 0.15 : 0.6)) sfx.impact(t);
+      case 'throw':
+        if (this.me && this.latest?.throwReceipts && !this.ended && this.latest.phase !== 'ended') {
+          this.predictedThrows.set(e.seq, this.me.lifeId);
+          this.scene.viewmodel.throwGesture();
+          sfx.throw();
         }
         break;
-      }
+      case 'fire':
+        this.scene.telemetry?.shot({ kind: 'predicted', input: e.seq, weapon: e.weapon, life: this.me?.lifeId, view: e.view });
+        // Each accepted input changes the next tick's aim. Only the newest shot can be presented
+        // on this display frame, even when the simulation catches up several ticks at once.
+        this.feel.kickAim(this.controls, e.weapon);
+        this.queuedShot = { event: e, born: Math.max(tickTime, this.controls.firePressedAt), lifeId: this.me!.lifeId };
+        break;
       case 'meleeStart': sfx.melee(e.weapon, true); break;
       case 'meleeStrike':
-        this.scene.viewmodel.strike(); sfx.melee(e.weapon, false); this.feel.melee(e.weapon, false); this.meleeContact = null;
+        this.scene.viewmodel.strike(); sfx.melee(e.weapon, false); this.feel.melee(e.weapon, false);
         this.scene.ownSwing(e.weapon, WEAPONS[e.weapon]?.skins[this.names.get(this.session.id)?.skins[e.weapon] ?? 0]?.id);
         break;
       case 'dash': sfx.dash(); break;
       case 'reload': sfx.reload(); break;
     }
+  }
+
+  private presentShot(shot: LocalShot, age: number) {
+    this.scene.telemetry?.shot({ kind: 'presented', input: shot.seq, weapon: shot.weapon, life: this.me?.lifeId, view: shot.view });
+    const start = this.scene.localMuzzle();
+    const weapon = WEAPONS[shot.weapon];
+    const skinId = weapon.skins[this.names.get(this.session.id)?.skins[shot.weapon] ?? 0]?.id;
+    const aiming = this.scene.viewmodel.aim >= .3;
+    sfx.shot(shot.weapon);
+    this.scene.muzzleFlash(start, shot.weapon === 1 ? 1.4 : 1, skinId);
+    // Only the representative visual rays need client intersections. The match handles every pellet.
+    let nearestSurface = Infinity;
+    for (const dir of shot.dirs.slice(0, weapon.pellets > 1 ? 2 : 1)) {
+      let distance = Math.min(weapon.range, raycastMap(this.map, shot.origin, dir, weapon.range));
+      const mapDistance = distance;
+      for (const shield of this.latest?.shields ?? []) {
+        distance = Math.min(distance, rayShield(shot.origin, dir, shield.x, shield.y, shield.z, shield.yaw));
+      }
+      for (const entity of this.latest?.entities ?? []) {
+        const hit = rayTactical(shot.origin, dir, entity);
+        if (hit) distance = Math.min(distance, hit.t);
+      }
+      for (const remote of this.remotes) {
+        if (remote.snap.team === this.me?.team || !remote.snap.alive) continue;
+        const hit = rayPlayer(shot.origin, dir, ...remote.pos, remote.snap.crouched);
+        if (hit) distance = Math.min(distance, hit.t);
+      }
+      const end: Vec3 = [shot.origin[0] + dir[0] * distance, shot.origin[1] + dir[1] * distance, shot.origin[2] + dir[2] * distance];
+      this.scene.skinTracer(start, end, skinId, weapon.pellets > 1 ? .38 : .65, !aiming, shot.weapon, aiming, age);
+      if (distance === mapDistance && distance < weapon.range) {
+        this.scene.skinImpact(end, false, skinId, surfaceNormal(this.map, end, dir));
+        nearestSurface = Math.min(nearestSurface, distance);
+      }
+    }
+    if (Number.isFinite(nearestSurface) && Math.random() < .6) sfx.impact(nearestSurface);
   }
 
   private draw(dt: number) {
@@ -446,38 +578,51 @@ export class Game {
     if (this.latest) { this.scene.syncHeroes(this.latest,this.session.id,this.map,this.me?{...this.me,yaw:this.controls.yaw,pitch:this.controls.pitch}:null); this.scene.syncShields(this.latest.shields); this.scene.syncGrenades(this.latest.grenades ?? [], this.latest.smokes ?? [], this.interpolation.ageSeconds(performance.now())); }
 
     const me = this.me;
+    const queued = this.queuedShot;
+    this.queuedShot = null;
+    const shotAge = queued ? Math.max(0, (performance.now() - queued.born) / 1000) : Infinity;
+    const shot = queued && me?.alive && !this.ended && queued.lifeId === me.lifeId &&
+      queued.event.weapon === me.weapon && shotAge < SHOT_PRESENTATION_SECONDS ? queued.event : null;
     if (me) {
-      if (this.aimWeapon !== me.weapon) { this.controls.clearAim(); this.aimWeapon = me.weapon; }
       const activeAim = canAimWeapon(me.weapon) && me.alive && this.controls.locked && document.visibilityState === 'visible' && document.hasFocus() && !this.ended && me.reload <= 0;
-      if (!activeAim) this.controls.clearAim();
       const aim = this.aim.update(dt, this.controls.aimHeld, activeAim, me.weapon);
       if (this.controls.inspect) { this.controls.inspect = false; if (me.alive && !this.ended) this.scene.viewmodel.inspect(); }
-      this.controls.lookScale = 1 + (aimSensitivity(this.aim.fov(me.weapon), this.controls.adsSensitivity) - 1) * aim;
+      this.controls.lookScale = aimSensitivity(this.aim.fov(me.weapon), this.controls.adsSensitivity, aim);
       this.hud.aim(aim, isScopedWeapon(me.weapon));
       // Scope picture only: lens, reticle and readouts. It never moves the aim.
       if (isScopedWeapon(me.weapon) && aim > .7 && me.alive) {
         const eyeAt: Vec3 = [me.x, me.y + playerEye(this.map, me), me.z], dir = aimDir(this.controls.yaw, this.controls.pitch);
         let range = raycastMap(this.map, eyeAt, dir, 400);
-        for (const p of this.latest?.players ?? []) { if (p.id === this.session.id || !p.alive || smokeBlocks(this.latest?.smokes??[],eyeAt,[p.x,p.y+1,p.z])) continue; const h = rayPlayer(eyeAt, dir, p.x, p.y, p.z, p.crouched); if (h && h.t < range) range = h.t; }
+        for (const { snap, pos: [x, y, z] } of this.remotes) {
+          if (!snap.alive || smokeBlocks(this.latest?.smokes ?? [], eyeAt, [x, y + 1, z])) continue;
+          const hit = rayPlayer(eyeAt, dir, x, y, z, snap.crouched);
+          if (hit && hit.t < range) range = hit.t;
+        }
         const skin = WEAPONS[me.weapon]?.skins[this.names.get(this.session.id)?.skins[me.weapon] ?? 0];
         this.hud.scope({ open: (aim - .7) / .3, kind: me.weapon === 4 ? 'sniper' : 'dmr', accent: skin?.accent ?? 0xff4a3a, range: Number.isFinite(range) ? range : null,
           zoom: Math.tan(78 * Math.PI / 360) / Math.tan((AIM_FOV[me.weapon] ?? 78) * Math.PI / 360), label: me.weapon === 4 ? 'LONGNIGHT · MIL-DOT' : 'HALO · BDC', theme: skin?.id, time: performance.now() / 1000 });
       } else this.hud.scope(null);
       const eye = me.alive ? playerEye(this.map, me) : 0.5; // drop the camera when dead
-      const speed = me.grounded ? Math.min(1, Math.hypot(me.vx, me.vz) / 5) : 1;
       if(me.alive&&me.grounded&&this.controls.locked){this.stepDistance+=Math.hypot(me.vx,me.vz)*dt;if(this.stepDistance>1.6){this.stepDistance=0;sfx.footstep(tacticalArea(this.map,me.x,me.z)?.surface??'stone',me.crouched);}}else this.stepDistance=0;
-      this.feel.update(dt, this.controls, speed);
+      this.feel.update(dt, this.controls);
+      if (shot) this.feel.fire(shot.weapon, shotAge);
       const [op, oy, roll] = this.feel.offsets();
-      this.scene.setView(me.x + this.smooth[0], me.y + this.smooth[1] + eye, me.z + this.smooth[2], this.controls.yaw + oy * (1 - aim), this.controls.pitch + op * (1 - aim), roll * (1 - aim), this.aim.fov(me.weapon) - 78 + this.feel.fov * (1 - aim));
+      // Cover one resolved physics step across its render frames. Mouse look and shot origins stay current.
+      const remainder = this.lastMovement ? 1 - this.acc / DT : 0;
+      const x = me.x + this.smooth[0] - (this.lastMovement?.[0] ?? 0) * remainder;
+      const y = me.y + this.smooth[1] - (this.lastMovement?.[1] ?? 0) * remainder;
+      const z = me.z + this.smooth[2] - (this.lastMovement?.[2] ?? 0) * remainder;
+      this.scene.setView(x, y + eye, z, this.controls.yaw + oy * (1 - aim), this.controls.pitch + op * (1 - aim), roll * (1 - aim), this.aim.fov(me.weapon) - 78 + this.feel.fov * (1 - aim));
       this.scene.viewmodel.look(this.controls.yaw - this.lastLook[0], this.controls.pitch - this.lastLook[1]);
       this.lastLook = [this.controls.yaw, this.controls.pitch];
-      this.hud.bloom(this.feel.bloom);
+      this.hud.reticle(me.weapon, this.reticleMovement.moving, me.grounded, this.scene.camera.fov);
       const snapMe = this.latest?.players.find((p) => p.id === this.session.id);
       const vm = this.scene.viewmodel;
       vm.set(me.weapon, snapMe?.skins[me.weapon] ?? 0);
       const w = WEAPONS[me.weapon];
       vm.hands.update(me,aim);
       vm.aim = aim;
+      if (shot) vm.fire(shotAge);
       vm.meleeWindup = me.meleeWindup;
       vm.reloading = me.reload > 0 ? 1 - me.reload / w.reload : 0;
       vm.moving = me.grounded ? Math.min(1, Math.hypot(me.vx, me.vz) / 5) : 0;
@@ -498,12 +643,21 @@ export class Game {
     this.scene.endAvatars();
     this.scene.pruneAvatars(ids);
     this.scene.update(dt);
+    if (shot) this.presentShot(shot, shotAge); // the current frame now has its camera and muzzle transforms
+    this.scene.telemetry?.stage('scene');
     this.scene.render(!!me?.alive);
+    this.scene.telemetry?.stage('render');
     if (this.humanDemo && me?.alive && this.controls.locked && this.latest?.phase === 'live' && document.visibilityState === 'visible' && document.hasFocus()) {
       this.humanDemo.captureView(this.scene.renderer.domElement);
     }
+    this.scene.telemetry?.stage('capture');
     const room = this.session.roomCode ? bilingual(`房间 ${this.session.roomCode} · `, `Room ${this.session.roomCode} · `) : '';
-    const ping = room + (this.session.online ? bilingual(`延迟 ${this.rtt ? Math.round(this.rtt) : '—'} ms · 快照 ${Math.round(this.interpolation.arrivalGapMs)} ms`, `Latency ${this.rtt ? Math.round(this.rtt) : '—'} ms · Snapshots ${Math.round(this.interpolation.arrivalGapMs)} ms`) : bilingual('单机', 'Offline'));
+    const rtt = this.roomRttMs === null ? '—' : Math.round(this.roomRttMs);
+    const ack = this.inputConfirmationMs === null ? '—' : Math.round(this.inputConfirmationMs);
+    const gap = Math.round(this.interpolation.arrivalGapMs);
+    const ping = room + (this.session.online
+      ? bilingual(`房间 RTT ${rtt} ms · 输入确认 ${ack} ms · 快照间隔 ${gap} ms`, `Room RTT ${rtt} ms · Input ACK ${ack} ms · Snapshot gap ${gap} ms`)
+      : bilingual('单机', 'Offline'));
     if (this.rangeStats && performance.now() - this.rangeStatsAt > 200) { this.rangeStatsAt = performance.now(); const panel = document.getElementById('range-stats'); if (panel) panel.innerHTML = this.rangeStats.render(performance.now() / 1000); }
     this.hud.update(dt, me, this.latest, this.session.id, this.ended ? this.controls.resultsScoreboard : this.controls.scoreboard, ping, this.map);
   }

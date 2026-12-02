@@ -1,3 +1,6 @@
+import { Vector3, type Camera } from 'three';
+import type { Vec3 } from '../../shared/map.ts';
+
 // Synthesized sound set (no audio assets yet). Shots are layered the way mature shooters build
 // them: a sharp transient, a filtered noise body, a low thump you feel, and a reverb tail; the
 // shotgun adds a pump. Everything runs through one compressor so stacked shots stay punchy.
@@ -8,6 +11,8 @@ const quietRun = audioParams?.has('test') || audioParams?.has('mute');
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let verb: ConvolverNode | null = null;
+let noiseBed: AudioBuffer | null = null;
+const noiseDecay = Float32Array.from({ length: 64 }, (_, i) => (1 - i / 63) ** 2.2);
 
 function ac(): AudioContext | null {
   if (quietRun) return null;
@@ -18,6 +23,10 @@ function ac(): AudioContext | null {
     master = ctx.createGain();
     master.gain.value = 0.9;
     master.connect(comp).connect(ctx.destination);
+    // Prepare the noise once when the lobby unlocks audio. Each effect plays a different slice.
+    noiseBed = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const white = noiseBed.getChannelData(0);
+    for (let i = 0; i < white.length; i++) white[i] = Math.random() * 2 - 1;
     // short open-air reverb: decaying stereo noise impulse
     verb = ctx.createConvolver();
     const len = Math.floor(ctx.sampleRate * 1.1);
@@ -35,7 +44,21 @@ function ac(): AudioContext | null {
   return ctx;
 }
 
-interface Opt { delay?: number; send?: number; lowpass?: number }
+const listenerSpace = new Vector3();
+
+/** Place a shot in the camera's coordinate system at the time we hear it. */
+export function remoteShotMix(origin: Vec3, camera: Camera) {
+  camera.worldToLocal(listenerSpace.set(...origin));
+  const distance = listenerSpace.length();
+  return {
+    distance,
+    pan: .9 * listenerSpace.x / Math.max(1, distance),
+    gain: 1 / (1 + distance / 16),
+    lowpass: Math.max(1400, 12000 - distance * 260),
+  };
+}
+
+interface Opt { delay?: number; send?: number; lowpass?: number; target?: AudioNode }
 
 function out(a: AudioContext, node: AudioNode, o: Opt) {
   let last = node;
@@ -46,7 +69,7 @@ function out(a: AudioContext, node: AudioNode, o: Opt) {
     last.connect(lp);
     last = lp;
   }
-  last.connect(master!);
+  last.connect(o.target ?? master!);
   if (o.send) {
     const s = a.createGain();
     s.gain.value = o.send;
@@ -56,22 +79,22 @@ function out(a: AudioContext, node: AudioNode, o: Opt) {
 
 function noise(dur: number, freq: number, gain: number, q = 1, o: Opt = {}, type: BiquadFilterType = 'bandpass') {
   const a = ac();
-  if (!a) return;
-  const len = Math.max(1, Math.floor(a.sampleRate * dur));
-  const buf = a.createBuffer(1, len, a.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.2;
+  if (!a || !noiseBed) return;
+  const start = a.currentTime + (o.delay ?? 0);
   const src = a.createBufferSource();
-  src.buffer = buf;
+  src.buffer = noiseBed;
+  const envelope = a.createGain();
+  envelope.gain.setValueCurveAtTime(noiseDecay, start, dur);
   const f = a.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
   f.Q.value = q;
   const g = a.createGain();
   g.gain.value = gain;
-  src.connect(f).connect(g);
+  src.connect(envelope).connect(f).connect(g);
   out(a, g, o);
-  src.start(a.currentTime + (o.delay ?? 0));
+  const offset = Math.random() * (noiseBed.duration - dur);
+  src.start(start, offset, dur);
 }
 
 function tone(freq: number, dur: number, gain: number, type: OscillatorType = 'sine', slide = 1, o: Opt = {}) {
@@ -102,10 +125,22 @@ export const sfx = {
     if(action==='pulse'||action==='trigger')noise(.12,kind==='barrage'?180:1800,v*.7);
   },
   unlock: () => ac(),
-  /** dist in metres; 0 = your own gun. */
-  shot(weapon: number, near: boolean, dist = 0) {
-    const v = dist <= 0 ? 1 : near ? Math.max(0.25, 1 - dist / 40) : 0.18;
-    const o: Opt = { send: 0.5, lowpass: dist > 0 ? Math.max(1400, 12000 - dist * 260) : undefined };
+  /** Local shots play in the centre. Remote layers share a single filter and stereo position. */
+  shot(weapon: number, remote?: ReturnType<typeof remoteShotMix>) {
+    const a = ac();
+    if (!a) return;
+    const v = remote?.gain ?? 1;
+    let o: Opt = { send: .5 };
+    if (remote) {
+      const filter = a.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = remote.lowpass;
+      const panner = a.createStereoPanner();
+      panner.pan.value = remote.pan;
+      filter.connect(panner);
+      out(a, panner, o);
+      o = { target: filter };
+    }
     if (weapon === 0) { // Lumen AR: tight crack + punchy body
       noise(0.018, 4200, 0.55 * v, 0.7, o);
       noise(0.09, 1300, 0.6 * v, 0.9, o);
@@ -115,7 +150,7 @@ export const sfx = {
       noise(0.28, 800, 1.0 * v, 0.5, o, 'lowpass');
       tone(95, 0.22, 0.9 * v, 'sine', 0.35, o);
       tone(55, 0.3, 0.5 * v, 'triangle', 0.6, o);
-      if (dist <= 0) {
+      if (!remote) {
         noise(0.04, 2200, 0.25, 3, { delay: 0.32 });
         noise(0.05, 1500, 0.3, 3, { delay: 0.43 });
       }
@@ -125,7 +160,7 @@ export const sfx = {
     } else if (weapon === 4) { // Longnight: slow, heavy report with bolt return
       noise(0.025, 4800, 0.85 * v, 0.6, o); noise(0.3, 1100, 0.9 * v, 0.7, o);
       tone(80, 0.28, 0.95 * v, 'sine', 0.35, o);
-      if (dist <= 0) noise(0.05, 2000, 0.24, 3, { delay: 0.5 });
+      if (!remote) noise(0.05, 2000, 0.24, 3, { delay: 0.5 });
     } else { // Halo DMR: whip crack, metallic ring, heavy thump
       noise(0.03, 5200, 0.7 * v, 0.6, o);
       noise(0.16, 1600, 0.65 * v, 0.8, o);

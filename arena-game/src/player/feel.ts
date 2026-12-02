@@ -1,8 +1,8 @@
-// Client-only gun feel: camera kick and recovery, screen shake, FOV punch and crosshair bloom.
+// Client-only gun feel: camera kick and recovery, screen shake and FOV punch.
 // The aim kick really moves the player's view (and so the next shots); most of it springs back
 // on its own, like the recoil pattern of a mature shooter. None of this touches shared rules.
 
-import { recoverRecoil, shotRecoil } from '../../shared/aimRecoil.ts';
+import { applyShotRecoil, recoverRecoil } from '../../shared/aimRecoil.ts';
 import type { Controls } from './controls.ts';
 
 interface WeaponFeel {
@@ -10,16 +10,15 @@ interface WeaponFeel {
   kickYaw: number; // random visual yaw per shot
   shake: number; // screen-shake amplitude added per shot
   fov: number; // FOV punch in degrees
-  bloom: number; // crosshair spread per shot (0..1)
   roll: number; // camera roll kick
 }
 
 export const FEEL: WeaponFeel[] = [
-  { kick: 0.014, kickYaw: 0.006, shake: 0.004, fov: 0.7, bloom: 0.18, roll: 0.004 }, // Lumen AR
-  { kick: 0.075, kickYaw: 0.016, shake: 0.03, fov: 4.5, bloom: 0.9, roll: 0.02 }, // Corona SG
-  { kick: 0.05, kickYaw: 0.008, shake: 0.014, fov: 2.4, bloom: 0.6, roll: 0.01 }, // Halo DMR
-  { kick: 0.009, kickYaw: 0.005, shake: 0.003, fov: 0.4, bloom: 0.13, roll: 0.003 }, // Firefly SMG
-  { kick: 0.09, kickYaw: 0.009, shake: 0.02, fov: 3.5, bloom: 0.8, roll: 0.015 }, // Longnight sniper
+  { kick: 0.014, kickYaw: 0.006, shake: 0.004, fov: 0.7, roll: 0.004 }, // Lumen AR
+  { kick: 0.075, kickYaw: 0.016, shake: 0.03, fov: 4.5, roll: 0.02 }, // Corona SG
+  { kick: 0.05, kickYaw: 0.008, shake: 0.014, fov: 2.4, roll: 0.01 }, // Halo DMR
+  { kick: 0.009, kickYaw: 0.005, shake: 0.003, fov: 0.4, roll: 0.003 }, // Firefly SMG
+  { kick: 0.09, kickYaw: 0.009, shake: 0.02, fov: 3.5, roll: 0.015 }, // Longnight sniper
 ];
 
 export class Feel {
@@ -27,28 +26,24 @@ export class Feel {
   yaw = 0;
   roll = 0;
   fov = 0;
-  bloom = 0;
   private shakeAmp = 0;
   private aimDebt = 0; // aim climb still to be returned
   private t = 0;
 
-  fire(weapon: number) {
+  fire(weapon: number, age = 0) {
     const f = FEEL[weapon] ?? FEEL[0];
-    this.pitch += f.kick;
-    this.yaw += (Math.random() - 0.5) * 2 * f.kickYaw;
-    this.roll += (Math.random() - 0.5) * 2 * f.roll;
-    this.fov += f.fov;
-    this.shakeAmp = Math.min(0.05, this.shakeAmp + f.shake);
-    this.bloom = Math.min(1, this.bloom + f.bloom);
+    const kick = Math.exp(-16 * age), settle = Math.exp(-9 * age);
+    this.pitch += f.kick * kick;
+    this.yaw += (Math.random() - 0.5) * 2 * f.kickYaw * kick;
+    this.roll += (Math.random() - 0.5) * 2 * f.roll * settle;
+    this.fov += f.fov * settle;
+    this.shakeAmp = Math.min(0.05, this.shakeAmp + f.shake * Math.exp(-10 * age));
     return f;
   }
 
   /** Climb the real aim; part of it is paid back over the next few frames. */
   kickAim(controls: Controls, weapon: number) {
-    const kick = shotRecoil(weapon, Math.random);
-    controls.pitch = Math.min(1.45, controls.pitch + kick.pitch);
-    controls.yaw += kick.yaw;
-    this.aimDebt += kick.debt;
+    this.aimDebt += applyShotRecoil(controls, weapon, Math.random);
   }
 
   /** Melee weight: a small lean into each swing, a hard jolt only when the server confirms contact. */
@@ -72,7 +67,7 @@ export class Feel {
     this.roll += (Math.random() - 0.5) * 0.03;
   }
 
-  update(dt: number, controls: Controls, moving: number) {
+  update(dt: number, controls: Controls) {
     this.t += dt;
     const fast = 1 - Math.exp(-dt * 16), slow = 1 - Math.exp(-dt * 9);
     this.pitch -= this.pitch * fast;
@@ -81,10 +76,8 @@ export class Feel {
     this.fov -= this.fov * slow;
     this.shakeAmp -= this.shakeAmp * (1 - Math.exp(-dt * 10));
     const pay = recoverRecoil(this.aimDebt, dt);
-    controls.pitch -= pay;
+    controls.pitch = Math.max(-1.45, controls.pitch - pay);
     this.aimDebt -= pay;
-    const rest = moving * 0.35;
-    this.bloom += (rest - this.bloom) * (1 - Math.exp(-dt * (this.bloom > rest ? 6 : 12)));
   }
 
   /** Total view offsets for this frame: [pitch, yaw, roll]. */

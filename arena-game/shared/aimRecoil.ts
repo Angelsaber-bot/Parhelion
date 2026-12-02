@@ -15,6 +15,14 @@ export function recoverRecoil(debt: number, seconds: number) {
   return debt * (1 - Math.exp(-seconds * 7));
 }
 
+export function applyShotRecoil(aim: { pitch: number; yaw: number }, weapon: number, random: () => number) {
+  const kick = shotRecoil(weapon, random);
+  const before = aim.pitch;
+  aim.pitch = Math.min(1.45, before + kick.pitch);
+  aim.yaw += kick.yaw;
+  return (aim.pitch - before) * (returnFractions[weapon] ?? returnFractions[0]);
+}
+
 /** Repeatable shot recoil for paired matches. */
 function recoilRandom(id: string, life: number) {
   let seed = Math.imul(life + 1, 2654435761) ^ 735481;
@@ -36,10 +44,7 @@ export function botGunRecoil() {
     // A trigger request can be rejected by the simulation (reload, stun, swap, etc.).
     // Only the ammunition actually consumed by the previous tick produces a kick.
     if (weapon >= 0 && me.ammo[weapon] < ammo) {
-      const kick = shotRecoil(weapon, random);
-      input.pitch = Math.min(1.45, input.pitch + kick.pitch);
-      input.yaw += kick.yaw;
-      debt += kick.debt;
+      debt += applyShotRecoil(input, weapon, random);
     }
     const recovery = recoverRecoil(debt, 1 / TICK_HZ);
     input.pitch = Math.max(-1.45, input.pitch - recovery);

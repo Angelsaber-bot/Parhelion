@@ -279,10 +279,11 @@ def generalized_advantages(rewards, values, ends):
     return (advantages - advantages.mean()) / advantages.std(unbiased=False).clamp_min(1e-6), returns
 
 
-def human_data(path, split, rules, context, include_holdout, train_ranges=None):
+def human_data(path, split, rules, context, include_holdout, train_ranges=None, mouse_targets=False, camera_sources=None):
     _, batches = bc.load_captures(path, rules, allow_empty=True)
     eligible = {"train", "holdout"} if include_holdout else {"train"}
-    captures = bc.usable_captures({key: rows for key, rows in batches.items() if split.get(key) in eligible}, include_smoke=True)
+    captures = bc.usable_captures({key: rows for key, rows in batches.items() if split.get(key) in eligible},
+                                 include_smoke=True, mouse_targets=mouse_targets, camera_sources=camera_sources)
     groups = [[rows for capture, rows in captures.items() if split.get(capture) == name]
               for name in ("train", "holdout")]
     if not groups[0]:
@@ -493,8 +494,9 @@ def run(args):
     reference.load_state_dict(prior.get("reference", prior["model"]))
     human_split = {**saved["split"], **prior["split"]}
     train_ranges = {}
+    camera_sources = {}
     human = human_data(args.dataset, human_split, signature["rulesVersion"], config.context,
-                       not args.skip_holdout, train_ranges) if args.dataset else None
+                       not args.skip_holdout, train_ranges, mouse_targets=direct_controls, camera_sources=camera_sources) if args.dataset else None
     recent = RecentReplay(args.dataset, human_split, train_ranges)
     if args.dataset and not human:
         print("The retained corpus has no assigned human training captures. Continuing with the frozen reference.",
@@ -611,6 +613,7 @@ def run(args):
     archive = aggregate_corrections(previous_coaching, states, coaching, coach_random)
     metrics = {
         "controller": output_controller, "generation": generation + 1, "optimizerSteps": previous_updates + updates, "updates": updates,
+        "cameraLabelWindows": camera_sources,
         **counts, "steps": len(rewards), "parentHash": parent_hash, "actorHash": actor_hash,
         "totalSteps": saved.get("totalSteps", 0) + len(rewards), "totalGames": saved.get("totalGames", 0) + counts["games"],
         "totalEnvironmentSteps": saved.get("totalEnvironmentSteps", 0) + counts["environmentSteps"],

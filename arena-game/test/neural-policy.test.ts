@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { buildMap } from '../shared/map.ts';
 import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import { SCENE_DEPTH_OFFSET } from '../shared/exploration.ts';
+import { EXPLORATION_TICKS, SCENE_DEPTH_OFFSET } from '../shared/exploration.ts';
 import { getMap } from '../shared/arenaMap.ts';
 import { botGunRecoil, recoverRecoil, shotRecoil } from '../shared/aimRecoil.ts';
-import { neuralBotControl } from '../shared/botNeuralControl.ts';
+import { greedyAction, neuralBotControl } from '../shared/botNeuralControl.ts';
+import { abilityFor, CHARACTERS, PLAYABLE_HERO_INDICES } from '../shared/content.ts';
+import { HeroDemo } from '../src/ui/heroDemo.ts';
 import { Match } from '../shared/match.ts';
 import { BTN, type Input } from '../shared/sim.ts';
 import { ArenaRoom } from '../server/ArenaRoom.ts';
@@ -100,6 +102,32 @@ it('uses the learned inputs throughout visible contact and loss of sight in v4',
   const result = moving.apply(match, me, { seq: 65, view: 65, mx: 0, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0 });
   expect(result.yaw).toBeGreaterThan(0);
   expect(result.buttons & BTN.FIRE).toBe(BTN.FIRE);
+});
+
+it.each(PLAYABLE_HERO_INDICES)('delivers hero %i’s Q through the actor and authoritative match', char => {
+  const model = fixture();
+  model.out.weight.forEach(row => row.fill(0));
+  model.out.bias.fill(0);
+  model.out.bias[7] = 1; // Learned Q logit.
+  const { match } = new HeroDemo(char);
+  const me = match.player('hero')!;
+  const isGuard = CHARACTERS[char].ability === 'guard';
+  const releaseTick = 1 + (isGuard ? 2 : 1) * EXPLORATION_TICKS;
+  const controller = neuralBotControl({ ...model, version: 4, controller: 'learned-input-v1' }, (observation, logits) => {
+    if (match.tick >= releaseTick) logits[7] = -1;
+    return greedyAction(observation, logits);
+  });
+  match.slots.get('hero')!.controller = { think: () => controller.apply(match, me, {
+    seq: match.tick, view: match.tick, mx: 0, mz: 0, yaw: me.yaw, pitch: me.pitch, buttons: 0, weapon: 0,
+  }) };
+  for (let tick = 1; tick <= releaseTick; tick++) {
+    match.step();
+    const held = isGuard ? tick < releaseTick : tick === 1;
+    expect(Boolean(me.prevButtons & BTN.SHIELD), 'button at tick ' + tick).toBe(held);
+    expect(me.ability.castSeq).toBe(1);
+    if (isGuard && tick >= 1 + abilityFor(char).windup && tick < releaseTick) expect(me.ability.phase).toBe('guard');
+  }
+  if (isGuard) expect(me.ability.phase).toBe('recovery');
 });
 
 it('observes only visible smoke at three quantized depths without locating occluded opponents', () => {

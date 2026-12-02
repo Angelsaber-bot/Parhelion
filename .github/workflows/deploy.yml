@@ -72,6 +72,13 @@ jobs:
       - name: Smoke test the bundled local launcher
         if: steps.scope.outputs.backend == 'true'
         run: npm run test:backend --prefix site
+      - name: Verify Arena network sessions
+        if: steps.scope.outputs.worker == 'true'
+        working-directory: arena-game
+        run: >-
+          npm test -- --maxWorkers=2 test/server.test.ts test/worker-protocol.test.ts
+          test/session-rematch.test.ts test/colyseus-session-lifecycle.test.ts
+          test/spawn-protection-network.test.ts test/chapter-network-qa.test.ts
       - name: Check the build points at the public Arena server
         run: grep -rqF "$ARENA_URL" site/dist/public/arena
 

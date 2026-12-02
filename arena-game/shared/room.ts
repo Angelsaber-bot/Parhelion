@@ -6,14 +6,16 @@ import {CONTENT_MANIFEST,assertContentManifest} from './manifest.ts';
 import { getMap, mapIdOf } from './arenaMap.ts';
 import { learnedOpponent } from './learnedOpponent.ts';
 import type { NeuralPolicyModel } from './neuralPolicy.ts';
-import { CHARACTERS, randomBotHero, abilityFor, heroIndex, SNAPSHOT_EVERY, TEAM_CAPACITY, botLoadout, botUtility, validateLoadout, validateUtility, type Team, type TeamLayout } from './content.ts';
-import { Match, type Snapshot } from './match.ts';
-import { LAYOUTS, RULES_VERSION, assertRulesVersion, type JoinOptions } from './protocol.ts';
+import { CHARACTERS, randomBotHero, abilityFor, heroIndex, TEAM_CAPACITY, botLoadout, botUtility, validateLoadout, validateUtility, type Team, type TeamLayout } from './content.ts';
+import { Match, type ImmediateDamage, type Snapshot } from './match.ts';
+import { LAYOUTS, MAX_INPUTS_PER_MESSAGE, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from './protocol.ts';
 import type { StatsSource } from './weaponStats.ts';
 
 let botSeed = 1;
 
 export class RoomCore {
+  private readonly feedbackPeers = new Map<string, number>();
+  readonly damageSubscribers = new Set<string>();
   readonly match: Match;
   readonly layout: TeamLayout;
   readonly mapId: string;
@@ -33,7 +35,7 @@ export class RoomCore {
   }
 
   /** Seat a human; throws 'Room is full' when every seat holds a human. */
-  join(id: string, options: Partial<JoinOptions>): { id: string; tick: number; map: string; rulesVersion: number; contentManifest:string } {
+  join(id: string, options: Partial<JoinOptions>): ServerMessages['welcome'] {
     assertRulesVersion(options.rulesVersion);assertContentManifest(options.contentManifest);
     const loadout = validateLoadout(options.loadout), utility = validateUtility(options.utility);
     const char = heroIndex(options.heroId, options.char ?? 2);
@@ -64,10 +66,16 @@ export class RoomCore {
       skins: Array.isArray(options.skins) ? options.skins.map(Number) : [],
       bot: false, loadout, utility,
     });
-    return { id, tick: m.tick, map: this.mapId, rulesVersion: RULES_VERSION,contentManifest:CONTENT_MANIFEST };
+    if (options.fastFeedback === true) this.feedbackPeers.set(id, -1);
+    if (options.immediateDamage === true) this.damageSubscribers.add(id);
+    return { id, tick: m.tick, map: this.mapId, rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST,
+      ...(this.feedbackPeers.has(id) ? { fastFeedback: true } : {}),
+      ...(this.damageSubscribers.has(id) ? { immediateDamage: true } : {}) };
   }
 
   leave(id: string) {
+    this.damageSubscribers.delete(id);
+    this.feedbackPeers.delete(id);
     // The last human leaving closes the round's telemetry before a bot takes the seat.
     const m = this.match, slot = m.slots.get(id);
     if (slot && !slot.info.bot && ![...m.slots.values()].some((s) => s !== slot && !s.info.bot)) m.flushStats();
@@ -76,15 +84,35 @@ export class RoomCore {
   }
 
   input(id: string, inputs: unknown) {
-    if (Array.isArray(inputs)) this.match.queueInputs(id, inputs.slice(0, 16));
+    if (Array.isArray(inputs)) this.match.queueInputs(id, inputs.slice(0, MAX_INPUTS_PER_MESSAGE));
+  }
+
+  acceptsPing(id: string, token: unknown): token is number {
+    return this.feedbackPeers.has(id) && Number.isSafeInteger(token);
   }
 
   rematch() { this.match.rematch(); }
 
   /** Advance one tick; returns a snapshot on broadcast ticks. */
-  step(): Snapshot | null {
-    this.match.step();
-    return this.match.tick % SNAPSHOT_EVERY === 0 ? this.match.snapshot() : null;
+  step(sendFeedback?: (id: string, feedback: RoomFeedback) => void, onDamage?: (events: ImmediateDamage[]) => void): Snapshot | null {
+    const publishDamage = this.damageSubscribers.size ? onDamage : undefined;
+    return this.match.stepSnapshot(publishDamage, sendFeedback && this.feedbackPeers.size ? events => {
+      const tick = this.match.tick;
+      for (const [id, lastSentSeq] of this.feedbackPeers) {
+        const seq = this.match.slots.get(id)!.lastAppliedSeq;
+        let hits: RoomFeedback['events'];
+        // A client that also negotiated richer damage receipts already gets all hits and kills this tick.
+        if (!publishDamage || !this.damageSubscribers.has(id)) {
+          for (const event of events) {
+            if (event.t === 'hit' && event.eventTick === tick && event.shooter === id) (hits ??= []).push(event);
+          }
+        }
+        if (seq !== lastSentSeq || hits) {
+          this.feedbackPeers.set(id, seq);
+          sendFeedback(id, hits ? { seq, tick, events: hits } : { seq, tick });
+        }
+      }
+    } : undefined);
   }
 
   private topUpBots() {

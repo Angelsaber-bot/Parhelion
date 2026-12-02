@@ -6,6 +6,7 @@ import { coarseFrame, COARSE_FRAME_CHARS, DETAIL_FRAME_CHARS } from './trainingV
 export const TRAINING_BATCH_TICKS = 240;
 export const MAX_TRAINING_BODY = 56 * 1024;
 export const TRAINING_GRID_SIZE = 144;
+export const MAX_MOUSE_TURN = 64; // radians per input tick
 const OBS = HUMAN_FEATURES.length;
 
 // One row per applied client input: segment, observations, turn, move, buttons, weapon slot.
@@ -21,6 +22,8 @@ export interface TrainingBatch {
   views: TrainingView[];
   exploration?: ExplorationSample[];
   smokeDepths?: [number, ...SmokeDepths][];
+  /** Per-row mouse angles in radians after sensitivity, before clamping and recoil. Null means unmeasured. */
+  mouseLookV1?: ([number, number] | null)[];
 }
 
 const integer = (x: unknown, lo: number, hi: number): x is number => Number.isInteger(x) && (x as number) >= lo && (x as number) <= hi;
@@ -62,9 +65,13 @@ export function parseTrainingBatch(raw: unknown): TrainingBatch | null {
           !sample.slice(1).every(value => typeof value === 'number' && integer(value * 8, -8, 0))) return null;
     }
   }
+  if (b.mouseLookV1 !== undefined && (!Array.isArray(b.mouseLookV1) || b.mouseLookV1.length !== b.rows.length ||
+      !b.mouseLookV1.every(pair => pair === null || (Array.isArray(pair) && pair.length === 2 &&
+        pair.every(value => Number.isFinite(value) && Math.abs(value) <= MAX_MOUSE_TURN))))) return null;
   // Strip unknown fields before retaining any payload. New transports cannot smuggle chat or names.
   return { version: b.version, rulesVersion: b.rulesVersion, capture: b.capture, sequence: b.sequence, start: b.start, map: b.map, rows: b.rows, views: b.views,
-    ...(b.exploration ? { exploration: b.exploration } : {}), ...(b.smokeDepths !== undefined ? { smokeDepths: b.smokeDepths } : {}) };
+    ...(b.exploration ? { exploration: b.exploration } : {}), ...(b.smokeDepths !== undefined ? { smokeDepths: b.smokeDepths } : {}),
+    ...(b.mouseLookV1 !== undefined ? { mouseLookV1: b.mouseLookV1 } : {}) };
 }
 
 const outputs = 14;

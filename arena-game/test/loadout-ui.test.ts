@@ -95,6 +95,7 @@ describe('lobby and combat equipment presentation', () => {
   it('renders gun reload and the actual scoped weapon name', () => {
     const state = presentation(['longnight', 'halo', 'blade']); state.reload = 60;
     expect(weaponHud(state, []).ammo).toBe('装填中');
+    expect(weaponHud(state, []).detail).toBe('1.0s');
     expect(weaponHud(state, []).scope).toContain('狙击镜');
     state.weapon = 2; state.weaponSlot = 1;
     expect(weaponHud(state, []).scope).toBe('DMR');
@@ -155,6 +156,21 @@ it('updates the real HUD using new player state without overwriting remapped key
     const hud = new Hud(), p = newPlayer('self', 'A', 0, ['longnight', 'firefly', 'hammer']); p.alive = true;
     const self = { ...p, name: 'Player', skins: [], bot: false, kills: 0, deaths: 0, respawn: 0, spawnProtectedUntilTick: 150 };
     const snap: Snapshot = { rulesVersion: RULES_VERSION, tick: 0, layout: '1v1', phase: 'live', phaseT: 60, score: { A: 0, B: 0 }, players: [self], shields: [], events: [] };
+    hud.update(1 / 60, p, snap, p.id, false, 'local');
+    p.loadout[1] = 'lumen'; p.weaponSlot = 1; p.weapon = weaponIndex('lumen');
+    p.fireCd = 69; // switch while the sniper still has more than a second to recover
+    for (const [ticks, label] of [[69, '1.2s'], [4, '0.1s'], [1, '0.1s']] as const) {
+      p.fireCd = ticks;
+      hud.update(1 / 60, p, snap, p.id, false, 'local');
+      expect(el('mag').textContent).toBe(`开火等待 ${label}`);
+      expect(el('ammo').textContent).toBe(String(p.ammo[p.weapon]));
+    }
+    // The first legal rifle shot may arrive between display frames, without the HUD seeing fireCd=0.
+    p.ammo[p.weapon]--; p.fireCd = WEAPONS[p.weapon].interval;
+    hud.update(1 / 60, p, snap, p.id, false, 'local');
+    expect(el('mag').textContent).toBe('/ 30');
+    expect(el('weapon').classList.contains('waiting')).toBe(false);
+    p.fireCd = 0; p.loadout[1] = 'firefly';
     for (const slot of [0, 1, 2, 0, 2]) {
       p.weaponSlot = slot; p.weapon = weaponIndex(p.loadout[slot]);
       hud.update(1 / 60, p, snap, p.id, false, 'local');

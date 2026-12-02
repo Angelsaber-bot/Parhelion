@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ARENA_MAP } from '../shared/arenaMap.ts';
 import { BOT_SKILL, Bot } from '../shared/bot.ts';
 import { DEFAULT_LOADOUT, MELEE_MOVE, SPAWN_PROTECTION_TICKS, GUN_IDS, MELEE_IDS, WEAPONS, botLoadout, isLoadout, loadoutWeapon, validateLoadout, weaponIndex, type Loadout, type MeleeId } from '../shared/content.ts';
 import { buildMap, type MapData } from '../shared/map.ts';
-import { Match, sanitize, type PlayerInfo } from '../shared/match.ts';
+import { Match, sanitize, type NetEvent, type PlayerInfo } from '../shared/match.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { aimDir, applyInput, BTN, clonePlayer, newPlayer, type Input } from '../shared/sim.ts';
+import { Game } from '../src/game.ts';
+import { sfx } from '../src/rendering/audio.ts';
 
 const data: MapData = {
   mapId: 'combat-fixture', version: '1', bounds: { min: [-30, -1, -30], max: [30, 12, 30] },
@@ -100,6 +102,37 @@ describe('validated two-gun one-melee loadouts', () => {
 });
 
 describe('all five firearms use shared real ammunition, shots, hits and reload', () => {
+  it('routes a sniper hit to the same shot after a same-snapshot melee swap, for shooter, victim and observer', () => {
+    const m = new Match(flat, '1v1');
+    m.addPlayer('a', info('A', ['longnight', 'lumen', 'blade'])); m.addPlayer('b', info('B'));
+    m.phase = 'live'; m.phaseT = 10000;
+    for (const slot of m.slots.values()) slot.spawnProtectedUntilTick = 0;
+    m.step();
+    m.queueInputs('a', [input(1, { buttons: BTN.FIRE, pitch: -.18 }), input(2, { weapon: 2 })]);
+    m.step();
+    const snap = m.snapshot(), shot = snap.events.find(e => e.t === 'shot')!, hit = snap.events.find(e => e.t === 'hit')!;
+    expect(m.player('a')!.weapon).toBe(weaponIndex('blade'));
+    expect(shot).toMatchObject({ inputSeq: 1, eventTick: m.tick, shotId: expect.any(Number) });
+    expect(hit).toMatchObject({ w: weaponIndex('longnight'), cause: 'gun', eventTick: m.tick,
+      shotId: shot.shotId, shooterLife: m.player('a')!.lifeId, victimLife: m.player('b')!.lifeId, impact: shot.to[0] });
+    expect(hit.eventId).not.toBe(shot.shotId);
+    const scene = { skinImpact: vi.fn(), meleeImpact: vi.fn() }, hud = { hurt: vi.fn(), hit: vi.fn() }, feel = { hurt: vi.fn(), melee: vi.fn() };
+    const meleeSound = vi.spyOn(sfx, 'meleeHit').mockImplementation(() => {});
+    try {
+      const client = (id: string) => Object.assign(Object.create(Game.prototype), {
+        session: { id }, names: new Map(snap.players.map(p => [p.id, p])), me: m.player(id), remotes: [], presentedDamage: new Set(), scene, hud, feel,
+      }) as { onEvent(event: NetEvent): void };
+      const shooter = client('a');
+      shooter.onEvent(hit); shooter.onEvent(hit); client('b').onEvent(hit); client('spectator').onEvent(hit);
+      expect(scene.skinImpact).toHaveBeenCalledTimes(2);
+      expect(feel.hurt).toHaveBeenCalledWith(hit.dmg, false);
+      expect(hud.hit).toHaveBeenCalledTimes(1);
+      client('a').onEvent({ t: 'hit', shooter: 'a', victim: 'b', dmg: 1, head: false });
+      expect(hud.hit).toHaveBeenCalledTimes(2);
+      expect(scene.skinImpact).toHaveBeenCalledTimes(2);
+      expect(scene.meleeImpact).not.toHaveBeenCalled(); expect(meleeSound).not.toHaveBeenCalled();
+    } finally { meleeSound.mockRestore(); }
+  });
   it.each(GUN_IDS)('%s fires from its selected slot and damages a real opponent', (id) => {
     const m = new Match(flat, '1v1'); const other = id === 'lumen' ? 'corona' : 'lumen';
     m.addPlayer('a', info('A', [id, other, 'blade'])); m.addPlayer('b', info('B'));
@@ -126,7 +159,7 @@ describe('fair authoritative melee', () => {
     command(m, BTN.FIRE); expect(target.hp).toBe(200 - w.damage);
     const events = m.snapshot().events;
     expect(events.filter((e) => e.t === 'meleeStrike')).toHaveLength(1);
-    expect(events.find((e) => e.t === 'hit')).toMatchObject({ dmg: w.damage, head: false });
+    expect(events.find((e) => e.t === 'hit')).toMatchObject({ dmg: w.damage, head: false, w: p.weapon, cause: 'melee', impact: expect.any(Array) });
     for (let i = 0; i < w.interval * 2; i++) command(m, BTN.FIRE | BTN.RELOAD);
     expect(target.hp).toBe(200 - w.damage); expect(p.ammo[p.weapon]).toBe(0); expect(p.reload).toBe(0);
   });

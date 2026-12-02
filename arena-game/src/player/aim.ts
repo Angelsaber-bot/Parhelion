@@ -15,6 +15,8 @@ export class AimState {
   }
   fov(weapon: number) { return 78 + ((AIM_FOV[weapon] ?? 56) - 78) * this.value; }
 }
-export function aimSensitivity(fov: number, preference = 0.85) {
-  return Math.tan(fov * Math.PI / 360) / Math.tan(78 * Math.PI / 360) * preference;
+export function aimSensitivity(fov: number, preference = 0.85, progress = 1) {
+  // The optical FOV already contains the transition. Interpolate only the user's gain.
+  const projection = Math.tan(fov * Math.PI / 360) / Math.tan(78 * Math.PI / 360);
+  return projection * (1 + (preference - 1) * progress);
 }

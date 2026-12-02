@@ -86,10 +86,19 @@ body:not(.range) .rangeOnly, body.range .notRange { display: none !important; }
 #feed { position: absolute; top: 16px; right: 18px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 13px; }
 #feed div { background: #0d1a24c0; padding: 5px 10px; border-radius: 5px; }
 #feed em { color: #c8d4d8; font-style: normal; font-size: 11px; margin: 0 6px; }
-#crosshair { --bloom: 0; position: absolute; left: 50%; top: 50%; width: calc(22px + var(--bloom) * 26px); height: calc(22px + var(--bloom) * 26px); transform: translate(-50%, -50%); }
-#crosshair::before, #crosshair::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
-#crosshair::before { left: 0; right: 0; top: calc(50% - 1px); height: 2px; clip-path: polygon(0 0, 30% 0, 30% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 70% 100%, 70% 0); }
-#crosshair::after { top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; clip-path: polygon(0 0, 100% 0, 100% 30%, 0 30%, 0 70%, 100% 70%, 100% 100%, 0 100%); }
+#crosshair {
+  --spread-radius: 4px; --arm: 5px;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: calc((var(--spread-radius) + var(--arm)) * 2); aspect-ratio: 1;
+  color: #fff; background: radial-gradient(circle at center, currentColor 1px, transparent 1.6px);
+}
+#crosshair::before, #crosshair::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 100%; height: 2px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(to right, currentColor var(--arm), transparent var(--arm) calc(100% - var(--arm)), currentColor calc(100% - var(--arm)));
+}
+#crosshair::after { transform: translate(-50%, -50%) rotate(90deg); }
+#crosshair.precise::before, #crosshair.precise::after { display: none; }
 #hitmarker { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; }
 #hitmarker.pop { animation: hitpop .18s ease-out; }
 @keyframes hitpop { from { transform: translate(-50%, -50%) rotate(45deg) scale(1.6); } }
@@ -120,6 +129,7 @@ body:not(.range) .rangeOnly, body.range .notRange { display: none !important; }
 #ammoline { font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #0009; }
 #ammo { font-size: 38px; font-weight: 800; }
 #mag { font-size: 16px; color: #b9c8ce; margin-left: 6px; }
+#weapon.waiting #mag { color: #ead09c; }
 #wname { font-size: 13px; color: #d4e0e4; }
 #wslots { margin-top: 6px; display: flex; flex-wrap: wrap; max-width: min(310px, 70vw); gap: 5px; justify-content: flex-end; }
 .wslot { min-width: 24px; max-width: 96px; width: auto; min-height: 24px; height: auto; padding: 2px 5px; overflow-wrap: anywhere; text-align: center; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; background: #0d1a24c0; border: 1px solid #ffffff30; border-radius: 4px; }
@@ -151,8 +161,7 @@ body:not(.range) .rangeOnly, body.range .notRange { display: none !important; }
 .scope-ring::after { height: 1px; width: 100%; top: 50%; }
 .scope-ring i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; transform: translate(-50%, -50%); border-radius: 50%; background: #65f6e7; z-index: 1; }
 .scope-ring b { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); font: 11px monospace; color: #c5e3de; }
-#crosshair.ads { width: 4px; height: 4px; background: #79fff0; border-radius: 50%; box-shadow: 0 0 3px #10252a; }
-#crosshair.ads::before, #crosshair.ads::after { display: none; }
+#crosshair.ads { --arm: 3px; color: #79fff0; }
 #crosshair.scoped { opacity: 0; }
 #armory { width: 100%; margin-top: 10px; }
 #armory-dialog { width: min(1100px, 95vw); max-height: 94vh; color: #e5f2f4; background: #10232d; border: 1px solid #68888f; border-radius: 18px; padding: 24px; box-shadow: 0 20px 100px #000a; }
