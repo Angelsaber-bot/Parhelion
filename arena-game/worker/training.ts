@@ -72,6 +72,10 @@ export class ArenaTraining extends DurableObject<Env> {
   private currentModel: NeuralPolicyModel | null | undefined;
 
   private corpusSummary?: { batches: number; matches: number; revision: number };
+  /** /training/status is polled by every open lobby panel and every training job. Serve repeats from memory
+   * for 30 s so the store's daily row quota is not spent re-reading the same tables; writes that change what
+   * status reports clear it. */
+  private statusCache: { key: string; at: number; value: Awaited<ReturnType<ArenaTraining['computeStatus']>> } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -110,6 +114,7 @@ export class ArenaTraining extends DurableObject<Env> {
   private pruneCorpus(now: number) {
     // Retained inserts also pass here inside the same synchronous transaction.
     this.corpusSummary = undefined;
+    this.statusCache = null;
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM corpus WHERE at < ?', now - CORPUS_RETENTION);
     sql.exec('DELETE FROM corpus WHERE id IN (SELECT id FROM corpus ORDER BY id DESC LIMIT -1 OFFSET ?)', CORPUS_LIMIT);
@@ -129,6 +134,7 @@ export class ArenaTraining extends DurableObject<Env> {
   async acknowledgeCorpus(through: number) {
     if (!this.env.ARENA_NEURAL_CORPUS_TOKEN) return;
     this.corpusSummary = undefined;
+    this.statusCache = null;
     this.ctx.storage.sql.exec('DELETE FROM corpus WHERE id <= ?', through);
   }
 
@@ -174,6 +180,14 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   async status(rulesVersion = RULES_VERSION, collecting = false) {
+    const key = `${rulesVersion}:${collecting}`, now = Date.now();
+    if (this.statusCache?.key === key && now - this.statusCache.at < 30_000) return this.statusCache.value;
+    const value = await this.computeStatus(rulesVersion, collecting);
+    this.statusCache = { key, at: now, value };
+    return value;
+  }
+
+  private async computeStatus(rulesVersion: number, collecting: boolean) {
     const { trained, heldOut, recentLoss, recentHoldoutLoss, exploration } = this.checkpoint();
     if (rulesVersion === RULES_VERSION) await this.botNeuralModel();
     const neural = this.release();
@@ -250,6 +264,7 @@ export class ArenaTraining extends DurableObject<Env> {
       return new Response(null, { status: 400 });
     if ((this.reinforcementCommit()?.metadata.generation ?? 0) !== job.parent) return new Response(null, { status: 409 });
     this.ctx.storage.sql.exec('INSERT OR REPLACE INTO rl_job VALUES (1,?)', JSON.stringify({ parent: job.parent, state: job.state, at: Date.now() }));
+    this.statusCache = null;
     return new Response(null, { status: 204 });
   }
 
@@ -313,12 +328,14 @@ export class ArenaTraining extends DurableObject<Env> {
       if (model) this.storeLiveModel(promote, digest, at);
       sql.exec('INSERT OR REPLACE INTO rl_commit VALUES (1,?,?)', JSON.stringify(metadata), requestHash);
       sql.exec('DELETE FROM rl_job');
+      this.statusCache = null;
     });
     if (model) this.currentModel = model;
     return Response.json(metadata);
   }
 
   private storeLiveModel(weights: string, digest: string, at: number) {
+    this.statusCache = null;
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM neural_model');
     for (let start = 0; start < weights.length; start += MODEL_CHUNK) sql.exec('INSERT INTO neural_model VALUES (?, ?)', start, weights.slice(start, start + MODEL_CHUNK));
@@ -383,6 +400,7 @@ export class ArenaTraining extends DurableObject<Env> {
             neuralPolicyVersion > NEURAL_POLICY_VERSION || typeof commit !== 'string' || !/^[a-f0-9]{40}$/.test(commit))
           return new Response(null, { status: 400 });
         await this.ctx.storage.put('playableRuntime', { rulesVersion, neuralPolicyVersion, commit });
+        this.statusCache = null;
         return new Response(null, { status: 204 });
       } catch { return new Response(null, { status: 400 }); }
     }
@@ -494,7 +512,16 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
   const pathname = url.pathname;
   if (pathname === '/training/neural') {
     if (req.method !== 'GET' && !(req.method === 'PUT' && administrator)) return new Response(null, { status: 404 });
-    const response = await object.fetch(req);
+    let response: Response;
+    try { response = await object.fetch(req); }
+    catch (error) {
+      // Clients keep their bundled or last vetted policy on any non-OK answer; say why instead of crashing.
+      const message = error instanceof Error ? error.message : String(error);
+      const limited = /quota|rate limit|free tier|daily limit|limit exceeded/i.test(message);
+      console.error('Arena neural release unavailable', error);
+      return Response.json({ error: limited ? 'storage_limit' : 'neural_unavailable' },
+        { status: 503, headers: { ...headers, 'cache-control': 'no-store', 'retry-after': '600' } });
+    }
     const output = new Headers(response.headers);
     for (const [name, value] of Object.entries(headers)) output.set(name, value);
     return new Response(response.body, { status: response.status, headers: output });
