@@ -74,3 +74,22 @@ it('shows early hit and hurt once, deduplicates subsequent snapshot effects, and
     session.onFeedback!({ ...feedback, tick: 103 }); expect(hud.hit).toHaveBeenCalledTimes(2);
   } finally { game.stop(); }
 });
+
+it('shows the reported number of queued inputs on the HUD, keeping unavailable distinct from zero', () => {
+  const { game, session, match } = startRoom();
+  const label = () => game['networkLabel']();
+  const queue = (value: string) => new RegExp(`(?:输入队列|Queued inputs) ${value}(?: ·|$)`);
+  try {
+    expect(label()).toMatch(queue('—'));
+    match.tick = 103;
+    session.onSnapshot(match.snapshot()); // snapshot-only servers have no queue measurement
+    expect(label()).toMatch(queue('—'));
+    session.onFeedback!({ seq: 3, tick: 104 }); // a legacy fast-receipt server without queue depth
+    expect(label()).toMatch(queue('—'));
+    session.onFeedback!({ seq: 4, tick: 105, queuedInputs: 6 });
+    expect(label()).toMatch(queue('6'));
+    session.onFeedback!({ seq: 5, tick: 106 }); // an empty queue is omitted on the fast-feedback wire
+    expect(label()).toMatch(queue('0'));
+    expect(label()).toMatch(/RTT — ms/);
+  } finally { game.stop(); }
+});

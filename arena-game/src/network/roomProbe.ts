@@ -3,7 +3,8 @@ import type { Snapshot } from '../../shared/match.ts';
 import { isWorkerUrl, newRoomCode, type JoinOptions } from '../../shared/protocol.ts';
 import type { Input } from '../../shared/sim.ts';
 import { joinOnline, type Session } from './session.ts';
-import { measureEdgeEcho, measureRoomRoutes, type RoomRouteResult } from './roomPlacement.ts';
+import { measureEdgeEcho, inspectRoomRoutes, type RoomRouteResult } from './roomPlacement.ts';
+import { InputQueuePacer } from './inputQueuePacer.ts';
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 const encoder = new TextEncoder();
@@ -66,6 +67,8 @@ function summary(s: Samples) {
 
 function observe(session: Session) {
   const warmup = windowStats(), live = windowStats();
+  const pacer = new InputQueuePacer();
+  let elapsedBudget = 0, hasQueueDepth = session.hasInputQueueDepth === true;
   let samples = warmup, sequence = 0, latest: Snapshot | undefined;
   const applied = new Map<number, number>(), snapshotAck = new Map<number, number>();
   let failure = '', fast = false, liveAt = 0;
@@ -80,8 +83,11 @@ function observe(session: Session) {
   session.onRoomRtt = ms => { fast = true; samples.rtt.push(ms); };
   session.onFeedback = feedback => {
     fast = true;
-    samples.queueDepth.push(feedback.queuedInputs ?? 0);
-    acknowledge(applied, samples.applied, feedback.seq, performance.now());
+    const now = performance.now();
+    hasQueueDepth ||= session.hasInputQueueDepth === true || typeof feedback.queuedInputs === 'number';
+    if (hasQueueDepth) samples.queueDepth.push(feedback.queuedInputs ?? 0);
+    pacer.observe(feedback, now, hasQueueDepth);
+    acknowledge(applied, samples.applied, feedback.seq, now);
   };
   session.onSnapshot = snap => {
     const now = performance.now();
@@ -89,7 +95,7 @@ function observe(session: Session) {
     if (snap.phase === 'live' && !liveAt) {
       liveAt = now; samples = live;
       // A round start can discard countdown inputs while advancing the acknowledged sequence.
-      applied.clear(); snapshotAck.clear();
+      applied.clear(); snapshotAck.clear(); pacer.reset(); elapsedBudget = 0;
     }
     if (snap.phase === 'ended') failure = 'round ended during sampling';
     if (samples.snapshots === 0) { samples.firstAt = now; samples.firstTick = snap.tick; }
@@ -102,15 +108,18 @@ function observe(session: Session) {
   return {
     session, warmup, live, get liveAt() { return liveAt; }, get failure() { return failure || session.closeReason; },
     get fast() { return fast; }, get latest() { return latest; },
-    send(count: number) {
+    advance(elapsedSeconds: number, now: number) {
+      elapsedBudget = Math.min(4 / TICK_HZ, elapsedBudget + pacer.scaleElapsed(elapsedSeconds, now));
+      const count = Math.floor(elapsedBudget * TICK_HZ);
+      elapsedBudget -= count / TICK_HZ;
       const batch: Input[] = [];
-      const now = performance.now();
       for (let i = 0; i < count; i++) {
         const seq = ++sequence;
         applied.set(seq, now); snapshotAck.set(seq, now); samples.inputs++;
         batch.push({ seq, mx: seq % 120 < 60 ? 1 : -1, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: latest?.tick ?? 0 });
       }
-      session.send(batch);
+      if (batch.length) session.send(batch);
+      return (1 / TICK_HZ - elapsedBudget) * 1000;
     },
   };
 }
@@ -149,12 +158,13 @@ export interface ProbeOptions {
 export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', seconds = 30, placement = 'recommended', signal, onProgress }: ProbeOptions) {
   signal?.throwIfAborted();
   const worker = isWorkerUrl(url);
-  let routeComparison: RoomRouteResult | null = null;
+  let routeCheck: Awaited<ReturnType<typeof inspectRoomRoutes>> | undefined;
   if (worker && placement === 'recommended') {
     onProgress?.('routes', 0);
-    routeComparison = await measureRoomRoutes(url, signal);
+    routeCheck = await inspectRoomRoutes(url, signal);
     signal?.throwIfAborted();
   }
+  const routeComparison = routeCheck?.selection;
   const requestedPlacement = placement === 'recommended' ? routeComparison?.placement ?? 'auto' : placement;
   const opts: JoinOptions = { layout, room, ...(worker ? { roomPlacement: requestedPlacement } : {}), map: 'aster', team: 'A', name: 'Latency A', char: 0, bots: false, skins: [], loadout: ['lumen', 'corona', 'blade'], utility: 'smoke' };
   const peers: ReturnType<typeof observe>[] = [];
@@ -174,7 +184,7 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
     const ids = new Set(peers.map(p => p.session.id));
     const stepMs = 1000 / TICK_HZ, start = performance.now();
     onProgress?.('warmup', 0);
-    let nextTick = start, displayed = -1;
+    let previous = start - stepMs, displayed = -1;
     while (true) {
       signal?.throwIfAborted();
       const now = performance.now();
@@ -188,12 +198,10 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
         if (wholeSeconds !== displayed) { displayed = wholeSeconds; onProgress?.('live', wholeSeconds); }
         if (elapsed >= seconds) break;
       } else if (now - start > 15000) throw new Error('Both private clients did not enter the live phase.');
-      if (now >= nextTick) {
-        const due = Math.floor((now - nextTick) / stepMs) + 1;
-        nextTick += due * stepMs;
-        for (const p of peers) p.send(Math.min(4, due));
-      }
-      await wait(Math.max(1, nextTick - performance.now()));
+      const elapsedSeconds = (now - previous) / 1000;
+      previous = now;
+      const next = Math.min(...peers.map(peer => peer.advance(elapsedSeconds, now)));
+      await wait(Math.max(1, now + next - performance.now()));
     }
     // Count the last outstanding batches without inflating steady-state snapshot cadence with a long idle tail.
     await wait(250);
@@ -218,6 +226,7 @@ export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', 
   return {
     url, layout, room, liveSeconds: seconds,
     requestedPlacement: worker ? requestedPlacement : undefined, routeComparison: routeComparison ?? undefined,
+    routeCheck: routeCheck ? { health: routeCheck.health, candidates: routeCheck.candidates, outcome: routeCheck.outcome } : undefined,
     edgeWebSocket, edgeHealth,
     seats: peers.map((p, i) => ({
       team: i === 0 ? 'A' : 'B', joinMs: joinsMs[i], fastFeedbackObserved: p.fast,

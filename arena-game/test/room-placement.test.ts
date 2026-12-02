@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { LobbyRoomPlacement, measureEdgeEcho, measureRoomRoutes } from '../src/network/roomPlacement.ts';
+import { inspectRoomRoutes, LobbyRoomPlacement, measureEdgeEcho, measureRoomRoutes } from '../src/network/roomPlacement.ts';
 import { PUBLIC_SERVER } from '../shared/protocol.ts';
 
 type Route = 'auto' | 'wnam' | 'enam' | 'edge';
@@ -55,6 +55,36 @@ it('keeps default placement for marginal wins and never compares samples from di
   delays.wnam = Array(6).fill(5); socketIngress.wnam = 'SJC';
   const route = await finish(measureRoomRoutes(PUBLIC_SERVER));
   expect(route?.placement).toBe('auto'); expect(route?.medianMs.wnam).toBeUndefined();
+});
+
+it('uses the default WebSocket ingress when HTTP took another path and records excluded candidates', async () => {
+  ingress = 'ATL';
+  socketIngress = { auto: 'MIA', wnam: 'MIA', enam: 'DFW' };
+  const check = await finish(inspectRoomRoutes(PUBLIC_SERVER));
+  expect(check.health.ingress).toBe('ATL');
+  expect(check.selection).toMatchObject({ ingress: 'MIA', placement: 'wnam', medianMs: { auto: 46, wnam: 20 } });
+  expect(check.selection?.medianMs.enam).toBeUndefined();
+  expect(check.candidates.enam).toMatchObject({ outcome: 'complete', ingress: 'DFW', n: 5, medianMs: 58 });
+  expect(check.outcome).toBe('compared');
+});
+
+it('recovers with websocket eligibility when HTTP routing headers are hidden', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('OK')));
+  const check = await finish(inspectRoomRoutes(PUBLIC_SERVER));
+  expect(check.health).toMatchObject({ status: 200, ingress: undefined, continent: undefined });
+  expect(check.selection?.placement).toBe('wnam');
+});
+
+it('gives a manual test longer to collect samples and explains a timed-out default path', async () => {
+  delays.auto = Array(6).fill(650);
+  expect(await finish(measureRoomRoutes(PUBLIC_SERVER), 2200)).toBeNull();
+  const measured = await finish(inspectRoomRoutes(PUBLIC_SERVER), 5000);
+  expect(measured.candidates.auto).toMatchObject({ outcome: 'complete', n: 5, medianMs: 650 });
+  delays.auto = [];
+  const unavailable = await finish(inspectRoomRoutes(PUBLIC_SERVER), 7100);
+  expect(unavailable.outcome).toBe('default-unavailable');
+  expect(unavailable.candidates.auto).toMatchObject({ outcome: 'timeout', n: 0, ingress: 'DFW' });
+  expect(unavailable.candidates.wnam?.medianMs).toBe(20);
 });
 
 it('uses no candidate sockets outside North America or for LAN Colyseus, and bounds unresponsive routes', async () => {

@@ -94,7 +94,7 @@ export interface RoomFeedback {
 }
 
 export interface ServerMessages {
-  welcome: { id: string; tick: number; map: string; rulesVersion: number; contentManifest?: string; immediateDamage?: true; fastFeedback?: true };
+  welcome: { id: string; tick: number; map: string; rulesVersion: number; contentManifest?: string; immediateDamage?: true; fastFeedback?: true; inputQueueDepth?: true };
   snap: Snapshot;
   damage: ImmediateDamage[];
   pong: number;

@@ -69,7 +69,7 @@ export class RoomCore {
     if (options.fastFeedback === true) this.feedbackPeers.set(id, -1);
     if (options.immediateDamage === true) this.damageSubscribers.add(id);
     return { id, tick: m.tick, map: this.mapId, rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST,
-      ...(this.feedbackPeers.has(id) ? { fastFeedback: true } : {}),
+      ...(this.feedbackPeers.has(id) ? { fastFeedback: true, inputQueueDepth: true } : {}),
       ...(this.damageSubscribers.has(id) ? { immediateDamage: true } : {}) };
   }
 

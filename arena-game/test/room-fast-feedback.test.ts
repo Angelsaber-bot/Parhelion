@@ -9,7 +9,7 @@ const input = (seq: number, buttons = 0) => ({ seq, mx: 0, mz: 0, yaw: Math.PI, 
 it('opts in per seat, accepts integer room echoes, and only confirms inputs the server applied', () => {
   const room = new RoomCore({ layout: '1v1' });
   expect(room.join('old', seat)).not.toHaveProperty('fastFeedback');
-  expect(room.join('fast', { ...seat, fastFeedback: true })).toHaveProperty('fastFeedback', true);
+  expect(room.join('fast', { ...seat, fastFeedback: true })).toMatchObject({ fastFeedback: true, inputQueueDepth: true });
   expect(room.acceptsPing('old', 7)).toBe(false);
   expect(room.acceptsPing('fast', 7)).toBe(true);
   for (const token of [3.5, {}, '7', Infinity]) expect(room.acceptsPing('fast', token)).toBe(false);

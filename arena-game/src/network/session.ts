@@ -26,6 +26,8 @@ export interface Session {
   readonly roomCode?: string;
   /** Terminal peer failure, including one received before the game attaches its listener. */
   readonly closeReason?: string;
+  /** An empty queue is omitted from receipts. Older rooms may send receipts without measuring depth. */
+  readonly hasInputQueueDepth?: boolean;
   send(inputs: Input[]): void;
   onSnapshot: (s: Snapshot) => void;
   onDamage?: (events: ImmediateDamage[]) => void;
@@ -135,6 +137,7 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
       try {
         assertRulesVersion(welcome.rulesVersion);
         assertContentManifest(welcome.contentManifest);
+        Object.assign(s, { hasInputQueueDepth: welcome.inputQueueDepth === true });
         if (welcome.fastFeedback === true) roomRtt ??= startRoomRtt(token => room.send('ping', token), ms => s.onRoomRtt?.(ms));
         resolve();
       }
@@ -188,6 +191,7 @@ function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
         s = {
           id: welcome.id,
           online: true,
+          hasInputQueueDepth: welcome.inputQueueDepth === true,
           // A private room plays its first player's map, whatever this player had selected.
           map: getMap(welcome.map ?? opts.map),
           mapId: mapIdOf(welcome.map ?? opts.map),

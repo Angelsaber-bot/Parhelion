@@ -16,6 +16,7 @@ import { type NetEvent, type PlayerSnap, type Snapshot } from '../shared/match.t
 import type { RoomFeedback } from '../shared/protocol.ts';
 import { SnapshotInterpolation, type RemotePose } from './network/snapshotInterpolation.ts';
 import { BackgroundTicker } from './network/backgroundTicker.ts';
+import { InputQueuePacer } from './network/inputQueuePacer.ts';
 import { BTN, aimDir, applyInput, clonePlayer, playerEye, quantAngle, type Input, type PlayerState, type SimEvent } from '../shared/sim.ts';
 import { remoteShotMix, sfx } from './rendering/audio.ts';
 import { ReloadAudioTimeline } from './weapons/reloadTimeline.ts';
@@ -58,6 +59,7 @@ export class Game {
   private running = true;
   private pausedFrames=new FrameGate(10);
   private roomRttMs: number | null = null;
+  private readonly inputPacer = new InputQueuePacer();
   private inputConfirmationMs: number | null = null;
   private sentAt = new Map<number, number>();
   private names = new Map<string, PlayerSnap>();
@@ -159,7 +161,9 @@ export class Game {
 
   private onFeedback(feedback: RoomFeedback) {
     if (!this.running || (this.latest && feedback.tick <= this.latest.tick)) return;
-    this.confirmInputs(feedback.seq, performance.now());
+    const now = performance.now();
+    this.inputPacer.observe(feedback, now, this.session.hasInputQueueDepth === true);
+    this.confirmInputs(feedback.seq, now);
     if (this.latest?.phase !== 'live' || !this.me?.alive || this.ended) return;
     for (const hit of feedback.events ?? []) {
       if (hit.shooter !== this.session.id && hit.victim !== this.session.id) continue;
@@ -183,6 +187,7 @@ export class Game {
       this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.inputConfirmationMs = null;
       this.smooth = [0, 0, 0]; this.acc = 0; this.streak = 0;
       this.background.frame(performance.now());
+      this.inputPacer.reset();
       this.feel = new Feel(); this.controls.clearAll(); this.controls.resultsScoreboard = false;
       this.controls.weapon = 0; this.resetAim(); this.hud.resetRound(); this.scene.clearCombatEffects();
       this.rematchPending = false; this.ended = false; this.paused = false; this.session.setPaused(false);
@@ -402,6 +407,7 @@ export class Game {
     this.acc = 0;
     this.lastMovement = null;
     this.background.frame(performance.now());
+    this.inputPacer.reset();
   }
 
   private resetAim() {
@@ -447,7 +453,8 @@ export class Game {
   /** Fixed-step input clock, from animation frames or (in a background window) the worker heartbeat. */
   private advance(seconds: number) {
     const now = performance.now();
-    this.acc = Math.min(this.acc + seconds, DT * 6);
+    const inputSeconds = this.session.online ? this.inputPacer.scaleElapsed(seconds, now) : seconds;
+    this.acc = Math.min(this.acc + inputSeconds, DT * 6);
     while (this.acc >= DT) {
       this.acc -= DT;
       this.tickInput(now - this.acc * 1000);
@@ -670,14 +677,18 @@ export class Game {
       this.humanDemo.captureView(this.scene.renderer.domElement);
     }
     this.scene.telemetry?.stage('capture');
+    if (this.rangeStats && performance.now() - this.rangeStatsAt > 200) { this.rangeStatsAt = performance.now(); const panel = document.getElementById('range-stats'); if (panel) panel.innerHTML = this.rangeStats.render(performance.now() / 1000); }
+    this.hud.update(dt, me, this.latest, this.session.id, this.ended ? this.controls.resultsScoreboard : this.controls.scoreboard, this.networkLabel(), this.map);
+  }
+
+  private networkLabel() {
     const room = this.session.roomCode ? bilingual(`房间 ${this.session.roomCode} · `, `Room ${this.session.roomCode} · `) : '';
     const rtt = this.roomRttMs === null ? '—' : Math.round(this.roomRttMs);
     const ack = this.inputConfirmationMs === null ? '—' : Math.round(this.inputConfirmationMs);
     const gap = Math.round(this.interpolation.arrivalGapMs);
-    const ping = room + (this.session.online
-      ? bilingual(`房间 RTT ${rtt} ms · 输入确认 ${ack} ms · 快照间隔 ${gap} ms`, `Room RTT ${rtt} ms · Input ACK ${ack} ms · Snapshot gap ${gap} ms`)
+    const depth = this.inputPacer.depth ?? '—';
+    return room + (this.session.online
+      ? bilingual(`房间 RTT ${rtt} ms · 输入确认 ${ack} ms · 输入队列 ${depth} · 快照间隔 ${gap} ms`, `Room RTT ${rtt} ms · Input ACK ${ack} ms · Queued inputs ${depth} · Snapshot gap ${gap} ms`)
       : bilingual('单机', 'Offline'));
-    if (this.rangeStats && performance.now() - this.rangeStatsAt > 200) { this.rangeStatsAt = performance.now(); const panel = document.getElementById('range-stats'); if (panel) panel.innerHTML = this.rangeStats.render(performance.now() / 1000); }
-    this.hud.update(dt, me, this.latest, this.session.id, this.ended ? this.controls.resultsScoreboard : this.controls.scoreboard, ping, this.map);
   }
 }

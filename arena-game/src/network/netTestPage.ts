@@ -74,9 +74,21 @@ function showReport(report: ProbeReport) {
     : bi('边缘节点 HTTP 测量不可用。', 'The HTTP edge measurement is unavailable.');
   const selected = report.requestedPlacement;
   const routes = report.routeComparison;
-  const candidates = routes && (Object.entries(routes.medianMs).map(([id, ms]) => id + ' ' + ms.toFixed(1) + ' ms').join(' · '));
+  const routeCheck = report.routeCheck;
+  const candidates = Object.entries(routeCheck?.candidates ?? {}).map(([id, probe]) =>
+    id + ' ' + (probe.ingress ?? '—') + ' ' + (probe.medianMs === undefined ? '—' : probe.medianMs.toFixed(1) + ' ms') +
+      (routes && probe.ingress && probe.ingress !== routes.ingress ? bi('（入口不同）', ' (different ingress)') : ''),
+  ).join(' · ');
+  const outcomes = {
+    unavailable: bi('线路探测不可用。', 'Route probes unavailable.'),
+    'outside-region': bi('此入口不支持北美选区探测。', 'North American route probes are unavailable at this ingress.'),
+    'default-unavailable': bi('默认线路未取得足够样本，保留默认选址。', 'Default route had too few samples. Using default placement.'),
+    'no-comparable-region': bi('没有取得可与默认线路同入口比较的区域样本。', 'No regional samples shared the default route’s ingress.'),
+    compared: '',
+  };
   byId('routes').textContent = (selected ? bi('本场请求的房间选址：', 'Requested placement for this match: ') + placementNames[selected] : '') +
-    (candidates ? ' · ' + bi('候选线路探测中位数：', 'Median on route probes: ') + candidates : '');
+    (candidates ? ' · ' + bi('候选线路中位数：', 'Candidate route medians: ') + candidates : '') +
+    (routeCheck && outcomes[routeCheck.outcome] ? ' · ' + outcomes[routeCheck.outcome] : '');
   byId('raw').textContent = JSON.stringify(report, null, 2);
   byId('results').hidden = false;
 }
