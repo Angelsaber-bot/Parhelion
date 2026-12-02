@@ -321,8 +321,24 @@ def cycle(args, service, work, progress):
             update += ["--dataset", corpus]
         if not evaluate:
             update.append("--skip-holdout")
+        # Reuse this batch's reserved replay loader without modifying its training or release inputs.
+        audit_key = (revision, live["digest"]) if service and live and not migration_pending else None
+        challenger = ROOT / "tools/challengers/route-policy.json"
+        audit = (evaluate and audit_key and getattr(service, "last_replay_audit", None) != audit_key
+                 and challenger.is_file())
+        if audit:
+            update += ["--replay-challenger", challenger]
         run(update)
         metrics = json.loads(metrics_file.read_bytes())
+        if audit:
+            service.last_replay_audit = audit_key
+            comparison = metrics.get("replayComparison", {})
+            for label, row in comparison.items():
+                gates = human_gates({**metrics, "holdout": row["holdout"]})
+                print("Research replay gates", json.dumps({"actor": label, "digest": row["digest"],
+                      "generation": generation, "revision": revision, "windows": metrics["holdoutWindows"],
+                      "gates": gates}), flush=True)
+
         if service:
             print("Human replay coverage", json.dumps({
                 "generation": generation, "referenceRevision": revision, "workerRevision": status["dataset"]["revision"],

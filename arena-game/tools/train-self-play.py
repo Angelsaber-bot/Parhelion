@@ -341,6 +341,21 @@ def replay_weights(dataset):
     return .5 + .5 * balanced.clamp_max(7)
 
 
+def replay_comparison(challenger, incumbent, loader, weights, signature, context):
+    """Score both frozen policies against the same reserved human input windows."""
+    result = {}
+    for label, contents in (("incumbent", incumbent.read_bytes()),
+                            ("challenger", challenger.read_bytes())):
+        model = json.loads(contents)
+        if (model.get("controller") != "learned-input-v1" or model.get("synthetic")
+                or model["rulesVersion"] != signature["rulesVersion"] or model["context"] != context):
+            raise ValueError("Incompatible replay comparison policy")
+        actor = import_module("fit-match-movement").actor_from_json(model)
+        result[label] = {"digest": hashlib.sha256(contents).hexdigest(),
+                         "holdout": bc.evaluate(actor, loader, "cpu", weights)}
+    return result
+
+
 def load_saved(path):
     saved = torch.load(path, map_location="cpu", weights_only=True)
     if saved.get("kind") not in (None, CHECKPOINT_KIND) or "signature" not in saved or "model" not in saved:
@@ -620,6 +635,14 @@ def run(args):
         metrics.update(holdout=bc.evaluate(actor, loader, "cpu", weights),
                        referenceHoldout=bc.evaluate(reference, loader, "cpu", weights),
                        holdoutWindows=len(test), holdoutCaptures=capture_count)
+        if getattr(args, "replay_challenger", None) and args.incumbent:
+            try:
+                with torch.random.fork_rng(devices=[]):
+                    metrics["replayComparison"] = replay_comparison(
+                        args.replay_challenger, args.incumbent, loader, weights, signature, config.context)
+            except (OSError, EOFError, ValueError, KeyError, RuntimeError) as error:
+                print(f"Research replay comparison unavailable: {error}", file=sys.stderr)
+
     state = {"kind": CHECKPOINT_KIND, "signature": signature, "model": actor.state_dict(), "critic": critic.state_dict(),
              "practiceSchema": saved.get("practiceSchema", 0),
              "controller": output_controller, "coachedGenerations": coached_generations + int(coach_weight > 0),
@@ -650,6 +673,8 @@ def main():
     update.add_argument("--incumbent", type=Path, help="Frozen deployed opponent used for this rollout")
     update.add_argument("--dataset", type=Path)
     update.add_argument("--practice", type=Path)
+    update.add_argument("--replay-challenger", type=Path,
+                        help="Also evaluate a research actor on the reserved human windows")
     update.add_argument("--skip-holdout", action="store_true",
                         help="Rehearse assigned human training captures and skip release evaluation for this update")
     update.add_argument("--epochs", type=int, default=3)
