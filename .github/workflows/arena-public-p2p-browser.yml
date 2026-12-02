@@ -1,0 +1,24 @@
+name: Arena public direct and starter browser
+on:
+  push:
+    branches: [diagnostics/arena-p2p-browser]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install Chromium test browser
+        working-directory: diagnostic
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify startup cache and two direct seats
+        run: node diagnostic/p2p-browser.mjs
