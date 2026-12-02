@@ -7,7 +7,7 @@ interface Decision { obs: number[]; axes: number[]; reset: boolean; reward: numb
 const scene = HUMAN_FEATURES.length;
 
 // The pose at index j + 1 is the first observation after action j.
-function creditProgress(steps: Decision[], bounds: MapData['bounds'], start: number, end: number, reward: number, direction: 'route' | 'forward' | 'backward') {
+function creditProgress(steps: Decision[], bounds: MapData['bounds'], start: number, end: number, reward: number, direction: 'route' | 'forward' | 'backward' | 'travel') {
   const scaleX = (bounds.max[0] - bounds.min[0]) / 2, scaleZ = (bounds.max[2] - bounds.min[2]) / 2;
   const routeX = (steps[end].obs[scene] - steps[start].obs[scene]) * scaleX;
   const routeZ = (steps[end].obs[scene + 2] - steps[start].obs[scene + 2]) * scaleZ;
@@ -18,6 +18,7 @@ function creditProgress(steps: Decision[], bounds: MapData['bounds'], start: num
     const dx = (after[scene] - before[scene]) * scaleX, dz = (after[scene + 2] - before[scene + 2]) * scaleZ;
     const forward = -dx * after[scene + 3] - dz * after[scene + 4];
     let progress = dx * routeX + dz * routeZ;
+    if (direction === 'travel') progress = Math.hypot(dx, dz);
     if (direction === 'forward') progress = forward;
     if (direction === 'backward') progress = Math.tanh(steps[j].axes[3]) < -.3 ? -forward : 0;
     const gain = Math.max(0, progress);
@@ -176,7 +177,7 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
         const attempts = unsuccessful.get(path) ?? 0;
         unsuccessful.set(path, attempts + 1);
         if (attempts >= 2 && negativeCredits < 8) {
-          steps[i - 1].reward -= .01;
+          creditProgress(steps, bounds, i + 1 - count, i, -.01, 'travel');
           negativeCredits++;
         }
       }

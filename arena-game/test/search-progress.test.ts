@@ -166,11 +166,20 @@ describe('self-play search outcomes', () => {
   });
   it('waits for a full unseen follow-up before treating another lap as a failure', () => {
     const lap = (i: number): [number, number, number] => [(i % 15) * .72, 0, 0];
-    const debit = (length: number, resetAt = -1) => measuredTrial(lap, length, resetAt).rewards[43];
+    const debit = (length: number, resetAt = -1) => measuredTrial(lap, length, resetAt).rewards.slice(30, 44).reduce((a, b) => a + b, 0);
     expect(debit(59)).toBe(0);
     expect(debit(60, 58)).toBe(0);
     expect(debit(60)).toBeCloseTo(-.01);
-    expect(measuredTrial(i => [lap(i)[0], 0, Number(i === 59)], 60).rewards[43]).toBe(0);
+    expect(measuredTrial(i => [lap(i)[0], 0, Number(i === 59)], 60).rewards.slice(30, 44))
+      .toEqual(Array(14).fill(0));
+  });
+  it('assigns a repeated route debit to its travel, even on a closed loop ending with a pause', () => {
+    // The third lap follows the same three cells and returns to its starting position.
+    const positions = [0, 4, 8, 4, 0];
+    const x = (i: number) => positions[Math.min(i % 15, positions.length - 1)];
+    const trace = measuredTrial(i => [x(i), 0, 0], 60);
+    expect(trace.rewards.slice(30, 34)).toEqual(Array(4).fill(-.01 / 4));
+    expect(trace.rewards.slice(34, 45)).toEqual(Array(11).fill(0));
   });
   it('reduces credit for repeatedly following the same unsuccessful path', () => {
     const lap = (i: number): [number, number, number] => [(i % 15) * .72, 0, 0];
