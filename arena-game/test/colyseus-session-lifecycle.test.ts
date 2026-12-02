@@ -22,14 +22,15 @@ it('LAN drop is terminal and deliberate Leave cannot retain unsupported SDK retr
     const opts = { layout: '1v1' as const, team: 'A' as const, name: 'Local test', char: 0, skins: [], map: 'blackflag' };
     const session = await joinOnline(`ws://127.0.0.1:${port}`, opts); sessions.push(session);
     expect(sdkRoom.reconnection.enabled).toBe(false);
-    let closed = 0, snapshots = 0, reconnects = 0;
+    let closed = 0, snapshots = 0, reconnects = 0, echoes = 0;
+    session.onRoomRtt = ms => { if (Number.isFinite(ms) && ms >= 0) echoes++; };
     session.onClose = () => closed++; session.onSnapshot = () => snapshots++;
     const reconnect = sdkRoom.connection.reconnect.bind(sdkRoom.connection);
     sdkRoom.connection.reconnect = (...args: any[]) => { reconnects++; return reconnect(...args); };
     await until(() => snapshots > 0);
     // Beyond the installed SDK's default 5-second minimum uptime: this was the
     // real branch that scheduled retries despite ArenaRoom removing the player.
-    await wait(5100); serverClient.ref.terminate();
+    await wait(5100); expect(echoes).toBeGreaterThan(0); serverClient.ref.terminate();
     await until(() => closed === 1 && !serverRoom!.match.slots.has(session.id));
     const before = snapshots; session.close(); session.close(); session.rematch();
     await wait(700);

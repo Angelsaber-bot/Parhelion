@@ -99,7 +99,8 @@ export class RoomCore {
     return this.match.stepSnapshot(publishDamage, sendFeedback && this.feedbackPeers.size ? events => {
       const tick = this.match.tick;
       for (const [id, lastSentSeq] of this.feedbackPeers) {
-        const seq = this.match.slots.get(id)!.lastAppliedSeq;
+        const slot = this.match.slots.get(id)!;
+        const seq = slot.lastAppliedSeq;
         let hits: RoomFeedback['events'];
         // A client that also negotiated richer damage receipts already gets all hits and kills this tick.
         if (!publishDamage || !this.damageSubscribers.has(id)) {
@@ -109,7 +110,10 @@ export class RoomCore {
         }
         if (seq !== lastSentSeq || hits) {
           this.feedbackPeers.set(id, seq);
-          sendFeedback(id, hits ? { seq, tick, events: hits } : { seq, tick });
+          const feedback: RoomFeedback = { seq, tick };
+          if (slot.queue.length) feedback.queuedInputs = slot.queue.length;
+          if (hits) feedback.events = hits;
+          sendFeedback(id, feedback);
         }
       }
     } : undefined);

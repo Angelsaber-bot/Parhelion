@@ -84,6 +84,8 @@ export interface ClientMessages {
 export interface RoomFeedback {
   seq: number;
   tick: number;
+  /** Inputs still waiting for simulation after this tick. Omitted when the queue is empty. */
+  queuedInputs?: number;
   events?: Extract<NetEvent, { t: 'hit' }>[];
 }
 
