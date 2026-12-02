@@ -14,7 +14,7 @@ const server = createServer((req,res)=>{
 server.listen(0,'127.0.0.1');
 await once(server,'listening');
 const origin = 'http://127.0.0.1:'+server.address().port;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.ARENA_QA_CHROME || undefined });
 const context = await browser.newContext();
 const host = await context.newPage();
 const guest = await context.newPage();
