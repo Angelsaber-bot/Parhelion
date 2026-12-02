@@ -6,7 +6,7 @@ data=json.loads((folder/'measurements.json').read_text())
 def font(n):
  return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',n)
 def sheet(rows,phases,out,cellw):
- cellh=round(cellw*400/770);gap=6; margin=18; top=78; title=40
+ cellh=round(cellw*495/850);gap=6; margin=18; top=78; title=40
  width=margin*2+len(phases)*(cellw+gap)-gap
  height=top+len(rows)*(cellh+title+gap)+margin
  image=Image.new('RGB',(width,height),'#101820');d=ImageDraw.Draw(image)
@@ -20,7 +20,7 @@ def sheet(rows,phases,out,cellw):
   d.text((margin,y+7),row['gun'].capitalize()+'  /  '+skin,font=font(17),fill='#e8edf2')
   for j,(tag,label) in enumerate(phases):
    frame=Image.open(folder/(row['gun']+'-'+str(row['skin'])+'-'+tag+'.jpg'))
-   frame=frame.crop((350,300,1120,700)).resize((cellw,cellh),Image.Resampling.LANCZOS)
+   frame=frame.crop((270,205,1120,700)).resize((cellw,cellh),Image.Resampling.LANCZOS)
    image.paste(frame,(margin+j*(cellw+gap),y+title))
  image.save(folder/(out+'.jpg'),quality=88,optimize=True)
 allphases=[('ready','Ready'),('reach','14%'),('extract','34%'),('exchange','Exchange'),('carry','52%'),('seat','72%'),('return','89%'),('recovered','Recovered')]

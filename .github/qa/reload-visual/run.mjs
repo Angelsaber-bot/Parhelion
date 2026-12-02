@@ -65,7 +65,7 @@ try {
  async function key(code){return page.evaluate(code=>window.qaKey(code),code)}
  async function fire(){return page.evaluate(()=>window.qaFire())}
  async function snap(row,tag){
-  const pose=await page.evaluate(()=>window.qaRender());
+  const pose=await page.evaluate(()=>window.qaRender());assert.equal(pose.rig,'ready',row.gun+' '+tag+' art');
   await page.screenshot({path:folder+'/'+row.gun+'-'+row.skin+'-'+tag+'.jpg',type:'jpeg',quality:90});
   row.samples.push({tag,...pose});return pose;
  }
@@ -94,9 +94,9 @@ try {
    await key('KeyR');assert.ok((await state()).remaining>0);
    for(const [tag,progress] of [['reach',.14],['extract',.34],['exchange',[.455,.435,.485,.405,.505][index]],['carry',.52],['seat',.72],['return',.89]]){await phase(progress);await snap(row,tag);}
    await step(60);let full=await snap(row,'recovered');assert.equal(full.ammo,idle.ammo);assert.equal(full.remaining,0);assert.equal(full.progress??0,0);
-   await fire();await step(84);await key('KeyR');await phase(.40);await key('Digit2');await step(34);
+   await fire();await step(84);await key('KeyR');await phase(.40);await key('Digit2');await step(34);await page.evaluate(()=>window.qaPrepared());await step(2);
    const interrupt=await snap(row,'interrupted');assert.equal(interrupt.slot,1);assert.equal(interrupt.remaining,0);assert.equal(interrupt.allAmmo[index],idle.ammo-1);
-   await key('Digit1');await step(35);const returned=await snap(row,'returned');assert.equal(returned.slot,0);assert.equal(returned.ammo,idle.ammo-1);assert.equal(returned.progress??0,0);
+   await key('Digit1');await step(35);await page.evaluate(()=>window.qaPrepared());await step(2);const returned=await snap(row,'returned');assert.equal(returned.slot,0);assert.equal(returned.ammo,idle.ammo-1);assert.equal(returned.progress??0,0);
    await key('KeyR');await step(210);assert.equal((await state()).ammo,idle.ammo);
    if(skin===skins[0].skin){
     await page.evaluate(index=>{
