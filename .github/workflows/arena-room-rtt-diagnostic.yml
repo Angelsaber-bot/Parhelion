@@ -1,0 +1,23 @@
+name: Dedicated Arena latency measurement
+on:
+  push:
+    branches: ['diagnostics/arena-room-rtt-20261202']
+    paths: ['.github/workflows/arena-room-rtt-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: arena-game
+      - name: Measure two private Arena seats for 30 seconds
+        working-directory: arena-game
+        run: node --import tsx tools/latency-probe.ts --seconds 30 --require-fast
