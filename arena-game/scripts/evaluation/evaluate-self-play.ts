@@ -428,18 +428,29 @@ export function score(legs: { seed: number; map: string; margin: number }[]) {
 
 type ContactComparison = Pick<ReturnType<typeof closeContact>[number], 'map' | 'moving' | 'earlyMargins' | 'incumbentMargins' | 'directions'>;
 
+function contactBlocks(map: string, margins: number[]) {
+  return margins.map((margin, seed) => ({ map, seed, margin }));
+}
+
+export function passesCloseStationaryDamage(rows: ContactComparison[]) {
+  const still = rows.filter(row => !row.moving);
+  const early = still.flatMap(row => contactBlocks(row.map, row.earlyMargins));
+  const cumulative = still.flatMap(row => contactBlocks(row.map, row.incumbentMargins));
+  return early.length > 0 && early.length === cumulative.length &&
+    score(early).oneSidedP > .01 && score(cumulative).oneSidedP > .05;
+}
+
 export function passesCloseMovingDamage(rows: ContactComparison[]) {
   const moving = rows.filter(row => row.moving);
-  const blocks = (map: string, margins: number[]) => margins.map((margin, seed) => ({ map, seed, margin }));
   // Keep both seats together per start. Also test each direction so opposite regressions
   // cannot cancel. Split the directional significance budget across those two comparisons.
-  const aggregate = moving.flatMap(row => blocks(row.map, row.incumbentMargins));
+  const aggregate = moving.flatMap(row => contactBlocks(row.map, row.incumbentMargins));
   // A reproducible delay can disappear from cumulative totals by two seconds.
   // Pool directions within each start for the additional half-second screen.
-  const early = moving.flatMap(row => blocks(row.map, row.earlyMargins));
+  const early = moving.flatMap(row => contactBlocks(row.map, row.earlyMargins));
   return score(early).oneSidedP > .01 && score(aggregate).oneSidedP > .05 && [-1, 1].every(mx => {
     const paired = moving.flatMap(row => row.directions.filter(d => d.mx === mx)
-      .flatMap(d => blocks(row.map, d.incumbentMargins)));
+      .flatMap(d => contactBlocks(row.map, d.incumbentMargins)));
     return paired.length === aggregate.length && score(paired).oneSidedP > .025;
   });
 }
@@ -520,7 +531,10 @@ function main() {
     opponent: assessSearch(incumbent.model, incumbent.model, searchTrials, 30),
   } : undefined;
   const near = spawnSearch && incumbent ? closeContact(candidate.model, incumbent.model, firstSeed) : undefined;
-  if (near) gates.closeMovingDamage = passesCloseMovingDamage(near);
+  if (near) {
+    gates.closeMovingDamage = passesCloseMovingDamage(near);
+    gates.closeStationaryDamage = passesCloseStationaryDamage(near);
+  }
   if (spawnSearch) {
     const { candidate: pilot, opponent: rival } = spawnSearch;
     gates.spawnSearchProgress = passesSpawnSearch(pilot, rival);

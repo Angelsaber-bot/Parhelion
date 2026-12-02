@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { closeContact } from '../scripts/evaluation/evaluate-close-contact.ts';
 import { legacyOpponent as bundledOpponent } from '../shared/legacyOpponent.ts';
 
-import { passesCloseMovingDamage } from '../scripts/evaluation/evaluate-self-play.ts';
+import { passesCloseMovingDamage, passesCloseStationaryDamage } from '../scripts/evaluation/evaluate-self-play.ts';
 
 it('counts actual damage and keeps identical fixtures for both actors and target motions', () => {
   const idle = structuredClone(bundledOpponent);
@@ -48,4 +48,18 @@ it('detects a consistent loss in either direction even when pooled damage is tie
   expect(passes(2, 1)).toBe(true);
   expect(passes(8, 1)).toBe(false);
   expect(passes(8, -1)).toBe(false);
+});
+
+it('checks stationary first damage at both deadlines with mirrored seats in one block', () => {
+  const row = { map: 'homeward', moving: false, directions: [] };
+  const passes = (early: number[], later: number[]) => passesCloseStationaryDamage([
+    { ...row, earlyMargins: early, incumbentMargins: later },
+    { ...row, moving: true, earlyMargins: early.map(v => -v), incumbentMargins: later.map(v => -v) },
+  ]);
+  const ties = Array(8).fill(0), slower = Array(8).fill(1);
+  expect(passes(ties, ties)).toBe(true);
+  expect(passes(slower, ties)).toBe(false);
+  expect(passes(ties, slower)).toBe(false);
+  expect(passes(slower.map(v => -v), ties)).toBe(true);
+  expect(passesCloseStationaryDamage([])).toBe(false);
 });

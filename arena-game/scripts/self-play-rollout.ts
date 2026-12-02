@@ -183,6 +183,9 @@ export function placeEncounter(game: Match, scenario: Scenario, focused: boolean
     return { scenario };
   }
   const nav = navFor(game);
+  // Pick one course per encounter, so retries for a walkable strafe do not favor still targets.
+  const closeCourse = scenario === 'encounter' && focused
+    ? (['hold', 'left', 'right'] as const)[Math.floor(rand() * 3)] : undefined;
   for (let attempt = 0; attempt < 1500; attempt++) {
     const a = nav.nodes[Math.floor(rand() * nav.nodes.length)];
     if (!a?.links.length) continue;
@@ -197,8 +200,8 @@ export function placeEncounter(game: Match, scenario: Scenario, focused: boolean
     const occupied = [...game.slots.values()].some(({ state: p }) => p.id !== 'pilot' && p.id !== 'rival' &&
       [pose, b].some(at => Math.abs(at.y - p.y) < game.map.height && Math.hypot(at.x - p.x, at.z - p.z) < 2 * game.map.radius));
     if (occupied) continue;
-    if (scenario === 'encounter' && focused) {
-      const course = rivalCourse(game.map, nav, a, b, scenario, rand() < .5 ? 'left' : 'right', rand);
+    if (closeCourse) {
+      const course = rivalCourse(game.map, nav, a, b, 'encounter', closeCourse, rand);
       if (!course) continue;
       const slot = game.slots.get('rival')!;
       slot.controller = courseRival(slot.controller!, { ...course, wait: 0, duration: 2 * TICK_HZ },
