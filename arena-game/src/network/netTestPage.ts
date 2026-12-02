@@ -8,6 +8,8 @@ const placement = byId('placement') as HTMLSelectElement;
 const status = byId('status');
 const seconds = 30;
 let controller: AbortController | undefined;
+let stageNow: ProbeStage | undefined;
+const backgroundError = () => new Error(bi('测量期间页面转入后台，测速已取消。', 'Test cancelled because the page was hidden during measurement.'));
 
 document.documentElement.lang = getLanguage() === 'en' ? 'en' : 'zh-CN';
 const placementNames = {
@@ -125,6 +127,8 @@ function showReport(report: ProbeReport) {
 }
 
 function progress(stage: ProbeStage, elapsed: number) {
+  stageNow = stage;
+  if (stage === 'live' && document.hidden) { controller?.abort(backgroundError()); return; }
   const labels = {
     routes: bi('正在比较可用线路…', 'Comparing available routes…'),
     connecting: bi('正在创建双人私房…', 'Opening the private match…'),
@@ -139,7 +143,8 @@ function progress(stage: ProbeStage, elapsed: number) {
 cancel.onclick = () => controller?.abort();
 window.addEventListener('pagehide', () => controller?.abort());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) controller?.abort(new Error(bi('页面转入后台，测速已取消。', 'Test cancelled because the page moved to the background.')));
+  // Hosts can briefly switch apps to share the invitation while the opposite seat is empty.
+  if (document.hidden && stageNow !== 'waiting' && stageNow !== 'warmup') controller?.abort(backgroundError());
 });
 start.onclick = async () => {
   if (controller) return;
@@ -176,7 +181,7 @@ start.onclick = async () => {
       ? bi('测速已取消。', 'Test cancelled.')
       : (error instanceof Error ? error.message : String(error));
   } finally {
-    controller = undefined; start.disabled = false; placement.disabled = false; seat.disabled = false;
+    controller = undefined; stageNow = undefined; start.disabled = false; placement.disabled = false; seat.disabled = false;
     codeInput.disabled = false; cancel.hidden = true; byId('invite').hidden = true;
   }
 };
