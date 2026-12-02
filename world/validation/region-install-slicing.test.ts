@@ -49,7 +49,7 @@ test('a sliced install still completes, and disposing mid-install releases every
  }finally{globalThis.fetch=original;}
 });
 
-import {chunkMesh} from '../src/rendering/chunk';
+import {chunkMesh, chunkMeshSliced} from '../src/rendering/chunk';
 /** The pre-optimisation chunker (string cell keys), kept as the reference. */
 function chunkReference(mesh:THREE.Mesh,cell:number){
  const g=mesh.geometry,pos=g.attributes.position as THREE.BufferAttribute,index=g.index,tris=index?index.count/3:pos.count/3,vid=(t:number,k:number)=>index?index.getX(t*3+k):t*3+k;
@@ -68,4 +68,65 @@ test('chunking with integer cell keys keeps the same pieces in the same order',(
  assert.equal(got.length,want.length);assert.ok(got.length>20);
  got.forEach((piece,i)=>{assert.deepEqual(Array.from(piece.geometry.index!.array),want[i]);assert.equal(piece.parent,parent);assert.equal(piece.name,'Leaves');});
  assert.equal(mesh.parent,null);
+});
+
+function largeChunkSource(indexed: boolean) {
+  const triangles = 6144;
+  const geometry = new THREE.BufferGeometry();
+  // The indexed fixture exercises the wide-index branch while referencing only the first triangles.
+  const points = new Float32Array((indexed ? 66000 : triangles * 3) * 3);
+  for (let i = 0; i < triangles; i++) {
+    const x = i === 0 ? -100 : (i % 97) * .13, z = (i % 43) * .3, y = i % 5;
+    points.set([x, y, z, x + .1, y + .2, z, x, y, z + .3], i * 9);
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  if (indexed) geometry.setIndex(Array.from({length: triangles * 3}, (_, i) => i));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+  mesh.name = 'Rocks';
+  mesh.userData.outline = true;
+  mesh.position.set(1, 2, 3); mesh.rotation.y = .17; mesh.scale.set(2, 3, 4);
+  mesh.castShadow = mesh.receiveShadow = true;
+  new THREE.Group().add(mesh);
+  return mesh;
+}
+
+for (const indexed of [false, true]) test('sliced chunking matches complete bounds, transforms and indices (' + (indexed ? 'indexed' : 'nonindexed') + ')', async () => {
+  const mesh = largeChunkSource(indexed), parent = mesh.parent!;
+  const reference = chunkMesh(largeChunkSource(indexed), 64);
+  let checkpoints = 0;
+  const out = await chunkMeshSliced(mesh, 64, () => {
+    checkpoints++;
+    assert.deepEqual(parent.children, [mesh], 'nothing partially installed while yielding');
+    return Promise.resolve();
+  });
+  assert.ok(checkpoints >= 7, 'several checkpoints during both triangle bucketing and vertex bounds');
+  assert.deepEqual(parent.children, out);
+  assert.equal(out.length, 2);
+  for (const [i, piece] of out.entries()) {
+    const expected = reference[i].geometry;
+    assert.deepEqual(piece.geometry.index!.array, expected.index!.array);
+    assert.deepEqual(piece.geometry.boundingBox, expected.boundingBox);
+    assert.deepEqual(piece.geometry.boundingSphere, expected.boundingSphere);
+    assert.equal(piece.geometry.attributes.position, mesh.geometry.attributes.position);
+    assert.equal(piece.material, mesh.material);
+    assert.equal(piece.userData, mesh.userData);
+    assert.equal(piece.name, mesh.name);
+    assert.ok(piece.castShadow && piece.receiveShadow);
+    assert.ok(piece.position.equals(mesh.position) && piece.quaternion.equals(mesh.quaternion) && piece.scale.equals(mesh.scale));
+  }
+});
+
+test('cancellation while bounding a dense cell disposes detached chunks and keeps the source owned by its parent', async t => {
+  const mesh = largeChunkSource(true), parent = mesh.parent!, controller = new AbortController();
+  const dispose = t.mock.method(THREE.BufferGeometry.prototype, 'dispose');
+  let checkpoints = 0;
+  await assert.rejects(chunkMeshSliced(mesh, 64, () => {
+    // Three triangle blocks have run; the first, small cell finishes before the first bounds checkpoint.
+    if (++checkpoints === 4) return Promise.resolve().then(() => controller.abort());
+  }, controller.signal), {name: 'AbortError'});
+  assert.equal(checkpoints, 4);
+  assert.deepEqual(parent.children, [mesh]);
+  assert.equal(dispose.mock.callCount(), 1);
+  assert.notEqual(dispose.mock.calls[0].this, mesh.geometry);
+  await assert.rejects(chunkMeshSliced(mesh, 64, () => assert.fail('already aborted'), controller.signal), {name: 'AbortError'});
 });

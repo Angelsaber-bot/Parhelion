@@ -4,6 +4,7 @@ import type { Collider } from '../player/player';
 import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
 import { HOME_BUILDINGS, HOME_ROUTES } from '../map/homePlan';
+import { townStreetLamp } from './regionalLamps';
 import { buildHomePublicRealm } from './homePublicRealm';
 import type { RegionId } from '../settlements/types';
 
@@ -227,7 +228,7 @@ export function createHomeTownDistricts(ground: (x: number, z: number) => number
       for (let i = 1; i < r.points.length; i++) { const p0 = r.points[i - 1], p1 = r.points[i], len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]);
         for (let t = 11; t < len; t += 22) { const k = t / len, x = p0[0] + (p1[0] - p0[0]) * k, z = p0[2] + (p1[2] - p0[2]) * k, nx = -(p1[2] - p0[2]) / len, nz = (p1[0] - p0[0]) / len;
           const lx = x + nx * half, lz = z + nz * half, wy = ground(W(lx, lz), lz);
-          lamps.box([W(lx, lz), wy + 2.1, lz], [.14, 4.2, .14], metal); lamps.box([W(lx, lz), wy + 4.25, lz], [.5, .14, .5], metal); lamps.box([W(lx, lz), wy + 4.05, lz], [.3, .3, .3], warm, false, 'glow'); } } }
+          townStreetLamp(lamps,W(lx,lz),wy,lz,-nx,-nz,metal,warm); } } }
     for (const b of HOME_BUILDINGS) { if (b.kind === 'lodge') continue;
       const ox = W(b.p[0]-Math.sin(b.yaw)*b.d*.2,b.p[2]), oz=b.p[2]-Math.cos(b.yaw)*b.d*.2;
       const top=solidTop(ox,oz);

@@ -8,6 +8,7 @@ import type { Collider } from '../player/player';
 import { createSettlementNpcs } from '../settlements/npcs';
 import { residentWalkRig } from '../settlements/residentWalk';
 import { mergeParts } from '../settlements/merge';
+import { tableCandleLantern } from './regionalLamps';
 import { SiteArt } from '../story/campaignSites';
 import { HARBOR_WORKBOAT as HB } from '../story/harborRelief';
 import { createEgyptFieldSites } from './egyptFieldSites';
@@ -1118,7 +1119,7 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     table(art, soupPot); table(art, soupShare);
     art.cyl(offset(soupPot, 0, 1.05, -.88), .33, .36, '#473c34', false, 'metal');
     art.ring(offset(soupPot, 0, 1.21, -.88), .285, .035, bronze, 'metal', [Math.PI / 2, 0, 0]);
-    art.lantern(soupPot[0] - .87, soupPot[1] + 1.36, soupPot[2] - .92);
+    tableCandleLantern(art, soupPot[0] - .58, soupPot[1] + .89, soupPot[2] - .92, steel);
     for (const x of [-.4, .4]) art.cyl(offset(soupShare, x, .956, -.82), .23, .11, '#c2966e');
     const ration = mesh(art.root, new THREE.CylinderGeometry(.193, .09, .116, 14), materials.metal, offset(soupShare, 0, .969, -.66), 'OrleansSharedBowl');
     finish(art, 'alpha');

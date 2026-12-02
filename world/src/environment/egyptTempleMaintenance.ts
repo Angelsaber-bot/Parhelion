@@ -8,6 +8,7 @@ import { EGYPT_OFFSET, egyptDistanceToPolyline, egyptToWorld } from '../map/egyp
 import { EGYPT_COLUMN_BRANCH, EGYPT_HIGH_BRANCH, EGYPT_HIGH_WALK_ENTRY, EGYPT_MAINTENANCE_DESCENT, EGYPT_SOLAR_APPROACH,
   EGYPT_SOLAR_FORK, EGYPT_SOLAR_MERGE, EGYPT_SOLAR_RETURN, EGYPT_TEMPLE_SIDE_DOOR, EGYPT_TEMPLE_SIDE_WALK,
   EGYPT_TEMPLE_WORKS, EGYPT_WHEEL_BYPASS, EGYPT_HIGH_STAIR, egyptInspectionWalk } from '../map/egyptRiverworksPlan';
+import { papyrusCapital, sunGateRelief, waterPorticoRoof } from './egyptTemplePortico';
 import { polylineRibbon } from '../map/polylineRibbon';
 import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkway';
 
@@ -127,9 +128,9 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
         for (const s of [-1, 1]) {
           const c = b.clone().addScaledVector(side, s * 3.8);
           art.cyl([c.x, p[1] + 2.8, c.z], .45, 5.6, pale, true);
-          art.cyl([c.x, p[1] + 5.5, c.z], .9, .6, blue);
+          papyrusCapital(art, c.x, p[1], c.z, .45, 5.6);
         }
-        art.box([p[0], p[1] + 5.9, p[2]], [8.8, .45, 4.5], pale, false, 'body', [0, Math.atan2(d.x, d.z), 0]);
+        waterPorticoRoof(art, p, Math.atan2(d.x, d.z), exits.includes(i));
       }
     }
     for (const i of exits) junctions.push({ p: walk[i], radius: shadow && i === 2 ? 5 : 3.4 });
@@ -206,10 +207,20 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
     for (let z = -170; z <= -130; z += 10) {
       art.cyl([x === 8 ? 12 : 28, low + 5.5, z], .65, 11, pale, true);
       art.cyl([x === 8 ? 12 : 28, low + .25, z], 1.15, .5, dark, true);
-      art.cyl([x === 8 ? 12 : 28, low + 10.7, z], 1.2, .6, blue);
+      papyrusCapital(art, x === 8 ? 12 : 28, low, z, .65, 11);
       art.lantern(x === 8 ? 8.8 : 31.2, low + 2.5, z);
     }
   }
+  // The colonnade now carries continuous outer architraves; only its end bays span the central sightline.
+  for (const x of [12, 28]) {
+    art.box([x, low + 11.30, -150], [1.84, .62, 42], pale);
+    art.box([x, low + 11.72, -150], [1.98, .22, 42.25], blue);
+  }
+  for (const z of [-170, -130]) {
+    art.box([20, low + 11.30, z], [15.4, .63, 1.72], pale);
+    art.box([20, low + 11.72, z], [16.2, .23, 1.86], blue);
+  }
+  sunGateRelief(art);
   // Upper columns sit outside the ledge's clear walking strip; the lower aisle
   // remains wide enough for combat and for looking up through the colonnade.
   // The east gallery has a real lift bay, rather than a solid floor through the boat.

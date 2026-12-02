@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SettlementKit } from './types';
+import { shutterLeaf } from './hingedShutters';
 import { KyotoWinterArt } from './kyotoWinterArt';
 import {applyCraftSurface} from './craftSurface';
 import { canopyHeight as canopyY, canopyPitch, dressWinterFieldCanopy } from './winterFieldCanvas';
@@ -80,7 +81,13 @@ export function buildWinterSettlement(): SettlementKit {
 
   // Aid-house front sash windows, amber shutters and linen pennant rather than an anachronistic cross.
   for(const x of [-12,-4]) {
-    for(const dx of [-1.27,1.27])a.box(x+dx,2.1,4.34,.4,2.1,.12,blue);
+    for (const side of [-1,1]) {
+      const leaf = shutterLeaf(.97, 1.86, side, x < -8 ? .30 : .56, true);
+      const hingeX = x + side*1.065;
+      a.geo(leaf.frame, blue, hingeX, 2.10, 4.36);
+      a.geo(leaf.field, log, hingeX, 2.10, 4.36);
+      a.geo(leaf.iron, iron, hingeX, 2.10, 4.36);
+    }
     for(const y of [1.12,3.08])a.box(x,y,4.3,2.4,.13,.22,linen);
   }
   a.box(-8,3.1,4.32,2.8,.6,.1,blue);

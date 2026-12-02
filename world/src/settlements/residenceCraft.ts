@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type {SettlementArt} from './valleyBritainArt';
+import { shutterLeaf } from './hingedShutters';
 import { addValleyTravelPrint } from './valleyTravelPrint';
 
 /** Domestic scale, recessed joinery and occupied rooms for the actual walk-in hub. */
@@ -27,17 +28,16 @@ export function residenceCraft(a:SettlementArt){
  // Inset windows: interior curtains, deep reveals and fine lead divisions.
  for(const x of[-11,-5.5,5.5,11]){
   for(const s of[-1,1]){
-   a.box('window_reveal',[x+s*1.23,2.5,-1],[.14,2.1,.52],edge);
    a.rounded('window_curtain',[x+s*.87,2.5,-1.3],[.48,1.88,.09],.025,cloth);
    for(let fold=0;fold<4;fold++)a.cyl('curtain_fold',[x+s*.87+(fold-1.5)*.095,2.5,-1.24],.025,1.8,fold%2?cloth:'#82a9a1');
-   a.box('window_shutter_frame',[x+s*1.65,2.5,-.77],[.52,1.98,.13],ink);
-   for(let rail=0;rail<7;rail++)a.box('window_shutter_louver',[x+s*1.65,1.75+rail*.24,-.67],[.42,.12,.055],wood);
-   a.box('shutter_hinge',[x+s*1.61,1.92,-.61],[.32,.045,.035],brass);
-   a.box('shutter_hinge',[x+s*1.61,3.08,-.61],[.32,.045,.035],brass);
+   const leaf = shutterLeaf(1.15, 1.92, s, s < 0 ? .48 : .67);
+   const pivot = [x+s*1.26, 2.5, -.78];
+   a.mesh('residence_shutter', leaf.frame, a.mat(ink), pivot, [1,1,1]);
+   a.mesh('residence_louvers', leaf.field, a.mat(wood), pivot, [1,1,1]);
+   a.mesh('residence_pintles', leaf.iron, a.mat(brass), pivot, [1,1,1]);
   }
-  a.box('window_header',[x,3.56,-.84],[2.77,.16,.3],edge);
  }
- for(const x of[-10.5,10.5])a.window('rear_residence_window',x,2.55,-13.2,2.2,1.7,ink,'#8fb6be');
+ for(const x of[-10.5,10.5])a.window('rear_residence_window',x,2.55,-13,2.2,1.7,ink,'#8fb6be',Math.PI);
  // Visible joinery under the roof, with a continuous ceiling and a traversable 4 m entry strip.
  a.box('residence_ceiling',[0,4.5,-7],[27.6,.12,11.6],'#e2dfd1');
  for(const x of[-9.3,-4.6,0,4.6,9.3])a.box('ceiling_crossbeam',[x,4.35,-7],[.12,.18,11.5],wood);

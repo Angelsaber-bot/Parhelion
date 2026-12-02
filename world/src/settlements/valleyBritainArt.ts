@@ -90,15 +90,32 @@ export class SettlementArt {
     g.translate(0, 0, -.09);
     return this.mesh(name, g, this.mat(color), [x, eave, z], [1, 1, 1], true);
   }
-  window(name: string, x: number, y: number, z: number, w: number, h: number, frame: string, glass: string) {
-    this.box(`${name}_glass`, [x, y, z], [w, h, .06], glass, false, .05, .13);
-    for (const s of [-1, 1]) {
-      this.box(`${name}_jamb`, [x + s * w / 2, y, z + .05], [.11, h + .2, .14], frame);
-      this.box(`${name}_rail`, [x, y + s * h / 2, z + .05], [w + .2, .1, .14], frame);
+  window(name: string, x: number, y: number, z: number, w: number, h: number, frame: string, glass: string, yaw = 0) {
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const place = (u: number, v: number, depth: number) => [x + u*cos + depth*sin, y+v, z - u*sin + depth*cos];
+    const trim = (id: string, u: number, v: number, out: number, width: number, height: number, depth: number) =>
+      this.box(name + id, place(u,v,out), [width,height,depth], frame).rotation.y = yaw;
+    // Glazing sits towards the room, behind the plaster reveal. Use one plane to
+    // avoid drawing both sides of a transparent box across an occupied interior.
+    const pane = this.mat(glass, .05);
+    pane.transparent = true; pane.opacity = .25; pane.depthWrite = false; pane.side = THREE.DoubleSide;
+    this.mesh(name + '_pane', new THREE.PlaneGeometry(w,h), pane, place(0,0,-.09), [1,1,1]).rotation.y = yaw;
+    for (const side of [-1, 1]) {
+      trim('_jamb', side*(w/2-.055),0,.025, .11,h,.32);
+      trim('_rail', 0,side*(h/2-.055),.025, w-.22,.11,.32);
+      trim('_casement', side*(w/2-.137),0,-.045, .055,h-.22,.075);
     }
-    this.box(`${name}_mullion`, [x, y, z + .07], [.075, h, .12], frame);
-    this.box(`${name}_crossbar`, [x, y, z + .07], [w, .07, .12], frame);
-    this.box(`${name}_sill`, [x, y - h / 2 - .12, z + .16], [w + .4, .16, .4], frame);
+    trim('_meeting_stile',0,0,-.034,.08,h-.22,.083);
+    trim('_transom',0,h*.19,-.033,w-.22,.072,.086);
+    trim('_lintel',0,h/2+.074,.155,w+.35,.15,.25);
+
+    // Sloping sill with a projecting drip edge, returned into the masonry.
+    const profile = new THREE.Shape();
+    profile.moveTo(-.15,.025); profile.lineTo(.37,-.035); profile.lineTo(.37,-.10);
+    profile.lineTo(.30,-.10); profile.lineTo(.27,-.15); profile.lineTo(-.15,-.15); profile.closePath();
+    const sill = new THREE.ExtrudeGeometry(profile,{depth:w+.38,bevelEnabled:false});
+    sill.translate(0,0,-(w+.38)/2).rotateY(-Math.PI/2);
+    this.mesh(name + '_sill',sill,this.mat('#d1c9b7'),place(0,-h/2,0),[1,1,1]).rotation.y = yaw;
   }
   table(name: string, x: number, z: number, w: number, d: number, wood: string, y = 0) {
     this.box(`${name}_top`, [x, y + .9, z], [w, .18, d], wood, true);
@@ -129,7 +146,7 @@ export class SettlementArt {
       const geometry = mergeParts(geo, false);
       for (const g of geo) g.dispose();
       const m = new THREE.Mesh(geometry, mat); m.name = `${name}_${solid ? 'structure' : 'craft'}_${group.children.length}`;
-      m.userData.solid = solid; m.castShadow = true; m.receiveShadow = true; group.add(m);
+      m.userData.solid = solid; m.castShadow = !mat.transparent; m.receiveShadow = true; group.add(m);
     }
     return group;
   }

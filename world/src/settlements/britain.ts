@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { SettlementKit } from './types';
+import { shutterLeaf } from './hingedShutters';
 import { SettlementArt } from './valleyBritainArt';
 import {applyCraftSurface} from './craftSurface';
 
@@ -44,9 +45,11 @@ export function buildBritainSettlement(): SettlementKit {
   for (const x of [-14.2, -5.8]) {
     for (const sign of [-1, 1]) {
       a.box('vent_jamb', [x + sign * .66, 2.4, 6], [.13, 1.65, .44], beam);
-      a.box('vent_shutter', [x + sign * .98, 2.4, 6.25], [.54, 1.47, .08], timber);
-      for (const y of [1.9, 2.88])
-        a.box('vent_shutter_strap', [x + sign * .94, y, 6.30], [.47, .065, .035], iron);
+      const leaf = shutterLeaf(.65, 1.48, sign, sign > 0 ? .65 : .40);
+      const pivot = [x + sign*.70, 2.4, 6.25];
+      a.mesh('vent_shutter', leaf.frame, a.mat(beam), pivot, [1,1,1]);
+      a.mesh('vent_blades', leaf.field, a.mat(timber), pivot, [1,1,1]);
+      a.mesh('vent_pintles', leaf.iron, a.mat(iron), pivot, [1,1,1]);
       a.box('vent_wrought_bar', [x + sign * .23, 2.4, 6.02], [.045, 1.52, .06], iron);
     }
     a.box('vent_sill', [x, 1.62, 6.08], [1.58, .15, .60], pale);

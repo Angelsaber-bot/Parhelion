@@ -68,6 +68,10 @@ test('squared culling matches original sphere test and respects world scaling', 
 test('dense foliage stops drawing its ink line sooner than the shared outline distance', async () => {
   const { streamedOutlineDistance } = await import('../src/map/regionVisualStreaming.ts');
   assert.ok(streamedOutlineDistance('Trees_Leaves') < streamedOutlineDistance('Rocks'));
+  for (const name of ['home_Trees_Trunks', 'orleans_Trees_Leaves', 'qin_Trees_Trunks', 'Trees_Trunks_CharredWood'])
+    assert.equal(streamedOutlineDistance(name), streamedOutlineDistance('Trees_Leaves'), name);
+  assert.equal(streamedOutlineDistance('Rocks_Sandstone'), streamedOutlineDistance('Rocks'));
+  assert.equal(streamedOutlineDistance('orleans_StreetLanterns'), Infinity);
   assert.equal(streamedOutlineDistance('Castle_Keep'), Infinity, 'buildings keep the shared distance');
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial()); mesh.geometry.computeBoundingSphere();
   const outline = new THREE.Object3D(); outline.name = 'mesh__outline'; mesh.add(outline);

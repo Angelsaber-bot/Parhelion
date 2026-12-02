@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { deckBeacon } from './regionalLamps';
 import { SiteArt } from '../story/campaignSites';
 import { SKY_APPROACH_DECKS } from './skyCrownApproach';
 
@@ -95,8 +96,7 @@ export function createSkyCrownLandmarks(instrument: [number, number, number] = [
   for (const key of ['service', 'archive'] as const) {
     const d = SKY_APPROACH_DECKS[key];
     for (let x = -d.w / 2 + 3; x <= d.w / 2 - 3; x += 6) for (const side of [-1, 1]) {
-      art.box([d.p[0] + x, d.p[1] + .9, d.p[2] + side * (d.d / 2 - .4)], [.18, 1.8, .18], '#4b4f52');
-      art.box([d.p[0] + x, d.p[1] + 1.85, d.p[2] + side * (d.d / 2 - .4)], [.34, .24, .34], lamp, false, 'glow');
+      deckBeacon(art, d.p[0]+x, d.p[1], d.p[2]+side*(d.d/2-.4), lamp);
     }
   }
   art.finish('alpha'); art.root.name = 'SkyCrownNumberingAndDutyLights'; root.add(art.root);

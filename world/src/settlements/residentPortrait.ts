@@ -2,6 +2,7 @@
  * six articulated resident meshes; no textures, extra draw calls or downloads. */
 import * as THREE from 'three';
 import type {RegionId} from './types';
+import { residentHairMass } from './residentHair';
 export type PortraitPart={g:THREE.BufferGeometry;c:number;p?:[number,number,number];s?:[number,number,number];r?:[number,number,number]};
 export const RESIDENT_PORTRAITS={
  alpha:{name:'Lan',skin:0xe7bba6,hair:0x304b51,light:0x486972,iris:0x58a4a0,width:.94,chin:.88,brow:.10,lip:0x9f6264,age:24},
@@ -79,31 +80,14 @@ export function createResidentPortrait(region:RegionId,look?:ResidentLook){
  line(head,[[-.023,-.103,.117],[-.009,-.100,.123],[0,-.102,.125],[.009,-.100,.123],[.023,-.103,.117]],.0017,p.lip);
  line(head,[[-.021,-.106,.117],[0,-.110,.125],[.021,-.106,.117]],.0015,0xc58e83);
  // Nose volume belongs to the continuous face mesh, with no separate ball tip.
- // A fitted scalp and locks with volume instead of five repeated cone fringes.
- add(head,own(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.64)),p.hair,[0,.038,-.008],[.151*p.width,.157,.147]);
+ for (const part of residentHairMass(region,p,look)) { own(part.g); head.push(part); }
  if(look){residentHair(look);return {head,eyes,coat,profile:p,dispose(){for(const g of owned)g.dispose();}};}
- const count=region==='britain'?5:8;
- for(let i=0;i<count;i++){
-  const x=(i/(count-1)-.5)*.258*p.width,asym=region==='alpha'?(i<4?.015:0):0;
-  strand([[x*.65,.17,.041],[x,.122,.125],[x*1.04,.050+asym,.143],[x*.92,(region==='winter'?.035:region==='britain'?.055:.032)+asym,.137]],.025, .007,i===2?p.light:p.hair);
- }
- for(const side of[-1,1]){
-  const length=region==='alpha'?.17:region==='blacksail'?.27:region==='kyoto'?.23:region==='britain'?.11:.10;
-  for(let i=0;i<3;i++)strand([[side*.12,.14,-.01-i*.035],[side*(.15+i*.006),.036,-.005-i*.038],[side*(.145+i*.007),-.055,-.015-i*.04],[side*.12,-length,-.01-i*.035]],.023,.012,i===1?p.light:p.hair);
- }
- /** Fringe, side locks and one of five back cuts, all from the resident's own look. */
+ /** Back volume for each resident's cut; the braided cut is woven into the crown model. */
  function residentHair(l:ResidentLook){
-  for(let i=0;i<l.fringe;i++){
-   // Outer locks hug the temple instead of arching out past it.
-   const t=i/(l.fringe-1)-.5,x=t*.236*p.width,wrap=Math.abs(x)*.42,sweep=l.part*.022*(1-Math.abs(t)*2),drop=l.fringeDrop*(1-Math.abs(t)*.6)+(l.part&&Math.sign(t)===l.part?.012:0);
-   strand([[x*.55,.165,.035],[x*.9+sweep*.5,.122,.122-wrap],[x*.98+sweep,.052+(.06-drop)*.4,.141-wrap],[x*.88+sweep*1.4,.088-drop*1.6,.135-wrap]],.025,.007,i%3===1?p.light:p.hair);
-  }
-  for(const side of[-1,1])for(let i=0;i<3;i++){const len=l.side*(1-i*.12);strand([[side*.12,.14,-.01-i*.035],[side*(.15+i*.006),.036,-.005-i*.038],[side*(.145+i*.007),-.04,-.015-i*.04],[side*.12,-len,-.01-i*.035]],.023,.012,i===1?p.light:p.hair);}
   if(l.back==='bun'){ell(head,p.hair,[0,.11,-.16],[.075,.07,.065]);line(head,[[-.06,.12,-.13],[0,.15,-.2],[.06,.12,-.13]],.006,p.light);}
   else if(l.back==='tail'){ell(head,p.hair,[0,.06,-.15],[.05,.045,.04]);for(let i=0;i<3;i++)strand([[(i-1)*.02,.06,-.17],[(i-1)*.03,-.06,-.21],[(i-1)*.03,-.2,-.2],[(i-1)*.015,-.33,-.17]],.024,.014,i===1?p.light:p.hair);}
   else if(l.back==='long'){for(let i=0;i<5;i++)strand([[(i-2)*.05,.11,-.12],[(i-2)*.058,-.03,-.17],[(i-2)*.056,-.2,-.17],[(i-2)*.04,-.34,-.14]],.03,.013,i%2?p.light:p.hair);}
-  else if(l.back==='braid'){for(let i=0;i<6;i++)ell(head,i%2?p.light:p.hair,[.012*(i%2?1:-1),-.03-i*.052,-.17+i*.004],[.034-i*.002,.032,.03]);}
-  else for(let i=0;i<4;i++)strand([[(i-1.5)*.06,.13,-.1],[(i-1.5)*.07,.03,-.16],[(i-1.5)*.06,-.06,-.14],[(i-1.5)*.04,-.1,-.11]],.03,.012,i%2?p.light:p.hair);
+  else if(l.back==='crop')for(let i=0;i<4;i++)strand([[(i-1.5)*.06,.13,-.1],[(i-1.5)*.07,.03,-.16],[(i-1.5)*.06,-.06,-.14],[(i-1.5)*.04,-.1,-.11]],.03,.012,i%2?p.light:p.hair);
  }
  if(region==='britain'){
   ell(head,p.hair,[0,.055,-.154],[.086,.081,.065]);

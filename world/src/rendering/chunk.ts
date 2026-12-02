@@ -1,47 +1,107 @@
 // Split the generator's map-wide merged meshes into spatial chunks so frustum culling,
 // shadow culling and distance culling can skip most of the world each frame.
 import * as THREE from 'three';
+import type { FrameSlice } from './glb';
 
-/** Returns chunk meshes (sharing the source's attribute buffers) and removes the source from its parent. */
-export function chunkMesh(mesh: THREE.Mesh, cell: number): THREE.Mesh[] {
+const TRIANGLES_PER_SLICE = 2048;
+
+/** All pieces stay detached until the source can be replaced. The async driver closes this
+ * iterator on cancellation, releasing any pieces it already built without touching the source. */
+function* prepareChunks(mesh: THREE.Mesh, cell: number, triangleBudget: number): Generator<void, THREE.Mesh[]> {
   const g = mesh.geometry as THREE.BufferGeometry;
-  const pos = g.attributes.position as THREE.BufferAttribute;
+  const pos = g.getAttribute('position');
   const index = g.index;
-  const tris = index ? index.count / 3 : pos.count / 3;
-  const vid = (t: number, k: number) => (index ? index.getX(t * 3 + k) : t * 3 + k);
-  // Integer cell keys (exact for |cell index| < 2^20): same buckets, in the same first-seen order, as
-  // "ix,iz" string keys, without building a string per triangle (256k-triangle foliage took ~190 ms).
+  const tris = (index?.count ?? pos.count) / 3;
+  // Integer cell keys preserve the same first-seen bucket order as "ix,iz" strings.
   const buckets = new Map<number | string, number[]>();
-  for (let t = 0; t < tris; t++) {
-    const a = vid(t, 0), b = vid(t, 1), c = vid(t, 2);
-    const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, z = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
-    const ix = Math.floor(x / cell), iz = Math.floor(z / cell);
-    const key = Math.abs(ix) < 1048576 && Math.abs(iz) < 1048576 ? (ix + 1048576) * 2097152 + (iz + 1048576) : `${ix},${iz}`;
-    let list = buckets.get(key);
-    if (!list) buckets.set(key, (list = []));
-    list.push(a, b, c);
+  for (let start = 0; start < tris; start += triangleBudget) {
+    const end = Math.min(start + triangleBudget, tris);
+    for (let t = start; t < end; t++) {
+      const first = t * 3;
+      const a = index ? index.getX(first) : first;
+      const b = index ? index.getX(first + 1) : first + 1;
+      const c = index ? index.getX(first + 2) : first + 2;
+      const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, z = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+      const ix = Math.floor(x / cell), iz = Math.floor(z / cell);
+      const key = Math.abs(ix) < 1048576 && Math.abs(iz) < 1048576 ? (ix + 1048576) * 2097152 + (iz + 1048576) : `${ix},${iz}`;
+      let list = buckets.get(key);
+      if (!list) buckets.set(key, (list = []));
+      list.push(a, b, c);
+    }
+    if (end - start === triangleBudget) yield;
   }
+
   const out: THREE.Mesh[] = [];
   const v = new THREE.Vector3();
-  for (const list of buckets.values()) {
-    const cg = new THREE.BufferGeometry();
-    for (const [name, attr] of Object.entries(g.attributes)) cg.setAttribute(name, attr);
-    cg.setIndex(new THREE.BufferAttribute(pos.count > 65535 ? new Uint32Array(list) : new Uint16Array(list), 1));
-    const box = new THREE.Box3();
-    for (const i of list) box.expandByPoint(v.fromBufferAttribute(pos, i));
-    cg.boundingBox = box;
-    cg.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const m = new THREE.Mesh(cg, mesh.material);
-    m.name = mesh.name;
-    m.userData = mesh.userData;
-    m.castShadow = mesh.castShadow;
-    m.receiveShadow = mesh.receiveShadow;
-    m.position.copy(mesh.position); m.quaternion.copy(mesh.quaternion); m.scale.copy(mesh.scale);
-    mesh.parent?.add(m);
-    out.push(m);
+  const vertexBudget = 2 * triangleBudget;
+  let remaining = vertexBudget, attached = false;
+  try {
+    for (const list of buckets.values()) {
+      const typedIndex = pos.count > 65535 ? new Uint32Array(list.length) : new Uint16Array(list.length);
+      const box = new THREE.Box3();
+      // Fill both the index and its bounds in slices. Carry the budget across short buckets as well.
+      let start = 0;
+      while (start < list.length) {
+        const end = Math.min(start + remaining, list.length);
+        for (let j = start; j < end; j++) {
+          const i = list[j];
+          typedIndex[j] = i;
+          box.expandByPoint(v.fromBufferAttribute(pos, i));
+        }
+        remaining -= end - start;
+        start = end;
+        if (remaining === 0) { yield; remaining = vertexBudget; }
+      }
+      const cg = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(g.attributes)) cg.setAttribute(name, attr);
+      cg.setIndex(new THREE.BufferAttribute(typedIndex, 1));
+      cg.boundingBox = box;
+      cg.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const piece = new THREE.Mesh(cg, mesh.material);
+      piece.name = mesh.name;
+      piece.userData = mesh.userData;
+      piece.castShadow = mesh.castShadow;
+      piece.receiveShadow = mesh.receiveShadow;
+      piece.position.copy(mesh.position); piece.quaternion.copy(mesh.quaternion); piece.scale.copy(mesh.scale);
+      out.push(piece);
+    }
+    const parent = mesh.parent;
+    if (parent) {
+      for (const piece of out) parent.add(piece);
+      parent.remove(mesh);
+    }
+    attached = true;
+    return out;
+  } finally {
+    if (!attached) for (const piece of out) { piece.removeFromParent(); piece.geometry.dispose(); }
   }
-  mesh.parent?.remove(mesh);
-  return out;
+}
+
+/** Split and replace the source in one pass during boot, with no scheduler calls. */
+export function chunkMesh(mesh: THREE.Mesh, cell: number): THREE.Mesh[] {
+  const work = prepareChunks(mesh, cell, Infinity);
+  let step = work.next();
+  while (!step.done) step = work.next();
+  return step.value;
+}
+
+/** Split the same geometry during play. A yielded task can cancel before any scene mutation. */
+export async function chunkMeshSliced(mesh: THREE.Mesh, cell: number, slice: FrameSlice, signal?: AbortSignal): Promise<THREE.Mesh[]> {
+  signal?.throwIfAborted();
+  const work = prepareChunks(mesh, cell, TRIANGLES_PER_SLICE);
+  try {
+    let step = work.next();
+    while (!step.done) {
+      const pause = slice();
+      if (pause) await pause;
+      signal?.throwIfAborted();
+      step = work.next();
+    }
+    return step.value;
+  } catch (error) {
+    work.return([]);
+    throw error;
+  }
 }
 
 /** Hides chunks (and their outlines) past a per-mesh draw distance. */

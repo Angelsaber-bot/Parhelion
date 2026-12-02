@@ -3,6 +3,8 @@ import { bilingual } from '../../../shared-client/i18n';
 import { loadLayout } from '../core/load';
 import { carveCoreRing } from '../exploration/bossArenas';
 import { addBroadleafBranches, shapeBroadleafCrowns } from '../environment/broadleafBranches';
+import { carveConiferBoughs } from '../environment/coniferBoughs';
+import { fractureBoulders } from '../environment/fracturedBoulders';
 import { bakeQuantized, regionLoader } from '../rendering/glb';
 import { BLACKSAIL_CIVIL_CLEARANCE, BLACKSAIL_CIVIL_PATHS } from './blackSailCivilPlan';
 import { gradeBuildingTerrain } from './buildingTerrain';
@@ -42,12 +44,22 @@ function relocateFarCamelot(name: string, geometry: THREE.BufferGeometry) {
 }
 /** Map edits at load, then per-copy colour variety for repeated buildings (tools/building-variety.ts). */
 export function clearProductionLandscape(region: string, name: string, geometry: THREE.BufferGeometry) {
+  // The production visual GLBs already contain the cleared and sculpted mesh.
+  // Border stitching still runs after this call with the current neighbours.
+  if (geometry.userData.parhelionLandscapeBaked === 1) return null;
   if (region === 'home' || region === 'orleans') {
     if (name === region + '_Trees_Trunks') return addBroadleafBranches(region, geometry);
     if (name === region + '_Trees_Leaves') return shapeBroadleafCrowns(region, geometry);
   }
   const edited = clearProductionLandscapeBase(region, name, geometry);
-  const varied = applyBuildingVariety(region, name, edited ?? geometry);
+  if (name === 'Trees_Leaves' || (name === 'Bushes' && region === 'winter')) {
+    const crown = carveConiferBoughs(edited ?? geometry, name === 'Bushes');
+    if (crown && edited && edited !== geometry) edited.dispose();
+    return crown ?? edited;
+  }
+  const varied = /^(Rocks|Rocks_Sandstone)$/.test(name)
+    ? fractureBoulders(region, edited ?? geometry)
+    : applyBuildingVariety(region, name, edited ?? geometry);
   if (varied && edited && edited !== geometry) edited.dispose();
   return varied ?? edited;
 }

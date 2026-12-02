@@ -3,7 +3,7 @@ import {regionLoader,bakeQuantizedSliced,frameSlicer} from '../rendering/glb';
 import {REGIONS,regionAt,regionDistance,placeRegion} from './regions';
 import {attachRoofFixtures} from './roofFixtures';
 import {createTowerOpticalMount} from '../environment/towerOpticalMount';
-import {chunkMesh,DistanceCuller,freezeStaticArt} from '../rendering/chunk';
+import {chunkMesh,chunkMeshSliced,DistanceCuller,freezeStaticArt} from '../rendering/chunk';
 import {toonMaterial,addOutline,outlineColorFor} from '../rendering/look';
 import {applyNaturalSurface, naturalSurfaceFor} from '../rendering/naturalSurfaces';
 interface Resident{root:THREE.Group;culler:DistanceCuller;geometries:Set<THREE.BufferGeometry>;materials:Set<THREE.Material>;lastUsed:number;
@@ -24,7 +24,10 @@ const uploadBytes=(mesh:THREE.Mesh,seen:Set<ArrayLike<number>>)=>{const g=mesh.g
 /** Leaves/trunks/rocks are chunked in large dense cells: their ink line is sub-pixel well before
  * a building's, so it stops earlier (Kyoto: ~400k outline triangles past 170 m before this). */
 export function streamedOutlineDistance(name: string) {
-  return /^Trees_(Leaves|Trunks)$|^Trees$|^Leaves$/.test(name) ? 70 : name === 'Rocks' ? 90 : /Roof|Rakuchu/.test(name) ? 110 : Infinity;
+  // Expansion maps prefix their tree batches, and Britain splits trunks and rocks by material.
+  if (/(?:^|_)Trees_(?:Leaves|Trunks)(?:_|$)/.test(name) || name === 'Trees' || name === 'Leaves') return 70;
+  if (/^Rocks(?:_|$)/.test(name)) return 90;
+  return /Roof|Rakuchu/.test(name) ? 110 : Infinity;
 }
 /** Same reach as the valley's own art (main.ts DRAW_DIST): small props fade into fog well before 600 m. */
 export function streamedDrawDistance(name:string){return /Bushes/.test(name)?180:/Trees_Trunks/.test(name)?260:/Rocks/.test(name)?320:/(Leaves|Trees)/.test(name)?380:/Glow/.test(name)?500:600;}
@@ -54,7 +57,7 @@ export class RegionVisualStreaming{
    if(this.disposed||controller.signal.aborted){this.releaseResources(root,geometries,materials);return false;}
    // After boot, install in slices of sliceMs so arriving in a large region never holds one frame for long.
    const slice=frameSlicer(this.sliceMs),gone=()=>this.disposed||controller.signal.aborted;
-   await bakeQuantizedSliced(root,slice);if(gone()){this.releaseResources(root,geometries,materials);return false;}
+   await bakeQuantizedSliced(root,slice,controller.signal);if(gone()){this.releaseResources(root,geometries,materials);return false;}
    root.traverse(o=>{if((o as THREE.Mesh).isMesh)geometries.add((o as THREE.Mesh).geometry);});root.name=`Streamed_${id}`;placeRegion(root,def);
    const cache=new Map<string,THREE.Material>(),culler=new DistanceCuller(this.options.lowQuality?90:160);
    let halo:THREE.MeshBasicMaterial|undefined;
@@ -79,7 +82,11 @@ export class RegionVisualStreaming{
      geometries.add(mount.geometry);materials.add(mount.material);
      culler.add(mount,streamedDrawDistance(mesh.name));
     }
-    const count=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;const pieces=count>4000?chunkMesh(mesh,64):[mesh];
+    const count=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;
+    let pieces=[mesh];
+    if(count>4000) pieces=this.sliceMs>0
+      ? await chunkMeshSliced(mesh,64,slice,controller.signal)
+      : chunkMesh(mesh,64);
     for(const roof of attachRoofFixtures(id,mesh.name,pieces)){
      geometries.add(roof.geometry);materials.add(roof.material as THREE.Material);culler.add(roof,160);
     }

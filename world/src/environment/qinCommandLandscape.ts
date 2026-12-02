@@ -5,6 +5,7 @@ import type { Marker } from '../core/types';
 import { QIN_OFFSET, qinToWorld } from '../map/qinPlan';
 import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
+import { hangingOilLamp } from './regionalLamps';
 import { landscapeWalkway, type LandscapePoint } from './landscapeWalkway';
 
 export const QIN_COMMAND_RETURN = 'map_qin_command_return';
@@ -80,7 +81,7 @@ export function createQinCommandLandscape() {
     }
     art.beam([x, 13.87, z], [x, 13.87, z + .7], .1, wood);
     art.beam([x, 13.87, z + .7], [x, 13.33, z + .7], .035, bronze);
-    art.lantern(x, 13, z + .7, bronze);
+    hangingOilLamp(art, x, 13, z + .7, bronze);
   }
   bracket.dispose();
   // The outer tie beams key into the excavated walls. Rising webs connect the
@@ -134,7 +135,14 @@ export function createQinCommandLandscape() {
   for (const x of [-80.8, -80.2, -79.6]) art.beam([x, 29.02, -170], [x + .15, 29.02, -169.4], .06, bronze);
   art.box([-80, 28.75, -152.2], [2.1, 1.5, 1.3], clay, true);
   art.cyl([-80, 29.7, -152.2], .35, .5, clay);
-  for (const z of [-153, -171]) art.lantern(-86, 31, z, bronze);
+  for (const z of [-153, -171]) {
+    // Freestanding hook sits on the resting-room floor beside each aisle lamp.
+    const stem = -86.45;
+    art.cyl([stem,28.1,z],.26,.20,bronze,false,'metal');
+    art.cyl([stem,29.75,z],.068,3.22,bronze,false,'metal');
+    art.beam([stem,31.33,z],[-86,31.33,z],.07,bronze,false,'metal');
+    hangingOilLamp(art,-86,31,z,bronze);
+  }
   art.box([-7.3, 10.5, -217.2], [.5, 1, .5], bronze, true);
   art.ring([-7.3, 11.2, -217.2], .32, .06, bronze);
   for (const z of [-222.01, -217.99]) {

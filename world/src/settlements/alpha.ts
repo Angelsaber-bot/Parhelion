@@ -49,20 +49,14 @@ export function buildAlphaSettlement(): SettlementKit {
   }
   a.box('residence_door_crown', [0, 4.05, -.7], [5.3, .32, .32], dark);
   a.box('residence_door_inlay', [0, 4.05, -.5], [3.6, .075, .08], '#a4e8e6', false, 0, .5);
-  for (const x of [-11, -5.5, 5.5, 11]) a.window('residence_window', x, 2.5, -.76, 2.4, 1.9, dark, glass);
+  for (const x of [-11, -5.5, 5.5, 11]) a.window('residence_window', x, 2.5, -1, 2.4, 1.9, dark, glass);
   // Side-wing windows, stone skirting and slender downpipes keep every approach authored.
   for (const side of [-1, 1]) {
     a.box('side_stone_plinth', [side * 14.18, .27, -7], [.13, .54, 12.05], '#b4b8b5');
     a.box('side_roof_cornice', [side * 14.2, 4.4, -7], [.2, .22, 12.1], bronze);
     a.cyl('bronze_downpipe', [side * 14.3, 2.05, -1.3], .07, 4.1, bronze, false, .3);
     for (const z of [-10.5, -6.5, -3]) {
-      a.box('sleepwing_side_glass', [side * 14.2, 2.35, z], [.08, 1.65, 2.1], glass, false, .05, .13);
-      for (const d of [-1, 1]) {
-        a.box('sleepwing_side_jamb', [side * 14.25, 2.35, z + d * 1.1], [.16, 1.85, .1], dark);
-        a.box('sleepwing_side_rail', [side * 14.25, 2.35 + d * .85, z], [.16, .1, 2.3], dark);
-      }
-      a.box('sleepwing_side_mullion', [side * 14.28, 2.35, z], [.16, 1.75, .075], dark);
-      a.box('sleepwing_side_sill', [side * 14.3, 1.4, z], [.4, .16, 2.5], bronze);
+      a.window('sleepwing_side_window', side*14, 2.35, z, 2.1, 1.65, dark, glass, side*Math.PI/2);
     }
   }
   // Two sleep wings open into a 4 m-deep shared circulation strip.
