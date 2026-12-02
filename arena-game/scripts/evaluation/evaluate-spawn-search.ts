@@ -31,8 +31,8 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
   const cells = new Set<string>();
   const openingRoute = new Set<string>();
   const decisions: Parameters<typeof scoreSearchProgress>[0] = [];
-  const samplingRandom = model.version === 5 && model.play?.sample ? rng(trial.seed) : undefined;
-  const select = model.play && samplingRandom ? playAction(model.play, samplingRandom) : greedyAction;
+  const samplingRandom = model.version === 5 && (model.play?.sample || (model.play?.keys && model.play.threshold === undefined)) ? rng(trial.seed) : undefined;
+  const select = model.version === 5 && model.play ? playAction(model.play, samplingRandom ?? rng(trial.seed)) : greedyAction;
   const actor = neuralBotControl(model, (obs, logits, reset) => {
     visible = !!obs[0]; acquired ||= visible;
     if (firstSight === undefined) {

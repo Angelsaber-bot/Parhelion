@@ -63,7 +63,7 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
   const horizon = Math.max(2, Math.round(3 * tickRate / period));
   let unseenSteps = 0, unseenStartX = 0, unseenStartZ = 0, searchReach = 0;
   const scanSteps = Math.max(1, Math.round(tickRate / period));
-  let scanTurn = 0, scanEndX = 0, scanEndZ = 0, postScanRange = 0;
+  let scanTurn = 0, scanEndX = 0, scanEndZ = 0, postScanRange = 0, peakIndex = 0;
   let count = 0, turn = 0, range = 0, startX = 0, startZ = 0, heading = 0;
   let minimumYaw = 0, maximumYaw = 0, previousSearchStalled = false;
   let forwardAttempts = 0, forwardMeters = 0, lastX = 0, lastZ = 0;
@@ -136,7 +136,10 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
       const deltaYaw = wrapAngle(yaw - heading);
       if (count <= scanSteps) scanTurn += Math.abs(deltaYaw);
       if (count === scanSteps) { scanEndX = x; scanEndZ = z; }
-      if (count > scanSteps) postScanRange = Math.max(postScanRange, Math.hypot(x - scanEndX, z - scanEndZ));
+      if (count > scanSteps) {
+        const displacement = Math.hypot(x - scanEndX, z - scanEndZ);
+        if (displacement > postScanRange) { postScanRange = displacement; peakIndex = i; }
+      }
       turn += deltaYaw;
       minimumYaw = Math.min(minimumYaw, turn);
       maximumYaw = Math.max(maximumYaw, turn);
@@ -185,11 +188,18 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
         penalizeStall(steps, bounds, i + 1 - count, i, period / tickRate);
         negativeCredits++;
       } else if (negativeCredits < 8 && horizon > scanSteps + 1 && scanTurn >= Math.PI / 4 &&
-        postScanRange < 1.5 && stayedUnseen(steps, i, horizon)) {
+        Math.hypot(x - scanEndX, z - scanEndZ) < 1.5 && stayedUnseen(steps, i, horizon)) {
         // A useful turn can precede a motionless search. Debit only the
         // subsequent actions, after allowing another window for a sighting.
-        penalizeStall(steps, bounds, i + 1 - count + scanSteps, i, period / tickRate);
-        negativeCredits++;
+        const afterScan = i + 1 - count + scanSteps;
+        if (postScanRange < 1.5) {
+          penalizeStall(steps, bounds, afterScan, i, period / tickRate);
+          negativeCredits++;
+        } else if (steps.slice(afterScan, i + 1).every(step => step.obs[5] >= steps[afterScan].obs[5])) {
+          // The excursion ended back at the scan point. Debit the return leg,
+          // preserving the initial advance and retreats after taking damage.
+          if (creditProgress(steps, bounds, peakIndex, i, -.015, 'route')) negativeCredits++;
+        }
       }
       if (route.length >= 3 && stayedUnseen(steps, i, horizon)) {
         const path = route.join('/');

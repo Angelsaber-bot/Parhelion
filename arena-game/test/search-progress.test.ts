@@ -19,6 +19,17 @@ function trial(...args: Parameters<typeof measuredTrial>) {
   return measuredTrial(...args).reward;
 }
 describe('self-play search outcomes', () => {
+  it('debits the unsuccessful return to a scan point only after an unseen follow-up', () => {
+    const route = [0, .4, .8, 1.2, 1.6, 2, 3, 4, 5, 4, 3, 2];
+    const run = (length: number, seen = -1, reset = -1) => measuredTrial(i =>
+      [route[Math.min(i, route.length - 1)], Math.min(i, 5) * .22, Number(i === seen)], length, reset);
+    const result = run(30);
+    expect(result.rewards.slice(0, 8)).toEqual(Array(8).fill(0));
+    for (const reward of result.rewards.slice(8, 11)) expect(reward).toBeCloseTo(-.005);
+    expect(result.rewards.slice(11, 15)).toEqual(Array(4).fill(0));
+    for (const kept of [run(29), run(30, 29), run(30, -1, 20)])
+      expect(kept.rewards.slice(0, 15)).toEqual(Array(15).fill(0));
+  });
   it('assigns a post-scan stall only to later actions with complete unseen follow-up', () => {
     const run = (length: number, seen = -1, reset = -1, move = false) =>
       measuredTrial(i => [
