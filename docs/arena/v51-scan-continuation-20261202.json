@@ -1,0 +1,3236 @@
+{
+  "rulesVersion": 43,
+  "method": "Continue the retained refit checkpoint on the same simulated decisions with corrective labels for slow, unseen observations after a turn in clear space and near forward obstructions. Evaluate identical map, spawn, equipment, seat, and seed for each actor. Signed forward speed is averaged across map/seat/seed groups. Near contacts use the three retained match equipment sets, both seats and stationary/left/right target motion. Independent tests exclude training seeds.",
+  "spawnSeeds": [
+    8851037,
+    100032979,
+    202126793,
+    71340949
+  ],
+  "contactSeeds": [
+    151292741,
+    31006259,
+    211274129,
+    82229183
+  ],
+  "roundSeeds": [
+    79739119,
+    102176363
+  ],
+  "fullRounds": {
+    "1v1": [
+      2,
+      3,
+      7
+    ],
+    "2v2": [
+      1,
+      1,
+      10
+    ]
+  },
+  "screens": [
+    {
+      "seed": 715092811,
+      "passed": false,
+      "gates": {
+        "hiddenTargetInvariant": true,
+        "sufficientCoverage": true,
+        "candidateHasSearch": true,
+        "rearSearch": false,
+        "smokeContact": true,
+        "wallStalls": true,
+        "smokeCoverage": true,
+        "transitionCoverage": true,
+        "reappearanceInstantLock": true,
+        "reappearanceTracking": true,
+        "closeMovingDamage": true,
+        "closeStationaryDamage": true,
+        "spawnSearchProgress": true
+      },
+      "wall": {
+        "candidate": {
+          "live": 4141,
+          "unseen": 3689,
+          "glimpseTicks": 0,
+          "offscreenFire": 0,
+          "searchRadians": 116.6558359092035,
+          "moving": 3900,
+          "stuck": 31,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 1570,
+          "acquired": 5,
+          "pilots": 6,
+          "wallTrials": 6,
+          "wallCleared": 6,
+          "wallClearTicks": 182,
+          "stallFraction": 0.007948717948717949,
+          "offscreenFireFraction": 0,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 4.361111111111112,
+          "acquisitionFraction": 0.8333333333333334,
+          "wallClearFraction": 1,
+          "meanWallClearSeconds": 0.5055555555555555,
+          "unseenTurnDegreesPerSecond": 108.71055114938524
+        },
+        "opponent": {
+          "live": 3604,
+          "unseen": 3236,
+          "glimpseTicks": 0,
+          "offscreenFire": 128,
+          "searchRadians": 94.51407800248529,
+          "moving": 3524,
+          "stuck": 51,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 2312,
+          "acquired": 3,
+          "pilots": 6,
+          "wallTrials": 6,
+          "wallCleared": 6,
+          "wallClearTicks": 275,
+          "stallFraction": 0.014472190692395005,
+          "offscreenFireFraction": 0.03955500618046971,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 6.422222222222222,
+          "acquisitionFraction": 0.5,
+          "wallClearFraction": 1,
+          "meanWallClearSeconds": 0.763888888888889,
+          "unseenTurnDegreesPerSecond": 100.40651002681079
+        },
+        "legs": 12
+      },
+      "rear": {
+        "candidate": {
+          "live": 7868,
+          "unseen": 6794,
+          "glimpseTicks": 0,
+          "offscreenFire": 15,
+          "searchRadians": 174.64190902021608,
+          "moving": 7660,
+          "stuck": 0,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 3241,
+          "acquired": 10,
+          "pilots": 12,
+          "wallTrials": 0,
+          "wallCleared": 0,
+          "wallClearTicks": 0,
+          "stallFraction": 0,
+          "offscreenFireFraction": 0.002207830438622314,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 4.501388888888888,
+          "acquisitionFraction": 0.8333333333333334,
+          "wallClearFraction": 0,
+          "meanWallClearSeconds": 0,
+          "unseenTurnDegreesPerSecond": 88.36836308183176
+        },
+        "opponent": {
+          "live": 7371,
+          "unseen": 5831,
+          "glimpseTicks": 0,
+          "offscreenFire": 31,
+          "searchRadians": 161.5163945573841,
+          "moving": 7029,
+          "stuck": 1,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 1545,
+          "acquired": 12,
+          "pilots": 12,
+          "wallTrials": 0,
+          "wallCleared": 0,
+          "wallClearTicks": 0,
+          "stallFraction": 0.0001422677479015507,
+          "offscreenFireFraction": 0.005316412279197393,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 2.1458333333333335,
+          "acquisitionFraction": 1,
+          "wallClearFraction": 0,
+          "meanWallClearSeconds": 0,
+          "unseenTurnDegreesPerSecond": 95.22422634513349
+        },
+        "legs": 12
+      },
+      "diagnostic": {
+        "map": "orleans",
+        "seed": 2612380109,
+        "opponent": "incumbent",
+        "modes": {
+          "1v1": {
+            "blocks": 1,
+            "wins": 0,
+            "losses": 1,
+            "tied": 0,
+            "winFractionWithDraws": 0,
+            "oneSidedP": 1,
+            "legs": 2,
+            "legWins": 0,
+            "legLosses": 2,
+            "legDraws": 0,
+            "meanScoreMargin": -1.5
+          },
+          "2v2": {
+            "blocks": 1,
+            "wins": 0,
+            "losses": 1,
+            "tied": 0,
+            "winFractionWithDraws": 0,
+            "oneSidedP": 1,
+            "legs": 2,
+            "legWins": 0,
+            "legLosses": 2,
+            "legDraws": 0,
+            "meanScoreMargin": -8
+          }
+        }
+      },
+      "comparisons": {}
+    },
+    {
+      "seed": 1275493357,
+      "passed": false,
+      "gates": {
+        "hiddenTargetInvariant": true,
+        "sufficientCoverage": true,
+        "candidateHasSearch": true,
+        "rearSearch": true,
+        "smokeContact": true,
+        "wallStalls": true,
+        "smokeCoverage": true,
+        "transitionCoverage": true,
+        "reappearanceInstantLock": true,
+        "reappearanceTracking": true,
+        "closeMovingDamage": true,
+        "closeStationaryDamage": true,
+        "spawnSearchProgress": true,
+        "fullRounds": true,
+        "heldoutMaps": true,
+        "improved": false,
+        "bothModes": false
+      },
+      "wall": {
+        "candidate": {
+          "live": 3482,
+          "unseen": 2957,
+          "glimpseTicks": 0,
+          "offscreenFire": 0,
+          "searchRadians": 97.03384180736838,
+          "moving": 3428,
+          "stuck": 0,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 1675,
+          "acquired": 4,
+          "pilots": 6,
+          "wallTrials": 6,
+          "wallCleared": 6,
+          "wallClearTicks": 185,
+          "stallFraction": 0,
+          "offscreenFireFraction": 0,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 4.652777777777778,
+          "acquisitionFraction": 0.6666666666666666,
+          "wallClearFraction": 1,
+          "meanWallClearSeconds": 0.5138888888888888,
+          "unseenTurnDegreesPerSecond": 112.80952868790574
+        },
+        "opponent": {
+          "live": 3783,
+          "unseen": 3163,
+          "glimpseTicks": 0,
+          "offscreenFire": 23,
+          "searchRadians": 93.6853944749593,
+          "moving": 3687,
+          "stuck": 0,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 1680,
+          "acquired": 4,
+          "pilots": 6,
+          "wallTrials": 6,
+          "wallCleared": 6,
+          "wallClearTicks": 213,
+          "stallFraction": 0,
+          "offscreenFireFraction": 0.007271577616187164,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 4.666666666666667,
+          "acquisitionFraction": 0.6666666666666666,
+          "wallClearFraction": 1,
+          "meanWallClearSeconds": 0.5916666666666667,
+          "unseenTurnDegreesPerSecond": 101.82316229086452
+        },
+        "legs": 12
+      },
+      "rear": {
+        "candidate": {
+          "live": 7827,
+          "unseen": 6664,
+          "glimpseTicks": 0,
+          "offscreenFire": 40,
+          "searchRadians": 189.25610496200034,
+          "moving": 7589,
+          "stuck": 29,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 4123,
+          "acquired": 8,
+          "pilots": 12,
+          "wallTrials": 0,
+          "wallCleared": 0,
+          "wallClearTicks": 0,
+          "stallFraction": 0.00382132033205956,
+          "offscreenFireFraction": 0.006002400960384154,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 5.726388888888889,
+          "acquisitionFraction": 0.6666666666666666,
+          "wallClearFraction": 0,
+          "meanWallClearSeconds": 0,
+          "unseenTurnDegreesPerSecond": 97.63123704748682
+        },
+        "opponent": {
+          "live": 8377,
+          "unseen": 6997,
+          "glimpseTicks": 0,
+          "offscreenFire": 49,
+          "searchRadians": 223.08785627187777,
+          "moving": 7827,
+          "stuck": 49,
+          "smokeHidden": 0,
+          "smokeHiddenFire": 0,
+          "firstContact": 3652,
+          "acquired": 11,
+          "pilots": 12,
+          "wallTrials": 0,
+          "wallCleared": 0,
+          "wallClearTicks": 0,
+          "stallFraction": 0.006260380733358886,
+          "offscreenFireFraction": 0.0070030012862655425,
+          "smokeHiddenFireFraction": 0,
+          "meanContactSeconds": 5.072222222222222,
+          "acquisitionFraction": 0.9166666666666666,
+          "wallClearFraction": 0,
+          "meanWallClearSeconds": 0,
+          "unseenTurnDegreesPerSecond": 109.60691117621586
+        },
+        "legs": 12
+      },
+      "diagnostic": null,
+      "comparisons": {
+        "baseline": {
+          "blocks": 6,
+          "wins": 2,
+          "losses": 4,
+          "tied": 0,
+          "winFractionWithDraws": 0.4166666666666667,
+          "oneSidedP": 0.8906250000000003,
+          "legs": 24,
+          "legWins": 9,
+          "legLosses": 13,
+          "legDraws": 2,
+          "meanScoreMargin": -1.3333333333333333
+        },
+        "incumbent": {
+          "blocks": 12,
+          "wins": 0,
+          "losses": 12,
+          "tied": 0,
+          "winFractionWithDraws": 0.15625,
+          "oneSidedP": 1,
+          "legs": 48,
+          "legWins": 7,
+          "legLosses": 40,
+          "legDraws": 1,
+          "meanScoreMargin": -2.9166666666666665
+        }
+      }
+    }
+  ],
+  "trainingRewardReplay": [
+    {
+      "policy": "baseline",
+      "campaign": 71390237,
+      "trials": 72,
+      "affectedTrials": 17,
+      "changedDecisions": 227,
+      "rewardDifference": -0.435
+    },
+    {
+      "policy": "baseline",
+      "campaign": 138907199,
+      "trials": 72,
+      "affectedTrials": 9,
+      "changedDecisions": 105,
+      "rewardDifference": -0.195
+    },
+    {
+      "policy": "clearance",
+      "campaign": 71390237,
+      "trials": 72,
+      "affectedTrials": 18,
+      "changedDecisions": 250,
+      "rewardDifference": -0.435
+    },
+    {
+      "policy": "clearance",
+      "campaign": 138907199,
+      "trials": 72,
+      "affectedTrials": 18,
+      "changedDecisions": 182,
+      "rewardDifference": -0.315
+    }
+  ],
+  "trainingRewardNote": "Reward-only replay on fixed simulator trajectories; this measures attribution, not behavior change in a trained actor. Positive and negative deltas can also arise later when the bounded shaping budget has already been consumed.",
+  "humanHoldout": "The cloud learner is evaluated on a separate private holdout. No direct human replay measurement is available for these local v5 weights.",
+  "beforeRelease": {
+    "baseline": {
+      "sha256": "615d79e30a151e64750688ab1338bc104d89f9770fdbfb0b327729b5b9a542c9",
+      "spawn": [
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 2.61563,
+          "lowWindows": 4,
+          "unseenWindows": 1198,
+          "found": 0,
+          "eligibleStationary": 72,
+          "postScanStalls": 68,
+          "postScanWindows": 1067,
+          "wallRecoveries": 1,
+          "wallRecoveryTrials": 1
+        },
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 2.6731,
+          "lowWindows": 0,
+          "unseenWindows": 1184,
+          "found": 0,
+          "eligibleStationary": 72,
+          "postScanStalls": 68,
+          "postScanWindows": 1068,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        }
+      ],
+      "byMap": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.79128,
+            "lowWindows": 0,
+            "unseenWindows": 148,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 6,
+            "postScanWindows": 139,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.07615,
+            "lowWindows": 1,
+            "unseenWindows": 140,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 116,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 1
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.42267,
+            "lowWindows": 0,
+            "unseenWindows": 119,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 105,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.08136,
+            "lowWindows": 0,
+            "unseenWindows": 108,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 95,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.4812,
+            "lowWindows": 1,
+            "unseenWindows": 152,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 7,
+            "postScanWindows": 142,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.46351,
+            "lowWindows": 0,
+            "unseenWindows": 148,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 141,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 1.77315,
+            "lowWindows": 0,
+            "unseenWindows": 145,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 25,
+            "postScanWindows": 138,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.81445,
+            "lowWindows": 0,
+            "unseenWindows": 136,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 6,
+            "postScanWindows": 112,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.91696,
+            "lowWindows": 0,
+            "unseenWindows": 156,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 150,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.15098,
+            "lowWindows": 0,
+            "unseenWindows": 153,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 7,
+            "postScanWindows": 139,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.081,
+            "lowWindows": 1,
+            "unseenWindows": 111,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 12,
+            "postScanWindows": 103,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.05552,
+            "lowWindows": 0,
+            "unseenWindows": 111,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 101,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 1.84276,
+            "lowWindows": 0,
+            "unseenWindows": 141,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 14,
+            "postScanWindows": 128,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.26355,
+            "lowWindows": 0,
+            "unseenWindows": 127,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 92,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.50406,
+            "lowWindows": 0,
+            "unseenWindows": 118,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 108,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.32933,
+            "lowWindows": 0,
+            "unseenWindows": 120,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 109,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 1.75971,
+            "lowWindows": 1,
+            "unseenWindows": 119,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 10,
+            "postScanWindows": 105,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.79093,
+            "lowWindows": 0,
+            "unseenWindows": 130,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 112,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        }
+      },
+      "near": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            91,
+            126
+          ],
+          "turnPerSecond": 0.7386302814740893,
+          "lateralPerSecond": 2.2571170643649046,
+          "heldTicks": {
+            "2": 3691,
+            "1": 1526
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            78,
+            241
+          ],
+          "turnPerSecond": 0.8864005525935548,
+          "lateralPerSecond": 2.4157366013465325,
+          "heldTicks": {
+            "2": 10799,
+            "1": 5000
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            32,
+            43
+          ],
+          "turnPerSecond": 0.7503976372879059,
+          "lateralPerSecond": 1.8969373062943757,
+          "heldTicks": {
+            "2": 1687
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            31,
+            79
+          ],
+          "turnPerSecond": 0.7946923116359723,
+          "lateralPerSecond": 2.187994535048728,
+          "heldTicks": {
+            "2": 4843
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            26,
+            39
+          ],
+          "turnPerSecond": 0.7383974516405064,
+          "lateralPerSecond": 2.558126956927482,
+          "heldTicks": {
+            "2": 2004
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            23,
+            76
+          ],
+          "turnPerSecond": 0.9894726474577,
+          "lateralPerSecond": 2.5670802580820284,
+          "heldTicks": {
+            "2": 5956
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            33,
+            44
+          ],
+          "turnPerSecond": 0.7259271764469536,
+          "lateralPerSecond": 2.260000044161483,
+          "heldTicks": {
+            "1": 1526
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            24,
+            86
+          ],
+          "turnPerSecond": 0.852449675382899,
+          "lateralPerSecond": 2.4560470028592625,
+          "heldTicks": {
+            "1": 5000
+          },
+          "switches": 0
+        }
+      }
+    },
+    "refit": {
+      "sha256": "ea242d1d89e31f19b067bdaff0f951912bf6471994e241a1565b83a2602af3a9",
+      "spawn": [
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.12993,
+          "lowWindows": 11,
+          "unseenWindows": 1022,
+          "found": 39,
+          "eligibleStationary": 72,
+          "postScanStalls": 56,
+          "postScanWindows": 756,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 2
+        },
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.15209,
+          "lowWindows": 15,
+          "unseenWindows": 990,
+          "found": 38,
+          "eligibleStationary": 72,
+          "postScanStalls": 47,
+          "postScanWindows": 739,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 2
+        }
+      ],
+      "byMap": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.46454,
+            "lowWindows": 0,
+            "unseenWindows": 129,
+            "found": 4,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 89,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.25775,
+            "lowWindows": 0,
+            "unseenWindows": 79,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 46,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.3795,
+            "lowWindows": 0,
+            "unseenWindows": 116,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 73,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.54349,
+            "lowWindows": 0,
+            "unseenWindows": 120,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 74,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.16802,
+            "lowWindows": 0,
+            "unseenWindows": 116,
+            "found": 6,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 91,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.8958,
+            "lowWindows": 18,
+            "unseenWindows": 125,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 77,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 3
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.88651,
+            "lowWindows": 0,
+            "unseenWindows": 127,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 13,
+            "postScanWindows": 100,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.2756,
+            "lowWindows": 0,
+            "unseenWindows": 121,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 84,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.19581,
+            "lowWindows": 8,
+            "unseenWindows": 159,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 119,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.44382,
+            "lowWindows": 0,
+            "unseenWindows": 133,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 109,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.80141,
+            "lowWindows": 0,
+            "unseenWindows": 110,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 10,
+            "postScanWindows": 97,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.25393,
+            "lowWindows": 0,
+            "unseenWindows": 91,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 3,
+            "postScanWindows": 75,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.69694,
+            "lowWindows": 0,
+            "unseenWindows": 132,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 17,
+            "postScanWindows": 110,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.43286,
+            "lowWindows": 0,
+            "unseenWindows": 87,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 77,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.00099,
+            "lowWindows": 0,
+            "unseenWindows": 102,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 82,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.20933,
+            "lowWindows": 0,
+            "unseenWindows": 72,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 51,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.55381,
+            "lowWindows": 0,
+            "unseenWindows": 127,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 11,
+            "postScanWindows": 110,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.0781,
+            "lowWindows": 0,
+            "unseenWindows": 66,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 31,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        }
+      },
+      "near": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            74,
+            122
+          ],
+          "turnPerSecond": 0.801860739286369,
+          "lateralPerSecond": 2.176102917090921,
+          "heldTicks": {
+            "2": 4414,
+            "1": 1747
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            94,
+            230
+          ],
+          "turnPerSecond": 0.8970855555737205,
+          "lateralPerSecond": 2.3526841878641096,
+          "heldTicks": {
+            "2": 11377,
+            "1": 5116
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            23,
+            39
+          ],
+          "turnPerSecond": 0.7531776882305594,
+          "lateralPerSecond": 2.016712177083056,
+          "heldTicks": {
+            "2": 2220
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            37,
+            75
+          ],
+          "turnPerSecond": 0.8268750231185278,
+          "lateralPerSecond": 2.158955318632308,
+          "heldTicks": {
+            "2": 5511
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            23,
+            40
+          ],
+          "turnPerSecond": 0.9004143471699154,
+          "lateralPerSecond": 2.3064569868386062,
+          "heldTicks": {
+            "2": 2194
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            30,
+            73
+          ],
+          "turnPerSecond": 1.0042813230301937,
+          "lateralPerSecond": 2.484936396989048,
+          "heldTicks": {
+            "2": 5866
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            28,
+            43
+          ],
+          "turnPerSecond": 0.7399544757760065,
+          "lateralPerSecond": 2.2149412764446934,
+          "heldTicks": {
+            "1": 1747
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            27,
+            82
+          ],
+          "turnPerSecond": 0.849806406328391,
+          "lateralPerSecond": 2.409730384034862,
+          "heldTicks": {
+            "1": 5116
+          },
+          "switches": 0
+        }
+      }
+    },
+    "clearance": {
+      "sha256": "6338943a826edba15cab0cce084ed3e82dd5f2b42cc2221fdf1850e8f8be02d9",
+      "spawn": [
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.11387,
+          "lowWindows": 0,
+          "unseenWindows": 1059,
+          "found": 35,
+          "eligibleStationary": 72,
+          "postScanStalls": 63,
+          "postScanWindows": 828,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        },
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.13797,
+          "lowWindows": 0,
+          "unseenWindows": 1070,
+          "found": 29,
+          "eligibleStationary": 72,
+          "postScanStalls": 93,
+          "postScanWindows": 825,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        }
+      ],
+      "byMap": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.3228,
+            "lowWindows": 0,
+            "unseenWindows": 143,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 10,
+            "postScanWindows": 117,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.31457,
+            "lowWindows": 0,
+            "unseenWindows": 89,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 43,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.037,
+            "lowWindows": 0,
+            "unseenWindows": 109,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 7,
+            "postScanWindows": 74,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.67656,
+            "lowWindows": 0,
+            "unseenWindows": 122,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 6,
+            "postScanWindows": 82,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.23437,
+            "lowWindows": 0,
+            "unseenWindows": 126,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 97,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.3226,
+            "lowWindows": 0,
+            "unseenWindows": 132,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 115,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.02039,
+            "lowWindows": 0,
+            "unseenWindows": 130,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 13,
+            "postScanWindows": 98,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.0521,
+            "lowWindows": 0,
+            "unseenWindows": 123,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 11,
+            "postScanWindows": 95,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.20618,
+            "lowWindows": 0,
+            "unseenWindows": 159,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 18,
+            "postScanWindows": 127,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.15667,
+            "lowWindows": 0,
+            "unseenWindows": 143,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 14,
+            "postScanWindows": 115,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.84438,
+            "lowWindows": 0,
+            "unseenWindows": 134,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 13,
+            "postScanWindows": 115,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.12881,
+            "lowWindows": 0,
+            "unseenWindows": 89,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 3,
+            "postScanWindows": 78,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.79571,
+            "lowWindows": 0,
+            "unseenWindows": 139,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 22,
+            "postScanWindows": 118,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.37375,
+            "lowWindows": 0,
+            "unseenWindows": 93,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 86,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.90326,
+            "lowWindows": 0,
+            "unseenWindows": 114,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 8,
+            "postScanWindows": 88,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.29,
+            "lowWindows": 0,
+            "unseenWindows": 68,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 44,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.53207,
+            "lowWindows": 0,
+            "unseenWindows": 141,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 13,
+            "postScanWindows": 123,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.0553,
+            "lowWindows": 0,
+            "unseenWindows": 75,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 38,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        }
+      },
+      "near": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            74,
+            118
+          ],
+          "turnPerSecond": 0.7810113581299546,
+          "lateralPerSecond": 2.1519348271280347,
+          "heldTicks": {
+            "2": 4489,
+            "1": 1710
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            101,
+            226
+          ],
+          "turnPerSecond": 0.892828500572928,
+          "lateralPerSecond": 2.3462133298931334,
+          "heldTicks": {
+            "2": 11496,
+            "1": 5104
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            24,
+            37
+          ],
+          "turnPerSecond": 0.7555668982811597,
+          "lateralPerSecond": 1.9656209702661578,
+          "heldTicks": {
+            "2": 2278
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            37,
+            73
+          ],
+          "turnPerSecond": 0.794982258036716,
+          "lateralPerSecond": 2.1374421401428743,
+          "heldTicks": {
+            "2": 5503
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            23,
+            39
+          ],
+          "turnPerSecond": 0.8251085116864121,
+          "lateralPerSecond": 2.272244070384876,
+          "heldTicks": {
+            "2": 2211
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            34,
+            71
+          ],
+          "turnPerSecond": 1.0015492114680746,
+          "lateralPerSecond": 2.5693246488095767,
+          "heldTicks": {
+            "2": 5993
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            27,
+            42
+          ],
+          "turnPerSecond": 0.7578906990786247,
+          "lateralPerSecond": 2.244577651157557,
+          "heldTicks": {
+            "1": 1710
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            30,
+            82
+          ],
+          "turnPerSecond": 0.8706664026658282,
+          "lateralPerSecond": 2.3093327897147313,
+          "heldTicks": {
+            "1": 5104
+          },
+          "switches": 0
+        }
+      }
+    }
+  },
+  "publicRelease": {
+    "name": "v5.1",
+    "modelVersion": 5,
+    "release": 2,
+    "sourceCommit": "9e99514201ca5cfa24fd55a70695fef728c6680d",
+    "publicDigest": "d7e49867c8de02dfbe06b49f0c7142dfb3852b4116ca20481d8eabdd46d1ac31",
+    "sameParametersAsBundled": true
+  },
+  "trainingAndEvaluationFix": {
+    "commit": "2a14283501c326f01d1c0c37aed3d44b2d5cccd8",
+    "selectorDecisionReplay": [
+      {
+        "seed": 30173291,
+        "decisions": 3479,
+        "changed": 236,
+        "otherChanges": 0
+      },
+      {
+        "seed": 107120399,
+        "decisions": 3484,
+        "changed": 44,
+        "otherChanges": 0
+      }
+    ]
+  },
+  "newIncumbentRetest": {
+    "baseline": {
+      "sha256": "e60d08dd22cb7af434eb4a7c9c7fe7dc2e91abd17dc36808f4377ff0ca7c16f8",
+      "spawn": [
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": -1.11385,
+          "lowWindows": 0,
+          "unseenWindows": 989,
+          "found": 17,
+          "eligibleStationary": 72,
+          "postScanStalls": 19,
+          "postScanWindows": 835,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        },
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": -1.09484,
+          "lowWindows": 0,
+          "unseenWindows": 987,
+          "found": 20,
+          "eligibleStationary": 72,
+          "postScanStalls": 12,
+          "postScanWindows": 826,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        }
+      ],
+      "byMap": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.94619,
+            "lowWindows": 0,
+            "unseenWindows": 101,
+            "found": 7,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 87,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.9398,
+            "lowWindows": 0,
+            "unseenWindows": 123,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 96,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.69125,
+            "lowWindows": 0,
+            "unseenWindows": 111,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 96,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.26053,
+            "lowWindows": 0,
+            "unseenWindows": 102,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 85,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.93233,
+            "lowWindows": 0,
+            "unseenWindows": 115,
+            "found": 4,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 93,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.60782,
+            "lowWindows": 0,
+            "unseenWindows": 137,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 3,
+            "postScanWindows": 119,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.17257,
+            "lowWindows": 0,
+            "unseenWindows": 122,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 3,
+            "postScanWindows": 104,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.59361,
+            "lowWindows": 0,
+            "unseenWindows": 122,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 96,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -2.21507,
+            "lowWindows": 0,
+            "unseenWindows": 147,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 133,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.79941,
+            "lowWindows": 0,
+            "unseenWindows": 152,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 142,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.80468,
+            "lowWindows": 0,
+            "unseenWindows": 96,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 83,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.44858,
+            "lowWindows": 0,
+            "unseenWindows": 96,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 79,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.76501,
+            "lowWindows": 0,
+            "unseenWindows": 83,
+            "found": 7,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 67,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.28842,
+            "lowWindows": 0,
+            "unseenWindows": 115,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 5,
+            "postScanWindows": 88,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.09249,
+            "lowWindows": 0,
+            "unseenWindows": 77,
+            "found": 6,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 63,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -0.7355,
+            "lowWindows": 0,
+            "unseenWindows": 96,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 85,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.14099,
+            "lowWindows": 0,
+            "unseenWindows": 79,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 59,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": -1.444,
+            "lowWindows": 0,
+            "unseenWindows": 102,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 0,
+            "postScanWindows": 86,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        }
+      },
+      "near": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            98,
+            134
+          ],
+          "turnPerSecond": 0.6109944957507981,
+          "lateralPerSecond": 1.8299009144483738,
+          "heldTicks": {
+            "2": 3020,
+            "1": 1413
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            150,
+            259
+          ],
+          "turnPerSecond": 0.8083278569191145,
+          "lateralPerSecond": 2.035573876157646,
+          "heldTicks": {
+            "2": 8282,
+            "1": 3270
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            34,
+            42
+          ],
+          "turnPerSecond": 0.7009118932753756,
+          "lateralPerSecond": 1.9151506872843511,
+          "heldTicks": {
+            "2": 1596
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            54,
+            90
+          ],
+          "turnPerSecond": 0.8085126453035986,
+          "lateralPerSecond": 2.0565840115867875,
+          "heldTicks": {
+            "2": 3649
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            29,
+            47
+          ],
+          "turnPerSecond": 0.5742430392698677,
+          "lateralPerSecond": 1.5816894753641446,
+          "heldTicks": {
+            "2": 1424
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            42,
+            79
+          ],
+          "turnPerSecond": 0.8374209644733311,
+          "lateralPerSecond": 1.9452611329313076,
+          "heldTicks": {
+            "2": 4633
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            35,
+            45
+          ],
+          "turnPerSecond": 0.5464693064936283,
+          "lateralPerSecond": 1.983754029671107,
+          "heldTicks": {
+            "1": 1413
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            54,
+            90
+          ],
+          "turnPerSecond": 0.7669019669760966,
+          "lateralPerSecond": 2.1400854832483756,
+          "heldTicks": {
+            "1": 3270
+          },
+          "switches": 0
+        }
+      }
+    },
+    "clearance": {
+      "sha256": "6338943a826edba15cab0cce084ed3e82dd5f2b42cc2221fdf1850e8f8be02d9",
+      "spawn": [
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.09639,
+          "lowWindows": 0,
+          "unseenWindows": 951,
+          "found": 35,
+          "eligibleStationary": 72,
+          "postScanStalls": 61,
+          "postScanWindows": 748,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        },
+        {
+          "trials": 144,
+          "meanGroupNetForwardMps": 3.14051,
+          "lowWindows": 0,
+          "unseenWindows": 990,
+          "found": 29,
+          "eligibleStationary": 72,
+          "postScanStalls": 96,
+          "postScanWindows": 772,
+          "wallRecoveries": 0,
+          "wallRecoveryTrials": 0
+        }
+      ],
+      "byMap": {
+        "aster": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.2647,
+            "lowWindows": 0,
+            "unseenWindows": 128,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 11,
+            "postScanWindows": 109,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.43228,
+            "lowWindows": 0,
+            "unseenWindows": 82,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 1,
+            "postScanWindows": 47,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "blackflag": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.18788,
+            "lowWindows": 0,
+            "unseenWindows": 115,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 6,
+            "postScanWindows": 77,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.65681,
+            "lowWindows": 0,
+            "unseenWindows": 105,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 7,
+            "postScanWindows": 76,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "camlann": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.30546,
+            "lowWindows": 0,
+            "unseenWindows": 113,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 6,
+            "postScanWindows": 83,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.36974,
+            "lowWindows": 0,
+            "unseenWindows": 117,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 98,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "frostcourt": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.91756,
+            "lowWindows": 0,
+            "unseenWindows": 119,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 14,
+            "postScanWindows": 88,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.05034,
+            "lowWindows": 0,
+            "unseenWindows": 103,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 12,
+            "postScanWindows": 82,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "homeward": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.16513,
+            "lowWindows": 0,
+            "unseenWindows": 157,
+            "found": 0,
+            "eligibleStationary": 8,
+            "postScanStalls": 16,
+            "postScanWindows": 128,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.18004,
+            "lowWindows": 0,
+            "unseenWindows": 129,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 12,
+            "postScanWindows": 102,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "lishan": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.82887,
+            "lowWindows": 0,
+            "unseenWindows": 111,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 12,
+            "postScanWindows": 97,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.03195,
+            "lowWindows": 0,
+            "unseenWindows": 83,
+            "found": 5,
+            "eligibleStationary": 8,
+            "postScanStalls": 3,
+            "postScanWindows": 71,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "orleans": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.82847,
+            "lowWindows": 0,
+            "unseenWindows": 144,
+            "found": 3,
+            "eligibleStationary": 8,
+            "postScanStalls": 22,
+            "postScanWindows": 123,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.40195,
+            "lowWindows": 0,
+            "unseenWindows": 75,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 4,
+            "postScanWindows": 69,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "sakura": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.75261,
+            "lowWindows": 0,
+            "unseenWindows": 112,
+            "found": 2,
+            "eligibleStationary": 8,
+            "postScanStalls": 9,
+            "postScanWindows": 86,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 3.19839,
+            "lowWindows": 0,
+            "unseenWindows": 43,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 24,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        },
+        "suntemple": {
+          "A": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.60894,
+            "lowWindows": 0,
+            "unseenWindows": 149,
+            "found": 1,
+            "eligibleStationary": 8,
+            "postScanStalls": 14,
+            "postScanWindows": 131,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          "B": {
+            "trials": 16,
+            "meanGroupNetForwardMps": 2.95097,
+            "lowWindows": 0,
+            "unseenWindows": 56,
+            "found": 8,
+            "eligibleStationary": 8,
+            "postScanStalls": 2,
+            "postScanWindows": 29,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          }
+        }
+      },
+      "near": {
+        "all-still": {
+          "trials": 144,
+          "hits": [
+            74,
+            118
+          ],
+          "turnPerSecond": 0.7810113581299546,
+          "lateralPerSecond": 2.1519348271280347,
+          "heldTicks": {
+            "2": 4489,
+            "1": 1710
+          },
+          "switches": 0
+        },
+        "all-moving": {
+          "trials": 288,
+          "hits": [
+            101,
+            226
+          ],
+          "turnPerSecond": 0.892828500572928,
+          "lateralPerSecond": 2.3462133298931334,
+          "heldTicks": {
+            "2": 11496,
+            "1": 5104
+          },
+          "switches": 0
+        },
+        "frostcourt-still": {
+          "trials": 48,
+          "hits": [
+            24,
+            37
+          ],
+          "turnPerSecond": 0.7555668982811597,
+          "lateralPerSecond": 1.9656209702661578,
+          "heldTicks": {
+            "2": 2278
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 96,
+          "hits": [
+            37,
+            73
+          ],
+          "turnPerSecond": 0.794982258036716,
+          "lateralPerSecond": 2.1374421401428743,
+          "heldTicks": {
+            "2": 5503
+          },
+          "switches": 0
+        },
+        "homeward-still": {
+          "trials": 48,
+          "hits": [
+            23,
+            39
+          ],
+          "turnPerSecond": 0.8251085116864121,
+          "lateralPerSecond": 2.272244070384876,
+          "heldTicks": {
+            "2": 2211
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 96,
+          "hits": [
+            34,
+            71
+          ],
+          "turnPerSecond": 1.0015492114680746,
+          "lateralPerSecond": 2.5693246488095767,
+          "heldTicks": {
+            "2": 5993
+          },
+          "switches": 0
+        },
+        "blackflag-still": {
+          "trials": 48,
+          "hits": [
+            27,
+            42
+          ],
+          "turnPerSecond": 0.7578906990786247,
+          "lateralPerSecond": 2.244577651157557,
+          "heldTicks": {
+            "1": 1710
+          },
+          "switches": 0
+        },
+        "blackflag-moving": {
+          "trials": 96,
+          "hits": [
+            30,
+            82
+          ],
+          "turnPerSecond": 0.8706664026658282,
+          "lateralPerSecond": 2.3093327897147313,
+          "heldTicks": {
+            "1": 5104
+          },
+          "switches": 0
+        }
+      }
+    }
+  },
+  "newIncumbentFullRounds": {
+    "former": {
+      "1v1": [
+        2,
+        1,
+        9
+      ],
+      "2v2": [
+        4,
+        2,
+        6
+      ]
+    },
+    "clearance": {
+      "1v1": [
+        1,
+        2,
+        9
+      ],
+      "2v2": [
+        0,
+        1,
+        11
+      ]
+    }
+  },
+  "newIncumbentClearanceScreen": {
+    "seed": 1192450121,
+    "passed": false,
+    "gates": {
+      "hiddenTargetInvariant": true,
+      "sufficientCoverage": true,
+      "candidateHasSearch": true,
+      "rearSearch": true,
+      "smokeContact": false,
+      "wallStalls": true,
+      "smokeCoverage": true,
+      "transitionCoverage": true,
+      "reappearanceInstantLock": true,
+      "reappearanceTracking": true,
+      "closeMovingDamage": false,
+      "closeStationaryDamage": false,
+      "spawnSearchProgress": true
+    },
+    "incumbentTournament": null,
+    "diagnostic": {
+      "map": "blackflag",
+      "seed": 3044717785,
+      "opponent": "incumbent",
+      "modes": {
+        "1v1": {
+          "blocks": 1,
+          "wins": 0,
+          "losses": 1,
+          "tied": 0,
+          "winFractionWithDraws": 0,
+          "oneSidedP": 1,
+          "legs": 2,
+          "legWins": 0,
+          "legLosses": 2,
+          "legDraws": 0,
+          "meanScoreMargin": -1
+        },
+        "2v2": {
+          "blocks": 1,
+          "wins": 0,
+          "losses": 1,
+          "tied": 0,
+          "winFractionWithDraws": 0,
+          "oneSidedP": 1,
+          "legs": 2,
+          "legWins": 0,
+          "legLosses": 2,
+          "legDraws": 0,
+          "meanScoreMargin": -7.5
+        }
+      }
+    }
+  },
+  "v51Continuation": {
+    "trainingSeeds": [
+      15678137,
+      47561443
+    ],
+    "method": "Fit only the forward skip weights of the released v5.1 actor by weighted ridge regression on observed simulator decisions. Correct reverse requests when the front sector is traversable and the observed opponent has been absent. Give additional retention weight to combat and recent sightings.",
+    "trainDecisions": 14123,
+    "spawnSeeds": [
+      46777447,
+      157538059,
+      189059801,
+      88040503
+    ],
+    "closeSeeds": [
+      137733439,
+      91733021,
+      21561787,
+      173084723
+    ],
+    "roundSeeds": [
+      173641903,
+      52693813
+    ],
+    "policies": {
+      "baseline": {
+        "sha256": "e60d08dd22cb7af434eb4a7c9c7fe7dc2e91abd17dc36808f4377ff0ca7c16f8",
+        "spawn": [
+          {
+            "trials": 144,
+            "meanGroupNetForwardMps": -1.08475,
+            "lowWindows": 0,
+            "unseenWindows": 986,
+            "found": 18,
+            "eligibleStationary": 72,
+            "postScanStalls": 11,
+            "postScanWindows": 821,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          {
+            "trials": 144,
+            "meanGroupNetForwardMps": -1.14122,
+            "lowWindows": 0,
+            "unseenWindows": 984,
+            "found": 16,
+            "eligibleStationary": 72,
+            "postScanStalls": 13,
+            "postScanWindows": 820,
+            "wallRecoveries": 1,
+            "wallRecoveryTrials": 1
+          }
+        ],
+        "byMap": {
+          "aster": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.71551,
+              "lowWindows": 0,
+              "unseenWindows": 103,
+              "found": 7,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 86,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.83476,
+              "lowWindows": 0,
+              "unseenWindows": 115,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 89,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "blackflag": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.32909,
+              "lowWindows": 0,
+              "unseenWindows": 114,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 1,
+              "postScanWindows": 100,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.61625,
+              "lowWindows": 0,
+              "unseenWindows": 108,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 90,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "camlann": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.62577,
+              "lowWindows": 0,
+              "unseenWindows": 122,
+              "found": 3,
+              "eligibleStationary": 8,
+              "postScanStalls": 2,
+              "postScanWindows": 102,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.38195,
+              "lowWindows": 0,
+              "unseenWindows": 128,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 108,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "frostcourt": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.92542,
+              "lowWindows": 0,
+              "unseenWindows": 111,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 89,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.43322,
+              "lowWindows": 0,
+              "unseenWindows": 122,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 1,
+              "postScanWindows": 95,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "homeward": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -2.15542,
+              "lowWindows": 0,
+              "unseenWindows": 139,
+              "found": 2,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 128,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.55188,
+              "lowWindows": 0,
+              "unseenWindows": 134,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 120,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "lishan": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.28962,
+              "lowWindows": 0,
+              "unseenWindows": 94,
+              "found": 3,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 81,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.0641,
+              "lowWindows": 0,
+              "unseenWindows": 104,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 90,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "orleans": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.98441,
+              "lowWindows": 0,
+              "unseenWindows": 103,
+              "found": 5,
+              "eligibleStationary": 8,
+              "postScanStalls": 2,
+              "postScanWindows": 83,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.27337,
+              "lowWindows": 0,
+              "unseenWindows": 109,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 87,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "sakura": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.9266,
+              "lowWindows": 0,
+              "unseenWindows": 78,
+              "found": 7,
+              "eligibleStationary": 8,
+              "postScanStalls": 1,
+              "postScanWindows": 61,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.73985,
+              "lowWindows": 0,
+              "unseenWindows": 95,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 77,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "suntemple": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -0.88824,
+              "lowWindows": 0,
+              "unseenWindows": 87,
+              "found": 7,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 68,
+              "wallRecoveries": 1,
+              "wallRecoveryTrials": 1
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": -1.29832,
+              "lowWindows": 0,
+              "unseenWindows": 104,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 87,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          }
+        },
+        "near": {
+          "all-still": {
+            "trials": 144,
+            "hits": [
+              98,
+              136
+            ],
+            "turnPerSecond": 0.6176774547825631,
+            "lateralPerSecond": 1.9585654738954752,
+            "heldTicks": {
+              "2": 3193,
+              "1": 1318
+            },
+            "switches": 0
+          },
+          "all-moving": {
+            "trials": 288,
+            "hits": [
+              130,
+              253
+            ],
+            "turnPerSecond": 0.8066528129256976,
+            "lateralPerSecond": 2.218144385131984,
+            "heldTicks": {
+              "2": 9508,
+              "1": 3194
+            },
+            "switches": 0
+          },
+          "frostcourt-still": {
+            "trials": 48,
+            "hits": [
+              28,
+              45
+            ],
+            "turnPerSecond": 0.5587946813868198,
+            "lateralPerSecond": 2.0806274246923087,
+            "heldTicks": {
+              "2": 1606
+            },
+            "switches": 0
+          },
+          "frostcourt-moving": {
+            "trials": 96,
+            "hits": [
+              38,
+              81
+            ],
+            "turnPerSecond": 0.6218632523248164,
+            "lateralPerSecond": 2.335449003685027,
+            "heldTicks": {
+              "2": 4616
+            },
+            "switches": 0
+          },
+          "homeward-still": {
+            "trials": 48,
+            "hits": [
+              31,
+              45
+            ],
+            "turnPerSecond": 0.676530320138029,
+            "lateralPerSecond": 1.9682628630326395,
+            "heldTicks": {
+              "2": 1587
+            },
+            "switches": 0
+          },
+          "homeward-moving": {
+            "trials": 96,
+            "hits": [
+              41,
+              80
+            ],
+            "turnPerSecond": 0.9043566378773332,
+            "lateralPerSecond": 2.163530355126393,
+            "heldTicks": {
+              "2": 4892
+            },
+            "switches": 0
+          },
+          "blackflag-still": {
+            "trials": 48,
+            "hits": [
+              39,
+              46
+            ],
+            "turnPerSecond": 0.6185623081622589,
+            "lateralPerSecond": 1.798154814153142,
+            "heldTicks": {
+              "1": 1318
+            },
+            "switches": 0
+          },
+          "blackflag-moving": {
+            "trials": 96,
+            "hits": [
+              51,
+              92
+            ],
+            "turnPerSecond": 0.9240671836427504,
+            "lateralPerSecond": 2.1322626429737213,
+            "heldTicks": {
+              "1": 3194
+            },
+            "switches": 0
+          }
+        }
+      },
+      "advance": {
+        "sha256": "da2bb7f243b72066027c6827a920d150e6585fc1062859a8d7eeda3e8f0606f8",
+        "spawn": [
+          {
+            "trials": 144,
+            "meanGroupNetForwardMps": 1.88243,
+            "lowWindows": 0,
+            "unseenWindows": 974,
+            "found": 23,
+            "eligibleStationary": 72,
+            "postScanStalls": 54,
+            "postScanWindows": 834,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 0
+          },
+          {
+            "trials": 144,
+            "meanGroupNetForwardMps": 1.86617,
+            "lowWindows": 1,
+            "unseenWindows": 991,
+            "found": 21,
+            "eligibleStationary": 72,
+            "postScanStalls": 59,
+            "postScanWindows": 839,
+            "wallRecoveries": 0,
+            "wallRecoveryTrials": 1
+          }
+        ],
+        "byMap": {
+          "aster": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.17494,
+              "lowWindows": 0,
+              "unseenWindows": 95,
+              "found": 5,
+              "eligibleStationary": 8,
+              "postScanStalls": 1,
+              "postScanWindows": 77,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 3.09285,
+              "lowWindows": 0,
+              "unseenWindows": 112,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 84,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "blackflag": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.61275,
+              "lowWindows": 0,
+              "unseenWindows": 118,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 7,
+              "postScanWindows": 103,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.79411,
+              "lowWindows": 0,
+              "unseenWindows": 102,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 88,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "camlann": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.7279,
+              "lowWindows": 0,
+              "unseenWindows": 121,
+              "found": 7,
+              "eligibleStationary": 8,
+              "postScanStalls": 1,
+              "postScanWindows": 99,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.1677,
+              "lowWindows": 0,
+              "unseenWindows": 139,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 12,
+              "postScanWindows": 128,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "frostcourt": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.48776,
+              "lowWindows": 0,
+              "unseenWindows": 115,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 108,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.21043,
+              "lowWindows": 0,
+              "unseenWindows": 109,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 83,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "homeward": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 0.88248,
+              "lowWindows": 0,
+              "unseenWindows": 142,
+              "found": 4,
+              "eligibleStationary": 8,
+              "postScanStalls": 12,
+              "postScanWindows": 135,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.88039,
+              "lowWindows": 0,
+              "unseenWindows": 139,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 19,
+              "postScanWindows": 131,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "lishan": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.28996,
+              "lowWindows": 0,
+              "unseenWindows": 89,
+              "found": 5,
+              "eligibleStationary": 8,
+              "postScanStalls": 5,
+              "postScanWindows": 78,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.76696,
+              "lowWindows": 0,
+              "unseenWindows": 112,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 11,
+              "postScanWindows": 97,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "orleans": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.70272,
+              "lowWindows": 0,
+              "unseenWindows": 99,
+              "found": 8,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 80,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.78444,
+              "lowWindows": 1,
+              "unseenWindows": 106,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 14,
+              "postScanWindows": 84,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 1
+            }
+          },
+          "sakura": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.53817,
+              "lowWindows": 0,
+              "unseenWindows": 77,
+              "found": 8,
+              "eligibleStationary": 8,
+              "postScanStalls": 0,
+              "postScanWindows": 53,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.2157,
+              "lowWindows": 0,
+              "unseenWindows": 99,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 4,
+              "postScanWindows": 82,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          },
+          "suntemple": {
+            "A": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 1.15156,
+              "lowWindows": 0,
+              "unseenWindows": 90,
+              "found": 7,
+              "eligibleStationary": 8,
+              "postScanStalls": 3,
+              "postScanWindows": 73,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            },
+            "B": {
+              "trials": 16,
+              "meanGroupNetForwardMps": 2.25659,
+              "lowWindows": 0,
+              "unseenWindows": 101,
+              "found": 0,
+              "eligibleStationary": 8,
+              "postScanStalls": 6,
+              "postScanWindows": 90,
+              "wallRecoveries": 0,
+              "wallRecoveryTrials": 0
+            }
+          }
+        },
+        "near": {
+          "all-still": {
+            "trials": 144,
+            "hits": [
+              97,
+              133
+            ],
+            "turnPerSecond": 0.6326363039445395,
+            "lateralPerSecond": 2.0051620288077956,
+            "heldTicks": {
+              "2": 3299,
+              "1": 1437
+            },
+            "switches": 0
+          },
+          "all-moving": {
+            "trials": 288,
+            "hits": [
+              130,
+              253
+            ],
+            "turnPerSecond": 0.8594797246101977,
+            "lateralPerSecond": 2.232988211511955,
+            "heldTicks": {
+              "2": 9311,
+              "1": 3365
+            },
+            "switches": 0
+          },
+          "frostcourt-still": {
+            "trials": 48,
+            "hits": [
+              30,
+              44
+            ],
+            "turnPerSecond": 0.5404243660858603,
+            "lateralPerSecond": 2.1466192996612867,
+            "heldTicks": {
+              "2": 1695
+            },
+            "switches": 0
+          },
+          "frostcourt-moving": {
+            "trials": 96,
+            "hits": [
+              38,
+              83
+            ],
+            "turnPerSecond": 0.6617385402777597,
+            "lateralPerSecond": 2.343385817462545,
+            "heldTicks": {
+              "2": 4670
+            },
+            "switches": 0
+          },
+          "homeward-still": {
+            "trials": 48,
+            "hits": [
+              31,
+              44
+            ],
+            "turnPerSecond": 0.7190763038178167,
+            "lateralPerSecond": 2.066883507603121,
+            "heldTicks": {
+              "2": 1604
+            },
+            "switches": 0
+          },
+          "homeward-moving": {
+            "trials": 96,
+            "hits": [
+              44,
+              81
+            ],
+            "turnPerSecond": 0.9743548041207181,
+            "lateralPerSecond": 2.1859748545937157,
+            "heldTicks": {
+              "2": 4641
+            },
+            "switches": 0
+          },
+          "blackflag-still": {
+            "trials": 48,
+            "hits": [
+              36,
+              45
+            ],
+            "turnPerSecond": 0.6449184715671733,
+            "lateralPerSecond": 1.7694130197024576,
+            "heldTicks": {
+              "1": 1437
+            },
+            "switches": 0
+          },
+          "blackflag-moving": {
+            "trials": 96,
+            "hits": [
+              48,
+              89
+            ],
+            "turnPerSecond": 0.9754726181686407,
+            "lateralPerSecond": 2.144617385261819,
+            "heldTicks": {
+              "1": 3365
+            },
+            "switches": 0
+          }
+        }
+      }
+    },
+    "fullRounds": {
+      "1v1": [
+        4,
+        3,
+        5
+      ],
+      "2v2": [
+        3,
+        1,
+        8
+      ]
+    },
+    "screens": [
+      {
+        "seed": 1583387099,
+        "passed": false,
+        "gates": {
+          "hiddenTargetInvariant": true,
+          "sufficientCoverage": true,
+          "candidateHasSearch": true,
+          "rearSearch": true,
+          "smokeContact": true,
+          "wallStalls": true,
+          "smokeCoverage": true,
+          "transitionCoverage": true,
+          "reappearanceInstantLock": true,
+          "reappearanceTracking": true,
+          "closeMovingDamage": true,
+          "closeStationaryDamage": true,
+          "spawnSearchProgress": true,
+          "fullRounds": true,
+          "heldoutMaps": true,
+          "improved": false,
+          "bothModes": false
+        },
+        "incumbentTournament": {
+          "blocks": 12,
+          "wins": 5,
+          "losses": 3,
+          "tied": 4,
+          "winFractionWithDraws": 0.53125,
+          "oneSidedP": 0.36328125,
+          "legs": 48,
+          "legWins": 23,
+          "legLosses": 20,
+          "legDraws": 5,
+          "meanScoreMargin": -0.10416666666666667
+        },
+        "diagnostic": null
+      },
+      {
+        "seed": 783159983,
+        "passed": false,
+        "gates": {
+          "hiddenTargetInvariant": true,
+          "sufficientCoverage": true,
+          "candidateHasSearch": true,
+          "rearSearch": true,
+          "smokeContact": true,
+          "wallStalls": false,
+          "smokeCoverage": true,
+          "transitionCoverage": true,
+          "reappearanceInstantLock": true,
+          "reappearanceTracking": true,
+          "closeMovingDamage": true,
+          "closeStationaryDamage": true,
+          "spawnSearchProgress": true
+        },
+        "incumbentTournament": null,
+        "diagnostic": {
+          "map": "frostcourt",
+          "seed": 2505867602,
+          "opponent": "incumbent",
+          "modes": {
+            "1v1": {
+              "blocks": 1,
+              "wins": 0,
+              "losses": 0,
+              "tied": 1,
+              "winFractionWithDraws": 0.5,
+              "oneSidedP": 1,
+              "legs": 2,
+              "legWins": 1,
+              "legLosses": 1,
+              "legDraws": 0,
+              "meanScoreMargin": 1
+            },
+            "2v2": {
+              "blocks": 1,
+              "wins": 0,
+              "losses": 0,
+              "tied": 1,
+              "winFractionWithDraws": 0.5,
+              "oneSidedP": 1,
+              "legs": 2,
+              "legWins": 1,
+              "legLosses": 1,
+              "legDraws": 0,
+              "meanScoreMargin": 0
+            }
+          }
+        }
+      }
+    ]
+  }
+}
