@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 22
       - name: Run site packaging and navigation tests
-        run: npm test --prefix site
+        run: node --test site/test/starter-assets.test.mjs site/test/arena-local-install.test.mjs site/test/navigation.test.mjs site/test/http.test.mjs
       - name: Install Chromium test browser
         working-directory: diagnostic
         run: |
