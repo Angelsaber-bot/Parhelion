@@ -89,7 +89,7 @@ class Actor(nn.Module):
             x = layer(x)
         return self.out(self.norm(x[:, -1])) + self.skip(windows[:, -1])
 
-    def export(self, rules, interval, play=None, digits=None):
+    def export(self, rules, interval, play=None, digits=None, release=None):
         def values(t):
             data = t.detach().cpu().double().tolist()
             if digits is None:
@@ -113,9 +113,33 @@ class Actor(nn.Module):
                         "up": lin(l.up), "down": lin(l.down)} for l in self.layers],
             "norm": nrm(self.norm), "out": lin(self.out), "skip": {"weight": values(self.skip.weight)},
         }
+        if release is not None:
+            model["release"] = release
         if play:
             model["play"] = play
         return model
+
+
+def load_export(path):
+    """Rebuild an actor from exported weights (the inverse of Actor.export), e.g. the live release."""
+    model = json.loads(Path(path).read_text())
+    if model.get("version") != 5 or model.get("controller") != "learned-input-v2":
+        raise ValueError(f"{path} is not a version 5 policy")
+    features = len(model["embed"]["weight"][0])
+    actor = Actor(features, model["context"], model["width"], model["heads"], len(model["layers"]),
+                  len(model["layers"][0]["up"]["bias"]))
+    t = lambda v: torch.tensor(v, dtype=torch.float32)
+    state = {"embed.weight": t(model["embed"]["weight"]), "embed.bias": t(model["embed"]["bias"]),
+             "position": t(model["position"]), "norm.weight": t(model["norm"]["weight"]), "norm.bias": t(model["norm"]["bias"]),
+             "out.weight": t(model["out"]["weight"]), "out.bias": t(model["out"]["bias"]),
+             "skip.weight": t(model["skip"]["weight"]) if "skip" in model else torch.zeros(OUTPUTS, features),
+             "log_std": actor.log_std.detach().clone()}
+    for i, layer in enumerate(model["layers"]):
+        for name in ("norm1", "qkv", "attn", "norm2", "up", "down"):
+            state[f"layers.{i}.{name}.weight"] = t(layer[name]["weight"])
+            state[f"layers.{i}.{name}.bias"] = t(layer[name]["bias"])
+    actor.load_state_dict(state)
+    return actor, model
 
 
 class HLGauss(nn.Module):
@@ -349,43 +373,145 @@ def match_specs(rng, league, count, seconds, encounter=0., smoke=0.):
     return specs
 
 
+def paired_specs(rng, pairs, seconds, opponent, name):
+    """Mirrored pairs on every map, 1v1 and 2v2: each map, layout and seed is played once from each side."""
+    specs = []
+    for i in range(pairs):
+        m = MAPS[i % len(MAPS)]
+        layout = "1v1" if (i // len(MAPS)) % 2 == 0 else "2v2"
+        seed = rng.randrange(2**31)
+        for team in ("A", "B"):
+            specs.append({"map": m, "layout": layout, "team": team, "seconds": seconds, "clockStart": MATCH_TICKS,
+                          "seed": seed, "opponent": opponent, "opponentName": name})
+    return specs
+
+
+def play_specs(workers, policy_path, axis_std, specs, sample):
+    """Play `policy_path` on the learner's side of every spec. Results come back in spec order."""
+    chunks = [specs[i::len(workers)] for i in range(len(workers))]
+    commands = [{"cmd": "eval", "policy": str(policy_path), "axisStd": axis_std, "matches": c, "sample": sample}
+                for c in chunks if c]
+    results = [None] * len(specs)
+    for w, reply in enumerate(parallel(workers, commands)):
+        for j, r in enumerate(reply["results"]):
+            results[w + j * len(workers)] = r
+    return results
+
+
+def summarize(results):
+    wins = sum(r["margin"] > 0 for r in results)
+    losses = sum(r["margin"] < 0 for r in results)
+    mine = {k: sum(r["mine"][k] for r in results) for k in results[0]["mine"]}
+    theirs = {k: sum(r["theirs"][k] for r in results) for k in results[0]["theirs"]}
+    moving = sum(r["moving"] for r in results)
+    stuck = sum(r["stuck"] for r in results)
+    return {
+        "games": len(results), "wins": wins, "draws": len(results) - wins - losses, "losses": losses,
+        "score": round((wins + .5 * (len(results) - wins - losses)) / len(results), 3),
+        "margin": round(sum(r["margin"] for r in results) / len(results), 2),
+        "kd": round(mine["kills"] / max(1, mine["deaths"]), 2),
+        "acc": round(mine["hits"] / max(1, mine["shots"]), 3), "oppAcc": round(theirs["hits"] / max(1, theirs["shots"]), 3),
+        "stuck": round(stuck / max(1, stuck + moving), 3),
+        "perMin": {k: round(sum(r.get(k, 0) for r in results) / max(1, sum(r["ticks"] for r in results) / 3600), 2)
+                   for k in ("abilities", "throws", "swaps")},
+        "1v1": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in results if r["layout"] == "1v1")
+                     / max(1, sum(r["layout"] == "1v1" for r in results)), 3),
+        "2v2": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in results if r["layout"] == "2v2")
+                     / max(1, sum(r["layout"] == "2v2" for r in results)), 3),
+    }
+
+
 def evaluate(workers, policy_path, axis_std, opponents, rng, per_opponent, seconds, sample):
     """Mirrored seats on every map: both sides, 1v1 and 2v2."""
-    report = {}
-    for name, spec in opponents.items():
-        specs = []
-        for i in range(per_opponent):
-            m = MAPS[i % len(MAPS)]
-            layout = "1v1" if (i // len(MAPS)) % 2 == 0 else "2v2"
-            seed = rng.randrange(2**31)
-            for team in ("A", "B"):
-                specs.append({"map": m, "layout": layout, "team": team, "seconds": seconds, "clockStart": MATCH_TICKS,
-                              "seed": seed, "opponent": spec, "opponentName": name})
-        chunks = [specs[i::len(workers)] for i in range(len(workers))]
-        commands = [{"cmd": "eval", "policy": str(policy_path), "axisStd": axis_std, "matches": c, "sample": sample}
-                    for c in chunks if c]
-        results = [r for reply in parallel(workers, commands) for r in reply["results"]]
-        wins = sum(r["margin"] > 0 for r in results)
-        losses = sum(r["margin"] < 0 for r in results)
-        mine = {k: sum(r["mine"][k] for r in results) for k in results[0]["mine"]}
-        theirs = {k: sum(r["theirs"][k] for r in results) for k in results[0]["theirs"]}
-        moving = sum(r["moving"] for r in results)
-        stuck = sum(r["stuck"] for r in results)
-        report[name] = {
-            "games": len(results), "wins": wins, "draws": len(results) - wins - losses, "losses": losses,
-            "score": round((wins + .5 * (len(results) - wins - losses)) / len(results), 3),
-            "margin": round(sum(r["margin"] for r in results) / len(results), 2),
-            "kd": round(mine["kills"] / max(1, mine["deaths"]), 2),
-            "acc": round(mine["hits"] / max(1, mine["shots"]), 3), "oppAcc": round(theirs["hits"] / max(1, theirs["shots"]), 3),
-            "stuck": round(stuck / max(1, stuck + moving), 3),
-            "perMin": {k: round(sum(r.get(k, 0) for r in results) / max(1, sum(r["ticks"] for r in results) / 3600), 2)
-                       for k in ("abilities", "throws", "swaps")},
-            "1v1": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in results if r["layout"] == "1v1")
-                         / max(1, sum(r["layout"] == "1v1" for r in results)), 3),
-            "2v2": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in results if r["layout"] == "2v2")
-                         / max(1, sum(r["layout"] == "2v2" for r in results)), 3),
-        }
-    return report
+    return {name: summarize(play_specs(workers, policy_path, axis_std, paired_specs(rng, per_opponent, seconds, spec, name), sample))
+            for name, spec in opponents.items()}
+
+
+def sign_test(wins, losses):
+    """One-sided sign test: the chance of at least `wins` heads in wins + losses fair coin flips."""
+    n = wins + losses
+    return sum(math.comb(n, k) for k in range(wins, n + 1)) / 2 ** n if n else 1.
+
+
+def pair_outcomes(results):
+    """Each mirrored pair counts once, by the sign of its two legs' summed score margin. Even pairs are ties."""
+    sums = [a["margin"] + b["margin"] for a, b in zip(results[::2], results[1::2])]
+    return sum(s > 0 for s in sums), sum(s < 0 for s in sums), sum(s == 0 for s in sums)
+
+
+AUDIT = ROOT / "scripts/arena-rl/audit.ts"
+# Behaviour audit limits: (section, metric, +1 when higher is worse / -1 when lower is worse, largest allowed change).
+AUDIT_LIMITS = (
+    ("match", "loopingSearchPct", 1, 5.), ("match", "spinningSearchPct", 1, 2.), ("match", "faceWallPct", 1, 2.),
+    ("match", "blockedMovePct", 1, 2.), ("match", "secondsToFirstContact", 1, 1.),
+    ("smokeEdge", "killedPct", -1, 10.), ("smokeEdge", "diedPct", 1, 10.),
+)
+
+
+def run_audits(paths, matches, smoke, seed):
+    """scripts/arena-rl/audit.ts for several policies at once, on the same seeds."""
+    procs = [subprocess.Popen(["node", "--import", "tsx", str(AUDIT), str(path), "--matches", str(matches), "--smoke", str(smoke),
+                               "--seed", str(seed)], cwd=ROOT, stdout=subprocess.PIPE, text=True) for path in paths]
+    reports = []
+    for proc in procs:
+        out, _ = proc.communicate()
+        if proc.returncode:
+            raise RuntimeError(f"behaviour audit exited with {proc.returncode}")
+        reports.append(json.loads(out.strip().splitlines()[-1]))
+    return reports
+
+
+def audit_regressions(candidate, live):
+    """Behaviour metrics on which the candidate is worse than the live release by more than the allowed change."""
+    return [metric for section, metric, sign, limit in AUDIT_LIMITS
+            if sign * (candidate[section][metric] - live[section][metric]) > limit]
+
+
+def gate(args):
+    """Release gate of the cloud loop. Both policies play as they do in the game: greedy, plus any `play` mode
+    their weights carry. The candidate must beat the live release head to head (one-sided sign test over
+    mirrored pairs), and only then is it checked against the rule bots on seeds both policies play."""
+    rng = random.Random(args.seed)
+    candidate, live = Path(args.candidate).resolve(), Path(args.live).resolve()
+    report = {"seed": args.seed, "alpha": args.alpha, "tolerance": args.ground_tolerance}
+    t0 = time.time()
+    workers = [Worker(i) for i in range(args.workers)]
+    try:
+        specs = paired_specs(rng, args.pairs, args.seconds, {"kind": "model", "path": str(live)}, "live")
+        results = play_specs(workers, candidate, None, specs, False)
+        wins, losses, ties = pair_outcomes(results)
+        p = sign_test(wins, losses)
+        report["live"] = {**summarize(results), "pairWins": wins, "pairLosses": losses, "pairTies": ties, "p": p}
+        print(f"head to head: pairs {wins}-{losses}-{ties}, p = {p:.4f}", flush=True)
+        failed = []
+        if len(results) < args.min_legs:
+            failed.append("too_few_legs")
+        if p > args.alpha:
+            failed.append("not_better_than_live")
+        if not failed:
+            for skill in ("normal", "hard"):
+                specs = paired_specs(rng, args.bot_pairs, args.seconds, {"kind": "scripted", "skill": skill}, f"scripted-{skill}")
+                mine = summarize(play_specs(workers, candidate, None, specs, False))
+                theirs = summarize(play_specs(workers, live, None, specs, False))
+                drop = theirs["score"] - mine["score"]
+                report[f"scripted-{skill}"] = {"candidate": mine, "live": theirs, "drop": round(drop, 3)}
+                print(f"scripted-{skill}: candidate {mine['score']}, live {theirs['score']}", flush=True)
+                if drop > args.ground_tolerance:
+                    failed.append(f"lost_ground_{skill}")
+        if not failed and args.audit_matches:
+            # Searching loops and spins, wall rubbing, time to first contact and smoke-edge duels, on shared seeds.
+            mine, theirs = run_audits([candidate, live], args.audit_matches, args.audit_smoke, args.seed % 2**31)
+            worse = audit_regressions(mine, theirs)
+            report["audit"] = {"candidate": mine, "live": theirs, "worse": worse}
+            print(f"behaviour audit: {', '.join(worse) or 'no regressions'}", flush=True)
+            failed += [f"audit_{metric}" for metric in worse]
+        report.update(failed=failed, promote=not failed)
+    finally:
+        for w in workers:
+            w.close()
+    report["minutes"] = round((time.time() - t0) / 60, 1)
+    Path(args.report).write_text(json.dumps(report, indent=1))
+    print(f"promote: {report['promote']} {report['failed']} ({report['minutes']} min)", flush=True)
 
 
 # ---------------------------------------------------------------- training
@@ -397,6 +523,19 @@ def train(args):
     run.mkdir(parents=True, exist_ok=True)
     (run / "policies").mkdir(exist_ok=True)
     (run / "rollouts").mkdir(exist_ok=True)
+    (run / "stop").unlink(missing_ok=True)  # a stop request belongs to the run that saw it
+    checkpoint = run / "checkpoint.pt"
+    state = torch.load(checkpoint, map_location="cpu", weights_only=False) if args.resume and checkpoint.exists() else None
+    exported = None
+    if state is not None:
+        # A resumed run keeps the network it was trained with, whatever the defaults are now.
+        for key in ("context", "width", "heads", "layers", "ff", "interval"):
+            setattr(args, key, state["args"][key])
+    elif args.init and args.init.endswith(".json"):
+        exported, model = load_export(args.init)
+        for key in ("context", "width", "heads", "layers", "ff"):
+            setattr(args, key, exported.shape[key])
+        args.interval = model["interval"]
     rules = rules_version()
     workers = [Worker(i) for i in range(args.workers)]
     info = workers[0].call({"cmd": "info"})
@@ -415,24 +554,29 @@ def train(args):
     league.weight("sparring", args.sparring_weight)
     for path in args.opponent:
         league.add(Path(path).stem, {"kind": "model", "path": str(Path(path).resolve())})
-    checkpoint = run / "checkpoint.pt"
-    if args.resume and checkpoint.exists():
-        state = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    warmup = 0
+    if state is not None:
         actor.load_state_dict(state["actor"])
         critic.load_state_dict(state["critic"])
         opt_actor.load_state_dict(state["opt_actor"])
         opt_critic.load_state_dict(state["opt_critic"])
         start = state["iteration"]
-        league.entries.update(state["league"])
+        restore_league(league, state["league"], run)
         rng.setstate(state["rng"])
         print(f"resumed at iteration {start}", flush=True)
     elif args.init:
-        state = torch.load(args.init, map_location="cpu", weights_only=False)
-        actor.load_state_dict(state["actor"])
-        critic.load_state_dict(state["critic"])
+        if exported is not None:
+            # Exported weights carry only the actor: the critic starts fresh (train it first with --critic-warmup).
+            actor.load_state_dict(exported.state_dict())
+        else:
+            init = torch.load(args.init, map_location="cpu", weights_only=False)
+            actor.load_state_dict(init["actor"])
+            critic.load_state_dict(init["critic"])
         with torch.no_grad():
             actor.log_std.copy_(torch.tensor([args.aim_std, args.aim_std, args.move_std, args.move_std]).log())
-        print(f"initialized from {args.init}", flush=True)
+        start = args.start_iteration
+        warmup = args.critic_warmup
+        print(f"initialized from {args.init} at iteration {start}", flush=True)
     if args.reset_keys:
         reset_keys(actor, [int(k) for k in args.reset_keys.split(",")], args.reset_bias)
         for opt_state in opt_actor.state.values():
@@ -452,10 +596,16 @@ def train(args):
     log = (run / "log.jsonl").open("a")
     total_rows = 0
     t_start = time.time()
+    deadline = t_start + args.budget_minutes * 60 if args.budget_minutes else None
+    horizon = max(1, args.horizon or args.iterations)
+
+    def progress(iteration):
+        """Fraction of the schedule (learning rate, shaping, curriculum); held at 1 after the horizon."""
+        return min(1., iteration / horizon)
 
     def launch(iteration):
         """Export the current actor and start collecting with it in the background."""
-        frac = iteration / max(1, args.iterations)
+        frac = progress(iteration)
         shaping = max(0., 1 - frac / args.shaping_until)
         policy_path = run / "policies" / f"policy-{iteration}.json"
         policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
@@ -493,8 +643,8 @@ def train(args):
             if "error" in pending:
                 raise pending["error"]
             job = pending
-            frac = iteration / max(1, args.iterations)
-            lr_scale = .1 + .9 * .5 * (1 + math.cos(math.pi * frac))
+            frac = progress(iteration)
+            lr_scale = args.lr_floor + (1 - args.lr_floor) * .5 * (1 + math.cos(math.pi * frac))
             for g in opt_actor.param_groups:
                 g["lr"] = args.lr * lr_scale
             for g in opt_critic.param_groups:
@@ -502,8 +652,10 @@ def train(args):
             parts = [read_rollout(run / "rollouts" / f"i{iteration % 2}w{w}", features, priv) for w in range(args.workers)]
             results = [r for reply in job["replies"] for r in reply["results"]]
             evaluating = args.eval_every and (iteration + 1) % args.eval_every == 0
+            # Out of time: learn from this batch, then save and stop without starting another collection.
+            out_of_time = deadline is not None and time.time() >= deadline
             # Keep the workers busy while the learner updates (one update of policy lag).
-            if iteration + 1 < args.iterations and not evaluating:
+            if iteration + 1 < args.iterations and not evaluating and not out_of_time:
                 pending = launch(iteration + 1)
             for r in results:
                 league.observe(r["opponent"], r["margin"])
@@ -547,7 +699,7 @@ def train(args):
                     pg = -torch.min(ratio * a, ratio.clamp(1 - args.clip, 1 + args.clip) * a).mean()
                     ent_axes, ent_disc = entropy(parts_)
                     loss_pi = pg - args.ent * ent_disc.mean() - args.ent_axes * ent_axes.mean()
-                    if iteration - start >= args.critic_warmup:
+                    if iteration - start >= warmup:
                         opt_actor.zero_grad(set_to_none=True)
                         loss_pi.backward()
                         nn.utils.clip_grad_norm_(actor.parameters(), args.max_grad)
@@ -609,7 +761,7 @@ def train(args):
                 league.add(f"snapshot-{iteration + 1}", {"kind": "model", "path": str(snap), "sample": True})
                 snaps = sorted((k for k in league.entries if k.startswith("snapshot-")), key=lambda k: int(k.split("-")[1]))
                 for old in snaps[:-args.keep_snapshots]:
-                    del league.entries[old]
+                    Path(league.entries.pop(old)["spec"]["path"]).unlink(missing_ok=True)
             print(json.dumps(record), flush=True)
             log.write(json.dumps(record) + "\n")
             log.flush()
@@ -619,8 +771,8 @@ def train(args):
             if (iteration + 1) % args.save_every == 0 or iteration + 1 == args.iterations:
                 save(run, actor, critic, opt_actor, opt_critic, iteration + 1, league, rng, args)
                 (run / "latest.json").write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
-            if (run / "stop").exists():
-                print("stop requested", flush=True)
+            if (run / "stop").exists() or out_of_time:
+                print("stop requested" if not out_of_time else "time budget reached", flush=True)
                 break
             if evaluating and iteration + 1 < args.iterations:
                 pending = launch(iteration + 1)
@@ -630,6 +782,28 @@ def train(args):
         save(run, actor, critic, opt_actor, opt_critic, iteration + 1, league, rng, args)
         for w in workers:
             w.close()
+        for leftover in (run / "rollouts").glob("*"):
+            leftover.unlink(missing_ok=True)
+        (run / "session.json").write_text(json.dumps({
+            "start": start, "end": iteration + 1, "resumed": state is not None, "rows": total_rows,
+            "minutes": round((time.time() - t_start) / 60, 1), "league": league.summary()}))
+
+
+def restore_league(league, saved, run):
+    """Carry saved win rates into this run. Opponents given again this run keep their new file, snapshots that
+    moved with the run directory are found again, and entries whose weights are gone are dropped."""
+    for name, entry in saved.items():
+        fresh = league.entries.get(name)
+        spec = entry["spec"]
+        if fresh:
+            entry = {**entry, "spec": fresh["spec"], **({"weight": fresh["weight"]} if "weight" in fresh else {})}
+        elif spec.get("kind") == "model" and not Path(spec["path"]).exists():
+            moved = run / "policies" / Path(spec["path"]).name
+            if not moved.exists():
+                print(f"league: dropped {name}, {spec['path']} is gone", flush=True)
+                continue
+            entry = {**entry, "spec": {**spec, "path": str(moved)}}
+        league.entries[name] = entry
 
 
 def play_mode(args):
@@ -755,9 +929,17 @@ def export(args):
     actor = Actor(args.features, a["context"], a["width"], a["heads"], a["layers"], a["ff"])
     actor.load_state_dict(state["actor"])
     actor.eval()
-    play = {"axisStd": args.play_std, "sample": True} if args.play_sample else None
-    Path(args.output).write_text(json.dumps(actor.export(rules_version(), a["interval"], play, digits=6), separators=(",", ":")))
-    print(f"exported iteration {state['iteration']} -> {args.output}")
+    # Keep the play mode the policy was trained for (e.g. sampled ability and throw keys).
+    play = {"axisStd": args.play_std, "sample": True} if args.play_sample else play_mode(argparse.Namespace(**a))
+    release = args.release
+    if args.like:
+        # A successor of a published release: it plays the same way and carries the next release number.
+        like = json.loads(Path(args.like).read_text())
+        play = like.get("play")
+        release = like.get("release", 1) + 1
+    Path(args.output).write_text(json.dumps(actor.export(rules_version(), a["interval"], play, digits=6, release=release),
+                                            separators=(",", ":")))
+    print(f"exported iteration {state['iteration']} -> {args.output}" + (f" (release {release})" if release else ""))
 
 
 def main():
@@ -823,6 +1005,11 @@ def main():
     t.add_argument("--seed", type=int, default=7)
     t.add_argument("--device", default="auto")
     t.add_argument("--critic-warmup", type=int, default=0, help="iterations that train only the critic (after --init)")
+    t.add_argument("--start-iteration", type=int, default=0, help="with --init: iteration the schedules continue from")
+    t.add_argument("--horizon", type=int, help="iterations over which the learning rate anneals and shaping and the "
+                   "encounter curriculum fade; later iterations hold the final values (default: --iterations)")
+    t.add_argument("--lr-floor", type=float, default=.1, help="learning-rate scale at the end of the cosine schedule")
+    t.add_argument("--budget-minutes", type=float, default=0, help="save and stop after this much training time")
     t.add_argument("--reset-keys", default="", help="comma-separated logit indices to re-initialize after loading (7 ability, 10 throw)")
     t.add_argument("--reset-bias", type=float, default=-3.5)
     t.add_argument("--play-keys", type=int, default=0, help="BTN mask sampled at play time in exported policies (8 ability, 64 throw)")
@@ -849,9 +1036,28 @@ def main():
     e.add_argument("--features", type=int, default=103)
     e.add_argument("--play-sample", action="store_true")
     e.add_argument("--play-std", type=float, default=.1)
+    e.add_argument("--release", type=int, help="release number within version 5 (a newer release replaces an older one)")
+    e.add_argument("--like", help="published policy to succeed: copy its play mode and number this export one release later")
+    g = sub.add_parser("gate", help="release gate: candidate against the live release, then the rule bots")
+    g.add_argument("--candidate", required=True)
+    g.add_argument("--live", required=True)
+    g.add_argument("--report", required=True)
+    g.add_argument("--pairs", type=int, default=72, help="mirrored pairs against the live release (two legs each)")
+    g.add_argument("--min-legs", type=int, default=72)
+    g.add_argument("--alpha", type=float, default=.05, help="one-sided sign-test level for beating the live release")
+    g.add_argument("--bot-pairs", type=int, default=36, help="mirrored pairs against each rule bot, for both policies")
+    g.add_argument("--ground-tolerance", type=float, default=.05,
+                   help="largest allowed drop of the candidate's score against a rule bot, relative to the live release")
+    g.add_argument("--audit-matches", type=int, default=36, help="behaviour audit matches per policy (0 skips the audit)")
+    g.add_argument("--audit-smoke", type=int, default=120, help="behaviour audit smoke-edge duels per policy")
+    g.add_argument("--seconds", type=int, default=120)
+    g.add_argument("--workers", type=int, default=4)
+    g.add_argument("--seed", type=int, default=424242)
     args = p.parse_args()
     if args.command == "train":
         train(args)
+    elif args.command == "gate":
+        gate(args)
     elif args.command == "distill":
         distill(args)
     else:

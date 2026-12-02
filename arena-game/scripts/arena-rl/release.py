@@ -1,0 +1,251 @@
+"""Live-release side of the cloud training loop (.github/workflows/arena-v5-training.yml).
+
+  fetch    download the policy the Arena Worker serves and check it against its release digest. A release
+           this loop did not promote itself (shipped by hand, or a new rules version) becomes the new base:
+           the cached training state is set aside and the next run starts again from that release.
+  promote  publish a candidate that passed `arena_rl.py gate` through the admin PUT /training/neural, only
+           while the release is still the one it was benchmarked against (If-Match), then confirm it is served.
+  record   append the run's outcome to the training state's history and print a Markdown summary.
+
+The state directory holds `run/` (cached between runs: checkpoint, snapshots, logs, lineage.json),
+`opponents/` (the live release this run played) and `out/` (candidate and gate report, uploaded as an artifact).
+"""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import shutil
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SERVICE = os.environ.get("ARENA_TRAINING_SERVICE", "https://parhelion-arena.lejiazhang-us.workers.dev/training")
+BUNDLED = Path(__file__).resolve().parents[2] / "shared/directPolicyV5.json"
+AGENT = "Parhelion-Arena-Training/1.0"
+LIMIT = 16 * 1024 ** 2
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirect())
+
+
+def call(method, path, body=None, headers=None, attempts=4):
+    """One request, retried on transient failures. A repeated PUT of the same weights is answered as a success."""
+    request = urllib.request.Request(SERVICE + path, data=body, method=method, headers={
+        "User-Agent": AGENT, "Accept": "application/json", "Cache-Control": "no-cache", **(headers or {})})
+    for attempt in range(attempts):
+        try:
+            with OPENER.open(request, timeout=60) as response:
+                data = response.read(LIMIT + 1)
+                if len(data) > LIMIT:
+                    raise ValueError("Oversized Arena response")
+                return data
+        except urllib.error.HTTPError as error:
+            if error.code not in (408, 429, 500, 502, 503, 504) or attempt + 1 == attempts:
+                raise
+        except OSError:
+            if attempt + 1 == attempts:
+                raise
+        time.sleep(5 * 2 ** attempt)
+
+
+def served():
+    """The release the Worker serves now: its digest and exact bytes (their sha256 is the digest)."""
+    for _ in range(4):
+        digest = json.loads(call("GET", "/status"))["neural"]["digest"]
+        body = call("GET", "/neural?version=" + digest)
+        if hashlib.sha256(body).hexdigest() == digest:
+            return digest, body
+        time.sleep(10)  # a promotion landed between the two reads
+    raise SystemExit("The served Arena policy does not match its release digest")
+
+
+def outputs(**values):
+    target = os.environ.get("GITHUB_OUTPUT")
+    if target:
+        with open(target, "a") as out:
+            for key, value in values.items():
+                print(f"{key}={value}", file=out)
+
+
+def read_json(path, default=None):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def fetch(args):
+    state = Path(args.state)
+    run = state / "run"
+    try:
+        digest, body = served()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        # The Worker's training store can run into its daily storage limit. The game then plays the bundled
+        # release, so train and benchmark against that, and publish nothing until the Worker answers again.
+        print(f"::warning::The live release is unavailable ({error}); benchmarking against the bundled release", flush=True)
+        digest, body = "", BUNDLED.read_bytes()
+    model = json.loads(body)
+    if model.get("version") != 5 or model.get("controller") != "learned-input-v2":
+        raise SystemExit(f"Live release {digest[:12]} is not a version 5 policy")
+    path = state / "opponents" / (f"live-{digest[:12]}.json" if digest else "bundled.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(body)
+    lineage = read_json(run / "lineage.json")
+    reason = ""
+    if (run / "checkpoint.pt").exists():
+        if not lineage:
+            lineage = {"base": digest or None, "promoted": []}
+        elif digest and lineage["base"] is None:
+            lineage["base"] = digest  # started while the Worker could not say what it serves
+        elif digest and digest != lineage["base"] and digest not in lineage["promoted"]:
+            # Someone shipped a policy this loop did not train: continue from it instead of an older line.
+            reason = f"live release {digest[:12]} was not promoted by this loop"
+            shutil.rmtree(run)
+    else:
+        reason = "no saved training state"
+    if not (run / "checkpoint.pt").exists():
+        lineage = {"base": digest or None, "promoted": []}
+    run.mkdir(parents=True, exist_ok=True)
+    (run / "lineage.json").write_text(json.dumps(lineage))
+    (state / "live.json").write_text(json.dumps({"digest": digest, "path": str(path), "available": bool(digest)}))
+    cold = not (run / "checkpoint.pt").exists()
+    print(f"live release {digest or 'unavailable (bundled)'} -> {path}" + (f"; cold start: {reason}" if cold else ""), flush=True)
+    outputs(path=str(path), digest=digest, available=str(bool(digest)).lower(), cold=str(cold).lower(), reason=reason)
+
+
+def promote(args):
+    state = Path(args.state)
+    token = os.environ.get("ARENA_NEURAL_CORPUS_TOKEN", "").strip()
+    if not token:
+        raise SystemExit("Missing ARENA_NEURAL_CORPUS_TOKEN")
+    report_path = state / "out" / "gate.json"
+    report = json.loads(report_path.read_text())
+    if not report.get("promote"):
+        raise SystemExit("The candidate did not pass the gate")
+    headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "If-Match": f'"{args.expect}"'}
+    try:
+        reply = json.loads(call("PUT", "/neural", Path(args.candidate).read_bytes(), headers))
+    except urllib.error.HTTPError as error:
+        if error.code != 412:
+            raise
+        # The release changed while this candidate was benchmarked; the next run measures against the new one.
+        report["release"] = {"published": False, "reason": "live_release_changed"}
+        report_path.write_text(json.dumps(report, indent=1))
+        print("Not published: the live release changed during the benchmark", flush=True)
+        return
+    digest = reply["digest"]
+    lineage_path = state / "run" / "lineage.json"
+    lineage = read_json(lineage_path, {"base": args.expect, "promoted": []})
+    lineage["promoted"] = (lineage["promoted"] + [digest])[-50:]
+    lineage_path.write_text(json.dumps(lineage))
+    report["release"] = {"published": True, "digest": digest, "at": reply.get("at"), "previous": args.expect}
+    report_path.write_text(json.dumps(report, indent=1))
+    for _ in range(6):
+        if served()[0] == digest:
+            print(f"Published {digest} (replaced {args.expect})", flush=True)
+            outputs(digest=digest)
+            return
+        time.sleep(10)
+    raise SystemExit(f"Published {digest}, but the Worker still serves another release")
+
+
+def trim(path, keep):
+    try:
+        lines = path.read_text().splitlines(keepends=True)
+    except OSError:
+        return
+    if len(lines) > keep:
+        path.write_text("".join(lines[-keep:]))
+
+
+def record(args):
+    state = Path(args.state)
+    run, out = state / "run", state / "out"
+    session = read_json(run / "session.json", {})
+    report = read_json(out / "gate.json")
+    release = (report or {}).get("release") or {}
+    live = read_json(state / "live.json", {})
+    args.live = args.live or live.get("digest", "")
+    failed = report["failed"] if report else ["gate_did_not_finish"]
+    if report and report.get("promote") and not release.get("published"):
+        failed = [release.get("reason") or ("live_release_unavailable" if live and not live.get("available") else "promotion_did_not_finish")]
+    entry = {
+        "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "run": os.environ.get("GITHUB_RUN_ID"), "live": args.live or None,
+        "iterations": [session.get("start"), session.get("end")], "minutes": session.get("minutes"),
+        "promote": bool(report and report.get("promote")), "failed": failed,
+        "p": report["live"]["p"] if report and "live" in report else None,
+        "published": release.get("digest") if release.get("published") else None,
+    }
+    run.mkdir(parents=True, exist_ok=True)
+    with (run / "gate-history.jsonl").open("a") as history:
+        history.write(json.dumps(entry) + "\n")
+    trim(run / "gate-history.jsonl", 3000)
+    trim(run / "log.jsonl", 6000)
+
+    lines = ["### Arena v5 training", ""]
+    if session:
+        start, end = session["start"], session["end"]
+        how = "resumed" if session.get("resumed") else "cold start"
+        lines.append(f"- Training ({how}): iterations {start} → {end}, {session['rows']:,} decisions, {session['minutes']} min")
+        league = session.get("league") or {}
+        if league:
+            lines.append("- League win rates: " + ", ".join(f"{k} {v:.2f}" for k, v in sorted(league.items())))
+    else:
+        lines.append("- Training did not finish")
+    if live and not live.get("available"):
+        lines.append("- The Worker could not serve the live release, so the candidate was measured against the bundled "
+                     "release (what the game plays meanwhile) and nothing was published")
+    if report and "live" in report:
+        h = report["live"]
+        against = f"the live release `{args.live[:12]}`" if args.live else "the bundled release"
+        lines.append(f"- Against {against}: legs {h['wins']}-{h['draws']}-{h['losses']} (W-D-L), "
+                     f"mirrored pairs {h['pairWins']}-{h['pairLosses']} with {h['pairTies']} even, one-sided sign test p = {h['p']:.4f}")
+        for skill in ("normal", "hard"):
+            bot = report.get(f"scripted-{skill}")
+            if bot:
+                lines.append(f"- Rule bot ({skill}), same seeds: candidate {bot['candidate']['score']:.3f}, live {bot['live']['score']:.3f}")
+        audit = report.get("audit")
+        if audit:
+            c, l = audit["candidate"], audit["live"]
+            pair = lambda section, key, unit="%": f"{c[section][key]}{unit} / {l[section][key]}{unit}"
+            lines.append(f"- Behaviour audit, candidate / live: searching loops {pair('match', 'loopingSearchPct')}, "
+                         f"spins {pair('match', 'spinningSearchPct')}, walking into walls {pair('match', 'faceWallPct')}, "
+                         f"first contact {pair('match', 'secondsToFirstContact', ' s')}, "
+                         f"smoke-edge kills {pair('smokeEdge', 'killedPct')}, deaths {pair('smokeEdge', 'diedPct')}"
+                         + (f"; worse: {', '.join(audit['worse'])}" if audit["worse"] else ""))
+    if release.get("published"):
+        number = (read_json(out / "candidate.json", {}) or {}).get("release")
+        lines.append(f"- **Published** release {number} `{release['digest'][:12]}` (replaced `{release['previous'][:12]}`)")
+    elif report and report.get("promote"):
+        lines.append(f"- Passed the gate but not published: {', '.join(failed)}")
+    else:
+        lines.append(f"- Kept the live release: {', '.join(failed) or 'no reason recorded'}")
+    print("\n".join(lines))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    f = sub.add_parser("fetch")
+    f.add_argument("--state", required=True)
+    pr = sub.add_parser("promote")
+    pr.add_argument("--state", required=True)
+    pr.add_argument("--candidate", required=True)
+    pr.add_argument("--expect", required=True, help="digest of the live release the candidate was benchmarked against")
+    r = sub.add_parser("record")
+    r.add_argument("--state", required=True)
+    r.add_argument("--live", default="")
+    args = p.parse_args()
+    {"fetch": fetch, "promote": promote, "record": record}[args.command](args)
+
+
+if __name__ == "__main__":
+    main()

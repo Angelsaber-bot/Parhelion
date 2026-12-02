@@ -1,35 +1,14 @@
+# Version 4 research loop, manual only. Its releases can no longer replace the shipped version 5 policy;
+# the continuous v5 training runs in arena-v5-training.yml.
 name: Arena neural training
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/arena-training.yml'
-      - 'arena-game/scripts/self-play-*'
-      - 'arena-game/scripts/search-progress.ts'
-      - 'arena-game/tools/train-self-play.py'
-      - 'arena-game/tools/arena_camera_intent.py'
-      - 'arena-game/tools/arena_recent_replay.py'
-      - 'arena-game/tools/train-arena-policy.py'
-      - 'arena-game/tools/player-demos.json'
-      - 'arena-game/scripts/sample-control-practice.ts'
-      - 'arena-game/shared/botNeuralControl.ts'
-      - 'arena-game/shared/aimRecoil.ts'
-      - 'arena-game/shared/humanCombat.ts'
-      - 'arena-game/shared/exploration.ts'
-      - 'arena-game/shared/trainingData.ts'
-      - 'arena-game/shared/perceptualMotor.ts'
-      - 'arena-game/shared/searchOcclusion.ts'
-      - 'arena-game/shared/neuralPolicy.ts'
-      - 'arena-game/scripts/evaluation/**'
   workflow_dispatch:
     inputs:
       pixel_audition:
         description: Verify pixel-only controls in a private rendered smoke match
         type: boolean
         default: false
-  schedule:
-    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: read
@@ -41,8 +20,6 @@ concurrency:
 jobs:
   train:
     if: github.ref == 'refs/heads/main' && vars.ARENA_TRAINING_PAUSED != 'true'
-    outputs:
-      selfplay_completed: ${{ steps.selfplay.outcome == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -136,49 +113,3 @@ jobs:
           ARENA_NEURAL_CORPUS_TOKEN: ${{ secrets.ARENA_NEURAL_CORPUS_TOKEN }}
           ARENA_NEURAL_PYTHON: python
         run: CHROMIUM_EXECUTABLE="$(command -v google-chrome)" python scripts/self-play-cycle.py --cloud --camera-audit-only
-
-  continue-training:
-    needs: train
-    if: needs.train.result == 'success' && needs.train.outputs.selfplay_completed == 'true' && vars.ARENA_TRAINING_PAUSED != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Queue the next batch from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          workflow="repos/$GITHUB_REPOSITORY/actions/workflows/arena-training.yml"
-          # A dispatch can be accepted even when the response is lost. Recheck all
-          # pending main runs before each attempt, including pushes at a newer SHA.
-          for delay in 0 10 30 60; do
-            sleep "$delay"
-            if ! candidates=$(gh api --method GET "$workflow/runs" -f branch=main -F per_page=100 \
-              --jq '.workflow_runs[] | select(.status == "pending" or .status == "queued" or .status == "requested" or .status == "waiting") | .id'); then
-              continue
-            fi
-            # A cached list can include this run or a predecessor that already finished.
-            verified=true
-            for id in $candidates; do
-              [[ "$id" == "$GITHUB_RUN_ID" ]] && continue
-              if ! state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .status); then
-                verified=false
-                break
-              fi
-              case "$state" in
-                completed) ;;
-                *) echo "Arena training run $id is $state."; exit 0 ;;
-              esac
-            done
-            [[ "$verified" == true ]] || continue
-            # The last poll only verifies an ambiguous dispatch response.
-            if [[ "$delay" -eq 60 ]]; then break; fi
-            if gh api --method POST "$workflow/dispatches" -f ref=main; then
-              echo "Queued the next Arena training batch."
-              exit 0
-            fi
-          done
-          echo "::error::Could not confirm a queued Arena training batch after three attempts."
-          exit 1

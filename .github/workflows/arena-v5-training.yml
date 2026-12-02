@@ -1,0 +1,165 @@
+# Continuous self-play training of the shipped version 5 Arena bot policy (arena-game/tools/arena_rl.py).
+# Each run resumes the saved training state (or starts from the live release), trains for a fixed budget,
+# benchmarks the candidate against the live release and the rule bots, and publishes it through the admin
+# PUT /training/neural only when that gate passes. docs/arena/ARENA_BOT_POLICY_V5.md describes the loop.
+# Pause it by setting the repository variable ARENA_V5_TRAINING_PAUSED to true.
+name: Arena v5 training
+
+on:
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: Ignore the saved training state and start again from the live release
+        type: boolean
+        default: false
+      minutes:
+        description: Training minutes before the release gate
+        type: number
+        default: 25
+  schedule:
+    # Every successful run queues the next one; the schedule only restarts a chain that stopped.
+    - cron: '41 */3 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arena-v5-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    if: github.ref == 'refs/heads/main' && vars.ARENA_V5_TRAINING_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: write  # prune older saved training states
+    defaults:
+      run:
+        shell: bash  # -eo pipefail, so a failing command before a pipe fails its step
+    env:
+      STATE: ${{ github.workspace }}/arena-game/.scratch/rl-cloud
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arena-game/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/workflows/arena-v5-training.yml
+      - name: Install
+        run: |
+          npm ci --prefix arena-game --no-audit --no-fund
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0'
+      - name: Restore the training state
+        if: ${{ !inputs.fresh }}
+        uses: actions/cache/restore@v6
+        with:
+          path: arena-game/.scratch/rl-cloud/run
+          key: arena-v5-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: arena-v5-state-
+      - name: Fetch the live release
+        id: live
+        run: python arena-game/scripts/arena-rl/release.py fetch --state "$STATE"
+      - name: Train
+        id: train
+        timeout-minutes: 50
+        working-directory: arena-game
+        env:
+          MINUTES: ${{ inputs.minutes || 25 }}
+          LIVE: ${{ steps.live.outputs.path }}
+          COLD: ${{ steps.live.outputs.cold }}
+        run: |
+          # The v5.1 recipe (docs/arena/ARENA_BOT_POLICY_V5.md); its 900-iteration schedule then holds its final values.
+          flags=(--run "$STATE/run" --resume --device cpu --workers 3 --matches 7 --threads 1
+            --lr 2e-4 --epochs 3 --aim-std .05 --move-std .3 --sparring-weight 1 --play-keys 72
+            --encounter .5 --encounter-floor .1 --smoke .15 --approach-floor .3
+            --spin .05 --loop .03 --wall .015 --idle .003 --kill 1 --death .6 --dealt .004 --taken .0015
+            --iterations 100000000 --horizon 900 --snapshot-every 25 --eval-every 0 --save-every 5
+            --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE")
+          # A cold start continues from the live release (v5.1 is iteration 800) with a fresh critic.
+          if [ "$COLD" = true ]; then flags+=(--init "$LIVE" --start-iteration 800 --critic-warmup 8); fi
+          python tools/arena_rl.py train "${flags[@]}"
+      - name: Export the candidate
+        if: steps.train.outcome == 'success'
+        working-directory: arena-game
+        env:
+          LIVE: ${{ steps.live.outputs.path }}
+        run: |
+          mkdir -p "$STATE/out"
+          # Plays like the live release (its `play` mode) and carries the next release number.
+          python tools/arena_rl.py export "$STATE/run/checkpoint.pt" "$STATE/out/candidate.json" --like "$LIVE"
+      - name: Gate the candidate (live release, rule bots, behaviour audit)
+        id: gate
+        if: steps.train.outcome == 'success'
+        timeout-minutes: 45
+        working-directory: arena-game
+        env:
+          LIVE: ${{ steps.live.outputs.path }}
+        run: |
+          python tools/arena_rl.py gate --candidate "$STATE/out/candidate.json" --live "$LIVE" \
+            --report "$STATE/out/gate.json" --workers 4 --pairs 72 --bot-pairs 36 --seed "$GITHUB_RUN_ID"
+          python -c 'import json, sys; print("promote=" + str(json.load(open(sys.argv[1]))["promote"]).lower())' \
+            "$STATE/out/gate.json" >> "$GITHUB_OUTPUT"
+      - name: Publish the candidate
+        # Only against a release the Worker served: while it cannot, the gate measures against the bundled one.
+        if: steps.gate.outputs.promote == 'true' && steps.live.outputs.available == 'true'
+        env:
+          ARENA_NEURAL_CORPUS_TOKEN: ${{ secrets.ARENA_NEURAL_CORPUS_TOKEN }}
+          EXPECT: ${{ steps.live.outputs.digest }}
+        run: python arena-game/scripts/arena-rl/release.py promote --state "$STATE" --candidate "$STATE/out/candidate.json" --expect "$EXPECT"
+      - name: Record the outcome
+        if: always() && steps.live.outcome == 'success'
+        env:
+          LIVE_DIGEST: ${{ steps.live.outputs.digest }}
+        run: python arena-game/scripts/arena-rl/release.py record --state "$STATE" --live "$LIVE_DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the training state
+        if: always() && hashFiles('arena-game/.scratch/rl-cloud/run/checkpoint.pt') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: arena-game/.scratch/rl-cloud/run
+          key: arena-v5-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep the three newest saved states
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list -R "$GITHUB_REPOSITORY" --key arena-v5-state- --sort created_at --order desc --limit 100 \
+            --json id --jq '.[3:][].id' | xargs -r -n1 gh cache delete -R "$GITHUB_REPOSITORY"
+      - name: Upload the candidate and gate report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arena-v5-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            arena-game/.scratch/rl-cloud/out
+            arena-game/.scratch/rl-cloud/run/session.json
+            arena-game/.scratch/rl-cloud/run/gate-history.jsonl
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+
+  next:
+    needs: train
+    if: needs.train.result == 'success' && vars.ARENA_V5_TRAINING_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Queue the next batch from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # This run still counts as in progress, so a queued run means the next batch is already waiting.
+          waiting=$(gh run list -R "$GITHUB_REPOSITORY" --workflow arena-v5-training.yml --limit 20 --json status \
+            --jq '[.[] | select(.status != "completed" and .status != "in_progress")] | length')
+          if [ "$waiting" != 0 ]; then echo "The next batch is already waiting."; exit 0; fi
+          gh workflow run arena-v5-training.yml -R "$GITHUB_REPOSITORY" --ref main

@@ -66,7 +66,7 @@ $PY tools/arena_rl.py train --run .scratch/rl/run --init .scratch/rl/kick/distil
 $PY tools/arena_rl.py export .scratch/rl/run/checkpoint.pt shared/directPolicyV5.json
 ```
 
-`--resume` 从检查点续训，创建 `<run>/stop` 文件会在当前一轮结束后保存并退出。
+`--resume` 从检查点续训，创建 `<run>/stop` 文件会在当前一轮结束后保存并退出，`--budget-minutes N` 训练 N 分钟后同样保存退出。`--init` 也可以是导出的权重 JSON（例如线上发布）：只载入 actor，critic 从头开始，配合 `--critic-warmup` 和 `--start-iteration`（从第几次迭代接着走学习率和塑形的进度）。`--horizon` 是学习率余弦退火和塑形、课程衰减的长度（默认等于 `--iterations`），之后保持终值，学习率终值为 `--lr-floor` 倍。
 
 ## 结果
 
@@ -127,6 +127,28 @@ v5.1 对比（新种子 424242，每个对手 144 局，与上文 v5 同一组�
 
 ## 发布与兼容
 
-- 游戏打包 `shared/directPolicyV5.json`（含 `play` 出招方式；旧客户端不认识 `threshold` 时会忽略它，技能键回到贪心，即不用技能）。客户端、Colyseus 服务器和 Worker 只接受不比打包版本旧的线上发布（`currentRelease`），所以云端仍在训练的 v4 不会替换 v5。
+- 游戏打包 `shared/directPolicyV5.json`（含 `play` 出招方式；旧客户端不认识 `threshold` 时会忽略它，技能键回到贪心，即不用技能）。客户端、Colyseus 服务器和 Worker 只接受不比打包版本旧的线上发布（`currentRelease`：更高的策略版本，或同一版本里不低于打包的 `release` 号），所以 v4 发布不会替换 v5。
+- Worker 已保存的线上发布只要不比打包版本旧就继续提供：更新 `directPolicyV5.json` 却不提高 `release`，线上对手不会变。要上线本地训练出的策略，给它比线上更高的 `release`，用管理员令牌 `PUT /training/neural`（见下节），云端训练随后会从它重新开始。
 - Worker 首次请求时把已保存的旧版本发布替换为打包的 v5，`/training/neural` 随后提供 v5。
-- `shared/directPolicy.json` 保留为 v4 权重，供现有的 v4 研究脚本和云端 v4 训练继续使用（`shared/legacyOpponent.ts`）。`learnedOpponent(model)` 仍按传入的模型运行任何版本，配对评测不受影响。
+- `shared/directPolicy.json` 保留为 v4 权重，供现有的 v4 研究脚本和手动运行的 v4 云端流程使用（`shared/legacyOpponent.ts`）。`learnedOpponent(model)` 仍按传入的模型运行任何版本，配对评测不受影响。
+
+## 云端持续训练（`.github/workflows/arena-v5-training.yml`）
+
+2026-12-02 起，云端持续训练的是 v5（从 v5.1 接着训练）。原来的 v4 循环（`arena-training.yml`）改为只能手动运行（不再定时、不随推送触发、不自动排下一批），供研究用。
+
+每次运行（GitHub 公共 runner，4 核 CPU，单次约 35–60 分钟）：
+
+1. **恢复训练状态**：从 Actions 缓存取最新的 `arena-v5-state-*`（训练目录 `arena-game/.scratch/rl-cloud/run`：检查点、联盟快照、日志、`lineage.json`、`gate-history.jsonl`），只保留最新 3 份。
+2. **取线上发布**：`scripts/arena-rl/release.py fetch` 读 `/training/status` 的 digest，再下载 `/training/neural` 并核对 sha256。没有保存的状态，或者线上发布不是这条训练线自己发布的（例如手动上线了本地训练的策略，或换了规则版本），就从线上发布冷启动：只载入 actor，critic 重新训练 8 次迭代（`--critic-warmup 8`），学习率和课程进度从第 800 次迭代接着走（v5.1 是 900 次计划里的第 800 次）。Worker 的训练存储超出 Cloudflare 用量上限时（`/training/status` 返回 503 `storage_limit`），游戏改用打包的发布；这一批也用打包的发布做冷启动起点、联盟对手和门槛对照，照常训练和记录，但不发布。
+3. **训练**：`arena_rl.py train --resume --device cpu --workers 3 --matches 7 --budget-minutes 25 --horizon 900`，奖励、课程和探索参数与 v5.1 相同（`--lr 2e-4 --play-keys 72 --encounter .5 --encounter-floor .1 --smoke .15 --approach-floor .3 --spin .05 --loop .03 --wall .015 --idle .003 --death .6 --dealt .004 --taken .0015 …`，完整命令见工作流）。每次迭代 21 局，对手按 PFSP 从自己（35%）、快照、陪练和规则 Bot、当前线上发布里选。第 900 次迭代之后学习率固定为 2e-5；靠近敌人的塑形保持 0.3，10% 近距离开局、15% 烟雾开局和搜敌代价照常。25 分钟到时学完当前这批数据就保存退出（`<run>/stop` 也可以）。
+4. **导出候选**：`arena_rl.py export --like <线上发布>`：沿用线上发布的 `play`（v5.1：技能键在策略自己的概率超过 9% 时按下），`release` 号为线上 +1（客户端和 Worker 只接受不低于打包版本的 `release`）。
+5. **发布门槛**：`arena_rl.py gate`，双方都按游戏内的方式出招（贪心加权重里的 `play` 模式），每局 120 秒：
+   - 对线上发布：72 对镜像对局（144 局）。9 张地图 × 1v1/2v2 × 4 个种子，每个种子双方各打一边。每对按两局比分差之和计一次胜负（相等算平，不计入），单侧符号检验 p ≤ 0.05 才算赢过线上发布，且至少 72 局。
+   - 赢过之后，再对普通和困难规则 Bot 各打 36 对：候选和线上发布用同一批种子和座位。候选得分率比线上发布低 0.05 以上就算退步，不发布。
+   - 最后用 `scripts/arena-rl/audit.ts` 对两者做行为审计（同一批种子：对普通规则 Bot 36 局、120 次烟雾边缘对决）。候选比线上发布差出以下幅度就不发布：搜敌绕圈 5 个百分点、原地转圈 2 个百分点、按住前进撞墙 2 个百分点、移动受阻 2 个百分点、首次接敌 1 秒、烟雾边缘对决击杀率或阵亡率 10 个百分点。
+6. **发布**：`release.py promote` 用管理员令牌 `PUT /training/neural`，带 `If-Match: "<评测时的线上 digest>"`。评测期间线上发布变了，Worker 返回 412，本次不发布，下次对新的发布重测。发布后确认 `/training/status` 已经提供新 digest，并把它记进 `lineage.json`。
+7. **记录**：运行摘要（训练迭代、联盟胜率、对线上发布的胜负和 p 值、规则 Bot 得分、行为审计、发布与否和原因）写进 Actions 的 job summary，追加到状态里的 `gate-history.jsonl`；候选权重和 `gate.json` 作为 artifact `arena-v5-<run>` 保留 14 天。
+
+运行方式：每次成功的运行会自动排下一批（并发组 `arena-v5-training`，同时只跑一批）；每 3 小时一次的定时任务只用来接上断掉的链。手动运行可选 `fresh`（丢弃保存的状态，从线上发布重新开始）和 `minutes`（训练分钟数）。暂停：把仓库变量 `ARENA_V5_TRAINING_PAUSED` 设为 `true`。
+
+说明：每批都用新种子检验。候选和线上发布实力相同时，单次被误判为“更强”的概率不超过 5%；一天要检验几十次，所以偶尔会发布一个和线上差不多强的候选，规则 Bot 和行为审计两关防止它在别处退步。缓存 7 天没被访问会被 GitHub 删除，之后从线上发布冷启动，已发布的进展不会丢。

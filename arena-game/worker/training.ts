@@ -407,8 +407,16 @@ export class ArenaTraining extends DurableObject<Env> {
     const digest = await sha256(weights);
     if (digest === WITHDRAWN_BOOTSTRAP) return new Response(null, { status: 400 });
     if (release?.digest === digest) return Response.json(release);
+    // Optional compare-and-swap: a trainer that benchmarked against one release names it in If-Match
+    // and replaces only that release. Checked in the write transaction, after the awaits above.
+    const expected = req.headers.get('if-match');
     const at = Date.now();
-    this.ctx.storage.transactionSync(() => this.storeLiveModel(weights, digest, at));
+    const stored = this.ctx.storage.transactionSync(() => {
+      if (expected !== null && expected !== `"${this.release()?.digest ?? ''}"`) return false;
+      this.storeLiveModel(weights, digest, at);
+      return true;
+    });
+    if (!stored) return new Response(null, { status: 412 });
     this.currentModel = model;
     return Response.json({ digest, at });
   }
