@@ -155,14 +155,24 @@ jobs:
           # pending main runs before each attempt, including pushes at a newer SHA.
           for delay in 0 10 30 60; do
             sleep "$delay"
-            if ! pending=$(gh api --method GET "$workflow/runs" -f branch=main -F per_page=100 \
-              --jq '[.workflow_runs[] | select(.status == "pending" or .status == "queued" or .status == "requested" or .status == "waiting")] | length'); then
+            if ! candidates=$(gh api --method GET "$workflow/runs" -f branch=main -F per_page=100 \
+              --jq '.workflow_runs[] | select(.status == "pending" or .status == "queued" or .status == "requested" or .status == "waiting") | .id'); then
               continue
             fi
-            if [[ "$pending" -gt 0 ]]; then
-              echo "Another Arena training batch is already waiting."
-              exit 0
-            fi
+            # A cached list can include this run or a predecessor that already finished.
+            verified=true
+            for id in $candidates; do
+              [[ "$id" == "$GITHUB_RUN_ID" ]] && continue
+              if ! state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .status); then
+                verified=false
+                break
+              fi
+              case "$state" in
+                completed) ;;
+                *) echo "Arena training run $id is $state."; exit 0 ;;
+              esac
+            done
+            [[ "$verified" == true ]] || continue
             # The last poll only verifies an ambiguous dispatch response.
             if [[ "$delay" -eq 60 ]]; then break; fi
             if gh api --method POST "$workflow/dispatches" -f ref=main; then
