@@ -1,0 +1,6588 @@
+{
+  "source": "4a11e906da222d443d767aacc7c4c860fe3487a7",
+  "results": [
+    {
+      "gun": "lumen",
+      "skin": 0,
+      "name": "潮汐引擎 · Tidal Engine",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0472119422612,
+                544.9925843028109,
+                744.6747678602703,
+                693.4864377716013
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0472119422612,
+                544.9925843028109,
+                744.6747678602703,
+                693.4864377716013
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5391827439045,
+              528.5052450426992
+            ],
+            "partPixels": [
+              687.7653491279299,
+              622.4016528699243
+            ],
+            "gripPixels": [
+              774.3466881066535,
+              700.4910433838585
+            ],
+            "graspGap": 0.13180130802582551,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 98,
+          "progress": 0.14035087719298245,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                600.2000489057871,
+                462.09074898642893,
+                693.2931200291235,
+                590.6267492783867
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                600.2000489057871,
+                462.09074898642893,
+                693.2931200291235,
+                590.6267492783867
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              577.6204530267272,
+              518.9338453861473
+            ],
+            "partPixels": [
+              627.3656330084214,
+              524.5613514512756
+            ],
+            "gripPixels": [
+              719.4014335392154,
+              564.9424939205461
+            ],
+            "graspGap": 0.05560741804800083,
+            "restGap": 0.09912521401738485,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.3421052631578947,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                185.51818755526787,
+                730.0210105766461,
+                273.33752781802036,
+                962.3318230649313
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                519.9244168205537,
+                446.4367658008076,
+                637.6351952275825,
+                576.3649291644251
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              560.2462072129351,
+              502.72534103592477
+            ],
+            "partPixels": [
+              560.2462072129351,
+              502.72534103592477
+            ],
+            "gripPixels": [
+              695.1578788922285,
+              492.77510506401734
+            ],
+            "graspGap": 1.1295700899707568e-16,
+            "restGap": 0.16638033812698622,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 62,
+          "progress": 0.45614035087719296,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                453.730882366798,
+                390.70630613863386,
+                538.1218774463252,
+                522.4983098056364
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                525.2775702919002,
+                441.39105594955095,
+                638.6102565735401,
+                574.8868558026705
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              520.5848322505997,
+              481.0375501498826
+            ],
+            "partPixels": [
+              520.5848322505997,
+              481.0375501498826
+            ],
+            "gripPixels": [
+              695.1578788925716,
+              492.77510412676804
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.16867027380341096,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.5263157894736843,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                485.91127292175395,
+                402.41569778509904,
+                576.1745973427918,
+                527.6139525157394
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                566.6736749690908,
+                441.311556135113,
+                657.7496659661604,
+                566.7631706597831
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              513.1297867994755,
+              466.9372387888191
+            ],
+            "partPixels": [
+              513.1297867994755,
+              466.9372387888191
+            ],
+            "gripPixels": [
+              695.1578788926043,
+              492.7751039666333
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.16954269903272826,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 31,
+          "progress": 0.7280701754385965,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.0757688901238,
+                414.9874316563348,
+                667.6924661073032,
+                530.7519110342889
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.1008307925493,
+                414.9354470827472,
+                667.7147613381447,
+                530.6895410372767
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              589.0341396204229,
+              467.1218139739365
+            ],
+            "partPixels": [
+              599.6253270438127,
+              466.88247062969174
+            ],
+            "gripPixels": [
+              695.0892845548261,
+              491.05770816654314
+            ],
+            "graspGap": 0.00975877532459179,
+            "restGap": 0.127300933561127,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.8947368421052632,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                589.8030583250803,
+                449.38753231089134,
+                685.8840872843012,
+                574.7469815550888
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                589.822800756605,
+                449.32993961824354,
+                685.9025896056706,
+                574.67973281324
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              587.1929865932171,
+              458.56579169696334
+            ],
+            "partPixels": [
+              619.1316912487832,
+              509.085395956413
+            ],
+            "gripPixels": [
+              712.1304459613909,
+              544.556767755899
+            ],
+            "graspGap": 0.13180130802582557,
+            "restGap": 1.5515838457795457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0443673581002,
+                545.0582243345125,
+                744.6715569090318,
+                693.56093385662
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0461930270326,
+                544.992570135361,
+                744.6736307554029,
+                693.4864680353742
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170523
+            ],
+            "partPixels": [
+              687.7642834896527,
+              622.4016831978604
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693883
+            ],
+            "graspGap": 0.13180130802582563,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "1:0",
+          "slot": 1,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923819,
+                860.3762500545173,
+                462.4696351857128,
+                1002.3772940292324
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622123,
+              521.6577457147391
+            ],
+            "partPixels": [
+              636.3582207877562,
+              517.98634316763
+            ],
+            "gripPixels": [
+              772.8175095326678,
+              700.583096410817
+            ],
+            "graspGap": 0.032885156821409606,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0461930270326,
+                544.992570135415,
+                744.6736307554029,
+                693.4864680354353
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0461930270326,
+                544.992570135415,
+                744.6736307554029,
+                693.4864680354353
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170985
+            ],
+            "partPixels": [
+              687.7642834896528,
+              622.4016831979181
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326694614
+            ],
+            "graspGap": 0.13180130802582574,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 0,
+          "allAmmo": [
+            0,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 23,
+          "progress": 0.7982456140350878,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.0792557495488,
+                416.86055855811117,
+                667.7127733796254,
+                532.6684515072716
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.1043329704517,
+                416.80857004469107,
+                667.7350338662453,
+                532.6059864160394
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              542.2779677257563,
+              455.16387795884515
+            ],
+            "partPixels": [
+              599.641867588078,
+              468.7390960996762
+            ],
+            "gripPixels": [
+              695.1578789204111,
+              492.77517871287745
+            ],
+            "graspGap": 0.07982165390430412,
+            "restGap": 0.0719404708145989,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0443673581002,
+                545.058224340374,
+                744.6715569090318,
+                693.5609338632614
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0461930270326,
+                544.9925701412225,
+                744.6736307554029,
+                693.4864680420156
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629136,
+              528.5052547220675
+            ],
+            "partPixels": [
+              687.764283489653,
+              622.401683204119
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.49103267732
+            ],
+            "graspGap": 0.13180130802582574,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 2.7755575615628914e-17
+          }
+        }
+      ]
+    },
+    {
+      "gun": "lumen",
+      "skin": 4,
+      "name": "雷鸣回路 · Stormcoil",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042645077,
+                737.7192788730292,
+                689.615309626663
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042645077,
+                737.7192788730292,
+                689.615309626663
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170563
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854591474
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693949
+            ],
+            "graspGap": 0.11977681004855996,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 98,
+          "progress": 0.14035087719298245,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                591.1466000948908,
+                467.3134922319786,
+                683.4837213577879,
+                590.6005550635556
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                591.1466000948908,
+                467.3134922319786,
+                683.4837213577879,
+                590.6005550635556
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              573.2764688379572,
+              520.428182864596
+            ],
+            "partPixels": [
+              618.6133779392072,
+              527.045133541094
+            ],
+            "gripPixels": [
+              719.4014335482826,
+              564.9424906569708
+            ],
+            "graspGap": 0.05025507760845837,
+            "restGap": 0.09414136766834186,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.3421052631578947,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                180.96293153295113,
+                730.9731130262722,
+                266.830276999828,
+                951.4324071261603
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                510.07266276026166,
+                452.12906434202415,
+                625.9007012439155,
+                577.6338672425047
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              549.955919167233,
+              506.4612115754375
+            ],
+            "partPixels": [
+              549.955919167233,
+              506.4612115754375
+            ],
+            "gripPixels": [
+              695.1578788924134,
+              492.77510485194216
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.15731618211733045,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 62,
+          "progress": 0.45614035087719296,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                443.8443332252182,
+                397.88860258717415,
+                529.2083890340651,
+                524.0083432144575
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                515.917979540576,
+                446.7269514122596,
+                626.6006195144488,
+                576.7057938823093
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              511.0951178714156,
+              485.10747968611827
+            ],
+            "partPixels": [
+              511.0951178714156,
+              485.10747968611827
+            ],
+            "gripPixels": [
+              695.1578788925927,
+              492.7751040801587
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.16073473666936675,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.5263157894736843,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                475.765310884129,
+                409.4704035994986,
+                566.580127657446,
+                528.7567356361818
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                557.2002417129257,
+                446.091136410307,
+                646.2023000662995,
+                568.8834238496651
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              503.78248269728766,
+              471.2587779192642
+            ],
+            "partPixels": [
+              503.78248269728766,
+              471.2587779192642
+            ],
+            "gripPixels": [
+              695.1578788926098,
+              492.7751039482946
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.16151108802780825,
+            "gripGap": 1.962615573354719e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 31,
+          "progress": 0.7280701754385965,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                554.4173277478599,
+                421.23140130231894,
+                656.6126460929669,
+                532.3148913175739
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                554.4421223523728,
+                421.1803137037305,
+                656.6349609399821,
+                532.2535395590842
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              579.4228700381469,
+              470.9579099372207
+            ],
+            "partPixels": [
+              589.1932239401166,
+              470.9673917074282
+            ],
+            "gripPixels": [
+              695.0892845548262,
+              491.05770816528957
+            ],
+            "graspGap": 0.009096136002422617,
+            "restGap": 0.11644782427155036,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.8947368421052632,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                580.3142855655818,
+                454.9717902539554,
+                675.6927270035951,
+                575.2101786281792
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                580.3337156126386,
+                454.91545455348154,
+                675.7111296642606,
+                575.1442095707998
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              587.1929865932171,
+              458.5657916968679
+            ],
+            "partPixels": [
+              609.9040540600344,
+              512.0800656092638
+            ],
+            "gripPixels": [
+              712.1304459613909,
+              544.5567677557567
+            ],
+            "graspGap": 0.1197768100485599,
+            "restGap": 6.938893903907228e-18,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4371376486379,
+                546.905052016735,
+                737.71725355102,
+                689.687960220753
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042645029,
+                737.7192788730292,
+                689.6153096266576
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547170523
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854591424
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326693883
+            ],
+            "graspGap": 0.11977681004855996,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "1:0",
+          "slot": 1,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923823,
+                860.3762500558997,
+                462.46963518571323,
+                1002.3772940307435
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622126,
+              521.6577457156495
+            ],
+            "partPixels": [
+              636.3582207877566,
+              517.9863431685212
+            ],
+            "gripPixels": [
+              772.8175095326685,
+              700.5830964122352
+            ],
+            "graspGap": 0.03288515682140959,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "0:4",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042645676,
+                737.7192788730292,
+                689.6153096267312
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042645676,
+                737.7192788730292,
+                689.6153096267312
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547171092
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854592116
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326694784
+            ],
+            "graspGap": 0.11977681004855999,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "corona",
+      "skin": 0,
+      "name": "深渊巨口 · Abyssal Maw",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923824,
+                860.3762500484487,
+                462.4696351857133,
+                1002.3772940225987
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107436
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431637193
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045939
+            ],
+            "graspGap": 0.03288515682140957,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 118,
+          "progress": 0.14492753623188404,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                360.6870628251537,
+                607.4033022499542,
+                484.4167951053614,
+                718.8086590092184
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              515.0356488325842,
+              555.7470428355692
+            ],
+            "partPixels": [
+              501.6738425882321,
+              572.7218344430364
+            ],
+            "gripPixels": [
+              735.8486838511914,
+              597.8587662438633
+            ],
+            "graspGap": 0.04760722485102389,
+            "restGap": 0.14425032228175283,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 91,
+          "progress": 0.3405797101449275,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                446.15851633183166,
+                424.17602036809575,
+                549.0965587112711,
+                477.57800662939945
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              480.88779123664887,
+              468.85220566965336
+            ],
+            "partPixels": [
+              480.88779123664887,
+              468.85220566965336
+            ],
+            "gripPixels": [
+              717.0407983774392,
+              540.9708046244693
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.23547913348528146,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.44202898550724634,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                468.5977380797607,
+                411.61086139577924,
+                572.1153724960361,
+                467.9858544594924
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              503.5688319251816,
+              457.2185028736145
+            ],
+            "partPixels": [
+              503.5688319251816,
+              457.2185028736145
+            ],
+            "gripPixels": [
+              717.0407983773573,
+              540.9708027573004
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.21638642336329025,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.5217391304347826,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                533.1581661815364,
+                406.9882338305548,
+                630.9767315464454,
+                463.44246846959135
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              567.2328722716682,
+              450.06410250450097
+            ],
+            "partPixels": [
+              567.2328722716682,
+              450.06410250450097
+            ],
+            "gripPixels": [
+              717.04079837735,
+              540.9708024294047
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.16473437579513298,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 38,
+          "progress": 0.7246376811594203,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986299,
+                402.46035348238036,
+                691.6661659662566,
+                458.50355490927467
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              582.9235417476884,
+              446.4188477219693
+            ],
+            "partPixels": [
+              582.9235417476884,
+              446.4188477219693
+            ],
+            "gripPixels": [
+              717.0407983773487,
+              540.9708023084338
+            ],
+            "graspGap": 0,
+            "restGap": 0.05265920635236994,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.8913043478260869,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                617.8387208077835,
+                430.8557826357179,
+                710.1882499806308,
+                485.64997953188777
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              553.0742488267553,
+              491.07264953273324
+            ],
+            "partPixels": [
+              571.9136363776522,
+              467.5748377169875
+            ],
+            "gripPixels": [
+              731.4010468980217,
+              584.7970082228363
+            ],
+            "graspGap": 0.03318701299611914,
+            "restGap": 0.05522298051774106,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923824,
+                860.3762500484489,
+                462.4696351857133,
+                1002.3772940225991
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107438
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431637195
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045942
+            ],
+            "graspGap": 0.03288515682140957,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "2:0",
+          "slot": 1,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2772561435736,
+                594.8264180275893,
+                767.4407953628804,
+                697.7044613984787
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435736,
+                594.8264180275893,
+                767.4407953628804,
+                697.7044613984787
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917673,
+              554.47111358596
+            ],
+            "partPixels": [
+              718.2588525442804,
+              648.3619717019184
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.65758949688
+            ],
+            "graspGap": 0.11992936302534159,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923822,
+                860.3762500485738,
+                462.4696351857131,
+                1002.3772940227354
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457108261
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431637999
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964047223
+            ],
+            "graspGap": 0.032885156821409633,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            0,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 29,
+          "progress": 0.7898550724637681,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650128052582,
+                402.46038158296665,
+                691.6661659729962,
+                458.50358218331706
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              573.1123428547045,
+              448.88703432185866
+            ],
+            "partPixels": [
+              573.1123428547045,
+              448.88703432185866
+            ],
+            "gripPixels": [
+              717.0407983841392,
+              540.9708355801077
+            ],
+            "graspGap": 0,
+            "restGap": 0.04622956146906799,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 36,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923822,
+                860.3762500517312,
+                462.4696351857131,
+                1002.3772940261867
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457129048
+            ],
+            "partPixels": [
+              636.3582207877565,
+              517.9863431658347
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.58309640796
+            ],
+            "graspGap": 0.032885156821409633,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "corona",
+      "skin": 4,
+      "name": "铁壁重铳 · Bastion Breaker",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.42905733865234,
+                860.3974768630877,
+                462.19678672046274,
+                1002.4089767612938
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107456
+            ],
+            "partPixels": [
+              651.5265594685811,
+              516.2250872167317
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.583096404597
+            ],
+            "graspGap": 0.01813791826347925,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 118,
+          "progress": 0.14492753623188404,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                360.3890766088914,
+                607.3876371691317,
+                484.165502558839,
+                718.8079229542487
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              519.4292571105007,
+              555.4215208954222
+            ],
+            "partPixels": [
+              509.6541665053626,
+              572.2861495002758
+            ],
+            "gripPixels": [
+              735.8486838673718,
+              597.8587703968618
+            ],
+            "graspGap": 0.04925464621434664,
+            "restGap": 0.14345342758170296,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 91,
+          "progress": 0.3405797101449275,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                445.93404638812956,
+                424.10901897220793,
+                548.8831552192694,
+                477.51961203995256
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              480.6643063552686,
+              468.79583026073067
+            ],
+            "partPixels": [
+              480.6643063552686,
+              468.79583026073067
+            ],
+            "gripPixels": [
+              717.0407983776113,
+              540.9708047953716
+            ],
+            "graspGap": 0,
+            "restGap": 0.23560072174413313,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.44202898550724634,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                468.3850670963537,
+                411.54429678696715,
+                571.9162577635599,
+                467.9306090871665
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              503.3569438288632,
+              457.1622747952347
+            ],
+            "partPixels": [
+              503.3569438288632,
+              457.1622747952347
+            ],
+            "gripPixels": [
+              717.040798377374,
+              540.9708027907077
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.21650473283519958,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.5217391304347826,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                532.9725795387753,
+                406.92709098126994,
+                630.8041814485983,
+                463.39157680175697
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              567.0488137554848,
+              450.01174680949475
+            ],
+            "partPixels": [
+              567.0488137554848,
+              450.01174680949475
+            ],
+            "gripPixels": [
+              717.0407983773526,
+              540.9708024386662
+            ],
+            "graspGap": 0,
+            "restGap": 0.16482798962636702,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 38,
+          "progress": 0.7246376811594203,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.7062374227835,
+                402.40505137539657,
+                691.5193885541979,
+                458.45728835327844
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              596.5581335107927,
+              444.4358413777727
+            ],
+            "partPixels": [
+              596.5581335107927,
+              444.4358413777727
+            ],
+            "gripPixels": [
+              717.0407983773487,
+              540.9708023087871
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.06154656638622695,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.8913043478260869,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                617.6657333993893,
+                430.8217666577883,
+                710.0230952078792,
+                485.62075743979915
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              563.1760766746343,
+              489.70884096162126
+            ],
+            "partPixels": [
+              588.959206454765,
+              464.9089877889397
+            ],
+            "gripPixels": [
+              731.4010468980217,
+              584.7970082228613
+            ],
+            "graspGap": 0.03710021939409687,
+            "restGap": 0.04694017564740401,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.42905733865234,
+                860.3974768630849,
+                462.19678672046274,
+                1002.4089767612909
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107438
+            ],
+            "partPixels": [
+              651.5265594685811,
+              516.22508721673
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964045942
+            ],
+            "graspGap": 0.01813791826347925,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "2:0",
+          "slot": 1,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2772561435735,
+                594.8264180295148,
+                767.4407953628803,
+                697.7044614005988
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435735,
+                594.8264180295148,
+                767.4407953628803,
+                697.7044614005988
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917673,
+              554.471113587571
+            ],
+            "partPixels": [
+              718.2588525442804,
+              648.36197170394
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894991836
+            ],
+            "graspGap": 0.11992936302534146,
+            "restGap": 1.1102230246251565e-16,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "1:4",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.42905733865234,
+                860.3974768632366,
+                462.19678672046274,
+                1002.4089767614565
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457108436
+            ],
+            "partPixels": [
+              651.5265594685811,
+              516.2250872168302
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964047497
+            ],
+            "graspGap": 0.01813791826347927,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "halo",
+      "skin": 0,
+      "name": "青瓷山海 · Celadon Atlas",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180185522,
+                767.4407953628804,
+                697.7044613885279
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180185522,
+                767.4407953628804,
+                697.7044613885279
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783987
+            ],
+            "partPixels": [
+              718.2588525442806,
+              648.3619716924302
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860676
+            ],
+            "graspGap": 0.11992936302534152,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.1428571428571429,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                649.198417263909,
+                505.10273692944844,
+                721.216159453694,
+                594.2412321855568
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                649.198417263909,
+                505.10273692944844,
+                721.216159453694,
+                594.2412321855568
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              609.2894693475092,
+              540.241057621521
+            ],
+            "partPixels": [
+              669.3579878299106,
+              548.2937951680927
+            ],
+            "gripPixels": [
+              722.4283850094645,
+              581.5229923198648
+            ],
+            "graspGap": 0.06369064314757038,
+            "restGap": 0.08155975540591887,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 83,
+          "progress": 0.3412698412698413,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                612.8127045576703,
+                437.2449213330215,
+                690.1235282781031,
+                515.8381972688989
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                594.171407162844,
+                460.0094453072564,
+                676.3956418340936,
+                546.7347174691873
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              621.2735112574861,
+              497.3607396770861
+            ],
+            "partPixels": [
+              621.2735112574862,
+              497.3607396770861
+            ],
+            "gripPixels": [
+              691.8765876617141,
+              492.7373390885471
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.1392744379511594,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 64,
+          "progress": 0.4920634920634921,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                499.3715703483948,
+                416.7482509735591,
+                575.1999964853023,
+                500.3535393411664
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                602.5697811055925,
+                462.46953838900055,
+                683.4764650147401,
+                557.8749370221376
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              554.5614695359468,
+              472.4594209936561
+            ],
+            "partPixels": [
+              554.5614695359468,
+              472.4594209936561
+            ],
+            "gripPixels": [
+              691.8765876612842,
+              492.7373368768096
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.16167076625289484,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.5238095238095238,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                504.71731573421073,
+                418.81185368874884,
+                580.6446947115691,
+                502.1958675862858
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                632.3305770163219,
+                456.22060504359007,
+                702.9389858835173,
+                544.0573260958855
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              527.1751064777296,
+              458.7041390079635
+            ],
+            "partPixels": [
+              527.1751064777296,
+              458.7041390079635
+            ],
+            "gripPixels": [
+              691.876587661275,
+              492.73733677580117
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.17264349658631528,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 35,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                612.6356252818947,
+                427.5665785749156,
+                689.90681792115,
+                506.0453257878191
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                612.6508406550564,
+                427.532825132169,
+                689.9209846165514,
+                506.0073633496767
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              638.2732784330625,
+              461.4897794549946
+            ],
+            "partPixels": [
+              638.2732784330625,
+              461.4897794549946
+            ],
+            "gripPixels": [
+              691.5125438523828,
+              483.47105876139943
+            ],
+            "graspGap": 0,
+            "restGap": 0.1199293630253416,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 13,
+          "progress": 0.8968253968253969,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                616.538091293846,
+                444.92774465899197,
+                693.4363339425169,
+                524.8882262867667
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                616.5527551855997,
+                444.8931341609078,
+                693.4499665188729,
+                524.8492295365199
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              598.9927805448917,
+              446.8461618621756
+            ],
+            "partPixels": [
+              641.6207927138817,
+              479.9430579507935
+            ],
+            "gripPixels": [
+              695.0046251590738,
+              502.74977457784655
+            ],
+            "graspGap": 0.11884831790610198,
+            "restGap": 0.001532155891715344,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2760975566503,
+                594.8696206794247,
+                767.4395474564352,
+                697.7520581723047
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180185529,
+                767.4407953628804,
+                697.7044613885284
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783991
+            ],
+            "partPixels": [
+              718.2588525442806,
+              648.3619716924309
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860684
+            ],
+            "graspGap": 0.11992936302534153,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800825,
+                546.8414042741275,
+                737.7192788730289,
+                689.6153096376337
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800825,
+                546.8414042741275,
+                737.7192788730289,
+                689.6153096376337
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.538145062913,
+              528.5052547255473
+            ],
+            "partPixels": [
+              682.0089319032933,
+              620.8425854694468
+            ],
+            "gripPixels": [
+              774.3455360048374,
+              700.491032682823
+            ],
+            "graspGap": 0.11977681004855986,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180186857,
+                767.4407953628804,
+                697.7044613886748
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180186857,
+                767.4407953628804,
+                697.7044613886748
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135785103
+            ],
+            "partPixels": [
+              718.2588525442804,
+              648.3619716925703
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894862273
+            ],
+            "graspGap": 0.11992936302534142,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            0,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 20,
+          "progress": 0.8412698412698413,
+          "rig": "ready",
+          "renderCalls": 38,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                612.7975083900836,
+                437.2787543170702,
+                690.1095016901685,
+                515.8764500118043
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                612.8127045605996,
+                437.2449499673257,
+                690.1235282811314,
+                515.8382283407739
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              574.7491306943559,
+              458.7830654144474
+            ],
+            "partPixels": [
+              638.4444257320016,
+              471.13011206570656
+            ],
+            "gripPixels": [
+              691.8765876647425,
+              492.73737226288017
+            ],
+            "graspGap": 0.08088651081217085,
+            "restGap": 0.058648245166635755,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "2:0",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                706.2760975566503,
+                594.8696206825655,
+                767.4395474564352,
+                697.7520581757631
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                706.2772561435738,
+                594.8264180216936,
+                767.4407953628804,
+                697.7044613919868
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.471113581027
+            ],
+            "partPixels": [
+              718.2588525442804,
+              648.3619716957284
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894898261
+            ],
+            "graspGap": 0.11992936302534142,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "halo",
+      "skin": 4,
+      "name": "残樱刃鞘 · Petal Scabbard",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                697.8496909955979,
+                582.4016616840656,
+                774.5548220747913,
+                739.0377865908521
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                697.8496909955979,
+                582.4016616840656,
+                774.5548220747913,
+                739.0377865908521
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135784011
+            ],
+            "partPixels": [
+              711.2788830178995,
+              663.6475759349244
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860711
+            ],
+            "graspGap": 0.1208903665182323,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.1428571428571429,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                633.3227007114498,
+                495.4110605225817,
+                729.3568884420729,
+                632.1167783556914
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                633.3227007114498,
+                495.4110605225817,
+                729.3568884420729,
+                632.1167783556914
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              604.7501137055766,
+              546.7508446612945
+            ],
+            "partPixels": [
+              659.4033366549629,
+              562.4370528279492
+            ],
+            "gripPixels": [
+              722.4283850237539,
+              581.5229840579681
+            ],
+            "graspGap": 0.06045852164264245,
+            "restGap": 0.08469692539261042,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 83,
+          "progress": 0.3412698412698413,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                592.0268866946725,
+                429.53785439130104,
+                698.3385392493431,
+                549.7097871351498
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                571.8205998610575,
+                451.2690920982352,
+                685.9539480422789,
+                582.5828526129022
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              609.1283836856462,
+              509.62087588973486
+            ],
+            "partPixels": [
+              609.1283836856462,
+              509.6208758897348
+            ],
+            "gripPixels": [
+              691.8765876619199,
+              492.7373386695592
+            ],
+            "graspGap": 5.594315114139762e-17,
+            "restGap": 0.1424651348414101,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 64,
+          "progress": 0.4920634920634921,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                478.75274663886495,
+                406.6314946468659,
+                581.524346406027,
+                537.3662371227291
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                580.9564124673155,
+                452.0376312949988,
+                694.0957263193001,
+                592.9007569525023
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              541.7243592846324,
+              485.8287269049419
+            ],
+            "partPixels": [
+              541.7243592846324,
+              485.8287269049419
+            ],
+            "gripPixels": [
+              691.8765876612929,
+              492.7373368310849
+            ],
+            "graspGap": 5.721958498152797e-17,
+            "restGap": 0.1664791967519097,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.5238095238095238,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                484.0837975612065,
+                408.7950346204831,
+                587.0637307587176,
+                539.1050083529042
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                614.083207616428,
+                446.21458619621876,
+                711.1486110413283,
+                576.2257855118029
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              514.252620645168,
+              472.2675486638336
+            ],
+            "partPixels": [
+              514.2526206451679,
+              472.2675486638336
+            ],
+            "gripPixels": [
+              691.8765876612795,
+              492.7373367471229
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.1779659156675162,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 35,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                591.8824296025839,
+                419.8021158259784,
+                698.1278761942219,
+                539.6553284296738
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                591.8980091946919,
+                419.76908462806256,
+                698.1419100108187,
+                539.61607996108
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              626.7424654457305,
+              473.27442935411017
+            ],
+            "partPixels": [
+              626.7424654457305,
+              473.27442935411017
+            ],
+            "gripPixels": [
+              691.5125438523828,
+              483.47105875985113
+            ],
+            "graspGap": 0,
+            "restGap": 0.1208903665182324,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 13,
+          "progress": 0.8968253968253969,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                596.2509397408388,
+                436.9915142314036,
+                701.6640672707247,
+                559.3444077597636
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                596.2659557529136,
+                436.9576566466731,
+                701.6775685452488,
+                559.3040804783165
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              598.9296597468899,
+              446.9123364707504
+            ],
+            "partPixels": [
+              630.2291197427078,
+              492.12654216454507
+            ],
+            "gripPixels": [
+              695.0046251590738,
+              502.7497745777264
+            ],
+            "graspGap": 0.11970309240672289,
+            "restGap": 0.0015884058125520773,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 8,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                697.8485549106142,
+                582.4438776662261,
+                774.553557129447,
+                739.0856853827744
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                697.8496909955979,
+                582.4016616840634,
+                774.5548220747913,
+                739.0377865908495
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135783991
+            ],
+            "partPixels": [
+              711.2788830178995,
+              663.647575934922
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.6575894860683
+            ],
+            "graspGap": 0.1208903665182323,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800825,
+                546.8414042756177,
+                737.7192788730289,
+                689.6153096393333
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800825,
+                546.8414042756177,
+                737.7192788730289,
+                689.6153096393333
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629133,
+              528.5052547268626
+            ],
+            "partPixels": [
+              682.0089319032935,
+              620.8425854710425
+            ],
+            "gripPixels": [
+              774.3455360048374,
+              700.4910326849032
+            ],
+            "graspGap": 0.11977681004855983,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "2:4",
+          "slot": 0,
+          "weapon": 2,
+          "ammo": 7,
+          "allAmmo": [
+            30,
+            6,
+            7,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                697.8496909955979,
+                582.4016616842134,
+                774.5548220747913,
+                739.0377865910197
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "04_Meridian_DMR__magazine",
+              "bounds": [
+                697.8496909955979,
+                582.4016616842134,
+                774.5548220747913,
+                739.0377865910197
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              687.8059189917674,
+              554.4711135785276
+            ],
+            "partPixels": [
+              711.2788830178995,
+              663.647575935082
+            ],
+            "gripPixels": [
+              771.2750636476277,
+              700.657589486252
+            ],
+            "graspGap": 0.1208903665182323,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "firefly",
+      "skin": 0,
+      "name": "薄荷街机 · Mint Arcade",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                692.7862003336493,
+                584.8872187177877,
+                751.1710607371642,
+                697.9848866374964
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                692.7862003336493,
+                584.8872187177877,
+                751.1710607371642,
+                697.9848866374964
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              701.7334610879442,
+              645.2079604397967
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444026
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 113,
+          "progress": 0.14393939393939392,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                600.2263363519097,
+                462.0616112275424,
+                676.5525447370472,
+                558.9447566485971
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                600.2263363519097,
+                462.0616112275424,
+                676.5525447370472,
+                558.9447566485971
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              594.0667960176237,
+              514.6769513701474
+            ],
+            "partPixels": [
+              623.8439570327097,
+              507.53246756602675
+            ],
+            "gripPixels": [
+              723.8263480263319,
+              529.4501391974255
+            ],
+            "graspGap": 0.024765877335527882,
+            "restGap": 0.09214630021470775,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.34090909090909094,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                313.16579021602973,
+                576.8408100712619,
+                403.348634901892,
+                718.9442832372101
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                503.81366806671736,
+                451.8838257228338,
+                610.0141535067022,
+                555.016686499598
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              543.7026118188804,
+              489.8556751972987
+            ],
+            "partPixels": [
+              543.7026118188804,
+              489.8556751972987
+            ],
+            "gripPixels": [
+              714.29045895386,
+              491.2578850820159
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.15231735061734436,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.40909090909090906,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                461.65395661561473,
+                387.1897394775851,
+                526.9385326802656,
+                493.9245379325239
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                533.6958245774239,
+                440.19254200395415,
+                628.523273600237,
+                540.2973691720969
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              515.3410870120024,
+              460.03876658481
+            ],
+            "partPixels": [
+              515.3410870120024,
+              460.03876658481
+            ],
+            "gripPixels": [
+              714.2904589537723,
+              491.25788486335705
+            ],
+            "graspGap": 0,
+            "restGap": 0.14305289251488465,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.5227272727272727,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                563.3674370830994,
+                435.50451344020274,
+                638.640934427573,
+                529.9655939311093
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                512.2305295491778,
+                584.2475666766284,
+                583.7784574501705,
+                683.6757383518171
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              587.5722337024956,
+              479.1924798288604
+            ],
+            "partPixels": [
+              587.5722337024956,
+              479.1924798288604
+            ],
+            "gripPixels": [
+              714.2904589537492,
+              491.2578847659874
+            ],
+            "graspGap": 0,
+            "restGap": 0.10717690995812278,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.7272727272727273,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                585.2835305874215,
+                434.7303310203813,
+                663.0084161593627,
+                527.2432302945759
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                585.2864342877277,
+                434.72351457466385,
+                663.0108662504699,
+                527.2354024390718
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              538.4940613586044,
+              482.34593387497637
+            ],
+            "partPixels": [
+              611.3831045084769,
+              475.7327829573443
+            ],
+            "gripPixels": [
+              714.2904589537471,
+              491.25788474636676
+            ],
+            "graspGap": 0.06738003935320137,
+            "restGap": 0.061562362573180644,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "return",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 14,
+          "progress": 0.8939393939393939,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                632.8534720409116,
+                511.21151849582344,
+                703.9236423654169,
+                614.0901138264287
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                632.8552942935062,
+                511.203461157656,
+                703.925363380733,
+                614.0813189721049
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              609.4997440626319,
+              528.5272635390679
+            ],
+            "partPixels": [
+              651.0951845237042,
+              563.2831940102329
+            ],
+            "gripPixels": [
+              744.8690435285026,
+              599.9134684924529
+            ],
+            "graspGap": 0.1016897625963843,
+            "restGap": 0,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                692.7858263577457,
+                584.8957320751766,
+                751.1706673605063,
+                697.9941550882721
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                692.7862003336493,
+                584.887218717788,
+                751.1710607371642,
+                697.9848866374964
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              701.7334610879442,
+              645.2079604397967
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.661233244403
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042657485,
+                737.7192788730291,
+                689.615309628078
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042657485,
+                737.7192788730291,
+                689.615309628078
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547181517
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.842585460476
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326711271
+            ],
+            "graspGap": 0.11977681004856017,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                692.7862003336493,
+                584.8872187178047,
+                751.1710607371642,
+                697.9848866375147
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                692.7862003336493,
+                584.8872187178047,
+                751.1710607371642,
+                697.9848866375147
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891292
+            ],
+            "partPixels": [
+              701.7334610879442,
+              645.2079604398143
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444246
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            0,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 34,
+          "progress": 0.7424242424242424,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                585.2835305974007,
+                434.730355192568,
+                663.0084161695315,
+                527.2432563629521
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                585.2864342977069,
+                434.7235387467349,
+                663.0108662606389,
+                527.2354285073137
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              537.9097818495795,
+              479.0864496912993
+            ],
+            "partPixels": [
+              611.3831045185709,
+              475.73280848274055
+            ],
+            "gripPixels": [
+              714.2904589642502,
+              491.25791379333396
+            ],
+            "graspGap": 0.07547717342238919,
+            "restGap": 0.047435613587971076,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "3:0",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                692.7858263577458,
+                584.895732077572,
+                751.1706673605063,
+                697.9941550908763
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                692.7862003336494,
+                584.8872187201832,
+                751.1710607371642,
+                697.9848866401005
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389911767
+            ],
+            "partPixels": [
+              701.7334610879443,
+              645.2079604423058
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332474914
+            ],
+            "graspGap": 0.10168976259638439,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "firefly",
+      "skin": 4,
+      "name": "蜂鸟旋翼 · Hummingbird",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                674.9868203663315,
+                555.0670321853995,
+                753.8313827546293,
+                732.9344517560746
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                674.9868203663315,
+                555.0670321853995,
+                753.8313827546293,
+                732.9344517560746
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891166
+            ],
+            "partPixels": [
+              690.9115068996377,
+              646.952525225476
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444056
+            ],
+            "graspGap": 0.08787764884794119,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 113,
+          "progress": 0.14393939393939392,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                567.1500850714964,
+                443.9868161382701,
+                681.5445725447585,
+                592.1683507478276
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                567.1500850714964,
+                443.9868161382701,
+                681.5445725447585,
+                592.1683507478276
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              580.2300951408633,
+              520.1368375045622
+            ],
+            "partPixels": [
+              606.8928734042105,
+              514.1357695337015
+            ],
+            "gripPixels": [
+              723.8263480141752,
+              529.4501384892887
+            ],
+            "graspGap": 0.022436009816549023,
+            "restGap": 0.08293622467585184,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.34090909090909094,
+          "rig": "ready",
+          "renderCalls": 45,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                282.011572698926,
+                544.2911322306079,
+                408.99781633325586,
+                763.7785429944757
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                458.61237159565155,
+                436.7997158038964,
+                622.1291378676299,
+                589.9605895421513
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              523.9423540365858,
+              496.1273986315359
+            ],
+            "partPixels": [
+              523.9423540365858,
+              496.1273986315359
+            ],
+            "gripPixels": [
+              714.2904589537051,
+              491.25788504869854
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.14519042977209012,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.40909090909090906,
+          "rig": "ready",
+          "renderCalls": 45,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                434.020204658385,
+                363.38492344948617,
+                528.4278619637016,
+                529.5376339548546
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                494.09232973453703,
+                423.04709807968493,
+                638.4837759087332,
+                574.5478171528264
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              497.67219362224205,
+              468.39641615545526
+            ],
+            "partPixels": [
+              497.67219362224205,
+              468.39641615545526
+            ],
+            "gripPixels": [
+              714.2904589537377,
+              491.2578848516872
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.1373996448574849,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.5227272727272727,
+          "rig": "ready",
+          "renderCalls": 45,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                528.096573145281,
+                417.584425523811,
+                642.559636158086,
+                562.598508751689
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                485.8270394589617,
+                556.3439713279571,
+                585.0079151582945,
+                718.7776752689227
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              569.5588439884425,
+              486.54622551032514
+            ],
+            "partPixels": [
+              569.5588439884425,
+              486.54622551032514
+            ],
+            "gripPixels": [
+              714.2904589537463,
+              491.2578847639577
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.09609713271921451,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.7272727272727273,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                549.1037184853591,
+                419.2530245640603,
+                667.9972503606939,
+                559.3236571192492
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                549.106737651935,
+                419.2465998464958,
+                667.9996400512355,
+                559.3155432780823
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              532.0201470836732,
+              484.97405375243994
+            ],
+            "partPixels": [
+              593.3271987217059,
+              482.718912146851
+            ],
+            "gripPixels": [
+              714.290458953747,
+              491.25788474627973
+            ],
+            "graspGap": 0.05706042425523482,
+            "restGap": 0.05997643915461367,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 14,
+          "progress": 0.8939393939393939,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                605.8102774957057,
+                488.40867563092337,
+                708.4090492593556,
+                648.2226656581389
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                605.8120743823675,
+                488.4010761242179,
+                708.4107454513077,
+                648.2137773477367
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              609.4997440626319,
+              528.5272635390628
+            ],
+            "partPixels": [
+              636.4476387565012,
+              568.4403183636712
+            ],
+            "gripPixels": [
+              744.8690435285026,
+              599.9134684924456
+            ],
+            "graspGap": 0.08787764884794116,
+            "restGap": 0,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 50,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                674.9864658335847,
+                555.0750596663015,
+                753.8309910853336,
+                732.9436975082201
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                674.9868203663315,
+                555.0670321853975,
+                753.8313827546293,
+                732.9344517560723
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891148
+            ],
+            "partPixels": [
+              690.9115068996377,
+              646.9525252254739
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444029
+            ],
+            "graspGap": 0.08787764884794119,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042659434,
+                737.7192788730291,
+                689.6153096283003
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042659434,
+                737.7192788730291,
+                689.6153096283003
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629134,
+              528.5052547183237
+            ],
+            "partPixels": [
+              682.0089319032936,
+              620.8425854606846
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.491032671399
+            ],
+            "graspGap": 0.11977681004856004,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "3:4",
+          "slot": 0,
+          "weapon": 3,
+          "ammo": 49,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            49,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                674.9868203663315,
+                555.0670321854158,
+                753.8313827546293,
+                732.9344517560935
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "02_Firefly_SMG__magazine",
+              "bounds": [
+                674.9868203663315,
+                555.0670321854158,
+                753.8313827546293,
+                732.9344517560935
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              674.4941529447142,
+              584.0728389891315
+            ],
+            "partPixels": [
+              690.9115068996379,
+              646.9525252254937
+            ],
+            "gripPixels": [
+              785.0061489163346,
+              710.6612332444279
+            ],
+            "graspGap": 0.08787764884794123,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "longnight",
+      "skin": 0,
+      "name": "鲸落深蓝 · Abyssal Requiem",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511439814,
+                740.2172442629995,
+                658.1695184178
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511439814,
+                740.2172442629995,
+                658.1695184178
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.7863097806993
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 139,
+          "progress": 0.14197530864197527,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                620.0536572315032,
+                479.84394506804153,
+                697.8732203687232,
+                578.6650393765835
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                620.0536572315032,
+                479.84394506804153,
+                697.8732203687232,
+                578.6650393765835
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              586.4067454733981,
+              514.5875910516812
+            ],
+            "partPixels": [
+              639.4307473115239,
+              527.6805282667688
+            ],
+            "gripPixels": [
+              717.0478639023463,
+              577.8730908496186
+            ],
+            "graspGap": 0.08013029174183843,
+            "restGap": 0.08841111555963208,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 106,
+          "progress": 0.345679012345679,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                576.6006186819715,
+                420.8889880216422,
+                663.9956778173427,
+                507.74502264039506
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                557.9132815735184,
+                441.4565725821707,
+                648.7634083180603,
+                534.8836659771637
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              586.1598190515567,
+              481.2916939423848
+            ],
+            "partPixels": [
+              586.1598190515567,
+              481.2916939423848
+            ],
+            "gripPixels": [
+              685.7445479806886,
+              486.9423560567609
+            ],
+            "graspGap": 2.0816681711721685e-17,
+            "restGap": 0.16221886823438056,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 80,
+          "progress": 0.5061728395061729,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                459.5399066681904,
+                400.5529704527655,
+                538.9679093345956,
+                496.8858069198827
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                538.3747956812316,
+                447.66762429784217,
+                629.3954272362233,
+                555.3894221931932
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              522.5979131538755,
+              472.4522890649197
+            ],
+            "partPixels": [
+              522.5979131538755,
+              472.4522890649197
+            ],
+            "gripPixels": [
+              685.7445479806014,
+              486.9423551460048
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.187691397309504,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.5246913580246914,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                460.5636182780954,
+                399.18960691165796,
+                540.0070707335427,
+                495.4996228216827
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                560.2146495636853,
+                443.3827694332113,
+                643.5993823252089,
+                547.3778039731347
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              484.27394026224636,
+              449.0725299330185
+            ],
+            "partPixels": [
+              484.27394026224636,
+              449.0725299330185
+            ],
+            "gripPixels": [
+              685.744547980601,
+              486.94235513238647
+            ],
+            "graspGap": 0,
+            "restGap": 0.20357103345898664,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                576.5502870742416,
+                413.04917229192785,
+                663.8850239403738,
+                499.88632387969875
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                576.5609770379067,
+                413.0267551934626,
+                663.8950281434106,
+                499.86048256142743
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              603.7883223007684,
+              450.26092842892257
+            ],
+            "partPixels": [
+              603.7883223007684,
+              450.26092842892257
+            ],
+            "gripPixels": [
+              685.477340321905,
+              479.8063688109263
+            ],
+            "graspGap": 1.1123893155135927e-16,
+            "restGap": 0.1478703839132912,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 17,
+          "progress": 0.8950617283950617,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                577.0694629377474,
+                421.6267705571812,
+                664.3748539777041,
+                508.65806197139153
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                577.0801205538107,
+                421.604282034438,
+                664.3847631380197,
+                508.63202827455586
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              562.7362091890127,
+              431.8498456507265
+            ],
+            "partPixels": [
+              604.2464757087267,
+              458.87685636413073
+            ],
+            "gripPixels": [
+              686.0804872793506,
+              488.03894826171995
+            ],
+            "graspGap": 0.1421923019799607,
+            "restGap": 0.0075209492186097075,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                677.1336102710577,
+                547.1756557939224,
+                740.2164336972113,
+                658.2011606201029
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511439815,
+                740.2172442629995,
+                658.1695184178
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.7863097806993
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042683162,
+                737.7192788730292,
+                689.6153096310064
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800829,
+                546.8414042683162,
+                737.7192788730292,
+                689.6153096310064
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629136,
+              528.505254720418
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854632251
+            ],
+            "gripPixels": [
+              774.3455360048378,
+              700.4910326747113
+            ],
+            "graspGap": 0.11977681004855997,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511440268,
+                740.2172442629995,
+                658.1695184178509
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511440268,
+                740.2172442629995,
+                658.1695184178509
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142468141
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.7863097807475
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565816
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "empty-action",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 0,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            0,
+            0,
+            0,
+            0
+          ],
+          "remaining": 24,
+          "progress": 0.8518518518518519,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                576.5899143217362,
+                420.9114174971782,
+                663.9857345475608,
+                507.7709997977409
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                576.6006186819604,
+                420.8889881361043,
+                663.9956778173315,
+                507.74502276712826
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              547.77716230889,
+              442.9505725214811
+            ],
+            "partPixels": [
+              603.8565353949574,
+              458.0146406473398
+            ],
+            "gripPixels": [
+              685.7445479806771,
+              486.94235620149834
+            ],
+            "graspGap": 0.10653778728563777,
+            "restGap": 0.05548878615973341,
+            "gripGap": 5.721958498152797e-17
+          }
+        },
+        {
+          "tag": "empty-recovered",
+          "key": "4:0",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 37,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                677.1336102710577,
+                547.1756557940088,
+                740.2164336972113,
+                658.2011606201999
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                677.1343435659633,
+                547.1474511440679,
+                740.2172442629995,
+                658.1695184178968
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142468482
+            ],
+            "partPixels": [
+              686.9864303948988,
+              604.786309780791
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433566359
+            ],
+            "graspGap": 0.14787038391329124,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "longnight",
+      "skin": 4,
+      "name": "星渊轨炮 · Void Lance",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.1145833379879,
+                551.0513932206181,
+                742.2177003378316,
+                662.6176841305603
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                675.1145833379879,
+                551.0513932206181,
+                742.2177003378316,
+                662.6176841305603
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              685.0632608989852,
+              608.9719038270579
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565214
+            ],
+            "graspGap": 0.14892266554800365,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "reach",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 139,
+          "progress": 0.14197530864197527,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                617.4792803261691,
+                483.0860368100765,
+                698.7387568024191,
+                583.1190067102164
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                617.4792803261691,
+                483.0860368100765,
+                698.7387568024191,
+                583.1190067102164
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              585.3492983907977,
+              516.0448420383708
+            ],
+            "partPixels": [
+              636.9520665924562,
+              531.223867606098
+            ],
+            "gripPixels": [
+              717.0478638718524,
+              577.8730921449821
+            ],
+            "graspGap": 0.07973257357777606,
+            "restGap": 0.08953239267418998,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "extract",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 106,
+          "progress": 0.345679012345679,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                573.6933895914027,
+                423.1969521396633,
+                663.9943372386722,
+                512.1708441037595
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                554.9053007096849,
+                443.83622556936956,
+                648.7284107934336,
+                539.5077108786365
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              583.2860313609132,
+              484.0248889327388
+            ],
+            "partPixels": [
+              583.2860313609132,
+              484.0248889327388
+            ],
+            "gripPixels": [
+              685.7445479805731,
+              486.94235608251034
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.16383624813781017,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "exchange",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 80,
+          "progress": 0.5061728395061729,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                455.88154500595783,
+                403.55013523047967,
+                538.9623978681328,
+                500.9666096838244
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                535.2590434965891,
+                450.2209614675105,
+                629.3721795752715,
+                560.0242559886989
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              519.343379591939,
+              475.48914342311997
+            ],
+            "partPixels": [
+              519.343379591939,
+              475.48914342311997
+            ],
+            "gripPixels": [
+              685.7445479805999,
+              486.94235514724573
+            ],
+            "graspGap": 0,
+            "restGap": 0.19002951393077755,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "carry",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 77,
+          "progress": 0.5246913580246914,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                456.914307066919,
+                402.17427695286136,
+                540.0014567513102,
+                499.5780359966805
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                557.190108077705,
+                446.0143733158533,
+                643.7030915582857,
+                551.6092308605566
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              480.8108168758291,
+              452.22415807156904
+            ],
+            "partPixels": [
+              480.8108168758291,
+              452.22415807156904
+            ],
+            "gripPixels": [
+              685.7445479806,
+              486.942355133261
+            ],
+            "graspGap": 0,
+            "restGap": 0.20603465767319146,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "seat",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.7222222222222222,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                573.6489801150301,
+                415.36102293344976,
+                663.8711551277751,
+                504.28224369146113
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                573.6597321107278,
+                415.338522570571,
+                663.8811658073454,
+                504.25633064267305
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              601.0192376093611,
+              452.90037102723375
+            ],
+            "partPixels": [
+              601.0192376093611,
+              452.9003710272338
+            ],
+            "gripPixels": [
+              685.477340321905,
+              479.8063688109472
+            ],
+            "graspGap": 1.1123893155135927e-16,
+            "restGap": 0.1489226655480037,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "return",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 17,
+          "progress": 0.8950617283950617,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                574.1649186956598,
+                423.9480291873327,
+                664.383003394153,
+                513.0860606567046
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                574.1756405759378,
+                423.92545472993584,
+                664.3929197759377,
+                513.059948957242
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              562.6646793544494,
+              431.9140128199225
+            ],
+            "partPixels": [
+              601.4781024133918,
+              461.530992672584
+            ],
+            "gripPixels": [
+              686.0804872793506,
+              488.03894826172075
+            ],
+            "graspGap": 0.14310433586950805,
+            "restGap": 0.007610014661939168,
+            "gripGap": 5.551115123125783e-17
+          }
+        },
+        {
+          "tag": "recovered",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.1138495574686,
+                551.0795898956491,
+                742.2168902898966,
+                662.6493385997478
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                675.1145833379879,
+                551.0513932206181,
+                742.2177003378316,
+                662.6176841305603
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142467762
+            ],
+            "partPixels": [
+              685.0632608989852,
+              608.9719038270578
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565212
+            ],
+            "graspGap": 0.14892266554800365,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "interrupted",
+          "key": "0:4",
+          "slot": 1,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042682737,
+                737.7192788730291,
+                689.6153096309578
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                668.4389111800828,
+                546.8414042682737,
+                737.7192788730291,
+                689.6153096309578
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547203804
+            ],
+            "partPixels": [
+              682.0089319032938,
+              620.8425854631795
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326746517
+            ],
+            "graspGap": 0.11977681004855996,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "returned",
+          "key": "4:4",
+          "slot": 0,
+          "weapon": 4,
+          "ammo": 4,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            4,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.1145833379879,
+                551.0513932206628,
+                742.2177003378316,
+                662.6176841306104
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "05_Longnight_Sniper__magazine",
+              "bounds": [
+                675.1145833379879,
+                551.0513932206628,
+                742.2177003378316,
+                662.6176841306104
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              663.1869712628023,
+              517.0933142468135
+            ],
+            "partPixels": [
+              685.0632608989852,
+              608.9719038271054
+            ],
+            "gripPixels": [
+              760.4671167095569,
+              683.9757433565808
+            ],
+            "graspGap": 0.14892266554800368,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
