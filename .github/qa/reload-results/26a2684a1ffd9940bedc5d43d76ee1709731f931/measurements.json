@@ -1,0 +1,4956 @@
+{
+  "source": "26a2684a1ffd9940bedc5d43d76ee1709731f931",
+  "results": [
+    {
+      "gun": "lumen",
+      "skin": 0,
+      "name": "潮汐引擎 · Tidal Engine",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0472119422612,
+                544.9925843028109,
+                744.6747678602703,
+                693.4864377716013
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0472119422612,
+                544.9925843028109,
+                744.6747678602703,
+                693.4864377716013
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5391827439045,
+              528.5052450426992
+            ],
+            "partPixels": [
+              687.7653491279299,
+              622.4016528699243
+            ],
+            "gripPixels": [
+              774.3466881066535,
+              700.4910433838585
+            ],
+            "graspGap": 0.13180130802582551,
+            "restGap": 0,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "frame000",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 114,
+          "progress": 0,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0461931964956,
+                544.9926592775113,
+                744.6736309445228,
+                693.4865690329937
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0461931964956,
+                544.9926592775113,
+                744.6736309445228,
+                693.4865690329937
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381452354975,
+              528.5053309863855
+            ],
+            "partPixels": [
+              687.7642836668866,
+              622.4017783706332
+            ],
+            "gripPixels": [
+              774.3455361964519,
+              700.491153291834
+            ],
+            "graspGap": 0.13180130802582565,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame001",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 111,
+          "progress": 0.02631578947368418,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                670.6935060935759,
+                541.9437395828313,
+                741.9349449984215,
+                688.9709622975595
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                670.6935060935759,
+                541.9437395828313,
+                741.9349449984215,
+                688.9709622975595
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              657.8562235626737,
+              526.1334246867145
+            ],
+            "partPixels": [
+              684.2700179508867,
+              618.3578792657822
+            ],
+            "gripPixels": [
+              771.3462725446278,
+              694.5790347576766
+            ],
+            "graspGap": 0.1318013080258256,
+            "restGap": 1.3877787807814457e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame002",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.052631578947368474,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                659.2424473911083,
+                532.802618263702,
+                734.703113187078,
+                676.8941304369567
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                659.2424473911083,
+                532.802618263702,
+                734.703113187078,
+                676.8941304369567
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              645.4918260721637,
+              524.2496960745727
+            ],
+            "partPixels": [
+              675.1012184063496,
+              607.5619922499585
+            ],
+            "gripPixels": [
+              763.5060126114904,
+              678.8947500681221
+            ],
+            "graspGap": 0.1272634250083543,
+            "restGap": 0.006080027661262406,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame003",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 105,
+          "progress": 0.07894736842105265,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                643.2260596650868,
+                519.3189010253642,
+                724.5137711767123,
+                660.8170553017716
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                643.2260596650868,
+                519.3189010253642,
+                724.5137711767123,
+                660.8170553017716
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              621.246977206738,
+              532.674849667186
+            ],
+            "partPixels": [
+              662.3394892229068,
+              592.0062534412316
+            ],
+            "gripPixels": [
+              752.6718043326894,
+              656.5608594354725
+            ],
+            "graspGap": 0.10871497638811098,
+            "restGap": 0.03161344589690613,
+            "gripGap": 6.206335383118183e-17
+          }
+        },
+        {
+          "tag": "frame004",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 102,
+          "progress": 0.10526315789473684,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                625.0991259613447,
+                503.5889125691833,
+                712.8530060023588,
+                642.5820927126747
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                625.0991259613447,
+                503.5889125691833,
+                712.8530060023588,
+                642.5820927126747
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              595.4777377660234,
+              541.4908393461357
+            ],
+            "partPixels": [
+              647.9921227227709,
+              573.5832802743358
+            ],
+            "gripPixels": [
+              740.6151283979922,
+              630.5375009515499
+            ],
+            "graspGap": 0.08578093045335489,
+            "restGap": 0.06389291594008464,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame005",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 99,
+          "progress": 0.13157894736842102,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                607.0334937086036,
+                487.2657035128041,
+                701.0532991055229,
+                623.2507619337998
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                607.0334937086036,
+                487.2657035128041,
+                701.0532991055229,
+                623.2507619337998
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              579.7555304414892,
+              542.395431355861
+            ],
+            "partPixels": [
+              633.8027486147952,
+              554.0878761790246
+            ],
+            "gripPixels": [
+              728.8395677719503,
+              603.5246196575995
+            ],
+            "graspGap": 0.06325337065895761,
+            "restGap": 0.0917184420620886,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame006",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 96,
+          "progress": 0.1578947368421053,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                590.8105449168831,
+                471.8815733406499,
+                690.2510967103643,
+                604.498958071944
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                590.8105449168831,
+                471.8815733406499,
+                690.2510967103643,
+                604.498958071944
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              580.3333075687034,
+              533.4715836197737
+            ],
+            "partPixels": [
+              621.1577867802062,
+              535.305870907908
+            ],
+            "gripPixels": [
+              718.4886224534199,
+              578.0221327609385
+            ],
+            "graspGap": 0.03975911249463243,
+            "restGap": 0.11123068150907979,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame007",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 93,
+          "progress": 0.1842105263157895,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                577.7978603370229,
+                458.8925420404387,
+                681.3951529518583,
+                588.1574723415386
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                577.7978603370229,
+                458.8925420404387,
+                681.3951529518583,
+                588.1574723415386
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              592.6962261797099,
+              519.438213411771
+            ],
+            "partPixels": [
+              611.0808870643741,
+              519.1057513597212
+            ],
+            "gripPixels": [
+              710.3490707503047,
+              556.4380885874598
+            ],
+            "graspGap": 0.016470470317811948,
+            "restGap": 0.12410386834433941,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame008",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 90,
+          "progress": 0.21052631578947367,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                569.0240867319534,
+                449.72254099189126,
+                675.2982840142582,
+                576.2925646991696
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                569.0240867319534,
+                449.72254099189126,
+                675.2982840142582,
+                576.2925646991696
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              602.7578963689435,
+              507.5142273241364
+            ],
+            "partPixels": [
+              604.317580404772,
+              507.46771611294173
+            ],
+            "gripPixels": [
+              704.9460293941784,
+              541.1663984569018
+            ],
+            "graspGap": 0.00135868623005679,
+            "restGap": 0.13118036244824652,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame009",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.23684210526315785,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3809531513402,
+                445.799394476531,
+                672.7305770197986,
+                571.1256219339614
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                564.5068207970136,
+                447.6104174400635,
+                671.9724183549548,
+                573.3306322191718
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              600.6667943659943,
+              504.45320913845677
+            ],
+            "partPixels": [
+              600.6667943659943,
+              504.45320913845677
+            ],
+            "gripPixels": [
+              702.7229195247529,
+              534.62394092718
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.13239162168315274,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame010",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 84,
+          "progress": 0.26315789473684215,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3357295221799,
+                445.750229081548,
+                672.6985560016091,
+                571.060509431434
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                559.6483000145663,
+                456.22096156873715,
+                668.0821233733664,
+                584.0574378934193
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              596.1037179550045,
+              514.075498487365
+            ],
+            "partPixels": [
+              596.1037179550045,
+              514.075498487365
+            ],
+            "gripPixels": [
+              702.695398534586,
+              534.5419168178678
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.13597895905212135,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame011",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 81,
+          "progress": 0.2894736842105263,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3357295217561,
+                445.75022832957495,
+                672.6985560011683,
+                571.0605085789834
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                550.2894815102213,
+                469.0822306861666,
+                661.5211063358458,
+                600.9418992816749
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              587.7405502402845,
+              528.5924678895572
+            ],
+            "partPixels": [
+              587.7405502402845,
+              528.5924678895572
+            ],
+            "gripPixels": [
+              702.6953985341357,
+              534.5419158427447
+            ],
+            "graspGap": 0,
+            "restGap": 0.14377823727757946,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame012",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.3157894736842105,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.335729521499,
+                445.75022779916844,
+                672.6985560009009,
+                571.0605079777041
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                536.2859296220972,
+                483.2261022191658,
+                652.8122453869491,
+                620.8438033467986
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              575.7668177700286,
+              544.7158246466633
+            ],
+            "partPixels": [
+              575.7668177700286,
+              544.7158246466633
+            ],
+            "gripPixels": [
+              702.6953985338627,
+              534.5419151549386
+            ],
+            "graspGap": 0,
+            "restGap": 0.156066749720215,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame013",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.3421052631578947,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3357295213431,
+                445.75022742509407,
+                672.6985560007388,
+                571.0605075536455
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                518.923769205419,
+                496.51166779004734,
+                642.7169034808041,
+                640.7646828182465
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              561.3131759796411,
+              559.88783740196
+            ],
+            "partPixels": [
+              561.3131759796411,
+              559.88783740196
+            ],
+            "gripPixels": [
+              702.6953985336969,
+              534.5419146698564
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.17140007711105562,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame014",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 72,
+          "progress": 0.368421052631579,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3357295212485,
+                445.75022716130434,
+                672.6985560006405,
+                571.0605072546076
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                501.54406375661694,
+                507.33703056852846,
+                632.737123880098,
+                657.5660976368159
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              546.9952260021818,
+              572.086507770613
+            ],
+            "partPixels": [
+              546.9952260021818,
+              572.086507770613
+            ],
+            "gripPixels": [
+              702.6953985335964,
+              534.5419143277862
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.18657400346967506,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame015",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 69,
+          "progress": 0.39473684210526316,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3357295211912,
+                445.7502269753033,
+                672.6985560005808,
+                571.0605070437526
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                489.43032332743917,
+                514.0278366811024,
+                625.6579015503794,
+                667.9804731678205
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              537.019325762449,
+              579.4579988228361
+            ],
+            "partPixels": [
+              537.019325762449,
+              579.4579988228361
+            ],
+            "gripPixels": [
+              702.6953985335355,
+              534.5419140865888
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.19701500129691402,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame016",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.42105263157894735,
+          "rig": "ready",
+          "renderCalls": 45,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                227.99099903758355,
+                651.6870088565283,
+                340.69471446058185,
+                905.7068986313923
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                487.4935711292313,
+                525.7350243337461,
+                623.9397849056112,
+                684.3068743504484
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              533.0300445687398,
+              595.1573102304429
+            ],
+            "partPixels": [
+              533.0300445687398,
+              595.1573102304429
+            ],
+            "gripPixels": [
+              702.6953985334985,
+              534.5419139165322
+            ],
+            "graspGap": 0,
+            "restGap": 0.20568024771618376,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame017",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.4473684210526315,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                323.41727051229134,
+                600.9298332130512,
+                421.31820145365776,
+                812.6077633506138
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                492.6127687240297,
+                623.7687221465812,
+                617.9190575515272,
+                802.0043736564811
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              453.2057361822191,
+              710.9925118333465
+            ],
+            "partPixels": [
+              453.2057361822191,
+              710.9925118333465
+            ],
+            "gripPixels": [
+              702.695398533476,
+              534.5419137966418
+            ],
+            "graspGap": 0,
+            "restGap": 0.2953068257758469,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "frame018",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.4736842105263158,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                416.6948411246237,
+                539.0091443517073,
+                513.6302708567586,
+                710.9241582624281
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                507.86636116730875,
+                792.9195950977615,
+                598.0467255609911,
+                964.3165063798684
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              440.94876481538824,
+              630.3143587118971
+            ],
+            "partPixels": [
+              440.9487648153882,
+              630.3143587118971
+            ],
+            "gripPixels": [
+              702.6953985334625,
+              534.5419137121245
+            ],
+            "graspGap": 5.551115123125783e-17,
+            "restGap": 0.2889860962257118,
+            "gripGap": 3.1031676915590914e-17
+          }
+        },
+        {
+          "tag": "frame019",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 57,
+          "progress": 0.5,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                478.0123348457484,
+                499.87897300265877,
+                578.2310535141471,
+                653.6098853302256
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                515.811124802978,
+                934.6293347415221,
+                575.0136616220118,
+                1084.3359887969343
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              507.2252735659168,
+              580.3924032072985
+            ],
+            "partPixels": [
+              507.2252735659167,
+              580.3924032072985
+            ],
+            "gripPixels": [
+              702.6953985334543,
+              534.5419136525463
+            ],
+            "graspGap": 7.110250420355456e-17,
+            "restGap": 0.23715292772516205,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame020",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.5263157894736843,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                499.31345299130345,
+                494.25098906129796,
+                602.2859930624031,
+                641.3680375681888
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.4302107466317,
+                950.0980945169318,
+                573.667174960269,
+                1097.6092795651464
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              530.7265027066566,
+              567.9805550286676
+            ],
+            "partPixels": [
+              530.7265027066566,
+              567.9805550286676
+            ],
+            "gripPixels": [
+              702.6953985334492,
+              534.5419136105505
+            ],
+            "graspGap": 0,
+            "restGap": 0.21241250345635457,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame021",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 51,
+          "progress": 0.5526315789473684,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                518.8568957485803,
+                489.56641943662146,
+                624.4539341941806,
+                629.4627110558201
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.4302107466292,
+                950.0980944839202,
+                573.6671749602665,
+                1097.6092795332563
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              552.2865847959669,
+              556.1962767593933
+            ],
+            "partPixels": [
+              552.2865847959669,
+              556.1962767593933
+            ],
+            "gripPixels": [
+              702.6953985334462,
+              534.5419135809494
+            ],
+            "graspGap": 2.7755575615628914e-17,
+            "restGap": 0.18712647317250836,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame022",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 48,
+          "progress": 0.5789473684210527,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                536.5258676343941,
+                479.83878061379727,
+                643.8079011349356,
+                614.7384648657725
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.4302107466276,
+                950.0980944606526,
+                573.6671749602648,
+                1097.609279510779
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              571.4799135565237,
+              542.3808088298001
+            ],
+            "partPixels": [
+              571.4799135565237,
+              542.3808088298001
+            ],
+            "gripPixels": [
+              702.6953985334443,
+              534.5419135600854
+            ],
+            "graspGap": 0,
+            "restGap": 0.1640564974086576,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame023",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.6052631578947368,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                550.1049926411978,
+                468.0436818170556,
+                658.0205337691575,
+                599.0344575834918
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.4302107466268,
+                950.0980944442531,
+                573.667174960264,
+                1097.6092794949366
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              585.9238040427605,
+              527.9735950951076
+            ],
+            "partPixels": [
+              585.9238040427605,
+              527.9735950951076
+            ],
+            "gripPixels": [
+              702.6953985334433,
+              534.5419135453802
+            ],
+            "graspGap": 0,
+            "restGap": 0.1470818512453076,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame024",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 42,
+          "progress": 0.631578947368421,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                559.1380982077404,
+                456.75114299021095,
+                666.9732849039804,
+                584.6079552652404
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.430210746626,
+                950.0980944326947,
+                573.6671749602632,
+                1097.6092794837707
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              595.2805811956723,
+              514.7861645806026
+            ],
+            "partPixels": [
+              595.2805811956723,
+              514.7861645806026
+            ],
+            "gripPixels": [
+              702.6953985334426,
+              534.541913535016
+            ],
+            "graspGap": 0,
+            "restGap": 0.13708081657624563,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame025",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 39,
+          "progress": 0.6578947368421053,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": true,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                564.0405663327031,
+                444.8004180588592,
+                671.5058109096566,
+                570.5139407190935
+              ]
+            },
+            "original": {
+              "visible": false,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                512.7823151369312,
+                943.6063214843144,
+                573.5865940455869,
+                1088.895151361491
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              600.1798523568982,
+              501.7235474492165
+            ],
+            "partPixels": [
+              600.1798523568982,
+              501.72354744921654
+            ],
+            "gripPixels": [
+              702.5555262835887,
+              531.1893093649035
+            ],
+            "graspGap": 1.1102230246251565e-16,
+            "restGap": 0.13271764450910728,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame026",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.6842105263157895,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2569944263105,
+                434.38076802477036,
+                672.5194780709521,
+                559.2206573254161
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3134184476764,
+                434.2609893087671,
+                672.5698279025137,
+                559.0766520797246
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              601.3754808850989,
+              490.8840821570253
+            ],
+            "partPixels": [
+              601.3754808850989,
+              490.8840821570253
+            ],
+            "gripPixels": [
+              702.2421322009261,
+              523.760469416165
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.1318013080258255,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame027",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 33,
+          "progress": 0.7105263157894737,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2668423401074,
+                439.52512273365164,
+                672.5768759195548,
+                564.5832041323966
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3233601876323,
+                439.4052581206945,
+                672.6270061845024,
+                564.4385094878364
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              600.7025571263267,
+              496.04171473741656
+            ],
+            "partPixels": [
+              601.4226074896237,
+              496.02664321552294
+            ],
+            "gripPixels": [
+              702.4463537031237,
+              528.5886721173272
+            ],
+            "graspGap": 0.0006269164087879694,
+            "restGap": 0.13151491959933698,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame028",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 30,
+          "progress": 0.736842105263158,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2781177722158,
+                445.36640896863634,
+                672.6429518616089,
+                570.6798670374761
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3347431070908,
+                445.24643747332914,
+                672.6928338300349,
+                570.5343774721766
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              582.0627263876331,
+              501.745604745235
+            ],
+            "partPixels": [
+              601.4765056504572,
+              501.8689134208883
+            ],
+            "gripPixels": [
+              702.6757410257427,
+              534.0693145248565
+            ],
+            "graspGap": 0.017295912261798062,
+            "restGap": 0.1237014019129538,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame029",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 27,
+          "progress": 0.7631578947368421,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2790948686993,
+                445.87020771019445,
+                672.6486953954278,
+                571.2060652694817
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3357295211027,
+                445.7502265341922,
+                672.6985560004889,
+                571.0605065436982
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              555.6002123553448,
+              498.73690200143625
+            ],
+            "partPixels": [
+              601.4811732973171,
+              502.37294398953276
+            ],
+            "gripPixels": [
+              702.6953985334416,
+              534.5419135145765
+            ],
+            "graspGap": 0.04446740277164389,
+            "restGap": 0.10802558355975986,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame030",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 24,
+          "progress": 0.7894736842105263,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2790948686993,
+                445.87020770921504,
+                672.6486953954278,
+                571.2060652683714
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3357295211027,
+                445.750226533213,
+                672.6985560004889,
+                571.0605065425882
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              541.8548985858193,
+              489.18581505396475
+            ],
+            "partPixels": [
+              601.4811732973171,
+              502.3729439884762
+            ],
+            "gripPixels": [
+              702.6953985334416,
+              534.5419135133067
+            ],
+            "graspGap": 0.07117154836913527,
+            "restGap": 0.08284952872114221,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame031",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 21,
+          "progress": 0.8157894736842105,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.2790948686993,
+                445.87020770852484,
+                672.6486953954278,
+                571.2060652675889
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.3357295211027,
+                445.7502265325228,
+                672.6985560004889,
+                571.0605065418058
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              546.146167654839,
+              475.6173976018359
+            ],
+            "partPixels": [
+              601.4811732973171,
+              502.3729439877316
+            ],
+            "gripPixels": [
+              702.6953985334416,
+              534.5419135124117
+            ],
+            "graspGap": 0.09746669712902453,
+            "restGap": 0.0475026526319247,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame032",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 18,
+          "progress": 0.8421052631578947,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                565.3243409948493,
+                445.9193947659775,
+                672.6807307666311,
+                571.2711945951713
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                565.380953149564,
+                445.79939086095965,
+                672.7305770179514,
+                571.1256178353617
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              558.5239396520584,
+              463.7381948234006
+            ],
+            "partPixels": [
+              601.5159284092072,
+              502.4362002140301
+            ],
+            "gripPixels": [
+              702.7229195228657,
+              534.6239362386042
+            ],
+            "graspGap": 0.12215626311424702,
+            "restGap": 0.013002804888219074,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame033",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.868421052631579,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                572.7726096685914,
+                453.8649152553903,
+                677.9066757658535,
+                581.6764677329436
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                572.8255118411138,
+                453.7414018880166,
+                677.9540819533296,
+                581.5281749332764
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              571.1463672701535,
+              465.36189518922595
+            ],
+            "partPixels": [
+              607.2450332516157,
+              512.5892016778892
+            ],
+            "gripPixels": [
+              707.2785081914647,
+              547.8629641553168
+            ],
+            "graspGap": 0.13180130802582554,
+            "restGap": 6.938893903907228e-18,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame034",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.8947368421052632,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                590.7666044269014,
+                472.0119117970804,
+                690.2101406074177,
+                604.6520924129304
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                590.8105449088337,
+                471.88156283861423,
+                690.2510967018189,
+                604.4989462805252
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              587.9439689993095,
+              478.30420944217946
+            ],
+            "partPixels": [
+              621.1577867719285,
+              535.3058596509985
+            ],
+            "gripPixels": [
+              718.4886224447089,
+              578.0221190298079
+            ],
+            "graspGap": 0.13180130802582557,
+            "restGap": 6.938893903907228e-18,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame035",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 9,
+          "progress": 0.9210526315789473,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                615.9058954224547,
+                495.54024528587564,
+                706.8638708818083,
+                633.1075884729045
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                615.9374701062918,
+                495.40331385544226,
+                706.8947718454178,
+                632.9504595027555
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              610.5660010285083,
+              494.60272513722515
+            ],
+            "partPixels": [
+              640.7821727792697,
+              563.8590567881987
+            ],
+            "gripPixels": [
+              734.6118814418307,
+              616.9950881185915
+            ],
+            "graspGap": 0.1318013080258256,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame036",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 6,
+          "progress": 0.9473684210526316,
+          "rig": "ready",
+          "renderCalls": 43,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                643.2075992222633,
+                519.4602027658005,
+                724.4948309737572,
+                660.9762740318187
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                643.2260596280302,
+                519.318870009863,
+                724.5137711359991,
+                660.8170208152623
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              634.3924503920063,
+              510.79496606740435
+            ],
+            "partPixels": [
+              662.3394891843226,
+              592.0062205129287
+            ],
+            "gripPixels": [
+              752.6718042913658,
+              656.5608182456136
+            ],
+            "graspGap": 0.13180130802582557,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame037",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 29,
+          "allAmmo": [
+            29,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 3,
+          "progress": 0.9736842105263158,
+          "rig": "ready",
+          "renderCalls": 42,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                665.6903817276499,
+                538.2913336312973,
+                738.7767479555822,
+                683.9019867524219
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                665.6982967169903,
+                538.1478497330502,
+                738.7852170375235,
+                683.7399761237847
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              653.6196915158686,
+              523.3946719103137
+            ],
+            "partPixels": [
+              680.2660225175747,
+              613.6779003687551
+            ],
+            "gripPixels": [
+              767.9170182238595,
+              687.7619947307685
+            ],
+            "graspGap": 0.13180130802582551,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame038",
+          "key": "0:0",
+          "slot": 0,
+          "weapon": 0,
+          "ammo": 30,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": {
+              "visible": false,
+              "name": "Incoming reload magazine",
+              "bounds": [
+                675.0426036221764,
+                545.1353389506086,
+                744.6696520385489,
+                693.6484245412548
+              ]
+            },
+            "original": {
+              "visible": true,
+              "name": "01_Dawn_AR__magazine",
+              "bounds": [
+                675.0461930270326,
+                544.9925701355132,
+                744.6736307554029,
+                693.4864680355466
+              ]
+            },
+            "cell": null
+          },
+          "contact": {
+            "supportPixels": [
+              661.5381450629135,
+              528.5052547171824
+            ],
+            "partPixels": [
+              687.7642834896527,
+              622.4016831980227
+            ],
+            "gripPixels": [
+              774.3455360048376,
+              700.4910326695941
+            ],
+            "graspGap": 0.13180130802582563,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    },
+    {
+      "gun": "corona",
+      "skin": 0,
+      "name": "深渊巨口 · Abyssal Maw",
+      "samples": [
+        {
+          "tag": "ready",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923822,
+                860.3762500484487,
+                462.4696351857131,
+                1002.3772940225988
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107437
+            ],
+            "partPixels": [
+              636.3582207877564,
+              517.9863431637194
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.583096404594
+            ],
+            "graspGap": 0.03288515682140967,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame000",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 138,
+          "progress": 0,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.72942817720195,
+                860.3767746932845,
+                462.46963421869555,
+                1002.3778677280095
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299033001497,
+              521.6580907956703
+            ],
+            "partPixels": [
+              636.3582198335536,
+              517.9866809688491
+            ],
+            "gripPixels": [
+              772.8175084767122,
+              700.5836338820731
+            ],
+            "graspGap": 0.032885156821409675,
+            "restGap": 3.1031676915590914e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame001",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 135,
+          "progress": 0.021739130434782594,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                323.26280073146745,
+                856.9826564536065,
+                460.41100259092474,
+                999.2715440927909
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              666.2678957202568,
+              520.0870004938288
+            ],
+            "partPixels": [
+              634.2253818886779,
+              516.4028074010314
+            ],
+            "gripPixels": [
+              771.3973955810646,
+              696.7702923856996
+            ],
+            "graspGap": 0.03288515682140967,
+            "restGap": 2.7755575615628914e-17,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame002",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 132,
+          "progress": 0.04347826086956519,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                316.5937738373294,
+                847.4931914081884,
+                454.8481913107575,
+                990.5135691022596
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              659.4937413791137,
+              516.3890014987489
+            ],
+            "partPixels": [
+              627.5833702367888,
+              513.5035948519201
+            ],
+            "gripPixels": [
+              767.5416089870049,
+              686.3788664289528
+            ],
+            "graspGap": 0.032494503760491136,
+            "restGap": 0.0010531602604715504,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame003",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 129,
+          "progress": 0.06521739130434778,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                311.5712217967456,
+                823.8721414957226,
+                450.5511594709102,
+                966.280709737469
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              641.2979691995666,
+              516.7611808699646
+            ],
+            "partPixels": [
+              610.1452005583544,
+              521.9539748721812
+            ],
+            "gripPixels": [
+              761.8969495909322,
+              671.0540897552476
+            ],
+            "graspGap": 0.03174492143905824,
+            "restGap": 0.012769226976376695,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame004",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 126,
+          "progress": 0.08695652173913049,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                315.01891442164833,
+                778.6242482109786,
+                452.8060850911951,
+                916.7860135055447
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              612.7171172921406,
+              523.2769136597512
+            ],
+            "partPixels": [
+              583.4968639004483,
+              539.3310314242923
+            ],
+            "gripPixels": [
+              755.1140946321766,
+              652.4314268789888
+            ],
+            "graspGap": 0.039517746681463864,
+            "restGap": 0.03671743788754919,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame005",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 123,
+          "progress": 0.10869565217391308,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                326.8576617154826,
+                718.7215247460183,
+                461.14838325218386,
+                848.97018270621
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              577.2319639168707,
+              535.3217433650614
+            ],
+            "partPixels": [
+              551.933698942916,
+              558.1150251277948
+            ],
+            "gripPixels": [
+              747.800636341057,
+              632.0452854018978
+            ],
+            "graspGap": 0.04933809397979521,
+            "restGap": 0.07171843940958415,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "frame006",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 120,
+          "progress": 0.13043478260869568,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                345.6623996308182,
+                651.7642766144096,
+                474.19467779642105,
+                771.3704063385994
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              539.1361150070898,
+              549.0187164387073
+            ],
+            "partPixels": [
+              520.3020878412591,
+              570.7650937075487
+            ],
+            "gripPixels": [
+              740.4920889942243,
+              611.2861324667247
+            ],
+            "graspGap": 0.051565578773599345,
+            "restGap": 0.11435458122812726,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame007",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 117,
+          "progress": 0.15217391304347827,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                368.5376194900894,
+                586.127163031991,
+                489.69032757892694,
+                693.2944606978892
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              504.10252984021923,
+              557.5209689312155
+            ],
+            "partPixels": [
+              493.60651611545154,
+              571.3446539657639
+            ],
+            "gripPixels": [
+              733.6394772490798,
+              591.3968275182782
+            ],
+            "graspGap": 0.0441922705060395,
+            "restGap": 0.15894511981591858,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame008",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 114,
+          "progress": 0.17391304347826086,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                391.6400366494092,
+                528.64718344634,
+                507.7911636050902,
+                623.4006905131001
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              478.59635563866436,
+              553.7351614329625
+            ],
+            "partPixels": [
+              475.70246499535006,
+              558.0141346437026
+            ],
+            "gripPixels": [
+              727.6113327894893,
+              573.4942376703308
+            ],
+            "graspGap": 0.02997294507333144,
+            "restGap": 0.19955387241155534,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame009",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 111,
+          "progress": 0.19565217391304346,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                410.74191057234896,
+                484.33972015038324,
+                523.2409811257814,
+                568.531719907319
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              466.6425336203005,
+              536.0694092296745
+            ],
+            "partPixels": [
+              467.36961679362986,
+              535.3347393022806
+            ],
+            "gripPixels": [
+              722.7079165817802,
+              558.6041776459928
+            ],
+            "graspGap": 0.013865072639012177,
+            "restGap": 0.2314506992132908,
+            "gripGap": 5.721958498152797e-17
+          }
+        },
+        {
+          "tag": "frame010",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 108,
+          "progress": 0.21739130434782605,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                422.61209912832845,
+                456.407100181662,
+                532.5027861499369,
+                533.623269005871
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              465.14831317655626,
+              514.1786383644222
+            ],
+            "partPixels": [
+              465.5153291805234,
+              513.7333308079643
+            ],
+            "gripPixels": [
+              719.1858631665203,
+              547.7028332087864
+            ],
+            "graspGap": 0.002172458967810864,
+            "restGap": 0.2504508404605927,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame011",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 105,
+          "progress": 0.23913043478260865,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                424.9521263138134,
+                445.33752973572524,
+                534.4896737363321,
+                520.7026192907568
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              465.650583383137,
+              503.3605237311335
+            ],
+            "partPixels": [
+              465.650583383137,
+              503.3605237311335
+            ],
+            "gripPixels": [
+              717.2921152670538,
+              541.7633469079857
+            ],
+            "graspGap": 0,
+            "restGap": 0.25349086182074854,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame012",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 102,
+          "progress": 0.26086956521739135,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                427.39171883926446,
+                441.7456672095187,
+                536.4513132179479,
+                514.5148483233619
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              467.4171387172825,
+              498.2923854423774
+            ],
+            "partPixels": [
+              467.4171387172825,
+              498.2923854423774
+            ],
+            "gripPixels": [
+              717.0407983750282,
+              540.9708095176943
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.2513151498837603,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame013",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 99,
+          "progress": 0.28260869565217395,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                431.79728593506616,
+                437.48534909755995,
+                539.6961909259898,
+                505.85301084699245
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              470.5421237954226,
+              491.3730039647383
+            ],
+            "partPixels": [
+              470.5421237954226,
+              491.3730039647383
+            ],
+            "gripPixels": [
+              717.0407983759411,
+              540.9708073897615
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.24751844670444892,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame014",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 96,
+          "progress": 0.30434782608695654,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                437.3697151112454,
+                432.3991342381814,
+                543.4480618770796,
+                495.1956047824517
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              474.4103837600494,
+              482.8745051722934
+            ],
+            "partPixels": [
+              474.41038376004934,
+              482.8745051722934
+            ],
+            "gripPixels": [
+              717.0407983764949,
+              540.9708058892628
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.24291338527732437,
+            "gripGap": 5.721958498152797e-17
+          }
+        },
+        {
+          "tag": "frame015",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 93,
+          "progress": 0.32608695652173914,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                443.2712971376844,
+                427.34062243774855,
+                547.0387212498828,
+                484.24103517828286
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              478.4235771771478,
+              474.15253101954045
+            ],
+            "partPixels": [
+              478.4235771771478,
+              474.15253101954045
+            ],
+            "gripPixels": [
+              717.0407983768308,
+              540.9708048312912
+            ],
+            "graspGap": 0,
+            "restGap": 0.23826309134439833,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame016",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 90,
+          "progress": 0.34782608695652173,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                447.11585780463724,
+                421.4025748429548,
+                550.4393222656113,
+                474.61319152351456
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              481.9907977769573,
+              466.4945242244512
+            ],
+            "partPixels": [
+              481.9907977769573,
+              466.4945242244512
+            ],
+            "gripPixels": [
+              717.0407983770345,
+              540.9708040853943
+            ],
+            "graspGap": 0,
+            "restGap": 0.234251811033689,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame017",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 87,
+          "progress": 0.3695652173913043,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                449.35492963211533,
+                415.1465282683066,
+                553.9517706977263,
+                470.4751052035463
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              484.51821337728006,
+              461.1286598869351
+            ],
+            "partPixels": [
+              484.51821337728006,
+              461.1286598869351
+            ],
+            "gripPixels": [
+              717.0407983771581,
+              540.9708035595534
+            ],
+            "graspGap": 0,
+            "restGap": 0.23148543086737053,
+            "gripGap": 2.7755575615628914e-17
+          }
+        },
+        {
+          "tag": "frame018",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 84,
+          "progress": 0.3913043478260869,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                450.1731870444907,
+                412.9727662162079,
+                555.1655160949782,
+                469.2610910616031
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              485.42296931754726,
+              459.2473516998515
+            ],
+            "partPixels": [
+              485.42296931754726,
+              459.2473516998515
+            ],
+            "gripPixels": [
+              717.040798377233,
+              540.9708031888682
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.23051522703830452,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame019",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 81,
+          "progress": 0.4130434782608695,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                454.1536204347743,
+                412.67690950199744,
+                558.8352535277783,
+                468.98606613257914
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              489.34521199688373,
+              458.8091868279149
+            ],
+            "partPixels": [
+              489.34521199688373,
+              458.8091868279149
+            ],
+            "gripPixels": [
+              717.0407983772785,
+              540.9708029275712
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.22749504922874822,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame020",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 78,
+          "progress": 0.4347826086956522,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                464.191862488545,
+                411.9351845566533,
+                568.0653924529338,
+                468.2917284624715
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              499.2260971191132,
+              457.70445696527105
+            ],
+            "partPixels": [
+              499.2260971191132,
+              457.70445696527105
+            ],
+            "gripPixels": [
+              717.040798377306,
+              540.97080274339
+            ],
+            "graspGap": 1.3877787807814457e-17,
+            "restGap": 0.21980324316536448,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame021",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 75,
+          "progress": 0.4565217391304348,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                478.5866902848337,
+                410.8756392900308,
+                581.3300173768555,
+                467.28702700893274
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              513.4664593069637,
+              456.10999177999594
+            ],
+            "partPixels": [
+              513.4664593069637,
+              456.10999177999594
+            ],
+            "gripPixels": [
+              717.0407983773227,
+              540.9708026135704
+            ],
+            "graspGap": 0,
+            "restGap": 0.20852247045669392,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame022",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 72,
+          "progress": 0.4782608695652174,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                495.7935759455848,
+                409.62557208412966,
+                597.1129807780499,
+                466.08013075910293
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              530.4759200423166,
+              454.20179675929097
+            ],
+            "partPixels": [
+              530.4759200423166,
+              454.20179675929097
+            ],
+            "gripPixels": [
+              717.040798377333,
+              540.9708025220705
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.194794357727747,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame023",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 69,
+          "progress": 0.5,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                514.3982917622905,
+                408.29860299612574,
+                614.0461011849604,
+                464.7700117912769
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              548.8091096461706,
+              452.1405021899516
+            ],
+            "partPixels": [
+              548.8091096461706,
+              452.1405021899516
+            ],
+            "gripPixels": [
+              717.040798377339,
+              540.9708024575807
+            ],
+            "graspGap": 0,
+            "restGap": 0.17980077112638737,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame024",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 66,
+          "progress": 0.5217391304347826,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                533.1581661815292,
+                406.988233814242,
+                630.976731546438,
+                463.44246845379183
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              567.2328722716608,
+              450.06410248885373
+            ],
+            "partPixels": [
+              567.2328722716608,
+              450.06410248885373
+            ],
+            "gripPixels": [
+              717.0407983773428,
+              540.9708024121289
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.16473437579513314,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame025",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 63,
+          "progress": 0.5434782608695652,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                551.0427885817797,
+                405.76667231463057,
+                646.978323311177,
+                462.16967931819084
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              584.7375955110496,
+              448.08661718653275
+            ],
+            "partPixels": [
+              584.7375955110496,
+              448.0866171865327
+            ],
+            "gripPixels": [
+              717.0407983773451,
+              540.9708023800957
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.15073826730975465,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame026",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 60,
+          "progress": 0.5652173913043479,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                567.2108887599808,
+                404.6871908311586,
+                661.3232778092151,
+                461.01202450213174
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              600.5113187914137,
+              446.3007312889575
+            ],
+            "partPixels": [
+              600.5113187914137,
+              446.3007312889575
+            ],
+            "gripPixels": [
+              717.0407983773465,
+              540.9708023575199
+            ],
+            "graspGap": 0,
+            "restGap": 0.13879451342636276,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame027",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 57,
+          "progress": 0.5869565217391304,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                580.9668865825539,
+                403.78850097769276,
+                673.4350227013139,
+                460.0210844485423
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              613.8930232867824,
+              444.7827074072563
+            ],
+            "partPixels": [
+              613.8930232867824,
+              444.7827074072563
+            ],
+            "gripPixels": [
+              717.0407983773473,
+              540.9708023416094
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.12956536241935868,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame028",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 54,
+          "progress": 0.6086956521739131,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                591.7036003072666,
+                399.3350789165986,
+                682.8468260100994,
+                455.3725924677797
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              624.3087529842695,
+              439.7418764824735
+            ],
+            "partPixels": [
+              624.3087529842695,
+              439.7418764824735
+            ],
+            "gripPixels": [
+              716.854065945023,
+              537.2123165824202
+            ],
+            "graspGap": 0,
+            "restGap": 0.12325552854829691,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame029",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 51,
+          "progress": 0.6304347826086957,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                598.8487206756946,
+                391.50092178795495,
+                689.1055887378658,
+                447.2740858979913
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              631.2203877207145,
+              431.4043403393686
+            ],
+            "partPixels": [
+              631.2203877207145,
+              431.4043403393686
+            ],
+            "gripPixels": [
+              716.4879400875947,
+              529.9048058038798
+            ],
+            "graspGap": 0,
+            "restGap": 0.11962654094906161,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame030",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 48,
+          "progress": 0.6521739130434783,
+          "rig": "ready",
+          "renderCalls": 44,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": true,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.813599263584,
+                394.3046777416332,
+                691.6629651516207,
+                450.127564922017
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              628.1174331330626,
+              434.3862889376863
+            ],
+            "partPixels": [
+              628.1174331330626,
+              434.3862889376863
+            ],
+            "gripPixels": [
+              716.6378777727984,
+              532.8877669943481
+            ],
+            "graspGap": 1.5515838457795457e-17,
+            "restGap": 0.11054088285737025,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame031",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 45,
+          "progress": 0.6739130434782609,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8616446105343,
+                399.6963499294212,
+                691.6769368485733,
+                455.6636109422192
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              614.5269875767249,
+              440.64059947335846
+            ],
+            "partPixels": [
+              614.5269875767249,
+              440.64059947335846
+            ],
+            "gripPixels": [
+              716.9048096117529,
+              538.2315088038142
+            ],
+            "graspGap": 6.938893903907228e-18,
+            "restGap": 0.09251921212197467,
+            "gripGap": 1.3877787807814457e-17
+          }
+        },
+        {
+          "tag": "frame032",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 42,
+          "progress": 0.6956521739130435,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986297,
+                402.4603534839023,
+                691.6661659662562,
+                458.50355491075186
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              599.1708572947798,
+              444.6120178941021
+            ],
+            "partPixels": [
+              599.1708572947798,
+              444.6120178941021
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023102359
+            ],
+            "graspGap": 0,
+            "restGap": 0.07221226956766119,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame033",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 39,
+          "progress": 0.7173913043478262,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986297,
+                402.4603534822562,
+                691.6661659662562,
+                458.5035549091542
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              586.2875109319069,
+              445.9500087127147
+            ],
+            "partPixels": [
+              586.2875109319069,
+              445.9500087127147
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023082869
+            ],
+            "graspGap": 0,
+            "restGap": 0.05631848310690479,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame034",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 36,
+          "progress": 0.7391304347826086,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986298,
+                402.4603534810962,
+                691.6661659662564,
+                458.5035549080284
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              577.7421482664389,
+              447.3336515520242
+            ],
+            "partPixels": [
+              577.7421482664389,
+              447.3336515520242
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023069135
+            ],
+            "graspGap": 0,
+            "restGap": 0.04786840417109305,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame035",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 33,
+          "progress": 0.7608695652173914,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986298,
+                402.46035348027874,
+                691.6661659662564,
+                458.5035549072349
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              573.6628703310514,
+              448.45459900202104
+            ],
+            "partPixels": [
+              573.6628703310514,
+              448.45459900202104
+            ],
+            "gripPixels": [
+              717.0407983773484,
+              540.9708023059454
+            ],
+            "graspGap": 0,
+            "restGap": 0.045647803618524524,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame036",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 30,
+          "progress": 0.782608695652174,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986298,
+                402.4603534797027,
+                691.6661659662564,
+                458.5035549066758
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              573.3837765280389,
+              448.911967054716
+            ],
+            "partPixels": [
+              573.3837765280389,
+              448.911967054716
+            ],
+            "gripPixels": [
+              717.0407983773487,
+              540.9708023052634
+            ],
+            "graspGap": 0,
+            "restGap": 0.0466637019196527,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame037",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 27,
+          "progress": 0.8043478260869565,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986298,
+                402.4603534792967,
+                691.6661659662564,
+                458.5035549062818
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              563.9655045644391,
+              448.0459973329288
+            ],
+            "partPixels": [
+              563.9655045644391,
+              448.0459973329288
+            ],
+            "gripPixels": [
+              717.0407983773487,
+              540.9708023047828
+            ],
+            "graspGap": 0,
+            "restGap": 0.033257249732788666,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame038",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 24,
+          "progress": 0.8260869565217391,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                601.8650127986298,
+                402.4603534790106,
+                691.6661659662564,
+                458.5035549060041
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              548.6478454288394,
+              446.6376042574133
+            ],
+            "partPixels": [
+              548.6478454288394,
+              446.6376042574133
+            ],
+            "gripPixels": [
+              717.0407983773487,
+              540.9708023044441
+            ],
+            "graspGap": 0,
+            "restGap": 0.032233901021664124,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame039",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 21,
+          "progress": 0.8478260869565217,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                603.4365750228166,
+                405.56438734070264,
+                693.5326101451446,
+                461.2340488557345
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              546.3804513500371,
+              452.2212938480932
+            ],
+            "partPixels": [
+              550.4766454488853,
+              448.77305516933484
+            ],
+            "gripPixels": [
+              718.4483577130457,
+              545.396469917749
+            ],
+            "graspGap": 0.006256538077770412,
+            "restGap": 0.036499346265985645,
+            "gripGap": 6.206335383118183e-17
+          }
+        },
+        {
+          "tag": "frame040",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 18,
+          "progress": 0.8695652173913043,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                609.0433012587076,
+                415.92101762884454,
+                700.1081831310554,
+                470.85956008049595
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              544.5546912962049,
+              470.1086655095608
+            ],
+            "partPixels": [
+              558.8976771488651,
+              456.34021938774214
+            ],
+            "gripPixels": [
+              723.4798208305292,
+              560.9694737227207
+            ],
+            "graspGap": 0.02254513598216221,
+            "restGap": 0.04799157318676687,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame041",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 15,
+          "progress": 0.8913043478260869,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                617.8387208077834,
+                430.85578263568124,
+                710.1882499806306,
+                485.6499795318495
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              553.0742488267553,
+              491.07264953270135
+            ],
+            "partPixels": [
+              571.9136363776522,
+              467.5748377169564
+            ],
+            "gripPixels": [
+              731.4010468980217,
+              584.7970082227897
+            ],
+            "graspGap": 0.033187012996119154,
+            "restGap": 0.05522298051774106,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame042",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 12,
+          "progress": 0.9130434782608696,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                628.8242631767889,
+                448.858452522865,
+                722.4360233966999,
+                503.71719976528664
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              577.9055802033148,
+              505.8447790496409
+            ],
+            "partPixels": [
+              587.8708883896649,
+              480.7259101275922
+            ],
+            "gripPixels": [
+              741.336192214643,
+              613.70594310316
+            ],
+            "graspGap": 0.02947005621258219,
+            "restGap": 0.047344501375905144,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame043",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 9,
+          "progress": 0.9347826086956522,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                640.7176884826766,
+                467.66674761683703,
+                735.3440215510042,
+                522.9209675011432
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              614.3301468661463,
+              511.20778234643205
+            ],
+            "partPixels": [
+              604.8183233810107,
+              494.11722223711797
+            ],
+            "gripPixels": [
+              752.1345708976924,
+              644.1678970544502
+            ],
+            "graspGap": 0.021258274038928545,
+            "restGap": 0.025987643009854886,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame044",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 6,
+          "progress": 0.9565217391304348,
+          "rig": "ready",
+          "renderCalls": 41,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                651.8431034246875,
+                484.7254502296189,
+                747.148387722185,
+                540.6665510538558
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              648.181317092369,
+              512.4967758319888
+            ],
+            "partPixels": [
+              620.4034373849461,
+              506.0459305622084
+            ],
+            "gripPixels": [
+              762.2667227982391,
+              672.0622785861426
+            ],
+            "graspGap": 0.029414030629202472,
+            "restGap": 0.00484911887354507,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame045",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 5,
+          "allAmmo": [
+            30,
+            5,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 3,
+          "progress": 0.9782608695652174,
+          "rig": "ready",
+          "renderCalls": 40,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                660.1503687596298,
+                497.17629858052425,
+                755.820902479378,
+                554.6093332140856
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              663.9032336161398,
+              518.3674486094496
+            ],
+            "partPixels": [
+              631.8927787891491,
+              514.6665090702819
+            ],
+            "gripPixels": [
+              769.8475899367942,
+              692.6000923794174
+            ],
+            "graspGap": 0.03288515682140964,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        },
+        {
+          "tag": "frame046",
+          "key": "1:0",
+          "slot": 0,
+          "weapon": 1,
+          "ammo": 6,
+          "allAmmo": [
+            30,
+            6,
+            8,
+            50,
+            5,
+            0,
+            0,
+            0
+          ],
+          "remaining": 0,
+          "progress": null,
+          "rig": "ready",
+          "renderCalls": 39,
+          "parts": {
+            "incoming": null,
+            "original": null,
+            "cell": {
+              "visible": false,
+              "name": "Corona charge cell",
+              "bounds": [
+                325.7294292923822,
+                860.376250048503,
+                462.4696351857131,
+                1002.3772940226581
+              ]
+            }
+          },
+          "contact": {
+            "supportPixels": [
+              668.4299042622125,
+              521.6577457107795
+            ],
+            "partPixels": [
+              636.3582207877564,
+              517.9863431637544
+            ],
+            "gripPixels": [
+              772.8175095326683,
+              700.5830964046497
+            ],
+            "graspGap": 0.03288515682140967,
+            "restGap": 0,
+            "gripGap": 0
+          }
+        }
+      ]
+    }
+  ],
+  "errors": []
+}
