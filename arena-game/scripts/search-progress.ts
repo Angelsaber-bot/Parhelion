@@ -50,6 +50,14 @@ function penalizeStall(steps: Decision[], bounds: MapData['bounds'], start: numb
   }
 }
 
+function stayedUnseen(steps: Decision[], end: number, horizon: number) {
+  if (end + horizon >= steps.length) return false;
+  for (let j = end + 1; j <= end + horizon; j++) {
+    if (steps[j].reset || steps[j].obs[0] > 0) return false;
+  }
+  return true;
+}
+
 export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds'], period: number, tickRate: number) {
   const horizon = Math.max(2, Math.round(3 * tickRate / period));
   let unseenSteps = 0, unseenStartX = 0, unseenStartZ = 0, searchReach = 0;
@@ -141,8 +149,7 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
         if (clearRetreat) {
           clearRetreatWindows++;
           // Wait for a full follow-up window: backing up can open a sightline.
-          const following = steps.slice(i + 1, i + 1 + horizon);
-          const unsuccessful = following.length === horizon && following.every(s => !s.reset && s.obs[0] === 0);
+          const unsuccessful = stayedUnseen(steps, i, horizon);
           const clearAndUnhurt = steps.slice(start, i + 1).every(({ obs: view }) =>
             view[5] >= steps[start].obs[5] && view[scene + 6] >= .125 && view[scene + 8] >= .125);
           if (unsuccessful && clearAndUnhurt && negativeCredits < 8) {
@@ -164,21 +171,13 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
         penalizeStall(steps, bounds, i + 1 - count, i, period / tickRate);
         negativeCredits++;
       }
-      if (route.length >= 3) {
+      if (route.length >= 3 && stayedUnseen(steps, i, horizon)) {
         const path = route.join('/');
         const attempts = unsuccessful.get(path) ?? 0;
-        // Give a useful approach time to reveal a rival. Never look through a respawn.
-        let revealed = false;
-        for (let j = i + 1; j < Math.min(steps.length, i + 1 + horizon); j++) {
-          if (steps[j].reset) break;
-          if (steps[j].obs[0] > 0) { revealed = true; break; }
-        }
-        if (!revealed) {
-          unsuccessful.set(path, attempts + 1);
-          if (attempts >= 2 && negativeCredits < 8) {
-            steps[i - 1].reward -= .01;
-            negativeCredits++;
-          }
+        unsuccessful.set(path, attempts + 1);
+        if (attempts >= 2 && negativeCredits < 8) {
+          steps[i - 1].reward -= .01;
+          negativeCredits++;
         }
       }
       previousSearchStalled = range < 1.5;

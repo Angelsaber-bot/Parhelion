@@ -164,6 +164,14 @@ describe('self-play search outcomes', () => {
     expect(result.rewards.slice(14, 16)).toEqual([0, 0]);
     for (const r of result.rewards.slice(16, 20)) expect(r).toBeCloseTo(.005);
   });
+  it('waits for a full unseen follow-up before treating another lap as a failure', () => {
+    const lap = (i: number): [number, number, number] => [(i % 15) * .72, 0, 0];
+    const debit = (length: number, resetAt = -1) => measuredTrial(lap, length, resetAt).rewards[43];
+    expect(debit(59)).toBe(0);
+    expect(debit(60, 58)).toBe(0);
+    expect(debit(60)).toBeCloseTo(-.01);
+    expect(measuredTrial(i => [lap(i)[0], 0, Number(i === 59)], 60).rewards[43]).toBe(0);
+  });
   it('reduces credit for repeatedly following the same unsuccessful path', () => {
     const lap = (i: number): [number, number, number] => [(i % 15) * .72, 0, 0];
     expect(trial(lap, 60)).toBeLessThan(trial(lap, 30));
