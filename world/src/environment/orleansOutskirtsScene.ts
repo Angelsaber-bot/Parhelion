@@ -1,65 +1,168 @@
 import * as THREE from 'three';
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {toonMaterial} from '../rendering/look';
-import {EXPANSION_PLANS} from '../map/worldPlan';
-import {ORLEANS_BRIDGE_MILL as BM,ORLEANS_OFFSET,ORLEANS_WINDMILL as WM} from '../map/orleansOutskirts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { toonMaterial } from '../rendering/look';
+import { EXPANSION_PLANS } from '../map/worldPlan';
+import { ORLEANS_BRIDGE_MILL as BM, ORLEANS_OFFSET, ORLEANS_WINDMILL as WM } from '../map/orleansOutskirts';
 
-/**
- * The two machines of Orleans' outskirts that never stop: the undershot wheel hung
- * beside the bridge-mill pier and the cloth sails of the east ridge windmill.
- * Each is one merged mesh per colour, turned about its own shaft.
- */
-export function createOrleansOutskirtsScene(){
-  const [OX,OZ]=ORLEANS_OFFSET,root=new THREE.Group();root.name='OrleansOutskirtsMachines';
-  const geometries=new Set<THREE.BufferGeometry>(),materials=new Map<string,THREE.Material>();
-  const own=<G extends THREE.BufferGeometry>(g:G)=>{geometries.add(g);return g;};
-  const cube=own(new THREE.BoxGeometry(1,1,1)),cylinder=own(new THREE.CylinderGeometry(1,1,1,10));
-  const material=(color:string)=>{let m=materials.get(color);if(!m){const source=new THREE.MeshStandardMaterial({name:'M_OrleansCraft',color,roughness:.85});m=toonMaterial(source);source.dispose();materials.set(color,m);}return m;};
-  const add=(parent:THREE.Object3D,g:THREE.BufferGeometry,color:string,p:readonly number[],s:readonly number[],r:readonly number[]=[0,0,0])=>{
-    const m=new THREE.Mesh(g,material(color));m.position.set(p[0],p[1],p[2]);m.scale.set(s[0],s[1],s[2]);m.rotation.set(r[0],r[1],r[2]);parent.add(m);return m;
-  };
-  const compact=(group:THREE.Group)=>{
-    const bins=new Map<THREE.Material,THREE.BufferGeometry[]>();
-    for(const child of [...group.children])if(child instanceof THREE.Mesh){child.updateMatrix();const g=child.geometry.clone().applyMatrix4(child.matrix),m=child.material as THREE.Material;const list=bins.get(m)??[];list.push(g);bins.set(m,list);group.remove(child);}
-    for(const [m,parts] of bins){const g=own(mergeGeometries(parts));for(const p of parts)p.dispose();const out=new THREE.Mesh(g,m);out.castShadow=true;out.receiveShadow=true;out.userData.dynamic=true;group.add(out);}
-  };
-  // Mill wheel: the axle lies along the pier frame's x axis; the lowest paddles sweep the river.
-  const W=BM.wheel,sin=Math.sin(BM.yaw),cos=Math.cos(BM.yaw);
-  const wheelMount=new THREE.Group();wheelMount.name='OrleansMillWheelMount';
-  wheelMount.position.set(OX+BM.x+cos*W.x+sin*W.z,W.y,OZ+BM.z-sin*W.x+cos*W.z);wheelMount.rotation.y=BM.yaw;root.add(wheelMount);
-  const wheel=new THREE.Group();wheel.name='OrleansMillWheel';wheelMount.add(wheel);
-  const rim=own(new THREE.TorusGeometry(W.radius-.25,.16,5,28));
-  for(const side of [-1,1]){
-    add(wheel,rim,'#66513d',[side*(W.width/2-.12),0,0],[1,1,1],[0,Math.PI/2,0]);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=(W.radius-.25)/2;add(wheel,cube,'#987650',[side*(W.width/2-.12),Math.sin(a)*r,Math.cos(a)*r],[.16,.2,W.radius-.25],[-a,0,0]);}
+type Point = [number, number, number];
+const oak = '#946f48', heartwood = '#654b39', wetOak = '#715640', iron = '#4d5554';
+const canvas = '#e9d9b7', mendedCanvas = '#c9b99b';
+
+function sailWidth(t: number) {
+  return 1.12 + .83 * t;
+}
+
+// The canvas bellies between its ties. The inner bay is left open for the miller to climb the lattice.
+function sailcloth(panel: number): THREE.PlaneGeometry {
+  const cloth = new THREE.PlaneGeometry(1, 1, 6, 4);
+  const pos = cloth.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) + .5, alongPanel = pos.getY(i) + .5;
+    const v = (panel + alongPanel) / 3;
+    const t = (v * 6 + 1) / 7;
+    const belly = Math.sin(u * Math.PI) * (.17 + .09 * Math.sin(Math.PI * alongPanel) + .06 * Math.sin(Math.PI * v));
+    const looseHem = .1 * Math.sin(v * 6 * Math.PI) * u * u;
+    pos.setXYZ(i, -.05 - u * (sailWidth(t) - .12) + looseHem,
+      1.88 + (WM.sail - 2.03) * t, .105 + belly + .09 * u * t);
   }
-  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,r=W.radius-.45;add(wheel,cube,i%2?'#987650':'#8a6a49',[0,Math.sin(a)*r,Math.cos(a)*r],[W.width,.09,.95],[-a,0,0]);}
-  add(wheel,cylinder,'#66513d',[0,0,0],[.3,W.width+2.6,.3],[0,0,Math.PI/2]);
-  compact(wheel);
-  // Windmill: hub on the windshaft, four stocks, lattice bars and cloth.
-  const tower=EXPANSION_PLANS.find(p=>p.id==='orleans')!.sites.find(s=>s.id==='windmill')!;
-  const sailMount=new THREE.Group();sailMount.name='OrleansWindmillSailMount';
-  sailMount.position.set(OX+WM.x+Math.sin(WM.yaw)*(WM.reach+.3),tower.position[1]+WM.hub,OZ+WM.z+Math.cos(WM.yaw)*(WM.reach+.3));sailMount.rotation.y=WM.yaw;root.add(sailMount);
-  const sails=new THREE.Group();sails.name='OrleansWindmillSails';sailMount.add(sails);
-  add(sails,cylinder,'#66513d',[0,0,0],[.5,.9,.5],[Math.PI/2,0,0]);
-  for(let k=0;k<4;k++){
-    const arm=new THREE.Group();arm.rotation.z=k*Math.PI/2;sails.add(arm);
-    add(arm,cube,'#66513d',[0,WM.sail/2,0],[.24,WM.sail,.24]);
-    add(arm,cube,'#987650',[-1.75,WM.sail/2+.9,0],[.1,WM.sail-1.9,.1]);
-    for(let j=0;j<8;j++)add(arm,cube,'#987650',[-.88,1.9+j*(WM.sail-2.1)/7,0],[1.76,.09,.09]);
-    add(arm,cube,k%2?'#ece0c1':'#e2d5b4',[-.9,WM.sail/2+.95,-.07],[1.6,WM.sail-2.2,.04],[0,.12,0]);
-    arm.updateMatrix();for(const child of [...arm.children]){child.updateMatrix();child.applyMatrix4(arm.matrix);sails.add(child);}
-    sails.remove(arm);
+  cloth.computeVertexNormals();
+  return cloth;
+}
+
+export function createOrleansOutskirtsScene() {
+  const [ox, oz] = ORLEANS_OFFSET;
+  const root = new THREE.Group();
+  root.name = 'OrleansOutskirtsMachines';
+  function painted(doubleSided: boolean) {
+    const source = new THREE.MeshStandardMaterial({ name: 'M_OrleansCraft', vertexColors: true,
+      side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
+    const material = toonMaterial(source);
+    source.dispose();
+    return material;
   }
-  compact(sails);
-  const centre=new THREE.Vector3(OX,0,OZ);let disposed=false;
-  return{root,wheel,sails,
-    update(dt:number,viewer:{x:number;z:number}){
-      if(disposed)return;
-      const near=Math.hypot(viewer.x-centre.x,viewer.z-centre.z)<900;root.visible=near;if(!near)return;
-      dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;
-      wheel.rotation.x+=dt*.5;sails.rotation.z+=dt*.42;
+  const wood = painted(false), cloth = painted(true);
+  const cube = new THREE.BoxGeometry(1, 1, 1), pin = new THREE.CylinderGeometry(1, 1, 1, 10);
+  const panels = [0, 1, 2].map(sailcloth);
+  const geometryBins = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const finished: THREE.BufferGeometry[] = [];
+  const transform = new THREE.Matrix4(), armFrame = new THREE.Matrix4();
+  const position = new THREE.Vector3(), size = new THREE.Vector3(), rotation = new THREE.Euler(), turn = new THREE.Quaternion();
+  function piece(shape: THREE.BufferGeometry, color: string, at: Point, scale: Point, angles: Point = [0, 0, 0], material = wood) {
+    turn.setFromEuler(rotation.set(...angles));
+    transform.compose(position.set(...at), turn, size.set(...scale)).premultiply(armFrame);
+    const part = shape.clone().applyMatrix4(transform);
+    const tint = new THREE.Color(color), colors = new Float32Array(part.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+    part.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    if (!geometryBins.has(material)) geometryBins.set(material, []);
+    geometryBins.get(material)!.push(part);
+  }
+  function finish(group: THREE.Group) {
+    for (const [material, parts] of geometryBins) {
+      const geometry = mergeGeometries(parts);
+      for (const part of parts) part.dispose();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.userData.dynamic = true;
+      group.add(mesh);
+      finished.push(geometry);
+    }
+    geometryBins.clear();
+  }
+
+  const W = BM.wheel, sin = Math.sin(BM.yaw), cos = Math.cos(BM.yaw);
+  const wheelMount = new THREE.Group();
+  wheelMount.name = 'OrleansMillWheelMount';
+  wheelMount.position.set(ox + BM.x + cos * W.x + sin * W.z, W.y, oz + BM.z - sin * W.x + cos * W.z);
+  wheelMount.rotation.y = BM.yaw;
+  root.add(wheelMount);
+  const wheel = new THREE.Group();
+  wheel.name = 'OrleansMillWheel';
+  wheelMount.add(wheel);
+  const rimRadius = W.radius - .28, halfStep = Math.PI / 16;
+  for (const side of [-1, 1]) {
+    const x = side * (W.width / 2 - .14);
+    piece(pin, heartwood, [x, 0, 0], [.61, .34, .61], [0, 0, Math.PI / 2]);
+    piece(pin, iron, [x + .2 * side, 0, 0], [.49, .12, .49], [0, 0, Math.PI / 2]);
+    for (let i = 0; i < 16; i++) {
+      const angle = i * 2 * halfStep, y = Math.sin(angle), z = Math.cos(angle);
+      // Straight oak felloes meet at each mortised spoke. Two rails carry the paddle boards.
+      const joint = angle + halfStep, chordRadius = rimRadius * Math.cos(halfStep);
+      piece(cube, i % 3 === 0 ? wetOak : oak,
+        [x, Math.sin(joint) * chordRadius, Math.cos(joint) * chordRadius],
+        [.25, 2 * rimRadius * Math.sin(halfStep) + .025, .36], [-joint, 0, 0]);
+      if (i % 2 === 0) {
+        piece(cube, heartwood, [x, y * rimRadius * .5, z * rimRadius * .5],
+          [.24, .29, rimRadius], [-angle, 0, 0]);
+        piece(pin, iron, [x + side * .14, y * rimRadius, z * rimRadius], [.1, .09, .1], [0, 0, Math.PI / 2]);
+      }
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    const angle = i * 2 * halfStep;
+    const r = W.radius - .43;
+    piece(cube, i % 3 === 0 ? heartwood : wetOak, [0, Math.sin(angle) * r, Math.cos(angle) * r],
+      [W.width + .12, .13, .85], [-angle, 0, 0]);
+  }
+  piece(pin, heartwood, [0, 0, 0], [.3, W.width + 2.6, .3], [0, 0, Math.PI / 2]);
+  finish(wheel);
+
+  const tower = EXPANSION_PLANS.find(p => p.id === 'orleans')!.sites.find(s => s.id === 'windmill')!;
+  const sailMount = new THREE.Group();
+  sailMount.name = 'OrleansWindmillSailMount';
+  sailMount.position.set(ox + WM.x + Math.sin(WM.yaw) * (WM.reach + .3), tower.position[1] + WM.hub,
+    oz + WM.z + Math.cos(WM.yaw) * (WM.reach + .3));
+  sailMount.rotation.y = WM.yaw;
+  root.add(sailMount);
+  const sails = new THREE.Group();
+  sails.name = 'OrleansWindmillSails';
+  sailMount.add(sails);
+  piece(pin, heartwood, [0, 0, 0], [.58, .85, .58], [Math.PI / 2, 0, 0]);
+  piece(pin, iron, [0, 0, .42], [.43, .15, .43], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 4; i++) {
+    armFrame.makeRotationZ(i * Math.PI / 2);
+    piece(cube, heartwood, [0, WM.sail / 2, 0], [.24, WM.sail, .24]);
+    const run = WM.sail - 2.03, spread = sailWidth(1) - sailWidth(0);
+    piece(cube, oak, [-(sailWidth(1) + sailWidth(0)) / 2, 1.88 + run / 2, 0],
+      [.095, Math.hypot(run, spread), .13], [0, 0, Math.atan2(spread, run)]);
+    for (let j = 0; j <= 7; j++) {
+      const t = j / 7, width = sailWidth(t);
+      const y = 1.88 + run * t;
+      piece(cube, oak, [-width / 2, y, 0], [width + .16, .085, .12]);
+      if (j % 2 === 1) {
+        piece(cube, mendedCanvas, [-width + .04, y, .07], [.17, .07, .30], [0, -.22, 0]);
+        piece(cube, mendedCanvas, [-.065, y, .065], [.18, .07, .21]);
+      }
+    }
+    for (const [bay, panel] of panels.entries()) {
+      const color = i % 2 === 1 && bay === 1 ? mendedCanvas : bay === 2 ? '#dfcca6' : canvas;
+      piece(panel, color, [0, 0, 0], [1, 1, 1], [0, 0, 0], cloth);
+    }
+    for (const radius of [.78, 1.22]) {
+      piece(cube, iron, [0, radius, 0], [.29, .13, .29]);
+    }
+  }
+  finish(sails);
+  for (const source of [cube, pin, ...panels]) source.dispose();
+
+  let disposed = false;
+  return {
+    root, wheel, sails,
+    update(dt: number, viewer: { x: number; z: number }) {
+      if (disposed) return;
+      root.visible = Math.hypot(viewer.x - ox, viewer.z - oz) < 900;
+      if (!root.visible) return;
+      dt = Number.isFinite(dt) ? Math.min(.1, Math.max(0, dt)) : 0;
+      wheel.rotation.x += dt * .5;
+      sails.rotation.z += dt * .42;
     },
-    dispose(){if(disposed)return;disposed=true;root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials.values())m.dispose();},
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      root.removeFromParent();
+      for (const geometry of finished) geometry.dispose();
+      wood.dispose();
+      cloth.dispose();
+    },
   };
 }

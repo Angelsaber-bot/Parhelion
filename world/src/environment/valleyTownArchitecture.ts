@@ -7,6 +7,7 @@ import { LOOKBACK_CHANNEL } from '../map/valleyFoundationPlan';
 import { VT } from '../story/valleyTownSetPieces';
 import { landscapeWalkway } from './landscapeWalkway';
 import { buildLookbackGate, buildLookbackBearings } from './lookbackGate';
+import { buildHomewardTimetable } from './homewardTimetable';
 
 type V3 = [number, number, number];
 
@@ -189,15 +190,8 @@ export function createValleyTownArchitecture(ground: (x: number, z: number) => n
   const supperShelf = annex.layers.get('resolved')!;
 
   // T01 Homeward Square: return lamp, posted timetable, public bench, departure platform.
-  const square = new SiteArt(), sx = 660, sz = 79, sy = ground(sx, sz);
-  square.box([sx, sy + 2.6, sz - 1.4], [.18, 5.2, .18], iron, true); square.box([sx, sy + 5.3, sz - 1.4], [.6, .5, .6], '#ffd98a', false, 'glow');
-  square.box([sx + 2, sy + 1.2, sz - .6], [2.2, 1.4, .1], timber, true); square.box([sx + 2, sy + 1.3, sz - .54], [2, 1.1, .02], '#e8dfc8');
-  square.box([sx - 2.5, sy + .45, sz + .6], [2, .12, .5], timber, true); square.box([sx, sy + .12, sz + 5], [4, .24, 2.5], stone, true);
-  for(const dx of[-.79,.79]){
-    const bx=sx-2.5+dx,bz=sz+.6,by=ground(bx,bz);
-    square.box([bx,(by+sy+.41)/2,bz],[.12,Math.max(.06,sy+.41-by),.44],darkTimber);
-    square.box([sx+2+dx,sy+.8,sz-.6],[.12,1.6,.14],darkTimber);
-  }
+  const square = new SiteArt();
+  buildHomewardTimetable(square, ground);
   finish(square, 'HomewardSquareFixtures');
 
   return {

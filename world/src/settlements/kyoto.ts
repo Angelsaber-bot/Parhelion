@@ -62,11 +62,55 @@ export function buildKyotoSettlement(): SettlementKit {
     for(let k=-2;k<=2;k++)a.box(x+k*.72,2.06,4,.065,2.32,.13,dark);
     for(let k=-1;k<=1;k++)a.box(x,2.06+k*.7,4,3.8,.06,.14,dark);
   }
-  // Projecting entrance canopy has curved eave tips, distinct from the workshop roof.
-  a.roof(8,5.35,5.5,3,3.25,.85,tile,dark);
-  for(const x of [5.5,10.5])a.box(x,1.55,6.5,.2,3.1,.2,dark,true);
-  for(const side of [-1,1])a.box(8,3.35,5.35+side*1.55,5.8,.14,.55,tile,false,0,-side*.2);
-  // Split noren leaves never obstruct the doorway's physical clearance.
+  // The projecting karahafu faces the street. The arched roof, tile ridges
+  // and carved bargeboard all follow the same ogee section at the front.
+  const shoulder = new THREE.CubicBezierCurve(
+    new THREE.Vector2(0, 1.16), new THREE.Vector2(.8, 1.16),
+    new THREE.Vector2(1.04, .01), new THREE.Vector2(2.11, .01));
+  const tip = new THREE.CubicBezierCurve(
+    new THREE.Vector2(2.11, .01), new THREE.Vector2(2.52, .01),
+    new THREE.Vector2(2.84, .09), new THREE.Vector2(3.02, .20));
+  const half = [...shoulder.getPoints(8), ...tip.getPoints(4).slice(1)];
+  const arch = [...half.slice(1).reverse().map(p => new THREE.Vector2(-p.x, p.y)), ...half];
+  function archStrip(z: number, height: number, thickness: number, depth: number, mat: THREE.MeshStandardMaterial, solid = false) {
+    const section = new THREE.Shape();
+    arch.forEach(({x,y}, i) => i ? section.lineTo(x, y) : section.moveTo(x, y));
+    for (let i = arch.length - 1; i >= 0; i--) section.lineTo(arch[i].x, arch[i].y - thickness);
+    section.closePath();
+    a.geo(new THREE.ExtrudeGeometry(section, {depth, bevelEnabled: false}), mat, 8, height, z, 0, 0, 0, solid);
+  }
+  archStrip(3.79, 3.49, .16, 3.23, tile, true);
+  for (const z of [4.88, 5.52, 6.16, 6.80]) archStrip(z, 3.525, .04, .075, tileEdge);
+  archStrip(6.98, 3.45, .26, .15, wood);
+  archStrip(7.126, 3.43, .045, .021, pale);
+  for (const x of [5.5, 10.5]) {
+    a.box(x, 1.55, 6.5, .20, 3.1, .20, dark, true);
+    a.box(x, 3.11, 6.5, .36, .19, .45, wood);
+    a.box(x, 3.24, 6.5, .61, .15, .76, dark);
+    a.box(x, 3.36, 6.5, .55, .12, .88, wood);
+  }
+  a.box(8, 3.18, 6.49, 5.22, .18, .22, dark);
+  const pendant = new THREE.Shape();
+  pendant.moveTo(-.52,.03); pendant.lineTo(.52,.03);
+  pendant.quadraticCurveTo(.38,-.04,.41,-.24); pendant.quadraticCurveTo(.23,-.18,.19,-.34);
+  pendant.lineTo(0,-.54); pendant.lineTo(-.19,-.34);
+  pendant.quadraticCurveTo(-.23,-.18,-.41,-.24); pendant.quadraticCurveTo(-.38,-.04,-.52,.03);
+  a.geo(new THREE.ExtrudeGeometry(pendant, {depth:.12,bevelEnabled:false}), wood, 8, 4.43, 6.99);
+  a.geo(new THREE.CylinderGeometry(.093,.093,.04,8), brass, 8,4.22,7.124, Math.PI/2);
+
+  // Two paper chochin hang from the transom, outside the walking line.
+  const paperLight = a.mat('#f7c878', .7, 0, .45);
+  const lanternProfile = [[.15,0],[.21,.06],[.265,.19],[.285,.37],[.275,.52],[.22,.67],[.15,.72]]
+    .map(([r,y]) => new THREE.Vector2(r,y));
+  for (const x of [5.95,10.05]) {
+    a.cyl(x, 2.985, 6.49, .025, .22, brass);
+    a.geo(new THREE.LatheGeometry(lanternProfile, 12), paperLight, x, 2.18, 6.49);
+    for (const y of [2.18, 2.90]) a.cyl(x, y, 6.49, .164, .065, dark, false, 12);
+    for (const [y,r] of [[.19,.266],[.37,.286],[.52,.276]])
+      a.geo(new THREE.CylinderGeometry(r+.003,r+.003,.016,12,1,true), wood, x,2.18+y,6.49);
+  }
+  // Each split curtain hangs from a rod and keeps the central doorway clear.
+  a.geo(new THREE.CylinderGeometry(.045,.045,4.3,8),wood,8,3.62,4.32,0,0,Math.PI/2);
   for(const x of [6.8,9.2]){a.box(x,3.18,4.32,1.05,.85,.045,indigo);a.box(x,3.15,4.35,.09,.5,.025,pale);}
   a.box(8,4.05,4.4,3.3,.55,.15,wood);
   for(const x of [7.5,8,8.5])a.box(x,4.06,4.5,.08,.3,.03,brass);

@@ -7,6 +7,39 @@ import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkw
 
 type Ground = (x: number, z: number, ceiling: number) => number | null;
 
+/** Each voussoir has a splayed bed joint and a small tooled bevel around its face. */
+function archFacing(art: SiteArt, p: THREE.Vector3, spring: number, radius: number, yaw: number, course: number) {
+  const stone = ['#b0a58b', '#a79e86', '#b8ad93', '#a69d88', '#afa68d'];
+  const joints = 11, inner = radius - .65;
+  for (let i = 0; i < joints; i++) {
+    const key = i === (joints - 1) / 2;
+    const a = Math.PI * i / joints + .009, b = Math.PI * (i + 1) / joints - .009;
+    const outer = radius + (key ? .11 : .025);
+    const reveal = inner + (key ? -.075 : .018);
+    const positions: number[] = [];
+    for (const front of [false, true]) {
+      const inset = front ? .028 : 0, trim = inset / radius;
+      const z = front ? 1.9 + (key ? .15 : .085) : 1.885;
+      for (const [angle, r] of [[a + trim, reveal + inset], [a + trim, outer - inset],
+          [b - trim, outer - inset], [b - trim, reveal + inset]]) {
+        positions.push(Math.cos(angle) * r, Math.sin(angle) * r, z);
+      }
+    }
+    const indices = [4, 5, 6, 4, 6, 7];
+    for (let j = 0; j < 4; j++) {
+      const next = (j + 1) % 4;
+      indices.push(j, next, next + 4, j, next + 4, j + 4);
+    }
+    const facing = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    facing.setIndex(indices);
+    const color = key ? '#c5b99a' : stone[(i * 3 + course) % stone.length];
+    art.add(facing, color, [p.x, spring, p.z], undefined, false, 'body', [0, yaw, 0]);
+    facing.rotateY(Math.PI);
+    art.add(facing, color, [p.x, spring, p.z], undefined, false, 'body', [0, yaw, 0]);
+    facing.dispose();
+  }
+}
+
 /** The abandoned watercourse is a continuous return path between the Camelot
  * approach and Camlann, with open arches that preserve the lower landscape. */
 export function createKingdomAqueductLandscape(ground: Ground) {
@@ -36,15 +69,19 @@ export function createKingdomAqueductLandscape(ground: Ground) {
       const geometry = new THREE.ExtrudeGeometry(arch, { depth: 3.8, bevelEnabled: false, steps: 1 });
       geometry.translate(0, 0, -1.9);
       art.add(geometry, stone, [p.x, spring, p.z], [1, 1, 1], true, 'body', [0, yaw, 0]); geometry.dispose();
+      archFacing(art, p, spring, radius, yaw, i + Math.round(distance));
+      // The bearing over the crown follows the local deck grade.
+      const bearingYaw = Math.atan2(dx, dz), grade = Math.atan2(direction.y, run);
+      const rotation = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(-grade, bearingYaw, 0, 'YXZ')));
+      art.box([p.x, p.y - .40, p.z], [3.84, .29, 1.6], '#9b9584', false, 'body', [rotation.x, rotation.y, rotation.z]);
       for (const side of [-1, 1]) {
         const x = p.x + dx * side * (radius - .325), z = p.z + dz * side * (radius - .325), bottom = floor(x, z) - .2;
         art.box([x, (spring + bottom) / 2, z], [.7, Math.max(.3, spring - bottom), 3.8], stone, true, 'body', [0, yaw, 0]);
         art.box([x, bottom + .32, z], [1.1, .64, 4.3], moss, true, 'body', [0, yaw, 0]);
-      }
-      for (let n = 1; n < 8; n++) {
-        const t = n / 8 * Math.PI;
-        const x = p.x + dx * Math.cos(t) * (radius - .3), z = p.z + dz * Math.cos(t) * (radius - .3);
-        art.box([x - dz * 1.93, spring + Math.sin(t) * (radius - .3), z + dx * 1.93], [.06, .65, .04], pale, false, 'body', [0, yaw, t - Math.PI / 2]);
+        if (spring - bottom > .75) {
+          art.box([x, spring - .22, z], [.90, .26, 4.02], '#a89f87', false, 'body', [0, yaw, 0]);
+          art.box([x, spring - .055, z], [1.05, .12, 4.16], pale, false, 'body', [0, yaw, 0]);
+        }
       }
     }
   }

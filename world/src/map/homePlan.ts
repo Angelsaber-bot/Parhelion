@@ -2,6 +2,8 @@ import type {ExpansionPlan, ExpansionSite, RoutePoint} from './worldPlan';
 
 /** Local metres, north is −Z. The valley remains west; no enclosing town wall. */
 export const HOME_OFFSET = [720, 0] as const;
+// World-space pads beside the café. The narrower second pad stops at its west wall.
+export const HOMEWARD_STOP_PAVING = [[654, 76, 664, 82], [654, 82, 659.5, 84.5]] as const;
 export const homeWorld = (p: RoutePoint): [number,number,number] => [p[0]+720,p[1],p[2]];
 export interface HomeBuilding {id:string;name:string;nameEn:string;p:RoutePoint;w:number;d:number;yaw:number;kind:'house'|'home'|'lodge'|'bakery'|'grocer'|'cafe'|'tailor'|'repair'|'clinic'|'warehouse';approach:RoutePoint;}
 const building=(id:string,name:string,nameEn:string,p:RoutePoint,w:number,d:number,yaw:number,kind:HomeBuilding['kind'],approach:RoutePoint):HomeBuilding=>({id,name,nameEn,p,w,d,yaw,kind,approach});

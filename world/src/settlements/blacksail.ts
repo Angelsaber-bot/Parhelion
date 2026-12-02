@@ -218,7 +218,54 @@ export function buildBlackSailSettlement(): SettlementKit {
     beam('oak', [x, 4.85, -9.9], [x, 7.74, -2], .15);
     beam('oak', [x, 7.74, -2], [x, 4.85, 5.9], .15);
   }
-  // Octagonal harbor clock/duty bell above the entry, simple clean silhouette.
+  // An open octagonal bell house sits astride the main ridge. The flared
+  // curb runs into both roof slopes and the bell hangs from a visible yoke.
+  const cupolaZ = -2;
+  function turned(mat: Mat, points: number[][], segments: number) {
+    const profile = points.map(([radius, y]) => new THREE.Vector2(radius, y));
+    const geometry = new THREE.LatheGeometry(profile, segments);
+    add(geometry, mat, 0, 0, cupolaZ);
+    geometry.dispose();
+  }
+  turned('roof', [[1.67,7.22],[1.67,7.89],[1.52,8.16],[1.52,8.34]], 8);
+  turned('oak', [[1.52,8.18],[1.60,8.24],[1.60,8.40],[0,8.40]], 8);
+  turned('teal', [[1.49,9.99],[1.60,10.10],[1.64,10.25],[1.82,10.31]], 8);
+  for (let corner = 0; corner < 8; corner++) {
+    const angle = corner * Math.PI / 4;
+    const x = Math.sin(angle) * 1.39, z = cupolaZ + Math.cos(angle) * 1.39;
+    box('oak', x, 9.2, z, .16, 1.70, .16, false, 0, angle);
+    box('teal', x, 8.47, z, .23, .15, .23, false, 0, angle);
+    const next = angle + Math.PI / 4;
+    const dx = Math.sin(next) * 1.39 - x, dz = cupolaZ + Math.cos(next) * 1.39 - z;
+    beam('oak', [x,9.68,z], [x + dx*.34,10.05,z + dz*.34], .105);
+    beam('oak', [x + dx,9.68,z + dz], [x + dx*.66,10.05,z + dz*.66], .105);
+  }
+  box('oak', 0, 9.97, cupolaZ, 2.88, .20, .22);
+  add(cylinder, 'iron', 0, 9.76, cupolaZ, .085, .34, .085);
+  turned('brass', [[0,9.44],[.24,9.43],[.32,9.16],[.44,8.86],[.52,8.70],[.61,8.68],[.63,8.75],[.51,8.89],[.40,9.17],
+    [.34,9.46],[.26,9.55],[.09,9.59],[0,9.59]], 16);
+  add(sphere, 'iron', 0, 8.66, cupolaZ, .11, .17, .11);
+  // A swept metal cap, standing seams and swallowtail pennant mark the quay skyline.
+  const cap = [[1.82,10.30],[1.85,10.38],[1.45,10.51],[.84,10.86],[.44,11.31],[.17,11.51],[0,11.52]];
+  turned('roofEdge', cap, 8);
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    for (let j = 2; j < cap.length - 1; j++) {
+      const [r0,y0] = cap[j-1], [r1,y1] = cap[j];
+      beam('roof', [r0*Math.sin(angle),y0+.02,cupolaZ+r0*Math.cos(angle)],
+        [r1*Math.sin(angle),y1+.02,cupolaZ+r1*Math.cos(angle)], .047);
+    }
+  }
+  add(cylinder, 'iron', 0, 11.91, cupolaZ, .045, .89, .045);
+  add(sphere, 'brass', 0, 11.61, cupolaZ, .15, .16, .15);
+  const flag = new THREE.Shape();
+  flag.moveTo(0,0); flag.lineTo(1.08,.04); flag.lineTo(.80,.23); flag.lineTo(1.16,.38);
+  flag.lineTo(.42,.34); flag.lineTo(0,.38); flag.closePath();
+  const pennant = new THREE.ExtrudeGeometry(flag, {depth:.044, bevelEnabled:false});
+  add(pennant, 'brass', 0, 11.88, cupolaZ, 1,1,1,false,0,-.28);
+  pennant.dispose();
+
+  // Street clock below the bell tower.
   box('teal', 0, 5.85, 6.0, 2.5, 1.6, .26);
   for (const x of [-.92, .92]) {
     beam('oak', [x, 4.65, 5.16], [x, 5.24, 5.95], .17);
@@ -230,11 +277,27 @@ export function buildBlackSailSettlement(): SettlementKit {
   beam('ink', [0, 5.9, 6.3], [.0, 6.25, 6.3], .035);
   beam('ink', [0, 5.9, 6.31], [.26, 5.8, 6.31], .045);
 
-  // Open covered veranda; no front rail to impede the walking route.
-  for (const x of [-10.6, -5.4, 5.4, 10.6]) post(x, 8.25, 3.8);
+  // The canvas curves between its wall batten and front beam. The sewn
+  // valance follows the front edge and casts a scalloped shadow on the hall.
+  for (const x of [-10.6, -5.4, 5.4, 10.6]) {
+    post(x, 8.25, 3.8);
+    beam('oak',[x,3.25,8.25],[x,3.96,7.39],.16);
+  }
   box('oak', 0, 3.8, 8.25, 22, .2, .22);
-  box('cloth', 0, 4.1, 6.8, 22.3, .055, 3.5, false, .18);
-  for (const x of [-9.8, -7, -4.2, 4.2, 7, 9.8]) box('teal', x, 3.83, 8.5, .55, .55, .05);
+  box('oak', 0, 4.56, 5.27, 22.12, .14, .19);
+  const canvas = new THREE.Shape();
+  canvas.moveTo(0, 4.62); canvas.quadraticCurveTo(1.31, 4.05, 3.24, 3.94);
+  canvas.lineTo(3.24,3.90); canvas.quadraticCurveTo(1.31, 4.01, 0, 4.58); canvas.closePath();
+  const awning = new THREE.ExtrudeGeometry(canvas, {depth:22.3,curveSegments:8,bevelEnabled:false});
+  add(awning, 'cloth', 11.15,0,5.24,1,1,1,false,0,-Math.PI/2);
+  awning.dispose();
+  const span = 22.3 / 14, flap = new THREE.Shape();
+  flap.moveTo(0, 0); flap.lineTo(span, 0); flap.lineTo(span, -.15);
+  flap.bezierCurveTo(span*.79,-.15,span*.71,-.40,span*.5,-.40);
+  flap.bezierCurveTo(span*.29,-.40,span*.21,-.15,0,-.15); flap.closePath();
+  const scallop = new THREE.ExtrudeGeometry(flap,{depth:.04,curveSegments:5,bevelEnabled:false});
+  for (let panel = 0; panel < 14; panel++) add(scallop, panel % 3 === 2 ? 'teal' : 'cloth', -11.15 + panel*span, 3.94, 8.45);
+  scallop.dispose();
   lantern(-2.3, 2.9, 5.7); lantern(2.3, 2.9, 5.7);
   for (const x of [-2.3, 2.3]) beam('iron', [x, 3.56, 5.17], [x, 3.56, 5.7], .065);
   for (const [x, y, z] of [[-7.8, 3.5, -6.8], [8.5, 3.3, -6.7]]) {

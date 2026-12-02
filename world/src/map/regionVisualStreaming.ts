@@ -5,6 +5,7 @@ import {attachRoofFixtures} from './roofFixtures';
 import {createTowerOpticalMount} from '../environment/towerOpticalMount';
 import {chunkMesh,DistanceCuller,freezeStaticArt} from '../rendering/chunk';
 import {toonMaterial,addOutline,outlineColorFor} from '../rendering/look';
+import {applyNaturalSurface, naturalSurfaceFor} from '../rendering/naturalSurfaces';
 interface Resident{root:THREE.Group;culler:DistanceCuller;geometries:Set<THREE.BufferGeometry>;materials:Set<THREE.Material>;lastUsed:number;
  halo?:THREE.MeshBasicMaterial;
  /** Pieces whose buffers have not reached the GPU yet; they are revealed under a per-frame byte budget. */
@@ -55,10 +56,21 @@ export class RegionVisualStreaming{
    const slice=frameSlicer(this.sliceMs),gone=()=>this.disposed||controller.signal.aborted;
    await bakeQuantizedSliced(root,slice);if(gone()){this.releaseResources(root,geometries,materials);return false;}
    root.traverse(o=>{if((o as THREE.Mesh).isMesh)geometries.add((o as THREE.Mesh).geometry);});root.name=`Streamed_${id}`;placeRegion(root,def);
-   const cache=new Map<THREE.Material,THREE.Material>(),culler=new DistanceCuller(this.options.lowQuality?90:160);
+   const cache=new Map<string,THREE.Material>(),culler=new DistanceCuller(this.options.lowQuality?90:160);
    let halo:THREE.MeshBasicMaterial|undefined;
    const meshes:THREE.Mesh[]=[];root.traverse(o=>{if((o as THREE.Mesh).isMesh)meshes.push(o as THREE.Mesh);});
-   for(const mesh of meshes){const carved=this.options.carve?.(id,mesh.name,mesh.geometry);if(carved&&carved!==mesh.geometry){const original=mesh.geometry;mesh.geometry=carved;geometries.delete(original);original.dispose();this.counters.disposedGeometries++;}geometries.add(mesh.geometry);const source=mesh.material as THREE.Material;materials.add(source);let material=cache.get(source);if(!material){material=toonMaterial(source);cache.set(source,material);materials.add(material);}mesh.material=material;mesh.receiveShadow=true;mesh.castShadow=!/Terrain|Water|Bushes|Glow_Props/.test(mesh.name);
+   for(const mesh of meshes){const carved=this.options.carve?.(id,mesh.name,mesh.geometry);if(carved&&carved!==mesh.geometry){const original=mesh.geometry;mesh.geometry=carved;geometries.delete(original);original.dispose();this.counters.disposedGeometries++;}geometries.add(mesh.geometry);
+    const source=mesh.material as THREE.Material;
+    materials.add(source);
+    const surface=naturalSurfaceFor(mesh.name,source.name);
+    const key=source.uuid+'/'+(surface??'');
+    let material=cache.get(key);
+    if(!material){
+     material=toonMaterial(source);
+     if(surface)applyNaturalSurface(material,surface);
+     cache.set(key,material);materials.add(material);
+    }
+    mesh.material=material;mesh.receiveShadow=true;mesh.castShadow=!/Terrain|Water|Bushes|Glow_Props/.test(mesh.name);
     if(id==='alpha'&&mesh.name==='Tower_Halo'&&material instanceof THREE.MeshBasicMaterial){
      halo=material;
      const mount=createTowerOpticalMount({geometry:mesh.geometry,material});

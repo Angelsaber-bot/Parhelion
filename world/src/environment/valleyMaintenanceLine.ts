@@ -6,6 +6,7 @@ import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
 import { landscapeWalkway } from './landscapeWalkway';
 import { JOURNEY } from '../story/worldJourney';
+import { CARRIER_CABLE_HEIGHT, dressCarrier } from './valleyCarrierArt';
 
 type Point = [number, number, number];
 export const VALLEY_LINE = { outpost: 'map_valley_line_outpost', observatory: 'map_valley_line_observatory', cabin: 'map_valley_line_cabin', restored: 'map_valley_line_restored' } as const;
@@ -30,26 +31,35 @@ export function createValleyMaintenanceLine() {
   for (const [i, [x, y, z]] of ends.entries()) {
     landscapeWalkway(frame, approaches[i], { width: 5.8, floor: wood, edge: steel, rails: true });
     for (const dx of [-3.4, 3.4]) {
-      frame.box([x + dx, y + 2.3, z], [.3, 5, .3], steel, true);
-      frame.beam([x + dx, y + 4.65, z], [x, y + 5.3, z], .25, steel);
+      frame.box([x + dx, y + 3.55, z], [.31, 7.5, .36], steel, true);
+      frame.box([x + dx, y + .18, z], [.55, .56, .61], '#8b9287');
+      frame.beam([x + dx, y + 6.48, z], [x + dx * .65, y + 7.25, z], .18, steel);
+      const cableX = x + Math.sign(dx) * 2;
+      frame.beam([cableX, y + 7.25, z], [cableX, y + CARRIER_CABLE_HEIGHT, z], .115, brass);
     }
+    frame.box([x, y + 7.25, z], [7.2, .27, .38], steel);
     frame.box([x - 2.1, y + .6, z - 5], [.4, 1.2, .45], steel, true);
     frame.ring([x - 2.1, y + 1.3, z - 5], .28, .06, brass);
-    frame.box([x, y + 4.4, z], [4, .6, .14], wood);
-    frame.box([x - .8, y + 4.4, z - .09], [1.4, .26, .025], '#d8d5bd');
-    frame.box([x + 1.1, y + 4.4, z - .09], [.5, .26, .025], '#7da5a3');
+    // Hang station colours above the far side of the head beam, clear of the car.
+    frame.box([x, y + 7.52, z], [3.15, .52, .16], '#47676a');
+    frame.box([x - .54, y + 7.53, z - .09], [1.37, .20, .025], '#d8d5bd');
+    frame.box([x + .91, y + 7.53, z - .09], [.40, .20, .025], i ? '#cc9463' : '#91b8ab');
   }
   for (let i = 1; i < VALLEY_LINE_PATH.length; i++) for (const dx of [-2, 2]) {
     const a = VALLEY_LINE_PATH[i - 1], b = VALLEY_LINE_PATH[i];
-    frame.beam([a[0] + dx, a[1] + 4.2, a[2]], [b[0] + dx, b[1] + 4.2, b[2]], .065, steel);
+    frame.beam([a[0] + dx, a[1] + CARRIER_CABLE_HEIGHT, a[2]], [b[0] + dx, b[1] + CARRIER_CABLE_HEIGHT, b[2]], .065, steel);
   }
   // Tall pylons stand outside the travel envelope, leaving the old path below.
   for (const [x, y, z] of VALLEY_LINE_PATH.slice(1, -1)) {
     for (const dx of [-4.2, 4.2]) {
-      frame.box([x + dx, y / 2, z], [.5, y + 1, .5], steel, true);
+      const top = y + 7.25;
+      frame.box([x + dx, (top - .5) / 2, z], [.5, top + .5, .5], steel, true);
       for (let h = 4; h < y - 8; h += 8) frame.beam([x + dx, h, z], [x - dx, h + 7, z], .12, steel);
+      frame.beam([x + dx, y + 5.8, z], [x + dx * .66, top, z], .18, steel);
+      const saddleX = x + Math.sign(dx) * 2;
+      frame.beam([saddleX, top, z], [saddleX, y + CARRIER_CABLE_HEIGHT, z], .14, brass);
     }
-    frame.box([x, y + 5, z], [9, .35, .4], steel, true);
+    frame.box([x, y + 7.25, z], [9, .35, .45], steel, true);
   }
   finish(frame, 'COL_ValleyMaintenanceLineStations');
   const cabin = new SiteArt();
@@ -58,10 +68,11 @@ export function createValleyMaintenanceLine() {
     for (const x of [-2.85, 2.85]) cabin.box([x, h, 0], [.14, .14, 4.8], brass, true);
     cabin.box([0, h, 2.35], [5.8, .14, .14], brass, true);
   }
-  for (const x of [-2.6, 2.6]) for (const z of [-2.1, 2.1]) cabin.box([x, 2, z], [.1, 4, .1], steel, true);
+  for (const x of [-2.6, 2.6]) for (const z of [-2.1, 2.1]) cabin.box([x, 1.78, z], [.1, 3.56, .1], steel, true);
   cabin.box([0, 3.55, 0], [5.8, .12, 4.7], '#718b8a', true);
   cabin.box([1.6, .55, 1.45], [.45, 1.1, .45], wood, true);
   cabin.ring([1.6, 1.17, 1.45], .25, .05, brass);
+  dressCarrier(cabin);
   const car = finish(cabin, 'COL_ValleyMaintenanceCarrier')!;
   const door = new SiteArt(); door.box([0, .65, -2.35], [5.7, 1.3, .12], brass, true);
   const doorCollider = finish(door, 'COL_ValleyMaintenanceCarrierDoor')!;

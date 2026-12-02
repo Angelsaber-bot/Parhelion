@@ -26,33 +26,110 @@ const B = EGYPT_SOLAR_BOAT;
 const DECK_Y = .62;
 const HELM = new THREE.Vector3(0, DECK_Y + 1, -.92);
 
+type HullPoint = [number, number, number];
+
+/** Longitudinal plank courses turn up together into the two bound papyrus stems. */
+function addSolarBarqueHull(art: SiteArt) {
+  // z, half beam, sheer, and keel height. The boarding waist is level with the deck.
+  const stations = [
+    [-2.23, .042, 1.27, .94], [-2.04, .115, .92, .43], [-1.79, .55, .72, .08],
+    [-1.47, 1.005, .624, -.13], [-.92, 1.035, .607, -.22], [0, 1.045, .605, -.25],
+    [.92, 1.035, .607, -.22], [1.47, 1.005, .624, -.13], [1.78, .60, .74, .05],
+    [2.04, .19, 1.00, .41], [2.23, .085, 1.38, .90], [2.18, .045, 1.57, 1.29],
+  ];
+  const courses = [
+    [0, 0], [.58, .26], [.84, .53], [.97, .74], [.995, .80], [1, .94], [.985, 1],
+  ];
+  const paint = ['#503f38', '#72513a', '#966643', '#d7bd7e', '#376f78', '#b28b4e'];
+  const point = (station: number[], course: number[], side: number): HullPoint => [
+    side * station[1] * course[0], station[3] + (station[2] - station[3]) * course[1], station[0],
+  ];
+  function addFaces(vertices: number[], color: string) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.computeVertexNormals();
+    art.add(geo, color, [0, 0, 0]);
+    geo.dispose();
+  }
+  for (let row = 0; row < paint.length; row++) {
+    const faces: number[] = [];
+    for (const side of [-1, 1]) for (let i = 0; i < stations.length - 1; i++) {
+      const a = point(stations[i], courses[row], side), b = point(stations[i + 1], courses[row], side);
+      const c = point(stations[i], courses[row + 1], side), d = point(stations[i + 1], courses[row + 1], side);
+      if (side > 0) faces.push(...a, ...c, ...d, ...a, ...d, ...b);
+      else faces.push(...a, ...d, ...c, ...a, ...b, ...d);
+    }
+    addFaces(faces, paint[row]);
+  }
+  const cap: number[] = [];
+  const rim = courses[courses.length - 1];
+  for (let i = 0; i < stations.length - 1; i++) {
+    const l = point(stations[i], rim, -1), r = point(stations[i], rim, 1);
+    const nextL = point(stations[i + 1], rim, -1), nextR = point(stations[i + 1], rim, 1);
+    cap.push(...l, ...nextL, ...r, ...r, ...nextL, ...nextR);
+  }
+  // Close the cut ends of the bound stems, where the port and starboard planks meet.
+  for (const [station, aft] of [[stations[0], true], [stations[stations.length - 1], false]] as const) {
+    const center: HullPoint = [0, (station[2] + station[3]) / 2, station[0]];
+    for (let row = 0; row < courses.length - 1; row++) for (const side of [-1, 1]) {
+      const a = point(station, courses[row], side), b = point(station, courses[row + 1], side);
+      if ((side > 0) === aft) cap.push(...center, ...b, ...a);
+      else cap.push(...center, ...a, ...b);
+    }
+    const left = point(station, rim, -1), right = point(station, rim, 1);
+    if (aft) cap.push(...center, ...left, ...right);
+    else cap.push(...center, ...right, ...left);
+  }
+  addFaces(cap, '#a07a4e');
+}
+
 /** The ordinary player capsule walks the moving deck and can jump to either bank. */
 export function createEgyptSolarBoat() {
   const root = new THREE.Group(); root.name = 'EgyptSolarBoatRoute';
   const vessel = new THREE.Group(); vessel.name = 'EgyptSolarBoat'; root.add(vessel);
   const art = new SiteArt(), brass = '#bd9b52', blue = '#487d85', wood = '#98724b';
-  const outline = [[0, -1.95], [1.02, -1.15], [1.02, 1.12], [0, 1.95], [-1.02, 1.12], [-1.02, -1.15]];
-  const hull: number[] = [];
-  for (let i = 0; i < outline.length; i++) {
-    const a = outline[i], b = outline[(i + 1) % outline.length],
-      rimA = [a[0], .42, a[1]], rimB = [b[0], .42, b[1]],
-      keelA = [a[0] * .57, -.24, a[1] * .8], keelB = [b[0] * .57, -.24, b[1] * .8];
-    hull.push(...rimA, ...keelA, ...rimB, ...rimB, ...keelA, ...keelB);
-    art.beam(rimA as [number, number, number], rimB as [number, number, number], .09, brass);
-  }
-  const hullGeometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(hull, 3));
-  hullGeometry.computeVertexNormals(); art.add(hullGeometry, blue, [0, 0, 0]); hullGeometry.dispose();
+  addSolarBarqueHull(art);
   art.box([0, DECK_Y - .06, 0], [1.96, .12, 2.9], wood, true);
-  for (let z = -1.3; z < 1.4; z += .22) art.box([0, DECK_Y + .008, z], [1.88, .015, .025], '#d5bd82');
   for (const x of [-.92, .92]) {
-    for (const z of [-1.25, -.48, .48, 1.25]) art.box([x, .93, z], [.08, .62, .08], brass, true);
-    for (const side of [-1, 1]) art.beam([x, 1.22, side * .48], [x, 1.22, side * 1.25], .08, brass, true);
+    for (const z of [-1.25, -.48, .48, 1.25]) {
+      art.box([x, .93, z], [.08, .62, .08], '#885f3e', true);
+      art.cyl([x, 1.19, z], .064, .09, '#cfac68');
+    }
+    for (const side of [-1, 1]) {
+      art.beam([x, 1.22, side * .48], [x, 1.22, side * 1.25], .08, '#88603f', true);
+      art.beam([x, 1.06, side * .48], [x, .99, side * .86], .030, '#cab183');
+      art.beam([x, .99, side * .86], [x, 1.06, side * 1.25], .030, '#cab183');
+    }
   }
-  for (const z of [-1.68, 1.68]) { art.box([0, .8, z], [.16, .8, .16], brass); art.ring([0, 1.3, z], .22, .045, brass); }
+  // The bound stern and a gilt solar disk distinguish the boat at either end of the canal.
+  for (const [z, height] of [[-2.17, 1.13], [2.19, 1.40]]) {
+    for (const dy of [-.06, .02]) art.box([0, height + dy, z], [.22, .042, .13], '#ddc38a');
+  }
+  art.cyl([0, 1.69, 2.18], .23, .065, '#cf9b55', false, 'metal', [Math.PI / 2, 0, 0]);
+  art.cyl([0, 1.69, 2.18], .165, .076, '#a85c39', false, 'body', [Math.PI / 2, 0, 0]);
   art.box([0, .82, -1.2], [.62, .4, .36], '#c8b085', true);
   art.beam([0, .96, -1.28], [.27, 1.09, -.61], .09, brass);
-  art.box([0, .96, 1.29], [1.48, .69, .16], '#bd9b52', true);
-  for (const x of [-.57, 0, .57]) art.box([x, 1.03, 1.19], [.31, .48, .05], blue);
+  // A steering oar hangs outboard of the port quarter, clear of the open boarding waist.
+  art.beam([-.48, 1.19, -1.08], [-1.05, .32, -1.78], .077, '#69503a');
+  const blade = new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(.055, .05), new THREE.Vector2(.16, .29),
+    new THREE.Vector2(.185, .50), new THREE.Vector2(.115, .61), new THREE.Vector2(0, .64),
+  ], 8);
+  const bladeAxis = new THREE.Vector3(-.30, -.45, -.38).normalize();
+  const bladeEuler = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, bladeAxis));
+  art.add(blade, '#ad8250', [-.98, .46, -1.67], [1, 1, .26], false, 'body', [bladeEuler.x, bladeEuler.y, bladeEuler.z]);
+  blade.dispose();
+  art.beam([-.95, .79, -1.30], [-.78, .79, -1.48], .10, brass);
+  art.box([0, .96, 1.29], [1.48, .69, .16], brass, true);
+  for (const direction of [-1, 1]) {
+    const z = 1.29 + direction * .086;
+    art.box([0, 1.00, z], [1.32, .49, .025], blue);
+    for (const side of [-1, 1]) {
+      art.beam([side * .05, .84, z + direction * .018], [side * .49, .98, z + direction * .018], .044, '#e2ce95');
+      art.beam([side * .05, .84, z + direction * .018], [side * .36, 1.14, z + direction * .018], .039, '#cda857');
+    }
+    art.beam([0, .84, z + direction * .018], [0, 1.16, z + direction * .018], .055, '#e2ce95');
+  }
   const geometry = mergeParts(art.solids);
   art.solids.forEach(solid => solid.dispose()); art.solids.length = 0;
   const collider: Collider = { name: 'COL_EgyptSolarBoat', bvh: new MeshBVH(geometry), enabled: true };
@@ -72,9 +149,20 @@ export function createEgyptSolarBoat() {
   const landmarks = new SiteArt();
   const landingLocal = [[-17, 24.3, 86.5], [-1.8, 36.3, -146]] as const;
   for (const [x, y, z] of landingLocal) {
-    landmarks.cyl([x + 1.7, y + .65, z + 1.1], .12, 1.3, brass);
-    landmarks.ring([x + 1.7, y + 1.35, z + 1.1], .3, .05, brass);
-    landmarks.lantern(x + 1.7, y + 1.95, z + 1.1);
+    const mast = x + 1.7, foot = z + 1.1;
+    landmarks.cyl([mast, y + .09, foot], .27, .18, '#ba9664');
+    landmarks.cyl([mast, y + 1.11, foot], .13, 1.95, '#a07a50');
+    for (const dy of [.30, 1.68, 1.94]) landmarks.cyl([mast, y + dy, foot], .16, .07, blue);
+    // An unfurled papyrus capital carries a bent arm and a suspended landing light.
+    const capital = new THREE.LatheGeometry([
+      new THREE.Vector2(.13, 0), new THREE.Vector2(.17, .16), new THREE.Vector2(.34, .35), new THREE.Vector2(.33, .41),
+    ], 10);
+    landmarks.add(capital, '#60968a', [mast, y + 1.94, foot]); capital.dispose();
+    landmarks.cyl([mast, y + 2.37, foot], .34, .07, brass);
+    landmarks.beam([mast, y + 2.43, foot], [mast - .72, y + 2.43, foot], .1, wood);
+    landmarks.beam([mast, y + 1.86, foot], [mast - .49, y + 2.43, foot], .07, wood);
+    landmarks.beam([mast - .65, y + 2.41, foot], [mast - .65, y + 2.21, foot], .04, brass);
+    landmarks.lantern(mast - .65, y + 1.87, foot);
   }
   const frame = new THREE.Matrix4().makeRotationY(Math.PI); frame.setPosition(EGYPT_OFFSET[0], 0, EGYPT_OFFSET[1]);
   landmarks.relocate(frame); landmarks.finish('alpha'); root.add(landmarks.root);

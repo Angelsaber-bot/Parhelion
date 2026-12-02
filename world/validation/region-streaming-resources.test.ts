@@ -5,6 +5,31 @@ import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RegionVisualStreaming } from '../src/map/regionVisualStreaming';
 
+test('the streamed valley keeps bark and rock finishes private while sharing their filtered atlas', async t => {
+  const valley = readFileSync(new URL('../public/assets/world_alpha.visual.glb', import.meta.url));
+  t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(valley)));
+  const parent = new THREE.Group();
+  const stream = new RegionVisualStreaming({ parent, outlines: false, lowQuality: false });
+  try {
+    assert.ok(await stream.ensure('alpha'));
+    const atlases = new Set<THREE.Texture>();
+    for (const [meshName, finish] of [['Trees_Trunks', 'bark'], ['Rocks', 'rock'], ['Trees_Leaves', 'leaves']]) {
+      const mesh = parent.getObjectByName(meshName) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshToonMaterial>;
+      assert.ok(mesh);
+      assert.ok(mesh.material.customProgramCacheKey().endsWith('/nature-' + finish));
+      const shader = { ...THREE.ShaderLib.toon, uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.toon.uniforms) };
+      mesh.material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+      const atlas = shader.uniforms.uNaturalSurface.value as THREE.DataTexture;
+      assert.ok(atlas.generateMipmaps);
+      atlases.add(atlas);
+    }
+    assert.equal(atlases.size, 1);
+    const camp = parent.getObjectByName('Camp') as THREE.Mesh;
+    assert.ok(camp);
+    assert.doesNotMatch((camp.material as THREE.Material).customProgramCacheKey(), /nature-/);
+  } finally { stream.dispose(); }
+});
+
 test('the optical mount and its powered ring follow the streamed valley across departures', async t => {
   const valley = readFileSync(new URL('../public/assets/world_alpha.visual.glb', import.meta.url));
   t.mock.method(globalThis, 'fetch', async (url: string) =>

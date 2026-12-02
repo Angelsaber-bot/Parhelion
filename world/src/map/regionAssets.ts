@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import { bilingual } from '../../../shared-client/i18n';
 import { loadLayout } from '../core/load';
 import { carveCoreRing } from '../exploration/bossArenas';
+import { addBroadleafBranches, shapeBroadleafCrowns } from '../environment/broadleafBranches';
 import { bakeQuantized, regionLoader } from '../rendering/glb';
 import { BLACKSAIL_CIVIL_CLEARANCE, BLACKSAIL_CIVIL_PATHS } from './blackSailCivilPlan';
 import { gradeBuildingTerrain } from './buildingTerrain';
@@ -41,6 +42,10 @@ function relocateFarCamelot(name: string, geometry: THREE.BufferGeometry) {
 }
 /** Map edits at load, then per-copy colour variety for repeated buildings (tools/building-variety.ts). */
 export function clearProductionLandscape(region: string, name: string, geometry: THREE.BufferGeometry) {
+  if (region === 'home' || region === 'orleans') {
+    if (name === region + '_Trees_Trunks') return addBroadleafBranches(region, geometry);
+    if (name === region + '_Trees_Leaves') return shapeBroadleafCrowns(region, geometry);
+  }
   const edited = clearProductionLandscapeBase(region, name, geometry);
   const varied = applyBuildingVariety(region, name, edited ?? geometry);
   if (varied && edited && edited !== geometry) edited.dispose();

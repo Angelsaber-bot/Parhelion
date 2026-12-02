@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { SettlementKit } from './types';
 import { KyotoWinterArt } from './kyotoWinterArt';
 import {applyCraftSurface} from './craftSurface';
+import { canopyHeight as canopyY, canopyPitch, dressWinterFieldCanopy } from './winterFieldCanvas';
+import { addWinterSupplyBale } from './winterSupplyBale';
 
 /** A period-style timber aid house and supply court, deliberately free of modern hospital symbols. */
 export function buildWinterSettlement(): SettlementKit {
@@ -61,8 +63,6 @@ export function buildWinterSettlement(): SettlementKit {
   }
   aidHouse(-8,-4,14,16,3.7);
   // An asymmetric canvas supply shelter breaks the silhouette of the permanent aid house.
-  const canopyPitch = .095;
-  const canopyY = (z: number) => 3.7 - Math.tan(canopyPitch) * (z + 4.5);
   a.box(9,-.08,-4.5,10,.16,15,log,true);
   a.box(9,1.8,-12,10,3.6,.25,log,true);
   for (const x of [4, 14]) a.box(x,.55,-4.5,.22,1.1,15,log,true);
@@ -74,16 +74,9 @@ export function buildWinterSettlement(): SettlementKit {
     }
     a.box(9, postTop + .09, z, 10.5, .18, .20, log);
   }
-  a.box(9,canopyY(-4.5),-4.5,11.4,.12,16.5,linen,true,0,canopyPitch);
+  dressWinterFieldCanopy(a, linen, blue, snow);
   for (const x of [4, 6.5, 9, 11.5, 14])
     a.box(x,canopyY(-4.5)-.09,-4.5,.13,.13,16.48,dark,false,0,canopyPitch);
-  for (const z of [-11,-8,-5,-2,1])
-    a.box(9,canopyY(z)+.067,z,11.4,.022,.085,blue,false,0,canopyPitch);
-  const skirtTop = canopyY(3.7);
-  a.box(9,skirtTop-.19,3.7,11.5,.47,.07,linen);
-  for(let x=3.6;x<14.5;x+=.8)a.box(x,skirtTop-.47,3.72,.5,.14,.08,linen);
-  a.box(9,canopyY(-12.2)+.108,-12.2,11.3,.1,.85,snow,false,0,canopyPitch);
-  for(const x of [3.5,14.5])a.box(x,canopyY(-4.5)-.09,-4.5,.26,.26,16,linen,false,0,canopyPitch);
 
   // Aid-house front sash windows, amber shutters and linen pennant rather than an anachronistic cross.
   for(const x of [-12,-4]) {
@@ -132,8 +125,7 @@ export function buildWinterSettlement(): SettlementKit {
       a.box(x,.65,z,2,1.3,2.3,log,true);
       for(const xx of [-.75,.75])a.box(x+xx,.65,z+1.17,.1,1.28,.05,dark);
       a.box(x,.65,z+1.21,1.9,.12,.08,iron);
-      a.box(x,1.5,z,1.8,.38,1.7,linen);
-      for(const xx of [-.6,.6])a.box(x+xx,1.5,z+ .86,.07,.38,.04,blue);
+      addWinterSupplyBale(a, [x, 1.3, z], [1.8, .38, 1.7], linen, blue);
     }
   }
   a.box(9,.9,-11.3,4.4,.18,.9,log,true);
@@ -146,8 +138,7 @@ export function buildWinterSettlement(): SettlementKit {
     a.beam([x,.2,12],[x,.65,12.8],.1,iron);
   }
   for(const x of [6.7,11.3]){a.box(x,.95,9,.2,.7,5.6,dark,true);for(const z of [6.5,9,11.5])a.box(x,1.15,z,.16,1.1,.16,log);}
-  for(const z of [7.1,9.3])a.box(9,1.1,z,3.6,.85,1.75,linen,true);
-  for(const x of [8,10])a.box(x,1.58,8.2,.12,.08,4.1,blue);
+  for(const z of [7.1,9.3]) addWinterSupplyBale(a, [9, .675, z], [3.6, .85, 1.75], linen, blue, true);
   a.box(9,.78,12.8,3.7,.12,.8,snow);
   // Courtyard woodpile, snow-capped fencing, and shallow thaw-water trough.
   for(const x of [-17,17]){a.box(x,.6,0,.22,1.2,30,log,true);a.box(x,1.26,0,.35,.12,30,snow);}

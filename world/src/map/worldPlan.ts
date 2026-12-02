@@ -1,6 +1,6 @@
 import { FIRST_REALMS, type ExpansionRegionId, type WorldRegionId } from '../core/regionIdentity';
 import {ORLEANS_UNDERPASS} from './orleansWorks';
-import {HOME_SITES, HOME_ROUTES} from './homePlan';
+import {HOME_SITES, HOME_ROUTES, HOMEWARD_STOP_PAVING} from './homePlan';
 
 export type MapPoint2 = readonly [number, number];
 export type RoutePoint = readonly [number, number, number];
@@ -157,11 +157,10 @@ export const EXPANSION_PLANS: ExpansionPlan[] = [
   },
 ];
 
-/** Grass already follows green ground, so desert sand needs no rectangle (a straight
- * clearance edge would show across the Kyoto and Black Sail joins). Only Qin's
- * rammed-earth palace platforms are cleared. X0,Z0,X1,Z1. */
+/** Paved or rammed-earth ground on otherwise grassy terrain. X0,Z0,X1,Z1. */
 export const EXPANSION_GRASS_CLEARANCE:readonly (readonly [number,number,number,number])[]=[
   [-824,-798,-722,-678],
+  ...HOMEWARD_STOP_PAVING,
 ];
 /** The first eight Orleans sites carry the town's lanterns; the shared pool holds eight lamps. */
 export const ORLEANS_LIT_SITES=8;

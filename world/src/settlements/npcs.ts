@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeParts } from './merge';
 import {tailoredTorso,tailoringParts,residentLegParts} from './residentTailoring';
+import { residentArmParts, type ResidentHandPose } from './residentArms';
 import {createResidentPortrait,addResidentExpression,residentLook} from './residentPortrait';
 import type { Localized, PlacedNpcSocket, RegionId } from './types';
 export const SETTLEMENT_NPC_LIMITS = Object.freeze({ interaction: 2.8, vertical: 2.4, animate: 24, visible: 90 });
@@ -100,16 +101,19 @@ function resident(socket:PlacedNpcSocket,material:THREE.Material){
  if(witness){features.push({g:sphere,c:p.hair,p:[0,.045,-.14],s:[.09,.075,.075]},{g:box,c:0xb8a994,p:[-.06,.04,.126],s:[.07,.016,.012]},{g:box,c:0xb8a994,p:[.06,.04,.126],s:[.07,.016,.012]});}
  features=campaign?portrait.head:[...portrait.head,...features.slice(hatStart)];const faceMesh=batch(head,'ResidentFaceAndHair',features,material);addResidentExpression(faceMesh);
  const ep:Part[]=[];for(const sign of[-1,1])ep.push({g:sphere,c:0x403334,p:[sign*.059,-.008,.113],s:[.035,witness?.010:campaign?.012:.014,.007]},{g:sphere,c:0xf5eee6,p:[sign*.059,-.011,.117],s:[.029,witness?.007:campaign?.0085:.010,.006]},{g:sphere,c:socket.region==='kyoto'?0x6f536e:0x4d6d68,p:[sign*.059,-.01,.122],s:[.012,witness?.007:campaign?.0085:.010,.003]},{g:sphere,c:0x222b31,p:[sign*.059,-.01,.124],s:[.006,campaign?.006:.008,.002]},{g:sphere,c:0xffffff,p:[sign*.055,-.007,.127],s:[.0025,.0025,.001]});if(portrait)ep.splice(0,ep.length,...portrait.eyes);batch(eyes,'ResidentEyes',ep,material);portrait?.dispose();
- for(const[arm,sign]of[[leftArm,-1],[rightArm,1]]as const){const a:Part[]=[{g:sphere,c:p.coat,p:[sign*.02,-.045,0],s:[.082,.073,.077]},{g:taper(.078,.062,.25),c:p.coat,p:[sign*.03,-.155,0]},{g:taper(.065,.047,.23),c:p.coat,p:[sign*.04,-.37,.024],r:[-.16,0,0]},{g:cylinder,c:p.trim,p:[sign*.04,-.46,.04],s:[.052,.035,.055]},{g:sphere,c:p.skin,p:[sign*.04,-.53,.055],s:[.044,.069,.026]},{g:sphere,c:p.skin,p:[sign*.005,-.51,.07],s:[.016,.03,.016]}];
- // A readable hand: four fingers and a thumb instead of one mitten volume.
- for(let f=0;f<4;f++)a.push({g:box,c:p.skin,p:[sign*.04+(f-1.5)*.021,-.585,.062],s:[.016,.055,.022],r:[.12,0,0]});
- a.push({g:box,c:p.skin,p:[sign*.012,-.552,.078],s:[.017,.047,.022],r:[.1,0,sign*.5]},{g:cylinder,c:p.coat,p:[sign*.035,-.275,.012],s:[.064,.035,.066]},{g:sphere,c:p.coat,p:[sign*.015,-.02,0],s:[.088,.055,.082]});
+ for(const[arm,sign]of[[leftArm,-1],[rightArm,1]]as const){
+ const carry=socket.appearance?.carry;
+ let pose: ResidentHandPose = 'relaxed';
+ if (sign === 1 && carry === 'net') pose = 'net';
+ else if ((sign === 1 && (craft || lamplighter)) || (sign === -1 && carry === 'bellrope')) pose = 'grip';
+ else if (sign === -1 && (clerk || medical || witness || paperKeeper)) pose = 'page';
+ const a=residentArmParts(sign,pose,p.coat,p.trim,p.skin);
  if(sign===1&&craft)a.push({g:cylinder,c:0x795236,p:[.04,-.52,.13],s:[.014,.23,.014],r:[Math.PI/2,0,0]},{g:box,c:0x4a5057,p:[.04,-.52,.235],s:[.14,.06,.055]});if(sign===-1&&(clerk||medical))a.push({g:box,c:medical?0xe6dbc7:0x795541,p:[-.04,-.45,.09],s:[.14,.19,.055]},{g:box,c:0xd5c5a3,p:[-.04,-.45,.123],s:[.11,.16,.008]});if(sign===-1&&(witness||paperKeeper))a.push({g:box,c:paperKeeper?0x84633e:0x5a4e43,p:[-.04,-.45,.09],s:[.16,.22,.065]},{g:box,c:0xe0d0ad,p:[-.04,-.45,.127],s:[.13,.19,.012]});
  if(sign===-1&&(witness||paperKeeper)){for(let line=0;line<4;line++)a.push({g:box,c:0xa49173,p:[-.045,-.39-line*.03,.136],s:[line===3?.065:.092,.004,.003]});a.push({g:cylinder,c:paperKeeper?0xa2534b:0x98644d,p:[-.005,-.51,.14],s:[.015,.005,.015],r:[Math.PI/2,0,0]});}
  if(sign===1&&lamplighter){a.push({g:new THREE.TorusGeometry(.055,.009,4,10),c:0x45565b,p:[.04,-.57,.08]},{g:box,c:0x45565b,p:[.04,-.68,.08],s:[.14,.055,.13]},{g:box,c:0xe7c886,p:[.04,-.79,.08],s:[.11,.16,.10]},{g:box,c:0x45565b,p:[.04,-.9,.08],s:[.15,.04,.14]});for(const x of[-.023,.103])a.push({g:box,c:0x45565b,p:[x,-.79,.08],s:[.016,.2,.12]});}
  if(sign===-1&&socket.appearance?.carry==='sack')a.push({g:taper(.15,.21,.34),c:0xb9aa83,p:[-.04,-.44,.20],s:[1,1,.8]},{g:ring,c:0x806849,p:[-.04,-.27,.20],s:[.10,.10,.10],r:[Math.PI/2,0,0]});
  if(sign===1&&socket.appearance?.carry==='net')a.push({g:cylinder,c:0x8f7650,p:[.04,-.5,.19],s:[.02,.58,.02],r:[.5,0,.2]},{g:ring,c:0x9b927b,p:[.04,-.35,.35],s:[.17,.17,.17]});
- if(sign===-1&&socket.appearance?.carry==='bellrope')a.push({g:ring,c:0x9f8657,p:[-.04,-.49,.18],s:[.13,.18,.13]});
+ if(sign===-1&&socket.appearance?.carry==='bellrope')a.push({g:ring,c:0x9f8657,p:[-.04,-.704,.072],s:[.13,.18,.13]});
  batch(arm,`ResidentSleeve_${sign}`,a,material);}
  root.scale.setScalar(.97+(seed%7)*.012);root.userData.triangles=0;root.traverse(o=>{if(o instanceof THREE.Mesh)root.userData.triangles+=(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;});
  root.userData.layer=layer;
