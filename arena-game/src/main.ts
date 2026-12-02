@@ -26,6 +26,7 @@ import {FrameGate,worldRenderVisible} from './rendering/renderScheduling.ts';
 import { ArenaScene } from './rendering/scene.ts';
 import { joinOnline, startOffline, startRange, type Session } from './network/session.ts';
 import { postStats } from './network/stats.ts';
+import { LobbyRoomPlacement, ROOM_ROUTE_CACHE_MS } from './network/roomPlacement.ts';
 import { trackTrainingUpload } from './network/trainingReceipts.ts';
 import { matchPolicies, submitTraining } from './network/training.ts';
 import { RANGE_MAP_ID } from '../shared/trainingRange.ts';
@@ -245,12 +246,41 @@ function renderLoadout() {
   };
 }
 
+const placement = new LobbyRoomPlacement();
+const serverInput = $<HTMLInputElement>('server');
+let routeRefresh = 0, routeGeneration = 0;
+function warmRoomPlacement() {
+  const generation = ++routeGeneration;
+  clearTimeout(routeRefresh);
+  if (mode !== 'online' || game || pageExited || document.hidden || starting) { placement.stop(); return; }
+  const server = serverInput.value.trim();
+  void placement.warm(server).then(() => {
+    if (generation !== routeGeneration || game || pageExited || mode !== 'online' || serverInput.value.trim() !== server) return;
+    renderMatchBriefing();
+    const route = placement.current(server);
+    if (route) routeRefresh = window.setTimeout(warmRoomPlacement, Math.max(1000, route.measuredAt + ROOM_ROUTE_CACHE_MS + 1 - Date.now()));
+  });
+}
+serverInput.addEventListener('change', warmRoomPlacement);
+document.addEventListener('visibilitychange', warmRoomPlacement);
+window.addEventListener('pageshow', event => { if (event.persisted) warmRoomPlacement(); });
+const network = (navigator as Navigator & { connection?: EventTarget }).connection;
+const networkChanged = () => { placement.networkChanged(); warmRoomPlacement(); };
+network?.addEventListener('change', networkChanged);
+window.addEventListener('online', networkChanged);
+window.addEventListener('offline', () => { placement.networkChanged(); renderMatchBriefing(); });
+
 function renderMatchBriefing() {
   const briefing = arenaMatchBriefing({ layout: $<HTMLSelectElement>('layout').value as TeamLayout,
     team: $<HTMLSelectElement>('team').value as 'A' | 'B' | 'auto', mode: matchMode(), bots: $<HTMLInputElement>('bots').checked });
   $('match-rules').textContent = briefing.rules;
   $('match-teams').textContent = briefing.teams;
-  $('match-connection').textContent = briefing.connection;
+  const route = mode === 'online' && placement.current(serverInput.value);
+  const region = route && ({ auto: bilingual('自动', 'automatic'), wnam: bilingual('北美西部', 'western North America'), enam: bilingual('北美东部', 'eastern North America') })[route.placement];
+  $('match-connection').textContent = route
+    ? briefing.connection + bilingual(` · 新房线路建议 ${region}（探测 ${Math.round(route.medianMs[route.placement]!)} ms）`,
+      ` · New room preference ${region} (probe ${Math.round(route.medianMs[route.placement]!)} ms)`)
+    : briefing.connection;
   $('pause-title').textContent = mode === 'range' ? bilingual('训练场', 'Training range') : arenaPauseLabel(matchMode());
   if (mode === 'range') {
     $('match-rules').textContent = bilingual('训练场：假人不会还击，倒下 1 秒后回到原位。有 10/20/30/45 米固定靶、横移靶、掩体探头靶、护盾靶、手雷坑和近战靶。', 'Training range: dummies never shoot back and return to their posts a second after they fall. Static targets at 10/20/30/45 m, strafing, peeking and shield dummies, a grenade pit and melee dummies.');
@@ -263,6 +293,7 @@ for (const id of ['layout', 'team', 'bots']) $(id).addEventListener('change', re
 function setMode(m: typeof mode) {
   if (starting || game || pageExited) return;
   mode = m; modeShell(m);
+  warmRoomPlacement();
   document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.classList.toggle('on', t.dataset.mode === m));
   document.body.classList.toggle('online', m === 'online');
   document.body.classList.toggle('range', m === 'range');
@@ -317,6 +348,7 @@ $('cancel-start').onclick = cancelStart;
 addEventListener('keydown', event => { if (starting && event.code === 'Escape') { event.preventDefault(); cancelStart(); } });
 addEventListener('pagehide', event => {
   cancelStart();
+  ++routeGeneration; clearTimeout(routeRefresh); placement.stop();
   if (!event.persisted) { pageExited = true; game?.stop(); game = null; }
 });
 const botPolicies = matchPolicies();
@@ -371,6 +403,10 @@ $('play').onclick = async () => {
     attempt.phase = 'join'; renderStartupStatus();
     const { neural } = release ? await botPolicies.forMatch(release) : {};
     if (!current()) return;
+    if (attempt.mode === 'online') {
+      const route = placement.current(server);
+      if (route && route.placement !== 'auto') opts.roomPlacement = route.placement;
+    }
     ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
     if (attempt.mode === 'offline' && !localHost) ownedSession.onStats = postStats;
     if (!current()) { closeOwned(); return; }
@@ -469,6 +505,7 @@ function backToLobby(reason: string) {
   $('lobby').classList.remove('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   if (reason) showError(reason);
+  warmRoomPlacement();
 }
 
 controls.onLockChange = (locked) => {

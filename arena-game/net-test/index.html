@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Arena · 联机测速</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.55 'Barlow',system-ui,sans-serif; background:#0d191a; color:#e6eeec; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    main { width:min(100% - 36px,840px); margin:clamp(32px,7vh,84px) auto; }
+    h1 { font-size:clamp(30px,5vw,46px); line-height:1.15; margin:32px 0 10px; }
+    h2 { font-size:20px; margin:28px 0 12px; }
+    p { margin:8px 0 20px; color:#b5c5c1; }
+    a { color:#9ed9c9; }
+    label { display:block; color:#b5c5c1; margin:16px 0 4px; }
+    select { display:block; width:min(100%,320px); font:inherit; padding:9px; border:1px solid #4c6766; border-radius:4px; color:inherit; background:#172a29; margin-bottom:16px; }
+    button { cursor:pointer; border:1px solid #8abcae; padding:10px 16px; border-radius:5px; background:#bbecda; color:#102421; font:inherit; font-weight:650; }
+    button:disabled { opacity:.5; cursor:default; }
+    #cancel { color:#c8d9d2; background:transparent; }
+    #status { min-height:1.5em; margin:12px 0; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    th,td { padding:.6em .75em; text-align:right; border-bottom:1px solid #294144; }
+    th:first-child,td:first-child { padding-left:0; text-align:left; }
+    thead { color:#a7ccbd; }
+    #details { margin-top:24px; }
+    pre { overflow:auto; padding:12px; background:#142627; font-size:13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../" id="back">返回 Arena</a>
+    <h1 id="title">联机延迟测试</h1>
+    <p id="intro">在你的浏览器里以两名玩家加入一间临时私房，连续测量 30 秒。测试时请保持页面在前台。</p>
+    <label for="placement" id="placement-label">新房间选区</label>
+    <select id="placement">
+      <option value="recommended">按实测线路选择</option>
+      <option value="auto">Cloudflare 默认选址</option>
+      <option value="wnam">北美西部</option>
+      <option value="enam">北美东部</option>
+    </select>
+    <button id="start" type="button">开始 30 秒测速</button>
+    <button id="cancel" type="button" hidden>取消</button>
+    <p id="status" role="status"></p>
+    <section id="results" hidden>
+      <h2 id="results-title">对局结果</h2>
+      <div class="table-wrap"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+      <p id="edge"></p><p id="routes"></p>
+      <details id="details"><summary id="details-title">完整测量数据</summary><pre id="raw"></pre></details>
+    </section>
+  </main>
+  <script type="module" src="../src/network/netTestPage.ts"></script>
+</body>
+</html>

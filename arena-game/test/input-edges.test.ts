@@ -121,8 +121,9 @@ it('keeps later automatic shots on the current aim after a pressed shot', () => 
 
 it('uses legacy held input until an online host advertises its press format', () => {
   const { controls, send } = browserInput();
-  const game = Object.assign(Object.create(Game.prototype), { controls, session: { online: true },
-    interpolation: { displayedTick: 0 }, seq: 0, pending: [], outbox: [], sentAt: new Map(), scene: {} });
+  const packets: Input[] = [];
+  const game = Object.assign(Object.create(Game.prototype), { controls, session: { online: true, send: (batch: Input[]) => packets.push(...batch) },
+    interpolation: { displayedTick: 0 }, seq: 0, pending: [], sentAt: new Map(), scene: {} });
   const snapshot = new Match(ARENA_MAP, '1v1').snapshot();
   expect(snapshot.inputEdges).toBe(true);
   for (const compatible of [false, true]) {
@@ -130,7 +131,7 @@ it('uses legacy held input until an online host advertises its press format', ()
     send('mouseup', { button: 0 });
     send('mousedown', { button: 0 });
     game.tickInput(100);
-    const packet: Input = game.outbox.at(-1);
+    const packet = packets.at(-1)!;
     expect(packet.buttons).toBe(BTN.FIRE);
     expect(packet.pressed).toBe(compatible ? BTN.FIRE : undefined);
     expect(Boolean(packet.pressAim)).toBe(compatible);

@@ -1,12 +1,6 @@
-/**
- * Keeps an online match ticking while its window is in the background.
- *
- * Browsers stop requestAnimationFrame in a hidden or fully covered window and clamp its timers to about one per
- * second. Two game windows on one computer therefore freeze each other in turn: the background player stops sending
- * moves and its view stops updating, which looks like a one- to two-second delay. Timers inside a dedicated Web
- * Worker are not throttled that way, so a worker heartbeat drives the fixed-step input loop whenever animation
- * frames have stopped arriving. Nothing is drawn; the next real frame takes over again.
- */
+import { TICK_HZ } from '../../shared/content.ts';
+
+/** Shares one input clock between rendered frames and a worker heartbeat in slow or hidden windows. */
 export class BackgroundTicker {
   private lastFrame: number;
   private lastBeat: number;
@@ -14,7 +8,7 @@ export class BackgroundTicker {
   private url = '';
 
   /** `step(seconds)` advances the game's fixed-step input clock by that much real time. */
-  constructor(private step: (seconds: number) => void, private now: () => number = () => performance.now(), readonly beatMs = 50) {
+  constructor(private step: (seconds: number) => void, private now: () => number = () => performance.now(), readonly beatMs = 1000 / TICK_HZ) {
     this.lastFrame = this.lastBeat = now();
   }
 
@@ -22,9 +16,25 @@ export class BackgroundTicker {
   start(): void {
     if (this.worker || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') return;
     try {
-      this.url = URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${this.beatMs});`], { type: 'text/javascript' }));
+      // Keep one notification in flight while the main thread is busy. Absolute deadlines avoid
+      // rounding a 60 Hz timer to 16 ms and running its phase ahead of the simulation.
+      const source = `
+        const period = ${this.beatMs};
+        let deadline = performance.now() + period;
+        let pending = false;
+        onmessage = () => { pending = false; };
+        function pulse() {
+          const now = performance.now();
+          if (!pending) { pending = true; postMessage(0); }
+          deadline += period;
+          if (deadline <= now) deadline = now + period;
+          setTimeout(pulse, Math.ceil(deadline - now));
+        }
+        setTimeout(pulse, Math.ceil(period));
+      `;
+      this.url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
       this.worker = new Worker(this.url);
-      this.worker.onmessage = () => this.beat();
+      this.worker.onmessage = () => { this.worker?.postMessage(0); this.beat(); };
     } catch { this.stop(); }
   }
 
@@ -35,18 +45,18 @@ export class BackgroundTicker {
 
   /** Return only time the heartbeat has not already simulated. The rAF timestamp can predate a beat. */
   frame(t = this.now()): number {
-    this.lastFrame = t;
+    this.lastFrame = Math.max(t, this.lastFrame);
     const seconds = Math.max(0, (t - this.lastBeat) / 1000);
     this.lastBeat = Math.max(t, this.lastBeat);
     return seconds;
   }
 
-  /** A heartbeat: if frames have stalled, advance the game by the time since the last frame or beat. */
+  /** After a frame misses one input period the worker drives input, including at steady low FPS. */
   beat(t = this.now()): boolean {
-    if (t - this.lastFrame < this.beatMs * 2.5) return false;
+    if (t - this.lastFrame < this.beatMs || t <= this.lastBeat) return false;
     const seconds = Math.max(0, (t - this.lastBeat) / 1000);
     this.lastBeat = t;
-    if (seconds > 0) this.step(seconds);
+    this.step(seconds);
     return true;
   }
 }

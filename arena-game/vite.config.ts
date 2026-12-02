@@ -14,5 +14,9 @@ export default defineConfig({
   }],
   assetsInclude: ['**/*.glb'],
   server: { host: true, port: 5174, fs: { allow: ['..'] } },
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: { input: ['index.html', 'net-test/index.html'] },
+  },
 });

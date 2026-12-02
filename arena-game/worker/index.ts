@@ -11,9 +11,9 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { TEAM_CAPACITY, TICK_HZ, validateLoadout, validateUtility } from '../shared/content.ts';
-import { LAYOUTS, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { LAYOUTS, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
-import { assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
+import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
 import { sanitizeRecord, type MatchRecord } from '../shared/weaponStats.ts';
 import { trainingRequest, trainingStore, type ArenaTraining } from './training.ts';
@@ -34,6 +34,57 @@ const MAX_STATS_BODY = 64 * 1024;
 const CORS = { 'access-control-allow-origin': '*' };
 const JSON_HEADERS = { ...CORS, 'content-type': 'application/json' };
 
+const PROBE_PATH = '/arena/route-probe';
+const PROBE_CAPACITY = 64;
+const PROBE_LIFETIME_MS = 8000;
+const PROBE_MESSAGES = 16;
+
+function ingressColo(req: Request): string {
+  const colo = req.cf?.colo;
+  return typeof colo === 'string' && /^[A-Z]{3}$/.test(colo) ? colo : '';
+}
+
+function isRoomPlacement(value: unknown): value is RoomPlacement {
+  return value === 'auto' || value === 'wnam' || value === 'enam';
+}
+
+function roomStub(env: Env, name: string, placement: RoomPlacement) {
+  const id = env.ROOM.idFromName(name);
+  return placement === 'auto' ? env.ROOM.get(id) : env.ROOM.get(id, { locationHint: placement });
+}
+
+// Shared protocol lets the browser compare edge and room over matching WebSocket paths.
+let edgeProbeCount = 0;
+function echoProbe(route: string, colo: string, release: () => void): Response {
+  const pair = new WebSocketPair();
+  const ws = pair[1];
+  ws.accept();
+  let closed = false, count = 0;
+  const finish = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(expiry);
+    release();
+    try { ws.close(1000, 'probe complete'); } catch { /* peer already gone */ }
+  };
+  const expiry = setTimeout(finish, PROBE_LIFETIME_MS);
+  ws.addEventListener('close', finish);
+  ws.addEventListener('error', finish);
+  ws.addEventListener('message', event => {
+    if (closed) return;
+    const raw = event.data;
+    if (typeof raw !== 'string' || raw.length > 64) { finish(); return; }
+    try {
+      const msg = JSON.parse(raw);
+      if (msg?.t !== 'ping' || !Number.isInteger(msg.d) || msg.d < 0 || msg.d > 0x7fffffff) { finish(); return; }
+      ws.send(JSON.stringify({ t: 'pong', d: msg.d }));
+    } catch { finish(); return; }
+    if (++count >= PROBE_MESSAGES) finish();
+  });
+  ws.send(JSON.stringify({ t: 'ready', d: { route, colo } }));
+  return new Response(null, { status: 101, webSocket: pair[0] });
+}
+
 function parseOptions(url: URL): Partial<JoinOptions> {
   try { const value: unknown = JSON.parse(url.searchParams.get('o') ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value as Partial<JoinOptions> : {}; } catch { return {}; }
 }
@@ -53,7 +104,10 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/health') {
-      return new Response('Parhelion Arena server OK', { headers: CORS });
+      return new Response('Parhelion Arena server OK', { headers: {
+        ...CORS, 'cache-control': 'no-store', 'access-control-expose-headers': 'cf-ray, x-arena-colo, x-arena-continent',
+        'x-arena-colo': ingressColo(req), 'x-arena-continent': typeof req.cf?.continent === 'string' ? req.cf.continent : '',
+      } });
     }
     if (url.pathname === '/training' || url.pathname.startsWith('/training/')) {
       return trainingRequest(req, env.TRAINING, env.ARENA_NEURAL_CORPUS_TOKEN);
@@ -82,6 +136,23 @@ export default {
       if (!validWorldRoomCode(code)) return new Response('bad room code', { status: 400, headers: CORS });
       return env.WORLD.get(env.WORLD.idFromName(`world:${code}`)).fetch(req);
     }
+    if (url.pathname === '/arena/edge-echo') {
+      if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+      if (edgeProbeCount >= PROBE_CAPACITY) return new Response('probe busy', { status: 503 });
+      edgeProbeCount++;
+      return echoProbe('edge', ingressColo(req), () => { edgeProbeCount--; });
+    }
+    if (url.pathname === PROBE_PATH) {
+      if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+      const route = url.searchParams.get('route'), colo = ingressColo(req);
+      if (!isRoomPlacement(route)) return new Response('invalid route', { status: 400 });
+      if (req.cf?.continent !== 'NA' || !colo) return new Response('placement comparison unavailable here', { status: 404 });
+      // One pooled object per ingress and candidate. A probe never opens a playable room.
+      const fwd = new URL(PROBE_PATH, url.origin);
+      fwd.searchParams.set('route', route);
+      fwd.searchParams.set('colo', colo);
+      return roomStub(env, `route-probe:v1:${colo}:${route}`, route).fetch(new Request(fwd, req));
+    }
     if (url.pathname !== '/arena') return new Response('not found', { status: 404, headers: CORS });
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('expected websocket', { status: 426, headers: CORS });
@@ -89,19 +160,20 @@ export default {
     const opts = parseOptions(url);
     if (opts.rulesVersion !== RULES_VERSION) return new Response(RULES_MISMATCH, { status: 426, headers: CORS });
     try { validateLoadout(opts.loadout); validateUtility(opts.utility); } catch (e) { return new Response((e as Error).message, { status: 400, headers: CORS }); }
+    const preferred = req.cf?.continent === 'NA' && isRoomPlacement(opts.roomPlacement) ? opts.roomPlacement : 'auto';
     if (opts.room !== undefined) {
       // Private room: everyone with the code shares one room; no matchmaking.
       const code = normalizeRoomCode(opts.room);
       if (!code) return new Response('bad room code', { status: 400, headers: CORS });
       const fwd = new URL(req.url);
       fwd.searchParams.set('room', `code:v${RULES_VERSION}:${code}`);
-      return env.ROOM.get(env.ROOM.idFromName(`code:v${RULES_VERSION}:${code}`)).fetch(new Request(fwd, req));
+      return roomStub(env, `code:v${RULES_VERSION}:${code}`, preferred).fetch(new Request(fwd, req));
     }
     const key = roomKey(opts);
     const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
     let room: string;
     try {
-      room = await lobby.assign(key, roomCapacity(opts));
+      room = await lobby.assign(key, roomCapacity(opts), preferred);
     } catch (error) {
       console.error('Arena quick-match assignment failed', error);
       return new Response('quick-match assignment unavailable', { status: 503, headers: CORS });
@@ -109,7 +181,7 @@ export default {
     const fwd = new URL(req.url);
     fwd.searchParams.set('room', room);
     fwd.searchParams.set('key', key);
-    return env.ROOM.get(env.ROOM.idFromName(room)).fetch(new Request(fwd, req));
+    return roomStub(env, room, assignedPlacement(room)).fetch(new Request(fwd, req));
   },
 };
 
@@ -120,8 +192,8 @@ export default {
 export class Lobby extends DurableObject<Env> {
   private readonly rooms: Record<string, OpenRoom> = {};
 
-  async assign(key: string, cap: number): Promise<string> {
-    return assignRoom(this.rooms, key, cap, Date.now(), () => crypto.randomUUID().slice(0, 8));
+  async assign(key: string, cap: number, preferred: RoomPlacement = 'auto'): Promise<string> {
+    return assignRoom(this.rooms, key, cap, Date.now(), () => crypto.randomUUID().slice(0, 8), preferred);
   }
 
   async report(name: string, humans: number, queue?: MatchQueue) {
@@ -138,9 +210,15 @@ export class ArenaRoomDO extends DurableObject<Env> {
   private timer: ReturnType<typeof setInterval> | null = null;
   private seq = 0;
   private reportedAt = 0;
+  private probeCount = 0;
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname === PROBE_PATH) {
+      if (this.probeCount >= PROBE_CAPACITY) return new Response('probe busy', { status: 503 });
+      this.probeCount++;
+      return echoProbe(url.searchParams.get('route')!, url.searchParams.get('colo')!, () => { this.probeCount--; });
+    }
     const opts = parseOptions(url);
     this.name = url.searchParams.get('room') ?? this.name;
     const key = url.searchParams.get('key');

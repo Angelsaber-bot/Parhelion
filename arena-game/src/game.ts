@@ -182,6 +182,7 @@ export class Game {
       this.reloadAudio.reset();
       this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.inputConfirmationMs = null;
       this.smooth = [0, 0, 0]; this.acc = 0; this.streak = 0;
+      this.background.frame(performance.now());
       this.feel = new Feel(); this.controls.clearAll(); this.controls.resultsScoreboard = false;
       this.controls.weapon = 0; this.resetAim(); this.hud.resetRound(); this.scene.clearCombatEffects();
       this.rematchPending = false; this.ended = false; this.paused = false; this.session.setPaused(false);
@@ -473,7 +474,9 @@ export class Game {
     if (this.session.online) {
       this.sentAt.set(inp.seq, performance.now());
       if (this.sentAt.size > 600) this.sentAt.delete(this.sentAt.keys().next().value!);
-    }
+      // Deliver the sampled controls before prediction, training capture and the next catch-up tick.
+      this.session.send([inp]);
+    } else this.outbox.push(inp);
     if (inp.pressed && (inp.pressed & BTN.FIRE)) this.scene.telemetry?.shot({ kind: 'press', input: inp.seq, view: inp.view, life: this.me?.lifeId });
     if (this.humanDemo && active && this.me?.alive && (this.humanDemo.automatic || WEAPONS[this.me.weapon].kind === 'gun') && this.latest?.phase === 'live' && document.visibilityState === 'visible' && document.hasFocus()) {
       this.recordHumanDemo(this.humanDemo, this.me, inp, this.latest, s.mouseLook ?? [0, 0]);
@@ -490,7 +493,6 @@ export class Game {
     }
     this.pending.push(inp);
     if (this.pending.length > 240) this.pending.shift();
-    this.outbox.push(inp);
   }
 
   private recordHumanDemo(demo: HumanDemo, me: PlayerState, input: Input, frame: Snapshot, mouseLook: [number, number]) {

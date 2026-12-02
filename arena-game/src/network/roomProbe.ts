@@ -1,0 +1,229 @@
+import { TICK_HZ, type Team } from '../../shared/content.ts';
+import type { Snapshot } from '../../shared/match.ts';
+import { isWorkerUrl, newRoomCode, type JoinOptions } from '../../shared/protocol.ts';
+import type { Input } from '../../shared/sim.ts';
+import { joinOnline, type Session } from './session.ts';
+import { measureEdgeEcho, measureRoomRoutes, type RoomRouteResult } from './roomPlacement.ts';
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const encoder = new TextEncoder();
+const round = (value: number) => Math.round(value * 10) / 10;
+function distribution(samples: number[]) {
+  if (!samples.length) return null;
+  const sorted = [...samples].sort((a, b) => a - b);
+  const percentile = (p: number) => round(sorted[Math.ceil(p * sorted.length) - 1]);
+  return { n: sorted.length, p50: percentile(.50), p95: percentile(.95), max: round(sorted[sorted.length - 1]) };
+}
+
+// This measures the public Worker ingress over HTTP, including client and HTTP overhead.
+async function measureEdge(worker: string, signal?: AbortSignal) {
+  const endpoint = new URL('/health', worker);
+  endpoint.protocol = endpoint.protocol === 'wss:' ? 'https:' : 'http:';
+  const measured: number[] = [], ingressColos = new Set<string>();
+  for (let i = 0; i <= 6; i++) {
+    signal?.throwIfAborted();
+    try {
+      const started = performance.now();
+      const response = await fetch(endpoint, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(1200) });
+      await response.arrayBuffer();
+      if (!response.ok) break;
+      if (i > 0) {
+        measured.push(performance.now() - started);
+        const colo = response.headers.get('x-arena-colo') ?? response.headers.get('cf-ray')?.match(/-([a-z0-9]{3})$/i)?.[1];
+        if (colo) ingressColos.add(colo.toUpperCase());
+      }
+      // Exclude connection warmup and leave the pooled connection available for the next request.
+      if (i < 6) await wait(25);
+    } catch { break; }
+  }
+  return { httpRoundTripIncludingClientOverheadMs: distribution(measured), ingressColos: [...ingressColos] };
+}
+
+function under30ms(samples: number[]) {
+  return samples.length ? round(100 * samples.filter(ms => ms < 30).length / samples.length) : null;
+}
+
+function windowStats() {
+  return {
+    rtt: [] as number[], applied: [] as number[], snapshotAck: [] as number[], gaps: [] as number[],
+    queueDepth: [] as number[],
+    snapshots: 0, firstAt: 0, lastAt: 0, firstTick: 0, lastTick: 0, bytes: 0, inputs: 0,
+  };
+}
+type Samples = ReturnType<typeof windowStats>;
+function summary(s: Samples) {
+  const duration = (s.lastAt - s.firstAt) / 1000;
+  return {
+    inputs: s.inputs, roomRttMs: distribution(s.rtt), inputAppliedMs: distribution(s.applied),
+    inputSnapshotAckMs: distribution(s.snapshotAck), snapshotGapMs: distribution(s.gaps),
+    serverQueueInputs: distribution(s.queueDepth),
+    roomRttUnder30Pct: under30ms(s.rtt), inputAppliedUnder30Pct: under30ms(s.applied),
+    snapshots: s.snapshots, snapshotsPerSec: duration > 0 ? round((s.snapshots - 1) / duration) : null,
+    ticksPerSec: duration > 0 ? round((s.lastTick - s.firstTick) / duration) : null,
+    meanSnapshotBytes: s.snapshots > 0 ? Math.round(s.bytes / s.snapshots) : null,
+  };
+}
+
+function observe(session: Session) {
+  const warmup = windowStats(), live = windowStats();
+  let samples = warmup, sequence = 0, latest: Snapshot | undefined;
+  const applied = new Map<number, number>(), snapshotAck = new Map<number, number>();
+  let failure = '', fast = false, liveAt = 0;
+  function acknowledge(pending: Map<number, number>, delays: number[], lastSeq: number, now: number) {
+    for (const [seq, sentAt] of pending) {
+      if (seq > lastSeq) break;
+      delays.push(now - sentAt);
+      pending.delete(seq);
+    }
+  }
+  session.onClose = reason => { failure = reason; };
+  session.onRoomRtt = ms => { fast = true; samples.rtt.push(ms); };
+  session.onFeedback = feedback => {
+    fast = true;
+    samples.queueDepth.push(feedback.queuedInputs ?? 0);
+    acknowledge(applied, samples.applied, feedback.seq, performance.now());
+  };
+  session.onSnapshot = snap => {
+    const now = performance.now();
+    latest = snap;
+    if (snap.phase === 'live' && !liveAt) {
+      liveAt = now; samples = live;
+      // A round start can discard countdown inputs while advancing the acknowledged sequence.
+      applied.clear(); snapshotAck.clear();
+    }
+    if (snap.phase === 'ended') failure = 'round ended during sampling';
+    if (samples.snapshots === 0) { samples.firstAt = now; samples.firstTick = snap.tick; }
+    else samples.gaps.push(now - samples.lastAt);
+    samples.lastAt = now; samples.lastTick = snap.tick; samples.snapshots++;
+    const me = snap.players.find(p => p.id === session.id);
+    if (me) acknowledge(snapshotAck, samples.snapshotAck, me.lastSeq, now);
+    samples.bytes += encoder.encode(JSON.stringify({ t: 'snap', d: snap })).length;
+  };
+  return {
+    session, warmup, live, get liveAt() { return liveAt; }, get failure() { return failure || session.closeReason; },
+    get fast() { return fast; }, get latest() { return latest; },
+    send(count: number) {
+      const batch: Input[] = [];
+      const now = performance.now();
+      for (let i = 0; i < count; i++) {
+        const seq = ++sequence;
+        applied.set(seq, now); snapshotAck.set(seq, now); samples.inputs++;
+        batch.push({ seq, mx: seq % 120 < 60 ? 1 : -1, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: latest?.tick ?? 0 });
+      }
+      session.send(batch);
+    },
+  };
+}
+
+// A browser can leave or cancel the test while the transport is still handshaking.
+function joinProbeSeat(url: string, opts: JoinOptions, signal?: AbortSignal): Promise<Session> {
+  signal?.throwIfAborted();
+  const joining = joinOnline(url, opts);
+  if (!signal) return joining;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    joining.then(session => {
+      signal.removeEventListener('abort', abort);
+      if (signal.aborted) session.close();
+      else resolve(session);
+    }, error => {
+      signal.removeEventListener('abort', abort);
+      reject(error);
+    });
+  });
+}
+
+export type ProbePlacement = 'recommended' | RoomRouteResult['placement'];
+export type ProbeStage = 'routes' | 'connecting' | 'warmup' | 'live' | 'edge-ws' | 'edge';
+export interface ProbeOptions {
+  url: string;
+  room?: string;
+  layout?: JoinOptions['layout'];
+  seconds?: number;
+  placement?: ProbePlacement;
+  signal?: AbortSignal;
+  onProgress?: (stage: ProbeStage, elapsedSeconds: number) => void;
+}
+
+export async function runRoomProbe({ url, room = newRoomCode(), layout = '1v1', seconds = 30, placement = 'recommended', signal, onProgress }: ProbeOptions) {
+  signal?.throwIfAborted();
+  const worker = isWorkerUrl(url);
+  let routeComparison: RoomRouteResult | null = null;
+  if (worker && placement === 'recommended') {
+    onProgress?.('routes', 0);
+    routeComparison = await measureRoomRoutes(url, signal);
+    signal?.throwIfAborted();
+  }
+  const requestedPlacement = placement === 'recommended' ? routeComparison?.placement ?? 'auto' : placement;
+  const opts: JoinOptions = { layout, room, ...(worker ? { roomPlacement: requestedPlacement } : {}), map: 'aster', team: 'A', name: 'Latency A', char: 0, bots: false, skins: [], loadout: ['lumen', 'corona', 'blade'], utility: 'smoke' };
+  const peers: ReturnType<typeof observe>[] = [];
+  const joinsMs: number[] = [];
+  const closeSeats = () => { for (const p of peers) p.session.close(); };
+  signal?.throwIfAborted();
+  signal?.addEventListener('abort', closeSeats, { once: true });
+  try {
+    onProgress?.('connecting', 0);
+    for (const team of ['A', 'B'] as Team[]) {
+      const started = performance.now();
+      const session = await joinProbeSeat(url, { ...opts, team, name: 'Latency ' + team }, signal);
+      joinsMs.push(round(performance.now() - started));
+      peers.push(observe(session));
+      signal?.throwIfAborted();
+    }
+    const ids = new Set(peers.map(p => p.session.id));
+    const stepMs = 1000 / TICK_HZ, start = performance.now();
+    onProgress?.('warmup', 0);
+    let nextTick = start, displayed = -1;
+    while (true) {
+      signal?.throwIfAborted();
+      const now = performance.now();
+      for (const p of peers) {
+        if (p.failure) throw new Error(p.failure);
+        if (p.latest?.players.some(player => !ids.has(player.id))) throw new Error('Room already occupied; use a fresh private code.');
+      }
+      if (peers.every(p => p.liveAt > 0)) {
+        const elapsed = (now - Math.max(...peers.map(p => p.liveAt))) / 1000;
+        const wholeSeconds = Math.floor(elapsed);
+        if (wholeSeconds !== displayed) { displayed = wholeSeconds; onProgress?.('live', wholeSeconds); }
+        if (elapsed >= seconds) break;
+      } else if (now - start > 15000) throw new Error('Both private clients did not enter the live phase.');
+      if (now >= nextTick) {
+        const due = Math.floor((now - nextTick) / stepMs) + 1;
+        nextTick += due * stepMs;
+        for (const p of peers) p.send(Math.min(4, due));
+      }
+      await wait(Math.max(1, nextTick - performance.now()));
+    }
+    // Count the last outstanding batches without inflating steady-state snapshot cadence with a long idle tail.
+    await wait(250);
+    for (const p of peers) if (p.failure) throw new Error(p.failure);
+  } finally {
+    signal?.removeEventListener('abort', closeSeats);
+    closeSeats();
+  }
+  signal?.throwIfAborted();
+  let edgeWebSocket;
+  if (worker) {
+    onProgress?.('edge-ws', seconds);
+    const echo = await measureEdgeEcho(url, signal);
+    signal?.throwIfAborted();
+    if (echo?.samples.length) {
+      edgeWebSocket = { ingress: echo.ingress, roundTripMs: distribution(echo.samples), under30Pct: under30ms(echo.samples) };
+    }
+  }
+  onProgress?.('edge', seconds);
+  const edgeHealth = isWorkerUrl(url) ? await measureEdge(url, signal) : undefined;
+  signal?.throwIfAborted();
+  return {
+    url, layout, room, liveSeconds: seconds,
+    requestedPlacement: worker ? requestedPlacement : undefined, routeComparison: routeComparison ?? undefined,
+    edgeWebSocket, edgeHealth,
+    seats: peers.map((p, i) => ({
+      team: i === 0 ? 'A' : 'B', joinMs: joinsMs[i], fastFeedbackObserved: p.fast,
+      warmup: summary(p.warmup), live: summary(p.live),
+    })),
+  };
+}
+
+export type ProbeReport = Awaited<ReturnType<typeof runRoomProbe>>;

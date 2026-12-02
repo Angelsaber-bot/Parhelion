@@ -27,7 +27,9 @@ describe('background ticker', () => {
     expect(backgroundSeconds).toBeCloseTo(.184);
     expect(ticker.frame(198)).toBe(0);
     expect(ticker.frame(215)).toBe(.015);
-    expect(ticker.beat(250)).toBe(false);
-    expect(ticker.frame(260)).toBe(.045);
+    expect(ticker.beat(225)).toBe(false);
+    expect(ticker.beat(250)).toBe(true);
+    expect(ticker.frame(260)).toBe(.010);
+    expect(backgroundSeconds).toBeCloseTo(.219);
   });
 });

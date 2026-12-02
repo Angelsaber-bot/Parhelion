@@ -50,7 +50,11 @@ export const PUBLIC_SERVER = 'wss://parhelion-arena.lejiazhang-us.workers.dev/ar
 /** A server URL with an /arena path speaks the Worker's plain-JSON protocol; bare host:port is Colyseus. */
 export const isWorkerUrl = (url: string) => /^wss?:\/\/[^/]+\/arena\/?(\?|$)/.test(url.trim());
 
+export type RoomPlacement = 'auto' | 'wnam' | 'enam';
+
 export interface JoinOptions {
+  /** Measured first-touch placement preference for public Worker rooms. */
+  roomPlacement?: RoomPlacement;
   /** Online handshake, injected by joinOnline; never silently mix pre-crouch servers/clients. */
   rulesVersion?: number;
   /** Clients with a damage-message handler also receive confirmations between full snapshots. */
