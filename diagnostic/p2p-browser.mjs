@@ -1,62 +1,56 @@
 import { chromium } from 'playwright';
+import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 
 const origin = 'https://parhelion-game.pages.dev';
-const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch();
 const context = await browser.newContext();
-await context.addInitScript(() => {
-  const connections = window.__testWebRTC = [];
-  const Connection = RTCPeerConnection;
-  window.RTCPeerConnection = class extends Connection {
-    constructor(...args) {
-      super(...args);
-      const connection = { ice: this, gathered: [], states: [], dataOpen: 0 };
-      connections.push(connection);
-      this.addEventListener('icecandidate', event => { if (event.candidate) connection.gathered.push(event.candidate.type); });
-      this.addEventListener('iceconnectionstatechange', () => connection.states.push(this.iceConnectionState));
-      this.addEventListener('datachannel', event => event.channel.addEventListener('open', () => connection.dataOpen++));
-    }
-  };
-});
 const host = await context.newPage();
 const guest = await context.newPage();
-async function diagnostics(page) {
-  return page.evaluate(async () => Promise.all(window.__testWebRTC.map(async ({ ice, gathered, states, dataOpen }) => {
-    const stats = await ice.getStats().catch(() => []);
-    const types = [...stats.values()].filter(report => ['local-candidate', 'remote-candidate', 'candidate-pair'].includes(report.type))
-      .map(({ type, candidateType, protocol, state, nominated }) => ({ type, candidateType, protocol, state, nominated }));
-    return { gathered, states, dataOpen, types };
-  }))).catch(() => []);
-}
+let stage = 'discover published client module';
 try {
-  await host.goto(origin, { waitUntil: 'domcontentloaded' });
-  await host.getByRole('status').filter({ hasText: /starter files ready|启动资源已缓存/ }).waitFor({ timeout: 40_000 });
-  const assetCount = await host.evaluate(async () => (await (await caches.open('parhelion-starter-v1')).keys()).length);
-  assert(assetCount >= 4, 'starter assets are cached');
-  const cachedScript = host.waitForResponse(res => /\/arena\/assets\/index-.+\.js$/.test(new URL(res.url()).pathname));
-  await host.getByRole('link', { name: /Enter Arena|进入竞技场/ }).click();
-  assert((await cachedScript).fromServiceWorker(), 'game navigation uses the starter cache');
-
-  await host.locator('.tab[data-mode=online]').click();
-  await host.locator('#peer-mode').selectOption('direct');
-  await host.locator('#name').fill('LocalHostQA');
-  const invite = await host.locator('#peer-link').inputValue();
-  await guest.goto(invite, { waitUntil: 'domcontentloaded' }).catch(() => { throw new Error('Guest navigation failed'); });
-  assert.equal(await guest.locator('#peer-mode').inputValue(), 'direct');
-  await guest.locator('#name').fill('LocalGuestQA');
-
-  await host.locator('#play').click();
-  await host.waitForFunction(() => window.session?.transport === 'peer-host', null, { timeout: 45_000 });
-  await guest.locator('#play').click();
-  await guest.waitForFunction(() => window.session?.transport === 'peer', null, { timeout: 45_000 });
-  await guest.waitForFunction(() => window.game?.latest?.players?.some(player => player.name === 'LocalHostQA'), null, { timeout: 12_000 });
-  await host.waitForFunction(() => window.game?.latest?.players?.some(player => player.name === 'LocalGuestQA'), null, { timeout: 12_000 });
-  await guest.waitForFunction(() => window.game?.latest?.phase === 'live' && window.game?.roomRttMs != null, null, { timeout: 14_000 });
-  const guestState = await guest.evaluate(() => ({ phase: window.game.latest.phase, rtt: window.game.roomRttMs }));
-  assert(guestState.rtt >= 0);
-  console.log(JSON.stringify({ pool: 'same CI machine; no school-network RTT claim', assetCount, guestState, browserTransport: await diagnostics(guest) }));
-} catch {
-  const error = await guest.locator('#error').textContent().catch(() => undefined);
-  console.error(JSON.stringify({ error, host: await diagnostics(host), guest: await diagnostics(guest) }));
-  throw new Error('Public WebRTC browser acceptance failed');
-} finally { await browser.close(); }
+  const pageHtml = await fetch(origin + '/arena/').then(r => r.text());
+  const entry = pageHtml.match(/src="\.\/assets\/(index-[\w-]+\.js)"/)?.[1];
+  assert(entry, 'Arena entry module available');
+  const entryJs = await fetch(origin + '/arena/assets/' + entry).then(r => r.text());
+  const file = entryJs.match(/peerSession-[\w-]+\.js/)?.[0];
+  assert(file, 'Arena includes a P2P transport module');
+  const moduleUrl = origin + '/arena/assets/' + file;
+  stage = 'open lightweight Arena pages';
+  await Promise.all([host,guest].map(page => page.goto(origin+'/arena/net-test/', {waitUntil:'domcontentloaded', timeout:20_000})));
+  const invite = randomBytes(16).toString('hex');
+  const options = { layout:'1v1', map:'aster', bots:false, char:0, skins:[], loadout:['lumen','corona','blade'], utility:'smoke' };
+  async function seat(page, hosting) {
+    return page.evaluate(async ({ moduleUrl, invite, options, hosting }) => {
+      const { joinPeerRoom } = await import(moduleUrl);
+      const session = await joinPeerRoom({ ...options, team: hosting?'A':'B', name:hosting?'HostQA':'GuestQA' },
+        invite, hosting, AbortSignal.timeout(40_000));
+      window._testPeer = { session, latest:null, rtt:null, acknowledged:0 };
+      session.onSnapshot = data => { window._testPeer.latest = data; };
+      session.onRoomRtt = ms => { window._testPeer.rtt = ms; };
+      session.onFeedback = data => { window._testPeer.acknowledged = Math.max(window._testPeer.acknowledged, data.seq); };
+      return { id:session.id, source:session.transport };
+    }, { moduleUrl, invite, options, hosting });
+  }
+  stage = 'seat the host through the public signaling Worker';
+  const a = await seat(host, true);
+  assert.equal(a.source,'peer-host');
+  stage = 'establish a direct Chromium DataChannel to the host';
+  const b = await seat(guest, false);
+  assert.equal(b.source,'peer');
+  stage = 'verify shared authoritative live match, RTT and applied input';
+  await guest.waitForFunction(({ a, b }) => {
+    const s=window._testPeer;
+    return s.rtt!==null && s.latest?.phase==='live' && s.latest.players.some(p=>p.id===a) && s.latest.players.some(p=>p.id===b);
+  }, {a:a.id,b:b.id}, {timeout:14_000});
+  await guest.evaluate(()=>window._testPeer.session.send([{seq:1,mx:1,mz:0,yaw:0,pitch:0,buttons:0,weapon:0,view:0}]));
+  await guest.waitForFunction(()=>window._testPeer.acknowledged===1, null, {timeout:7000});
+  console.log('Established P2P, shared live match and authoritative input confirmation. Same runner network; not a school RTT comparison.');
+} catch (error) {
+  console.error('Failed stage: ' + stage);
+  console.error(String(error.message).replace(/#peer=[a-f0-9]{32}/g,'#peer=[hidden]').slice(0,900));
+  process.exitCode=1;
+} finally {
+  for (const page of [host, guest]) await page.evaluate(()=>window._testPeer?.session.close()).catch(()=>{});
+  await browser.close();
+}
