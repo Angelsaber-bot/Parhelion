@@ -1,0 +1,217 @@
+// Training-side environment for the version 5 Arena policy: match setup, opponents, privileged
+// critic features and rewards. Nothing here runs in the game; the actor only ever sees
+// shared/botObservation.ts features.
+import { readFileSync } from 'node:fs';
+import { getMap } from '../../shared/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../../shared/bot.ts';
+import { neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
+import { learnedTactics } from '../../shared/botTactics.ts';
+import tacticsModel from '../../shared/botTacticsModel.json';
+import { CHARACTERS, DASH, MATCH_TICKS, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Team, type TeamLayout } from '../../shared/content.ts';
+import { navFor } from '../../shared/botLocomotion.ts';
+import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { Match, type Controller } from '../../shared/match.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { forward, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
+
+export const PRIV_SIZE = 46;
+const TACTICS = learnedTactics(tacticsModel.weights, tacticsModel.margin);
+const clamp = (x: number, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, x));
+
+export type OpponentSpec =
+  | { kind: 'self' }
+  | { kind: 'scripted'; skill: 'sparring' | 'easy' | 'normal' | 'hard' }
+  | { kind: 'model'; path: string; sample?: boolean };
+
+export interface MatchSpec {
+  map: string; layout: TeamLayout; team: Team; seconds: number; clockStart: number; seed: number;
+  opponent: OpponentSpec; opponentName: string;
+  /** Curriculum: start both teams 6-22 m apart with a clear line, instead of at their spawns. */
+  encounter?: boolean;
+}
+
+export interface Rewards {
+  kill: number; death: number; team: number; dealt: number; taken: number; win: number;
+  approach: number; aim: number; onTarget: number; stuck: number;
+}
+export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01 };
+
+/** Curriculum sparring partner: the rule-based bot's movement with very slow, inaccurate shooting. */
+const SPARRING = { reaction: 90, aimRate: .03, aimError: .12, fireCone: .03, settle: .4, lag: 12, burst: [4, 8] as [number, number],
+  pause: [60, 120] as [number, number], head: 0, moveErr: .05 };
+
+const modelCache = new Map<string, NeuralPolicyModel>();
+export function loadModel(path: string): NeuralPolicyModel {
+  let model = modelCache.get(path);
+  if (!model) {
+    const parsed = parseNeuralPolicy(JSON.parse(readFileSync(path, 'utf8')));
+    if (!parsed) throw Error('Incompatible Arena policy ' + path);
+    modelCache.set(path, model = parsed);
+  }
+  return model;
+}
+
+/** Training-time exploration floor (tools/arena_rl.py applies the same transform). Low everywhere, raised
+ * where a player would plausibly try the action: the ability when it is ready and an enemy is noticed, a
+ * throw when it is ready and the enemy is 8 m or more away, and the melee slot when the enemy is within
+ * 6 m. Self-play can then learn when they pay off. Play is greedy and never sees the floor. */
+export const KEY_FLOOR = -6, SLOT_FLOOR = -6.5, TRY_FLOOR = -2.5;
+const ABILITY_READY = 76, UTILITY_READY = 79, MELEE = [81, 85, 89];
+export function explorationLogits(raw: readonly number[], obs: readonly number[]): number[] {
+  const logits = raw.slice();
+  const contact = obs[0] > 0, distance = obs[3] * 45;
+  logits[7] = Math.max(logits[7], contact && obs[ABILITY_READY] > 0 ? TRY_FLOOR : KEY_FLOOR); // ability (BTN.SHIELD)
+  logits[10] = Math.max(logits[10], contact && obs[UTILITY_READY] > 0 && distance >= 8 ? TRY_FLOOR : KEY_FLOOR); // throw
+  const peak = Math.max(logits[11], logits[12], logits[13]);
+  for (let slot = 0; slot < 3; slot++) {
+    const tryMelee = contact && distance < 6 && obs[MELEE[slot]] > 0;
+    logits[11 + slot] = Math.max(logits[11 + slot], peak + (tryMelee ? TRY_FLOOR : SLOT_FLOOR));
+  }
+  return logits;
+}
+
+/** Sample from the training distribution: Gaussian axes (pre-tanh), Bernoulli keys, categorical slot. */
+export function sampler(axisStd: readonly number[], random: () => number, record?: (logits: number[], action: NeuralAction, raw: number[]) => void) {
+  const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  const BUTTONS = [1, 2, 4, 8, 16, 32, 64];
+  return (obs: number[], rawLogits: number[]): NeuralAction => {
+    const logits = explorationLogits(rawLogits, obs);
+    const axes = logits.slice(0, 4).map((mean, i) => mean + axisStd[i] * normal());
+    const keys: number[] = [];
+    let buttons = 0;
+    for (let i = 0; i < 7; i++) {
+      const on = random() < 1 / (1 + Math.exp(-logits[4 + i]));
+      keys.push(Number(on));
+      if (on) buttons |= BUTTONS[i];
+    }
+    const slots = logits.slice(11, 14), peak = Math.max(...slots);
+    const weights = slots.map(v => Math.exp(v - peak)), total = weights.reduce((a, b) => a + b, 0);
+    let ticket = random() * total, weapon = 0;
+    while (weapon < 2 && ticket >= weights[weapon]) { ticket -= weights[weapon]; weapon++; }
+    const action = { axes, buttons, weapon };
+    record?.(logits, action, [...axes, ...keys, weapon]);
+    return action;
+  };
+}
+
+export function scriptedController(skill: 'sparring' | 'easy' | 'normal' | 'hard', seed: number): Controller {
+  return new Bot(seed, skill === 'sparring' ? SPARRING : BOT_SKILL[skill], TACTICS);
+}
+
+/** A frozen neural opponent, as it plays in the game (greedy unless the model asks to sample). */
+export function frozenController(model: NeuralPolicyModel, seed: number, sample = false, axisStd?: number[]): Controller {
+  const random = seededRandom(seed);
+  const actor = sample && axisStd ? neuralBotControl(model, sampler(axisStd, random), random) : neuralBotControl(model, undefined, random);
+  let seq = 0;
+  return { think(match, id) {
+    const me = match.player(id)!;
+    const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+    if (me.alive && match.phase === 'live') return actor.apply(match, me, input);
+    actor.reset();
+    return input;
+  } };
+}
+
+/** Privileged state for the critic only: true enemy positions, health and who can see whom. */
+export function privileged(match: Match, me: PlayerState): number[] {
+  const out: number[] = [];
+  const [fx, fz] = forward(me.yaw);
+  const local = (x: number, z: number) => {
+    const dx = x - me.x, dz = z - me.z;
+    // right = (-fz, fx) in this game's convention; forward = (fx, fz)
+    return [clamp((dx * fx + dz * fz) / 40), clamp((dx * -fz + dz * fx) / 40)];
+  };
+  const { min, max } = match.map.data.bounds;
+  const weapon = WEAPONS[me.weapon];
+  out.push(me.hp / CHARACTERS[me.char].hp, clamp(2 * (me.x - min[0]) / Math.max(1, max[0] - min[0]) - 1),
+    clamp(2 * (me.y - min[1]) / Math.max(1, max[1] - min[1]) - 1), clamp(2 * (me.z - min[2]) / Math.max(1, max[2] - min[2]) - 1),
+    Math.sin(me.yaw), Math.cos(me.yaw), clamp(me.vx / 8), clamp(me.vz / 8),
+    (me.ammo[me.weapon] ?? 0) / Math.max(1, weapon.mag), me.dashCharges / DASH.charges,
+    Number(me.ability.phase === 'idle' && me.ability.readyAt <= match.tick), me.utilityCharges / 3);
+  const eye: Vec3 = [me.x, me.y + playerEye(match.map, me), me.z];
+  const enemies = [...match.slots.values()].map(s => s.state).filter(p => p.team !== me.team)
+    .sort((a, b) => Number(b.alive) - Number(a.alive) || Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
+  for (let i = 0; i < 2; i++) {
+    const p = enemies[i];
+    if (!p || !p.alive) { out.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); continue; }
+    const theirEye: Vec3 = [p.x, p.y + playerEye(match.map, p), p.z];
+    const seesMe = match.heroes.visible(theirEye, [me.x, me.y + 1.1, me.z]);
+    const iSee = match.heroes.visible(eye, [p.x, p.y + 1.1, p.z]);
+    const toMe = Math.atan2(-(me.x - p.x), -(me.z - p.z));
+    const facing = Math.cos(toMe - p.yaw);
+    const theirWeapon = WEAPONS[p.weapon];
+    out.push(1, ...local(p.x, p.z), clamp((p.y - me.y) / 10), clamp(Math.hypot(p.x - me.x, p.z - me.z) / 50, 0, 1),
+      p.hp / CHARACTERS[p.char].hp, Number(iSee), Number(seesMe), facing,
+      Number(theirWeapon.kind === 'melee'), (p.ammo[p.weapon] ?? 0) / Math.max(1, theirWeapon.mag),
+      Number(p.ability.phase === 'idle' && p.ability.readyAt <= match.tick));
+  }
+  let mate: PlayerState | undefined;
+  for (const { state } of match.slots.values()) if (state !== me && state.team === me.team) mate = state;
+  if (mate?.alive) out.push(1, ...local(mate.x, mate.z), mate.hp / CHARACTERS[mate.char].hp);
+  else out.push(0, 0, 0, 0);
+  const other = me.team === 'A' ? 'B' : 'A';
+  const alive = (team: Team) => [...match.slots.values()].filter(s => s.info.team === team && s.state.alive).length;
+  const lineToNearest = enemies[0]?.alive ? Number(lineOfSight(match.map, eye, [enemies[0].x, enemies[0].y + 1.1, enemies[0].z])) : 0;
+  out.push(clamp((match.score[me.team] - match.score[other]) / 6), clamp(match.phaseT / MATCH_TICKS, 0, 1),
+    alive(me.team) / 2, alive(other) / 2, lineToNearest, Number(me.alive));
+  if (out.length !== PRIV_SIZE) throw Error(`privileged size ${out.length}`);
+  return out;
+}
+
+export function nearestEnemyDistance(match: Match, me: PlayerState): number {
+  let best = 50;
+  for (const { state: p } of match.slots.values()) if (p.alive && p.team !== me.team) best = Math.min(best, Math.hypot(p.x - me.x, p.y - me.y, p.z - me.z));
+  return best;
+}
+
+/** Build a match and seat everyone. Returns the ids on the learner's team and on the other team. */
+export function createMatch(spec: MatchSpec, controllers: (id: string, team: Team, seed: number) => Controller) {
+  const m = new Match(getMap(spec.map), spec.layout);
+  const random = seededRandom(spec.seed);
+  const ids: Record<Team, string[]> = { A: [], B: [] };
+  for (const team of ['A', 'B'] as Team[]) for (let i = 0; i < TEAM_CAPACITY[spec.layout][team]; i++) {
+    const id = team + i;
+    const char = randomBotHero([...m.slots.values()].map(s => s.info), team, random);
+    m.addPlayer(id, { name: id, team, bot: true, char, skins: [], loadout: randomBotLoadout(random), utility: randomBotUtility(random) },
+      controllers(id, team, Math.floor(random() * 2 ** 31)));
+    ids[team].push(id);
+  }
+  m.phase = 'countdown'; m.phaseT = 1;
+  m.step(); m.snapshot();
+  m.phaseT = Math.max(TICK_HZ, Math.min(MATCH_TICKS, Math.round(spec.clockStart)));
+  if (spec.encounter) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random);
+  return { match: m, ids, random };
+}
+
+/** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */
+function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number) {
+  const nav = navFor(m), nodes = nav.nodes.filter(n => n.links.length >= 4);
+  const eye = (n: { x: number; y: number; z: number }): Vec3 => [n.x, n.y + m.map.eye, n.z];
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const a = nodes[Math.floor(random() * nodes.length)];
+    const b = nodes[Math.floor(random() * nodes.length)];
+    const d = Math.hypot(a.x - b.x, a.z - b.z);
+    if (d < 6 || d > 22 || Math.abs(a.y - b.y) > 1.5 || !lineOfSight(m.map, eye(a), eye(b))) continue;
+    const near = (c: typeof a) => {
+      for (let k = 0; k < 40; k++) {
+        const n = nodes[Math.floor(random() * nodes.length)];
+        const dd = Math.hypot(n.x - c.x, n.z - c.z);
+        if (dd > 1.2 && dd < 4 && Math.abs(n.y - c.y) < .6) return n;
+      }
+      return c;
+    };
+    const place = (ids: string[], at: typeof a, toward: typeof a, spread: number) => ids.forEach((id, i) => {
+      const n = i === 0 ? at : near(at);
+      const p = m.player(id)!;
+      const yaw = Math.atan2(-(toward.x - n.x), -(toward.z - n.z)) + (random() * 2 - 1) * spread;
+      Object.assign(p, { x: n.x, y: n.y, z: n.z, vx: 0, vy: 0, vz: 0, yaw, pitch: 0 });
+      m.slots.get(id)!.spawnProtectedUntilTick = 0;
+    });
+    place(mine, a, b, Math.PI / 3);
+    place(theirs, b, a, Math.PI / 2);
+    return;
+  }
+}
+
+export const TICK = TICK_HZ;
+export { loadoutWeapon };

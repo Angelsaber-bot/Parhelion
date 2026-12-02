@@ -1,9 +1,10 @@
 import { botGunRecoil } from './aimRecoil.ts';
 import { CHARACTERS, WEAPONS, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from './exploration.ts';
+import { botObserver } from './botObservation.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import type { Match } from './match.ts';
-import { createNeuralPolicy, type NeuralPolicyModel } from './neuralPolicy.ts';
+import { createNeuralPolicy, decisionTicks, type NeuralPolicyModel } from './neuralPolicy.ts';
 import { BTN, type Input, type PlayerState } from './sim.ts';
 
 const EDGE_BUTTONS = BTN.JUMP | BTN.DASH | BTN.RELOAD | BTN.THROW;
@@ -24,6 +25,33 @@ export function greedyAction(_observation: number[], logits: number[]): NeuralAc
   return { axes: logits, buttons, weapon };
 }
 
+export function seededRandom(seed = Math.random() * 4294967296) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Version 5 keeps a little of its training exploration when it plays: aim noise and sampled keys. */
+export function playAction(play: { axisStd: number; sample: boolean }, random: () => number): SelectAction {
+  return (observation, logits) => {
+    if (!play.sample) return greedyAction(observation, logits);
+    const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+    const axes = logits.slice(0, 4).map(mean => mean + play.axisStd * normal());
+    let buttons = 0;
+    BUTTONS.forEach((button, i) => { if (random() < 1 / (1 + Math.exp(-logits[4 + i]))) buttons |= button; });
+    const slots = logits.slice(11, 14), peak = Math.max(...slots);
+    const weights = slots.map(v => Math.exp(v - peak)), total = weights.reduce((a, b) => a + b, 0);
+    let ticket = random() * total, weapon = 0;
+    while (weapon < 2 && ticket >= weights[weapon]) { ticket -= weights[weapon]; weapon++; }
+    return { axes, buttons, weapon };
+  };
+}
+
 /** Structured and rendered actors both emit ordinary player controls at the same cadence. */
 export function applyNeuralAction(input: Input, me: PlayerState, raw: NeuralAction, choose: boolean): Input {
   const selected = WEAPONS[loadoutWeapon(me.loadout, raw.weapon)];
@@ -41,8 +69,55 @@ export function applyNeuralAction(input: Input, me: PlayerState, raw: NeuralActi
   return input;
 }
 
+/** Repeatable per seat: paired evaluations and replays see the same noticing times and sampled keys. */
+function seatSeed(id: string) {
+  let seed = 2166136261;
+  for (let i = 0; i < id.length; i++) seed = Math.imul(seed ^ id.charCodeAt(i), 16777619);
+  return seed >>> 0;
+}
+
+/** Version 5: the body, route, hearing and HUD observer, at the model's own decision interval. */
+function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | undefined, seeded: (() => number) | undefined) {
+  const policy = createNeuralPolicy(model);
+  const recoil = botGunRecoil();
+  const interval = decisionTicks(model);
+  let random = seeded;
+  let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
+  let life = -1, next = -1;
+  let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
+  function reset() {
+    if (life === -1) return;
+    policy.reset(); observer?.reset();
+    life = next = -1;
+  }
+  return {
+    reset,
+    apply(match: Match, me: PlayerState, input: Input): Input {
+      if (!observer) {
+        random ??= seededRandom(seatSeed(me.id));
+        choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
+        observer = botObserver(random);
+      }
+      if (life !== me.lifeId) { reset(); life = me.lifeId; }
+      observer.tick(match, me);
+      const deciding = match.tick >= next;
+      if (deciding) {
+        const features = observer.observe(match, me);
+        action = choose!(features, policy.think(features), next === -1);
+        next = match.tick + interval;
+      }
+      applyNeuralAction(input, me, action, deciding);
+      recoil(me, input);
+      observer.turned(wrapAngle(input.yaw - me.yaw), input.pitch - me.pitch);
+      return input;
+    },
+  };
+}
+
 /** Use the same observations, actuator limits and decision interval in the live game and RL rollouts. */
-export function neuralBotControl(model: NeuralPolicyModel, selectAction: SelectAction = greedyAction) {
+export function neuralBotControl(model: NeuralPolicyModel, selectAction?: SelectAction, random?: () => number) {
+  if (model.version === 5) return directControlV5(model, selectAction, random);
+  const select = selectAction ?? greedyAction;
   const policy = createNeuralPolicy(model);
   const recoil = model.version === 4 ? botGunRecoil() : undefined;
   let life = -1, next = -1, bearing = 0, seenAt = -Infinity;
@@ -76,7 +151,7 @@ export function neuralBotControl(model: NeuralPolicyModel, selectAction: SelectA
         const scene = explorationScene(match.map, me, [bearing, match.tick - seenAt]);
         if (model.version === 4) addSmokeDepths(scene, visibleSmokeDepths(match.map, me, match.smokes, match.shields));
         const features = [...observation, ...scene];
-        action = selectAction(features, policy.think(features), next === -1);
+        action = select(features, policy.think(features), next === -1);
         next = match.tick + EXPLORATION_TICKS;
       }
       applyNeuralAction(input, me, action, choose);

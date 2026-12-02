@@ -1,0 +1,265 @@
+// Rollout and evaluation worker for tools/arena_rl.py. Reads one JSON command per stdin line and
+// answers with one JSON line. Trajectories are written as raw little-endian arrays next to `out`.
+import { writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { greedyAction, neuralBotControl, seededRandom } from '../../shared/botNeuralControl.ts';
+import { botObserver, V5_FEATURE_COUNT, V5_FEATURES } from '../../shared/botObservation.ts';
+import { wrapAngle } from '../../shared/humanCombat.ts';
+
+const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
+import { type Team } from '../../shared/content.ts';
+import { type Controller, type Match } from '../../shared/match.ts';
+import type { Input, PlayerState } from '../../shared/sim.ts';
+import {
+  createMatch, DEFAULT_REWARDS, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
+  scriptedController, TICK, type MatchSpec, type Rewards,
+} from './env.ts';
+import { readFileSync } from 'node:fs';
+
+const ACT = 12;
+const GAMMA = .995;
+
+interface Seat {
+  id: string; team: Team;
+  obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
+  lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
+  life: number;
+}
+
+function newSeat(id: string, team: Team): Seat {
+  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1 };
+}
+
+function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards): Controller {
+  const model = loadModel(path);
+  const random = seededRandom(seed);
+  let current: { match: Match; me: PlayerState } | null = null;
+  const select = sampler(axisStd, random, (_logits, _action, raw) => {
+    const { match, me } = current!;
+    const obsRow = lastObs!;
+    if (seat.life !== me.lifeId) { seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null; }
+    // Shaping and stuck penalties belong to the previous decision of the same life.
+    // Potential-based shaping (Ng et al., 1999): closing distance to an enemy and closing the angle
+    // between the crosshair and a noticed contact. Neither changes which policy is optimal.
+    const aimError = obsRow[0] > 0 ? Math.min(1, Math.hypot(obsRow[1], obsRow[2]) / .5) : 1;
+    const phi = -rewards.approach * Math.min(nearestEnemyDistance(match, me), 50) / 50 - rewards.aim * aimError;
+    if (!seat.lifeStart && seat.rew.length) {
+      const k = seat.rew.length - 1;
+      if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
+      if (seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15) seat.rew[k] -= rewards.stuck;
+    }
+    // Holding the crosshair on a noticed enemy (the reticle a player sees) earns a little each decision.
+    if (obsRow[CROSSHAIR] > 0 && seat.rew.length && !seat.lifeStart) seat.rew[seat.rew.length - 1] += rewards.onTarget;
+    seat.potential = phi;
+    seat.obs.push(obsRow);
+    seat.priv.push(privileged(match, me));
+    seat.act.push(raw);
+    seat.rew.push(0);
+    seat.flags.push(seat.lifeStart ? 1 : 0);
+    seat.lifeStart = false;
+    seat.lastPos = [me.x, me.z];
+    seat.lastMove = Math.hypot(Math.tanh(raw[2]), Math.tanh(raw[3]));
+  });
+  let lastObs: number[] | null = null;
+  const actor = neuralBotControl(model, (obs, logits, first) => { lastObs = obs; return select(obs, logits); }, random);
+  let seq = 0;
+  return { think(match, id) {
+    const me = match.player(id)!;
+    const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+    if (me.alive && match.phase === 'live') { current = { match, me }; return actor.apply(match, me, input); }
+    actor.reset();
+    return input;
+  } };
+}
+
+function teamStats() { return { kills: 0, deaths: 0, dealt: 0, taken: 0, shots: 0, hits: 0, heads: 0 }; }
+
+function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | null, rewards: Rewards,
+  learner: { kind: 'train' } | { kind: 'eval'; path: string; sample: boolean }) {
+  const seats = new Map<string, Seat>();
+  const opponentModel = spec.opponent.kind === 'model' ? loadModel(spec.opponent.path) : null;
+  const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
+  const { match: m, ids } = createMatch(spec, (id, team, seed) => {
+    const mine = team === spec.team;
+    if (learner.kind === 'eval' && mine) {
+      const model = loadModel(learner.path);
+      return frozenController(model, seed, learner.sample && !!policy, policy?.axisStd);
+    }
+    if (mine || spec.opponent.kind === 'self') {
+      const seat = newSeat(id, team);
+      seats.set(id, seat);
+      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards);
+    }
+    if (spec.opponent.kind === 'scripted') return scriptedController(spec.opponent.skill, seed);
+    return frozenController(opponentModel!, seed, !!opponentStd, opponentStd);
+  });
+  const teamOf = (id: string): Team | undefined => ids.A.includes(id) ? 'A' : ids.B.includes(id) ? 'B' : undefined;
+  const stats = { A: teamStats(), B: teamStats() };
+  const end = m.tick + spec.seconds * TICK;
+  let lastScore = { ...m.score };
+  let seen = 0, liveTicks = 0, moving = 0, stuck = 0, abilities = 0, throws = 0, swaps = 0;
+  const lastSlot = new Map<string, number>();
+  const prevPos = new Map<string, [number, number, number]>();
+  while (m.phase === 'live' && m.tick < end) {
+    m.step();
+    const events = m.snapshot().events;
+    for (const e of events) {
+      if (e.t === 'throw' && teamOf(e.id) === spec.team) throws++;
+      if (e.t === 'ability' && e.action === 'accepted' && teamOf(e.id) === spec.team) abilities++;
+      if (e.t === 'shot') { const t = teamOf(e.id); if (t) stats[t].shots++; }
+      if (e.t === 'hit' && e.shooter !== e.victim) {
+        const ts = teamOf(e.shooter), tv = teamOf(e.victim);
+        if (ts && tv && ts !== tv) {
+          stats[ts].hits++; stats[ts].dealt += e.dmg; if (e.head) stats[ts].heads++; stats[tv].taken += e.dmg;
+          const shooter = seats.get(e.shooter), victim = seats.get(e.victim);
+          if (shooter?.rew.length) shooter.rew[shooter.rew.length - 1] += rewards.dealt * e.dmg;
+          if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= rewards.taken * e.dmg;
+        }
+      }
+      if (e.t === 'kill') {
+        const tk = teamOf(e.killer), tv = teamOf(e.victim);
+        if (tk && tv && tk !== tv) {
+          stats[tk].kills++; stats[tv].deaths++;
+          const killer = seats.get(e.killer), victim = seats.get(e.victim);
+          if (killer?.rew.length) killer.rew[killer.rew.length - 1] += rewards.kill;
+          if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= rewards.death;
+        }
+      }
+    }
+    if (m.score.A !== lastScore.A || m.score.B !== lastScore.B) {
+      for (const seat of seats.values()) {
+        if (!seat.rew.length) continue;
+        const other: Team = seat.team === 'A' ? 'B' : 'A';
+        seat.rew[seat.rew.length - 1] += rewards.team * ((m.score[seat.team] - lastScore[seat.team]) - (m.score[other] - lastScore[other]));
+      }
+      lastScore = { ...m.score };
+    }
+    // Behaviour counters for the learner's team.
+    for (const id of ids[spec.team]) {
+      const p = m.player(id)!;
+      if (!p.alive) { prevPos.delete(id); continue; }
+      liveTicks++;
+      if (lastSlot.has(id) && lastSlot.get(id) !== p.weaponSlot) swaps++;
+      lastSlot.set(id, p.weaponSlot);
+      const prev = prevPos.get(id);
+      if (prev && prev[2] === p.lifeId) {
+        const speed = Math.hypot(p.vx, p.vz);
+        if (speed > .5 || Math.hypot(p.x - prev[0], p.z - prev[1]) > 0) moving++;
+        else stuck++;
+      }
+      prevPos.set(id, [p.x, p.z, p.lifeId]);
+    }
+    void seen;
+  }
+  const ended = m.phase !== 'live';
+  const other: Team = spec.team === 'A' ? 'B' : 'A';
+  const margin = m.score[spec.team] - m.score[other];
+  for (const seat of seats.values()) {
+    if (!seat.rew.length) continue;
+    const k = seat.rew.length - 1;
+    if (ended) {
+      const mine = m.score[seat.team], theirs = m.score[seat.team === 'A' ? 'B' : 'A'];
+      seat.rew[k] += rewards.win * Math.sign(mine - theirs);
+      seat.flags[k] |= 2;
+    } else seat.flags[k] |= 4;
+  }
+  return { seats: [...seats.values()], result: { map: spec.map, layout: spec.layout, team: spec.team, opponent: spec.opponentName,
+    margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps, mine: stats[spec.team], theirs: stats[other] } };
+}
+
+/** Kickstarting data: a frozen earlier policy plays; the version 5 observer records what the student would see. */
+function distill(spec: MatchSpec, teacherPath: string, interval: number) {
+  const teacher = loadModel(teacherPath);
+  const rows: { obs: number[]; logits: number[]; start: boolean }[] = [];
+  const { match: m } = createMatch(spec, (id, team, seed) => {
+    if (team !== spec.team) {
+      if (spec.opponent.kind === 'scripted') return scriptedController(spec.opponent.skill, seed);
+      return frozenController(spec.opponent.kind === 'model' ? loadModel(spec.opponent.path) : teacher, seed);
+    }
+    const random = seededRandom(seed);
+    let logits: number[] = Array(14).fill(0);
+    const actor = neuralBotControl(teacher, (obs, out) => { logits = out; return greedyAction(obs, out); }, random);
+    const observer = botObserver(random);
+    let life = -1, next = 0, seq = 0, start = true;
+    return { think(match, pid) {
+      const me = match.player(pid)!;
+      const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+      if (!(me.alive && match.phase === 'live')) { actor.reset(); observer.reset(); life = -1; return input; }
+      if (life !== me.lifeId) { life = me.lifeId; next = match.tick; start = true; observer.reset(); }
+      observer.tick(match, me);
+      const features = match.tick >= next ? observer.observe(match, me) : null;
+      actor.apply(match, me, input);
+      if (features) {
+        rows.push({ obs: features, logits: logits.slice(), start });
+        start = false;
+        next = match.tick + interval;
+      }
+      observer.turned(wrapAngle(input.yaw - me.yaw), input.pitch - me.pitch);
+      return input;
+    } };
+  });
+  const end = m.tick + spec.seconds * TICK;
+  while (m.phase === 'live' && m.tick < end) { m.step(); m.snapshot(); }
+  return rows;
+}
+
+function writeTrajectories(out: string, seats: Seat[]) {
+  const rows = seats.reduce((n, s) => n + s.rew.length, 0);
+  const obs = new Float32Array(rows * V5_FEATURE_COUNT), priv = new Float32Array(rows * PRIV_SIZE);
+  const act = new Float32Array(rows * ACT), rew = new Float32Array(rows), flags = new Uint8Array(rows);
+  let r = 0;
+  for (const seat of seats) for (let i = 0; i < seat.rew.length; i++, r++) {
+    obs.set(seat.obs[i], r * V5_FEATURE_COUNT); priv.set(seat.priv[i], r * PRIV_SIZE); act.set(seat.act[i], r * ACT);
+    rew[r] = seat.rew[i]; flags[r] = seat.flags[i];
+  }
+  writeFileSync(out + '.obs', Buffer.from(obs.buffer)); writeFileSync(out + '.priv', Buffer.from(priv.buffer));
+  writeFileSync(out + '.act', Buffer.from(act.buffer)); writeFileSync(out + '.rew', Buffer.from(rew.buffer));
+  writeFileSync(out + '.flags', Buffer.from(flags.buffer));
+  return rows;
+}
+
+interface Command {
+  cmd: 'collect' | 'eval' | 'info' | 'distill';
+  teacher?: string; interval?: number;
+  policy?: string; axisStd?: number[]; matches?: MatchSpec[]; out?: string; rewards?: Partial<Rewards>;
+  sample?: boolean;
+}
+
+function handle(command: Command) {
+  if (command.cmd === 'info') return { features: V5_FEATURE_COUNT, priv: PRIV_SIZE, act: ACT };
+  if (command.cmd === 'distill') {
+    const rows = (command.matches ?? []).flatMap(spec => distill(spec, command.teacher!, command.interval ?? 6));
+    const obs = new Float32Array(rows.length * V5_FEATURE_COUNT), logits = new Float32Array(rows.length * 14), flags = new Uint8Array(rows.length);
+    rows.forEach((r, i) => { obs.set(r.obs, i * V5_FEATURE_COUNT); logits.set(r.logits, i * 14); flags[i] = r.start ? 1 : 0; });
+    writeFileSync(command.out + '.obs', Buffer.from(obs.buffer));
+    writeFileSync(command.out + '.logits', Buffer.from(logits.buffer));
+    writeFileSync(command.out + '.flags', Buffer.from(flags.buffer));
+    return { rows: rows.length, results: [] };
+  }
+  const rewards = { ...DEFAULT_REWARDS, ...command.rewards };
+  const policy = command.policy ? { path: command.policy, axisStd: command.axisStd ?? [.5, .5, .5, .5] } : null;
+  if (command.policy) {
+    // Reload weights from disk each command: the learner rewrites the same file every update.
+    const raw = JSON.parse(readFileSync(command.policy, 'utf8'));
+    void raw;
+  }
+  const results = [];
+  const allSeats: Seat[] = [];
+  for (const spec of command.matches ?? []) {
+    const learner = command.cmd === 'eval' ? { kind: 'eval' as const, path: command.policy!, sample: !!command.sample } : { kind: 'train' as const };
+    const { seats, result } = play(spec, policy, rewards, learner);
+    allSeats.push(...seats);
+    results.push(result);
+  }
+  const rows = command.cmd === 'collect' ? writeTrajectories(command.out!, allSeats) : 0;
+  return { rows, results };
+}
+
+const rl = createInterface({ input: process.stdin });
+rl.on('line', line => {
+  if (!line.trim()) return;
+  let reply;
+  try { reply = { ok: true, ...handle(JSON.parse(line)) }; }
+  catch (error) { reply = { ok: false, error: error instanceof Error ? error.stack ?? error.message : String(error) }; }
+  process.stdout.write(JSON.stringify(reply) + '\n');
+});

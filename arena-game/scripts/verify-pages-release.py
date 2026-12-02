@@ -58,7 +58,7 @@ def verify(commit):
     policy = json.loads(weights)
     if (hashlib.sha256(weights).hexdigest() != digest or policy.get("synthetic") or
             policy["rulesVersion"] != runtime["rulesVersion"] or
-            (policy["version"], policy.get("controller")) not in ((1, None), (4, "learned-input-v1"))):
+            (policy["version"], policy.get("controller")) not in ((1, None), (4, "learned-input-v1"), (5, "learned-input-v2"))):
         raise ValueError("Live Arena did not return compatible direct-control weights")
     print("Verified public learned Arena opponent", digest, flush=True)
     return runtime

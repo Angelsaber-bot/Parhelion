@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { closeContact } from '../scripts/evaluation/evaluate-close-contact.ts';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { legacyOpponent as bundledOpponent } from '../shared/legacyOpponent.ts';
 
 import { passesCloseMovingDamage } from '../scripts/evaluation/evaluate-self-play.ts';
 

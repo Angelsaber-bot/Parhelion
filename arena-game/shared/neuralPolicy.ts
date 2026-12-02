@@ -1,10 +1,13 @@
+import { V5_FEATURE_COUNT } from './botObservation.ts';
 import { EXPLORATION_SCENE_SIZE } from './exploration.ts';
 import { HUMAN_FEATURES } from './humanCombat.ts';
 import { RULES_VERSION } from './protocol.ts';
 
+/** Observation width of policy versions 1-4. Version 5 adds the body, route, hearing and HUD block. */
 export const NEURAL_FEATURE_COUNT = HUMAN_FEATURES.length + EXPLORATION_SCENE_SIZE;
 export const NEURAL_OUTPUT_COUNT = 14;
-export const NEURAL_POLICY_VERSION = 4;
+export const NEURAL_POLICY_VERSION = 5;
+export const DEFAULT_DECISION_TICKS = 12;
 const NORM_EPSILON = 1e-5;
 const MAX_MULTIPLIES = 4_000_000;
 
@@ -28,10 +31,16 @@ interface Layer {
 }
 
 export interface NeuralPolicyModel {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   rulesVersion: number;
   synthetic?: true;
-  controller?: 'perceptual-options-v1' | 'perceptual-options-v2' | 'learned-input-v1';
+  controller?: 'perceptual-options-v1' | 'perceptual-options-v2' | 'learned-input-v1' | 'learned-input-v2';
+  /** Version 5: simulation ticks between decisions (default 12). */
+  interval?: number;
+  /** Version 5: exploration kept at play time. Axes add Gaussian noise; buttons and slot are sampled. */
+  play?: { axisStd: number; sample: boolean };
+  /** Version 5: linear path from the newest observation straight to the outputs (wide and deep). */
+  skip?: { weight: number[][] };
   context: number;
   width: number;
   heads: number;
@@ -68,20 +77,25 @@ function norm(v: unknown, size: number): v is Norm {
 /** Checks dimensions, rules compatibility, numeric parameters and the per-decision compute budget. */
 export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (!object(raw)) return undefined;
-  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out } = raw;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== NEURAL_POLICY_VERSION) return undefined;
-  const controllers = [undefined, undefined, 'perceptual-options-v1', 'perceptual-options-v2', 'learned-input-v1'] as const;
+  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip } = raw;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== NEURAL_POLICY_VERSION) return undefined;
+  const controllers = [undefined, undefined, 'perceptual-options-v1', 'perceptual-options-v2', 'learned-input-v1', 'learned-input-v2'] as const;
   const expectedController = controllers[version];
   if (controller !== expectedController) return undefined;
   if (rulesVersion !== RULES_VERSION || (synthetic !== undefined && synthetic !== true) || !integer(context, 1, 16) || !integer(width, 2, 128) ||
       !integer(heads, 1, 8) || width % heads || !Array.isArray(layers) || layers.length < 1 || layers.length > 6) return undefined;
+  if (version === 5 ? !integer(interval, 2, 24) : interval !== undefined) return undefined;
+  if (play !== undefined && (version !== 5 || !object(play) || typeof play.sample !== 'boolean' ||
+      typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1))) return undefined;
+  const features = version === 5 ? V5_FEATURE_COUNT : NEURAL_FEATURE_COUNT;
+  if (skip !== undefined && (version !== 5 || !object(skip) || !matrix(skip.weight, NEURAL_OUTPUT_COUNT, features))) return undefined;
 
-  let multiplies = context * width * (NEURAL_FEATURE_COUNT + (context + 1) * layers.length);
+  let multiplies = context * width * (features + (context + 1) * layers.length);
   for (const layer of layers) {
     if (!object(layer) || !object(layer.up) || !Array.isArray(layer.up.bias) || !integer(layer.up.bias.length, 1, width * 4)) return undefined;
     multiplies += context * width * (4 * width + 2 * layer.up.bias.length);
   }
-  if (multiplies > MAX_MULTIPLIES || !linear(embed, width, NEURAL_FEATURE_COUNT) ||
+  if (multiplies > MAX_MULTIPLIES || !linear(embed, width, features) ||
       !matrix(position, context, width) || !norm(finalNorm, width) || !linear(out, NEURAL_OUTPUT_COUNT, width)) return undefined;
 
   const validatedLayers: Layer[] = [];
@@ -93,8 +107,14 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
     validatedLayers.push({ norm1, qkv, attn, norm2, up, down });
   }
   return { version, rulesVersion, context, width, heads, embed, position, layers: validatedLayers, norm: finalNorm, out,
-    ...(synthetic ? { synthetic } : {}), ...(expectedController ? { controller: expectedController } : {}) };
+    ...(synthetic ? { synthetic } : {}), ...(expectedController ? { controller: expectedController } : {}),
+    ...(version === 5 ? { interval: interval as number } : {}),
+    ...(play ? { play: { axisStd: play.axisStd as number, sample: play.sample as boolean } } : {}),
+    ...(skip ? { skip: { weight: (skip as { weight: number[][] }).weight } } : {}) };
 }
+
+export const featureCount = (model: Pick<NeuralPolicyModel, 'version'>) => model.version === 5 ? V5_FEATURE_COUNT : NEURAL_FEATURE_COUNT;
+export const decisionTicks = (model: Pick<NeuralPolicyModel, 'interval'>) => model.interval ?? DEFAULT_DECISION_TICKS;
 
 type Vector = Float64Array;
 
@@ -113,6 +133,7 @@ function pack(source: Linear): PackedLinear {
 
 function compile(model: NeuralPolicyModel) {
   return {
+    skip: model.skip ? pack({ weight: model.skip.weight, bias: Array(NEURAL_OUTPUT_COUNT).fill(0) }) : undefined,
     embed: pack(model.embed),
     layers: model.layers.map(layer => ({
       ...layer, qkv: pack(layer.qkv), attn: pack(layer.attn), up: pack(layer.up), down: pack(layer.down),
@@ -174,11 +195,13 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
     packed = compile(model);
     compiledPolicies.set(model, packed);
   }
-  const { embed, layers, out } = packed;
+  const { embed, layers, out, skip } = packed;
+  const direct = new Float64Array(NEURAL_OUTPUT_COUNT);
   const { context, width, heads, position } = model;
   const headWidth = width / heads;
-  const observations = Array.from({ length: context }, () => new Float64Array(NEURAL_FEATURE_COUNT));
-  const padding = new Float64Array(NEURAL_FEATURE_COUNT);
+  const features = featureCount(model);
+  const observations = Array.from({ length: context }, () => new Float64Array(features));
+  const padding = new Float64Array(features);
   const tokens = Array.from({ length: context }, () => new Float64Array(width));
   const qkv = Array.from({ length: context }, () => new Float64Array(width * 3));
   const normal = new Float64Array(width), mixed = new Float64Array(width), result = new Float64Array(width);
@@ -189,7 +212,7 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
   return {
     reset() { cursor = count = 0; },
     think(observation: readonly number[]): number[] {
-      if (!vector(observation, NEURAL_FEATURE_COUNT)) throw new TypeError(`Expected ${NEURAL_FEATURE_COUNT} finite Arena observations`);
+      if (!vector(observation, features)) throw new TypeError(`Expected ${features} finite Arena observations`);
       observations[cursor].set(observation);
       cursor = (cursor + 1) % context;
       count = Math.min(count + 1, context);
@@ -223,6 +246,10 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
       }
       normalize(model.norm, tokens[context - 1], normal);
       multiply(out, normal, logits);
+      if (skip) {
+        multiply(skip, observations[(cursor - 1 + context) % context], direct);
+        for (let i = 0; i < logits.length; i++) logits[i] += direct[i];
+      }
       return Array.from(logits);
     },
   };

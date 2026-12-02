@@ -14,6 +14,7 @@ import { bundledOpponent, learnedOpponent } from '../shared/learnedOpponent.ts';
 import { createNeuralPolicy, NEURAL_FEATURE_COUNT, NEURAL_OUTPUT_COUNT, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
+import { V5_FEATURE_COUNT } from '../shared/botObservation.ts';
 import { releaseUrl } from '../src/network/training.ts';
 import { startOffline } from '../src/network/session.ts';
 
@@ -40,6 +41,14 @@ function fixture(): NeuralPolicyModel {
     norm: norm(16),
     out: linear(NEURAL_OUTPUT_COUNT, width, 17),
   };
+}
+
+/** A release the game will accept: the same small network, as a version 5 policy. */
+function releaseFixture(): NeuralPolicyModel {
+  const model = fixture();
+  const columns = (row: number[]) => Array.from({ length: V5_FEATURE_COUNT }, (_, col) => row[col % row.length] * (col < row.length ? 1 : .5));
+  return { ...model, version: 5, controller: 'learned-input-v2', interval: 6,
+    embed: { weight: model.embed.weight.map(columns), bias: model.embed.bias } };
 }
 
 it('rejects models that cannot run on this version of the game', () => {
@@ -212,7 +221,7 @@ it('uses the promoted policy service on public, LAN and loopback games unless lo
 });
 
 it('shares concurrent downloads, retains a vetted release on outages, and honors withdrawal', async () => {
-  const model = fixture();
+  const model = releaseFixture();
   const fetcher = vi.fn((url: string) => Promise.resolve(Response.json(url.endsWith('/neural') ? model : null)));
   vi.stubGlobal('fetch', fetcher);
   const releases = releasedBotPolicies(PUBLIC_TRAINER);
@@ -244,15 +253,15 @@ it('starts a fresh offline match on time and makes a slow release available to t
   await vi.advanceTimersByTimeAsync(1500);
   const fallback = await match;
   expect(fallback.neural).toBeUndefined();
-  settle(Response.json(fixture()));
+  settle(Response.json(releaseFixture()));
   await refreshing;
   vi.stubGlobal('fetch', () => Promise.reject(new Error('Disconnected')));
-  expect((await releases.forMatch()).neural).toEqual(fixture());
+  expect((await releases.forMatch()).neural).toEqual(releaseFixture());
   expect(fallback.neural).toBeUndefined();
 });
 
 it('applies the same promoted action in an offline match and a Colyseus bot-fill room', async () => {
-  const model = fixture();
+  const model = releaseFixture();
   model.out.weight.forEach(row => row.fill(0));
   model.out.bias.fill(0);
   model.out.bias[2] = 1.2;

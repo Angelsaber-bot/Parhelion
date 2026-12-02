@@ -1,4 +1,4 @@
-import { directPolicy } from './learnedOpponent.ts';
+import { currentRelease } from './learnedOpponent.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from './neuralPolicy.ts';
 import { PUBLIC_SERVER } from './protocol.ts';
 
@@ -30,7 +30,8 @@ export function releasedBotPolicies(base: string) {
     if (!pending) {
       pending = readModel(base + '/neural', raw => {
         const model = parseNeuralPolicy(raw);
-        return directPolicy(model) ? model : undefined;
+        // An older release (for example a version 4 actor during a rollout) never replaces the bundled policy.
+        return currentRelease(model) ? model : undefined;
       }, current.neural).then(neural => { current = { neural }; }).finally(() => { pending = undefined; });
     }
     return pending;
