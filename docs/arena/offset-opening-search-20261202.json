@@ -1,0 +1,1030 @@
+{
+  "rules": 43,
+  "simulationSharedSource": "c8b3875fc1f2690538a47548996ef03a1b8d1af3",
+  "previousStudy": "ff23b0699759a49637ed14a238d1520e769d1b83",
+  "incumbent": "091e3994667018f4587831074809120460314266cec81895342381e9b6d0314d",
+  "method": "Continue the retained A-side opening head on 30-second initially hidden stationary frostcourt trials at nominal and 0.6, 1.3 and 2 m legal starts. Select movements on separate development seeds. Preserve the previous first-observation selector, B-side opening and close-contact checkpoint. Experimental evaluator only. Two unseen frostcourt offset panels (same layouts, equipment and both seats for all actors). Net forward speed and low displacement use unseen motion and three-second windows on nine maps; pilot compared to official rival. Close encounters use 3\u201312 m visible paired starts and identical kits in frostcourt, homeward, blackflag. Counts to 30 and 120 ticks (60 Hz). Close-action statistics end at first hit or timeout. No actual candidate-vs-human result or private holdout score for this local actor.",
+  "trainingSeeds": [
+    240329,
+    756983,
+    429171,
+    165181,
+    471173,
+    697787,
+    152601
+  ],
+  "selectionSeeds": [
+    273883,
+    408413,
+    714839,
+    991817,
+    231989,
+    631063
+  ],
+  "models": {
+    "baseline": {
+      "blindMap": {
+        "trials": 432,
+        "speed": 1.8191683159339325,
+        "lowFraction": 0.14684014869888476,
+        "found": 16,
+        "stationaryInitiallyHidden": 216,
+        "afterScanLow": 0.08433734939759036,
+        "recovered": 65,
+        "wallEpisodes": 169
+      },
+      "byMap": {
+        "aster": {
+          "trials": 48,
+          "speed": 2.355707378346059,
+          "lowFraction": 0.016867469879518072,
+          "found": 4,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.04294478527607362,
+          "recovered": 12,
+          "wallEpisodes": 13
+        },
+        "blackflag": {
+          "trials": 48,
+          "speed": 0.9941641243394039,
+          "lowFraction": 0.31116389548693585,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.043478260869565216,
+          "recovered": 3,
+          "wallEpisodes": 37
+        },
+        "camlann": {
+          "trials": 48,
+          "speed": 2.037059526486834,
+          "lowFraction": 0.10964912280701754,
+          "found": 2,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.015873015873015872,
+          "recovered": 2,
+          "wallEpisodes": 9
+        },
+        "frostcourt": {
+          "trials": 48,
+          "speed": 1.7825097930115439,
+          "lowFraction": 0.10068649885583524,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.1717171717171717,
+          "recovered": 19,
+          "wallEpisodes": 22
+        },
+        "homeward": {
+          "trials": 48,
+          "speed": 2.327345661871363,
+          "lowFraction": 0.060085836909871244,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.12060301507537688,
+          "recovered": 2,
+          "wallEpisodes": 8
+        },
+        "lishan": {
+          "trials": 48,
+          "speed": 1.5820148887518344,
+          "lowFraction": 0.181058495821727,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.12264150943396226,
+          "recovered": 6,
+          "wallEpisodes": 16
+        },
+        "orleans": {
+          "trials": 48,
+          "speed": 1.4593320839077608,
+          "lowFraction": 0.24269662921348314,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.058823529411764705,
+          "recovered": 3,
+          "wallEpisodes": 28
+        },
+        "sakura": {
+          "trials": 48,
+          "speed": 2.3410073804522034,
+          "lowFraction": 0.07038123167155426,
+          "found": 10,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.05,
+          "recovered": 4,
+          "wallEpisodes": 6
+        },
+        "suntemple": {
+          "trials": 48,
+          "speed": 1.4944211926780029,
+          "lowFraction": 0.22535211267605634,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.11570247933884298,
+          "recovered": 14,
+          "wallEpisodes": 30
+        }
+      },
+      "blindNear": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            202,
+            286
+          ],
+          "turnPerSecond": 0.5541088273161502,
+          "lateralPerSecond": 1.8266700366096291,
+          "heldTicks": {
+            "3": 9387,
+            "2": 8979,
+            "1": 7144,
+            "4": 12
+          },
+          "switches": 5
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            220,
+            365
+          ],
+          "turnPerSecond": 0.689350813174085,
+          "lateralPerSecond": 2.1968961391645068,
+          "heldTicks": {
+            "3": 25779,
+            "4": 36,
+            "2": 27569,
+            "1": 20816
+          },
+          "switches": 7
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            60,
+            87
+          ],
+          "turnPerSecond": 0.5047238121912477,
+          "lateralPerSecond": 1.8506608168561738,
+          "heldTicks": {
+            "3": 9363,
+            "4": 12
+          },
+          "switches": 2
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            62,
+            115
+          ],
+          "turnPerSecond": 0.6397279055325226,
+          "lateralPerSecond": 2.2106781685627186,
+          "heldTicks": {
+            "3": 25767,
+            "4": 36
+          },
+          "switches": 5
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            65,
+            87
+          ],
+          "turnPerSecond": 0.7050766478238447,
+          "lateralPerSecond": 2.194138953880454,
+          "heldTicks": {
+            "2": 8979
+          },
+          "switches": 0
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            52,
+            86
+          ],
+          "turnPerSecond": 0.709511679655587,
+          "lateralPerSecond": 2.4393139466256435,
+          "heldTicks": {
+            "2": 27569,
+            "3": 12
+          },
+          "switches": 2
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            77,
+            112
+          ],
+          "turnPerSecond": 0.4295893597460288,
+          "lateralPerSecond": 1.3349824008693827,
+          "heldTicks": {
+            "1": 7144,
+            "3": 24
+          },
+          "switches": 3
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            106,
+            164
+          ],
+          "turnPerSecond": 0.7241491907417693,
+          "lateralPerSecond": 1.858611009833815,
+          "heldTicks": {
+            "1": 20816
+          },
+          "switches": 0
+        }
+      },
+      "offsetBlind": {
+        "A": {
+          "0": {
+            "found": 0,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 0,
+            "trials": 96
+          },
+          "1": {
+            "found": 0,
+            "trials": 96
+          },
+          "2": {
+            "found": 0,
+            "trials": 96
+          }
+        },
+        "B": {
+          "0": {
+            "found": 0,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 0,
+            "trials": 96
+          },
+          "1": {
+            "found": 0,
+            "trials": 96
+          },
+          "2": {
+            "found": 0,
+            "trials": 96
+          }
+        }
+      },
+      "offsetReplication": {
+        "A": {
+          "0": {
+            "found": 0,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 0,
+            "trials": 160
+          },
+          "1": {
+            "found": 0,
+            "trials": 160
+          },
+          "2": {
+            "found": 0,
+            "trials": 160
+          }
+        },
+        "B": {
+          "0": {
+            "found": 0,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 0,
+            "trials": 160
+          },
+          "1": {
+            "found": 0,
+            "trials": 160
+          },
+          "2": {
+            "found": 0,
+            "trials": 160
+          }
+        }
+      },
+      "match": {
+        "1v1": [
+          10,
+          4,
+          10
+        ],
+        "2v2": [
+          9,
+          6,
+          9
+        ]
+      }
+    },
+    "courtTree": {
+      "blindMap": {
+        "trials": 432,
+        "speed": 2.8896766359869908,
+        "lowFraction": 0.10095735422106179,
+        "found": 53,
+        "stationaryInitiallyHidden": 216,
+        "afterScanLow": 0.06204710144927536,
+        "recovered": 9,
+        "wallEpisodes": 68
+      },
+      "byMap": {
+        "aster": {
+          "trials": 48,
+          "speed": 3.478231655477918,
+          "lowFraction": 0.0,
+          "found": 12,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.027906976744186046,
+          "recovered": 0,
+          "wallEpisodes": 0
+        },
+        "blackflag": {
+          "trials": 48,
+          "speed": 3.131037692474568,
+          "lowFraction": 0.03865979381443299,
+          "found": 8,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.1214574898785425,
+          "recovered": 0,
+          "wallEpisodes": 2
+        },
+        "camlann": {
+          "trials": 48,
+          "speed": 3.3554248521320047,
+          "lowFraction": 0.03747072599531616,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.051829268292682924,
+          "recovered": 1,
+          "wallEpisodes": 5
+        },
+        "frostcourt": {
+          "trials": 48,
+          "speed": 2.352396929736677,
+          "lowFraction": 0.14974619289340102,
+          "found": 5,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.054474708171206226,
+          "recovered": 1,
+          "wallEpisodes": 10
+        },
+        "homeward": {
+          "trials": 48,
+          "speed": 3.0138425014735026,
+          "lowFraction": 0.04112554112554113,
+          "found": 1,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.047872340425531915,
+          "recovered": 2,
+          "wallEpisodes": 6
+        },
+        "lishan": {
+          "trials": 48,
+          "speed": 2.778538114193691,
+          "lowFraction": 0.040214477211796246,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.08247422680412371,
+          "recovered": 1,
+          "wallEpisodes": 6
+        },
+        "orleans": {
+          "trials": 48,
+          "speed": 1.7024180715288757,
+          "lowFraction": 0.327455919395466,
+          "found": 9,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.09090909090909091,
+          "recovered": 2,
+          "wallEpisodes": 22
+        },
+        "sakura": {
+          "trials": 48,
+          "speed": 3.6755824876016874,
+          "lowFraction": 0.018115942028985508,
+          "found": 11,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.01910828025477707,
+          "recovered": 0,
+          "wallEpisodes": 1
+        },
+        "suntemple": {
+          "trials": 48,
+          "speed": 2.693017943681937,
+          "lowFraction": 0.23482849604221637,
+          "found": 7,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.061855670103092786,
+          "recovered": 2,
+          "wallEpisodes": 16
+        }
+      },
+      "blindNear": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            232,
+            330
+          ],
+          "turnPerSecond": 0.8155377438304724,
+          "lateralPerSecond": 2.1513301519740278,
+          "heldTicks": {
+            "3": 7571,
+            "2": 9743,
+            "1": 3676,
+            "5": 12
+          },
+          "switches": 4
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            321,
+            517
+          ],
+          "turnPerSecond": 0.8958169626927702,
+          "lateralPerSecond": 2.176384402166937,
+          "heldTicks": {
+            "3": 20997,
+            "4": 12,
+            "2": 24153,
+            "1": 14710,
+            "7": 12
+          },
+          "switches": 12
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            68,
+            111
+          ],
+          "turnPerSecond": 0.7110008917805064,
+          "lateralPerSecond": 1.86941925564444,
+          "heldTicks": {
+            "3": 7559
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            92,
+            177
+          ],
+          "turnPerSecond": 0.8209341056215098,
+          "lateralPerSecond": 2.1017720862083027,
+          "heldTicks": {
+            "3": 20949,
+            "4": 12
+          },
+          "switches": 2
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            50,
+            83
+          ],
+          "turnPerSecond": 0.9111983623441476,
+          "lateralPerSecond": 2.6275583201643906,
+          "heldTicks": {
+            "2": 9743,
+            "5": 12
+          },
+          "switches": 2
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            74,
+            126
+          ],
+          "turnPerSecond": 0.9380163313091084,
+          "lateralPerSecond": 2.5292905061152138,
+          "heldTicks": {
+            "2": 24153,
+            "3": 12
+          },
+          "switches": 2
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            114,
+            136
+          ],
+          "turnPerSecond": 0.7767700461745048,
+          "lateralPerSecond": 1.4694859775321527,
+          "heldTicks": {
+            "1": 3676,
+            "3": 12
+          },
+          "switches": 2
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            155,
+            214
+          ],
+          "turnPerSecond": 0.9330762000187545,
+          "lateralPerSecond": 1.7045028974168925,
+          "heldTicks": {
+            "1": 14710,
+            "3": 36,
+            "7": 12
+          },
+          "switches": 8
+        }
+      },
+      "offsetBlind": {
+        "A": {
+          "0": {
+            "found": 9,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 1,
+            "trials": 96
+          },
+          "1": {
+            "found": 2,
+            "trials": 96
+          },
+          "2": {
+            "found": 0,
+            "trials": 96
+          }
+        },
+        "B": {
+          "0": {
+            "found": 44,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 34,
+            "trials": 96
+          },
+          "1": {
+            "found": 30,
+            "trials": 96
+          },
+          "2": {
+            "found": 21,
+            "trials": 96
+          }
+        }
+      },
+      "offsetReplication": {
+        "A": {
+          "0": {
+            "found": 16,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 3,
+            "trials": 160
+          },
+          "1": {
+            "found": 4,
+            "trials": 160
+          },
+          "2": {
+            "found": 2,
+            "trials": 160
+          }
+        },
+        "B": {
+          "0": {
+            "found": 53,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 37,
+            "trials": 160
+          },
+          "1": {
+            "found": 36,
+            "trials": 160
+          },
+          "2": {
+            "found": 32,
+            "trials": 160
+          }
+        }
+      },
+      "match": {
+        "1v1": [
+          6,
+          12,
+          6
+        ],
+        "2v2": [
+          11,
+          6,
+          7
+        ]
+      }
+    },
+    "candidate": {
+      "blindMap": {
+        "trials": 432,
+        "speed": 2.821739301148894,
+        "lowFraction": 0.10095735422106179,
+        "found": 53,
+        "stationaryInitiallyHidden": 216,
+        "afterScanLow": 0.06620689655172414,
+        "recovered": 9,
+        "wallEpisodes": 68
+      },
+      "byMap": {
+        "aster": {
+          "trials": 48,
+          "speed": 3.4314315283515797,
+          "lowFraction": 0.0,
+          "found": 11,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.028169014084507043,
+          "recovered": 0,
+          "wallEpisodes": 0
+        },
+        "blackflag": {
+          "trials": 48,
+          "speed": 3.131037692474568,
+          "lowFraction": 0.03865979381443299,
+          "found": 8,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.1214574898785425,
+          "recovered": 0,
+          "wallEpisodes": 2
+        },
+        "camlann": {
+          "trials": 48,
+          "speed": 3.3554248521320047,
+          "lowFraction": 0.03747072599531616,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.051829268292682924,
+          "recovered": 1,
+          "wallEpisodes": 5
+        },
+        "frostcourt": {
+          "trials": 48,
+          "speed": 1.8134088595883107,
+          "lowFraction": 0.15051020408163265,
+          "found": 6,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.09292035398230089,
+          "recovered": 1,
+          "wallEpisodes": 10
+        },
+        "homeward": {
+          "trials": 48,
+          "speed": 3.010881309603118,
+          "lowFraction": 0.04112554112554113,
+          "found": 1,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.047872340425531915,
+          "recovered": 2,
+          "wallEpisodes": 6
+        },
+        "lishan": {
+          "trials": 48,
+          "speed": 2.778538114193691,
+          "lowFraction": 0.040214477211796246,
+          "found": 0,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.08247422680412371,
+          "recovered": 1,
+          "wallEpisodes": 6
+        },
+        "orleans": {
+          "trials": 48,
+          "speed": 1.7024180715288757,
+          "lowFraction": 0.327455919395466,
+          "found": 9,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.09090909090909091,
+          "recovered": 2,
+          "wallEpisodes": 22
+        },
+        "sakura": {
+          "trials": 48,
+          "speed": 3.6676200070982867,
+          "lowFraction": 0.018115942028985508,
+          "found": 11,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.01910828025477707,
+          "recovered": 0,
+          "wallEpisodes": 1
+        },
+        "suntemple": {
+          "trials": 48,
+          "speed": 2.693017943681937,
+          "lowFraction": 0.23482849604221637,
+          "found": 7,
+          "stationaryInitiallyHidden": 24,
+          "afterScanLow": 0.061855670103092786,
+          "recovered": 2,
+          "wallEpisodes": 16
+        }
+      },
+      "blindNear": {
+        "all-still": {
+          "trials": 432,
+          "hits": [
+            232,
+            330
+          ],
+          "turnPerSecond": 0.8155377438304724,
+          "lateralPerSecond": 2.1513301519740278,
+          "heldTicks": {
+            "3": 7571,
+            "2": 9743,
+            "1": 3676,
+            "5": 12
+          },
+          "switches": 4
+        },
+        "all-moving": {
+          "trials": 864,
+          "hits": [
+            321,
+            517
+          ],
+          "turnPerSecond": 0.8958169626927702,
+          "lateralPerSecond": 2.176384402166937,
+          "heldTicks": {
+            "3": 20997,
+            "4": 12,
+            "2": 24153,
+            "1": 14710,
+            "7": 12
+          },
+          "switches": 12
+        },
+        "frostcourt-still": {
+          "trials": 144,
+          "hits": [
+            68,
+            111
+          ],
+          "turnPerSecond": 0.7110008917805064,
+          "lateralPerSecond": 1.86941925564444,
+          "heldTicks": {
+            "3": 7559
+          },
+          "switches": 0
+        },
+        "frostcourt-moving": {
+          "trials": 288,
+          "hits": [
+            92,
+            177
+          ],
+          "turnPerSecond": 0.8209341056215098,
+          "lateralPerSecond": 2.1017720862083027,
+          "heldTicks": {
+            "3": 20949,
+            "4": 12
+          },
+          "switches": 2
+        },
+        "homeward-still": {
+          "trials": 144,
+          "hits": [
+            50,
+            83
+          ],
+          "turnPerSecond": 0.9111983623441476,
+          "lateralPerSecond": 2.6275583201643906,
+          "heldTicks": {
+            "2": 9743,
+            "5": 12
+          },
+          "switches": 2
+        },
+        "homeward-moving": {
+          "trials": 288,
+          "hits": [
+            74,
+            126
+          ],
+          "turnPerSecond": 0.9380163313091084,
+          "lateralPerSecond": 2.5292905061152138,
+          "heldTicks": {
+            "2": 24153,
+            "3": 12
+          },
+          "switches": 2
+        },
+        "blackflag-still": {
+          "trials": 144,
+          "hits": [
+            114,
+            136
+          ],
+          "turnPerSecond": 0.7767700461745048,
+          "lateralPerSecond": 1.4694859775321527,
+          "heldTicks": {
+            "1": 3676,
+            "3": 12
+          },
+          "switches": 2
+        },
+        "blackflag-moving": {
+          "trials": 288,
+          "hits": [
+            155,
+            214
+          ],
+          "turnPerSecond": 0.9330762000187545,
+          "lateralPerSecond": 1.7045028974168925,
+          "heldTicks": {
+            "1": 14710,
+            "3": 36,
+            "7": 12
+          },
+          "switches": 8
+        }
+      },
+      "offsetBlind": {
+        "A": {
+          "0": {
+            "found": 13,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 6,
+            "trials": 96
+          },
+          "1": {
+            "found": 5,
+            "trials": 96
+          },
+          "2": {
+            "found": 3,
+            "trials": 96
+          }
+        },
+        "B": {
+          "0": {
+            "found": 44,
+            "trials": 96
+          },
+          "0.5": {
+            "found": 34,
+            "trials": 96
+          },
+          "1": {
+            "found": 30,
+            "trials": 96
+          },
+          "2": {
+            "found": 21,
+            "trials": 96
+          }
+        }
+      },
+      "offsetReplication": {
+        "A": {
+          "0": {
+            "found": 20,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 5,
+            "trials": 160
+          },
+          "1": {
+            "found": 12,
+            "trials": 160
+          },
+          "2": {
+            "found": 3,
+            "trials": 160
+          }
+        },
+        "B": {
+          "0": {
+            "found": 53,
+            "trials": 160
+          },
+          "0.5": {
+            "found": 37,
+            "trials": 160
+          },
+          "1": {
+            "found": 36,
+            "trials": 160
+          },
+          "2": {
+            "found": 32,
+            "trials": 160
+          }
+        }
+      },
+      "match": {
+        "1v1": [
+          6,
+          11,
+          7
+        ],
+        "2v2": [
+          10,
+          6,
+          8
+        ]
+      }
+    }
+  },
+  "holdoutSeeds": {
+    "blindMap": [
+      258263242,
+      462974049,
+      1384286313,
+      1548296605,
+      1669666777,
+      1992830865
+    ],
+    "blindNear": [
+      300772419,
+      325435924,
+      438254530,
+      1213266457,
+      1456541406,
+      1757368497
+    ],
+    "offsetBlind": [
+      189655262,
+      274534635,
+      348067541,
+      379984590,
+      541099722,
+      573316624,
+      656178310,
+      745863752,
+      781639264,
+      1211899798,
+      1484293638,
+      1525677775
+    ],
+    "offsetReplication": [
+      63061126,
+      94630913,
+      178597693,
+      441382271,
+      469272750,
+      646217475,
+      768585145,
+      854577035,
+      1058822552,
+      1071979965,
+      1179066269,
+      1271149719,
+      1301285826,
+      1321945210,
+      1453977485,
+      1469723915,
+      1505243158,
+      1538730934,
+      1540266451,
+      1905802529
+    ],
+    "match": [
+      979615004,
+      1935560676,
+      1937380986,
+      1978193496
+    ]
+  },
+  "candidateIndependentChecks": {
+    "native-163721841": [
+      "smokeContact",
+      "wallStalls"
+    ],
+    "native-1800553741": [
+      "smokeContact",
+      "wallStalls"
+    ],
+    "native-429173203": [
+      "improved",
+      "bothModes"
+    ]
+  }
+}
