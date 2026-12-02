@@ -19,6 +19,20 @@ function trial(...args: Parameters<typeof measuredTrial>) {
   return measuredTrial(...args).reward;
 }
 describe('self-play search outcomes', () => {
+  it('assigns a post-scan stall only to later actions with complete unseen follow-up', () => {
+    const run = (length: number, seen = -1, reset = -1, move = false) =>
+      measuredTrial(i => [
+        .4 * Math.min(i, 5) + (move ? .5 * Math.max(i - 5, 0) : 0),
+        .22 * Math.min(i, 5), Number(i === seen),
+      ], length, reset).rewards;
+    const rewards = run(30);
+    expect(rewards.slice(0, 5).every(v => v === 0)).toBe(true);
+    expect(rewards.slice(5, 14).every(v => v < 0)).toBe(true);
+    expect(rewards.slice(5, 14).reduce((a, b) => a + b, 0)).toBeCloseTo(-.015);
+    for (const other of [run(23), run(30, 18), run(30, -1, 18), run(30, -1, -1, true)]) {
+      expect(other.slice(5, 14).every(v => v >= 0)).toBe(true);
+    }
+  });
   it('measures world displacement while a rival waits at its spawn', () => {
     const still = structuredClone(bundledOpponent);
     for (const row of still.out.weight) row.fill(0);

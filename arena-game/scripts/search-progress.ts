@@ -62,6 +62,8 @@ function stayedUnseen(steps: Decision[], end: number, horizon: number) {
 export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds'], period: number, tickRate: number) {
   const horizon = Math.max(2, Math.round(3 * tickRate / period));
   let unseenSteps = 0, unseenStartX = 0, unseenStartZ = 0, searchReach = 0;
+  const scanSteps = Math.max(1, Math.round(tickRate / period));
+  let scanTurn = 0, scanEndX = 0, scanEndZ = 0, postScanRange = 0;
   let count = 0, turn = 0, range = 0, startX = 0, startZ = 0, heading = 0;
   let minimumYaw = 0, maximumYaw = 0, previousSearchStalled = false;
   let forwardAttempts = 0, forwardMeters = 0, lastX = 0, lastZ = 0;
@@ -121,12 +123,21 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
     if (!unseenSteps) { unseenStartX = x; unseenStartZ = z; searchReach = 0; }
     unseenSteps++;
     searchReach = Math.max(searchReach, Math.hypot(x - unseenStartX, z - unseenStartZ));
-    if (!count) { forwardAttempts = forwardMeters = 0; startX = x; startZ = z; turn = minimumYaw = maximumYaw = 0; range = 0; newCells = 0; route = []; }
-    else {
+    if (!count) {
+      scanTurn = postScanRange = 0;
+      forwardAttempts = forwardMeters = 0;
+      startX = x; startZ = z;
+      turn = minimumYaw = maximumYaw = range = newCells = 0;
+      route = [];
+    } else {
       // Only past actions could have produced the displacement observed now.
       if (Math.tanh(steps[i - 1].axes[3]) > .3) forwardAttempts++;
       forwardMeters -= (x - lastX) * Math.sin(yaw) + (z - lastZ) * Math.cos(yaw);
-      turn += wrapAngle(yaw - heading);
+      const deltaYaw = wrapAngle(yaw - heading);
+      if (count <= scanSteps) scanTurn += Math.abs(deltaYaw);
+      if (count === scanSteps) { scanEndX = x; scanEndZ = z; }
+      if (count > scanSteps) postScanRange = Math.max(postScanRange, Math.hypot(x - scanEndX, z - scanEndZ));
+      turn += deltaYaw;
       minimumYaw = Math.min(minimumYaw, turn);
       maximumYaw = Math.max(maximumYaw, turn);
     }
@@ -172,6 +183,12 @@ export function scoreSearchProgress(steps: Decision[], bounds: MapData['bounds']
         (range < 1.5 && pushing)
       )) {
         penalizeStall(steps, bounds, i + 1 - count, i, period / tickRate);
+        negativeCredits++;
+      } else if (negativeCredits < 8 && horizon > scanSteps + 1 && scanTurn >= Math.PI / 4 &&
+        postScanRange < 1.5 && stayedUnseen(steps, i, horizon)) {
+        // A useful turn can precede a motionless search. Debit only the
+        // subsequent actions, after allowing another window for a sighting.
+        penalizeStall(steps, bounds, i + 1 - count + scanSteps, i, period / tickRate);
         negativeCredits++;
       }
       if (route.length >= 3 && stayedUnseen(steps, i, horizon)) {
