@@ -1,0 +1,842 @@
+{
+ "run": 47081471021,
+ "subsequentPracticeRun": 47087205547,
+ "checkpoint": {
+  "start": 1674,
+  "end": 1760,
+  "resumed": true,
+  "rows": 2461009,
+  "minutes": 25.4
+ },
+ "gate": {
+  "seed": 47081471021,
+  "failed": [
+   "spawnSearchProgress"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 73,
+   "draws": 17,
+   "losses": 54,
+   "score": 0.566,
+   "margin": 0.4,
+   "kd": 1.06,
+   "acc": 0.413,
+   "oppAcc": 0.341,
+   "stuck": 0.045,
+   "perMin": {
+    "abilities": 3.81,
+    "throws": 0.0,
+    "swaps": 0.0
+   },
+   "1v1": 0.562,
+   "2v2": 0.569,
+   "pairWins": 39,
+   "pairLosses": 20,
+   "pairTies": 13,
+   "p": 0.009168543889550993
+  },
+  "promote": false
+ },
+ "independent": [
+  {
+   "seed": 260418397,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 0.8306943148507017,
+    "low": [
+     48,
+     1151
+    ],
+    "postScan": [
+     9,
+     311
+    ],
+    "discovery": [
+     32,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      13,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      25,
+      32
+     ],
+     "homeward/still": [
+      13,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      20,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      11,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      14,
+      31,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.293250600777617,
+    "low": [
+     19,
+     1102
+    ],
+    "postScan": [
+     12,
+     504
+    ],
+    "discovery": [
+     54,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      9,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      25,
+      32
+     ],
+     "homeward/still": [
+      12,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      20,
+      30,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      21,
+      32,
+      32
+     ]
+    }
+   },
+   "hotspots": [
+    {
+     "map": "homeward",
+     "side": "A",
+     "candidate": [
+      0,
+      77,
+      0,
+      18
+     ],
+     "incumbent": [
+      0,
+      80,
+      3,
+      54
+     ]
+    },
+    {
+     "map": "homeward",
+     "side": "B",
+     "candidate": [
+      0,
+      88,
+      0,
+      39
+     ],
+     "incumbent": [
+      0,
+      88,
+      1,
+      56
+     ]
+    },
+    {
+     "map": "aster",
+     "side": "A",
+     "candidate": [
+      0,
+      54,
+      0,
+      9
+     ],
+     "incumbent": [
+      0,
+      62,
+      0,
+      25
+     ]
+    },
+    {
+     "map": "aster",
+     "side": "B",
+     "candidate": [
+      0,
+      60,
+      1,
+      32
+     ],
+     "incumbent": [
+      0,
+      47,
+      0,
+      16
+     ]
+    },
+    {
+     "map": "camlann",
+     "side": "A",
+     "candidate": [
+      5,
+      73,
+      0,
+      11
+     ],
+     "incumbent": [
+      0,
+      74,
+      1,
+      39
+     ]
+    },
+    {
+     "map": "camlann",
+     "side": "B",
+     "candidate": [
+      0,
+      66,
+      1,
+      25
+     ],
+     "incumbent": [
+      0,
+      75,
+      1,
+      39
+     ]
+    },
+    {
+     "map": "blackflag",
+     "side": "A",
+     "candidate": [
+      0,
+      69,
+      0,
+      15
+     ],
+     "incumbent": [
+      0,
+      55,
+      0,
+      32
+     ]
+    },
+    {
+     "map": "blackflag",
+     "side": "B",
+     "candidate": [
+      0,
+      81,
+      0,
+      28
+     ],
+     "incumbent": [
+      0,
+      69,
+      1,
+      31
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "side": "A",
+     "candidate": [
+      0,
+      63,
+      2,
+      21
+     ],
+     "incumbent": [
+      0,
+      74,
+      1,
+      36
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "side": "B",
+     "candidate": [
+      13,
+      80,
+      2,
+      20
+     ],
+     "incumbent": [
+      0,
+      68,
+      2,
+      26
+     ]
+    },
+    {
+     "map": "sakura",
+     "side": "A",
+     "candidate": [
+      0,
+      38,
+      1,
+      6
+     ],
+     "incumbent": [
+      0,
+      47,
+      0,
+      18
+     ]
+    },
+    {
+     "map": "sakura",
+     "side": "B",
+     "candidate": [
+      0,
+      57,
+      1,
+      20
+     ],
+     "incumbent": [
+      0,
+      33,
+      0,
+      11
+     ]
+    },
+    {
+     "map": "lishan",
+     "side": "A",
+     "candidate": [
+      7,
+      41,
+      0,
+      5
+     ],
+     "incumbent": [
+      0,
+      48,
+      0,
+      18
+     ]
+    },
+    {
+     "map": "lishan",
+     "side": "B",
+     "candidate": [
+      0,
+      61,
+      0,
+      22
+     ],
+     "incumbent": [
+      0,
+      57,
+      1,
+      28
+     ]
+    },
+    {
+     "map": "suntemple",
+     "side": "A",
+     "candidate": [
+      0,
+      53,
+      0,
+      4
+     ],
+     "incumbent": [
+      18,
+      73,
+      1,
+      26
+     ]
+    },
+    {
+     "map": "suntemple",
+     "side": "B",
+     "candidate": [
+      7,
+      69,
+      1,
+      17
+     ],
+     "incumbent": [
+      1,
+      50,
+      0,
+      11
+     ]
+    },
+    {
+     "map": "orleans",
+     "side": "A",
+     "candidate": [
+      16,
+      60,
+      0,
+      4
+     ],
+     "incumbent": [
+      0,
+      52,
+      0,
+      27
+     ]
+    },
+    {
+     "map": "orleans",
+     "side": "B",
+     "candidate": [
+      0,
+      61,
+      0,
+      15
+     ],
+     "incumbent": [
+      0,
+      50,
+      0,
+      11
+     ]
+    }
+   ]
+  }
+ ],
+ "gateProbe": [
+  {
+   "seed": 1984314413,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 0.6926627765927437,
+    "low": [
+     36,
+     1127
+    ],
+    "postScan": [
+     5,
+     356
+    ],
+    "discovery": [
+     32,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      28,
+      32
+     ],
+     "homeward/still": [
+      10,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      23,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      18,
+      31,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2494888752723141,
+    "low": [
+     12,
+     1052
+    ],
+    "postScan": [
+     14,
+     519
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      13,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      29,
+      32
+     ],
+     "homeward/still": [
+      8,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      26,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      21,
+      32,
+      32
+     ]
+    }
+   },
+   "hotspots": [
+    {
+     "map": "homeward",
+     "side": "A",
+     "candidate": [
+      0,
+      75,
+      0,
+      24
+     ],
+     "incumbent": [
+      0,
+      80,
+      2,
+      63
+     ]
+    },
+    {
+     "map": "homeward",
+     "side": "B",
+     "candidate": [
+      0,
+      85,
+      2,
+      45
+     ],
+     "incumbent": [
+      0,
+      87,
+      2,
+      57
+     ]
+    },
+    {
+     "map": "aster",
+     "side": "A",
+     "candidate": [
+      0,
+      47,
+      0,
+      7
+     ],
+     "incumbent": [
+      0,
+      57,
+      0,
+      18
+     ]
+    },
+    {
+     "map": "aster",
+     "side": "B",
+     "candidate": [
+      0,
+      60,
+      0,
+      26
+     ],
+     "incumbent": [
+      0,
+      59,
+      0,
+      20
+     ]
+    },
+    {
+     "map": "camlann",
+     "side": "A",
+     "candidate": [
+      2,
+      70,
+      0,
+      7
+     ],
+     "incumbent": [
+      0,
+      73,
+      2,
+      36
+     ]
+    },
+    {
+     "map": "camlann",
+     "side": "B",
+     "candidate": [
+      0,
+      79,
+      0,
+      31
+     ],
+     "incumbent": [
+      0,
+      64,
+      0,
+      32
+     ]
+    },
+    {
+     "map": "blackflag",
+     "side": "A",
+     "candidate": [
+      0,
+      60,
+      0,
+      14
+     ],
+     "incumbent": [
+      0,
+      66,
+      0,
+      42
+     ]
+    },
+    {
+     "map": "blackflag",
+     "side": "B",
+     "candidate": [
+      0,
+      68,
+      0,
+      32
+     ],
+     "incumbent": [
+      0,
+      56,
+      0,
+      44
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "side": "A",
+     "candidate": [
+      0,
+      63,
+      0,
+      16
+     ],
+     "incumbent": [
+      0,
+      59,
+      1,
+      33
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "side": "B",
+     "candidate": [
+      3,
+      68,
+      1,
+      24
+     ],
+     "incumbent": [
+      0,
+      69,
+      2,
+      33
+     ]
+    },
+    {
+     "map": "sakura",
+     "side": "A",
+     "candidate": [
+      0,
+      40,
+      0,
+      14
+     ],
+     "incumbent": [
+      0,
+      36,
+      0,
+      9
+     ]
+    },
+    {
+     "map": "sakura",
+     "side": "B",
+     "candidate": [
+      0,
+      55,
+      0,
+      23
+     ],
+     "incumbent": [
+      0,
+      26,
+      0,
+      8
+     ]
+    },
+    {
+     "map": "lishan",
+     "side": "A",
+     "candidate": [
+      0,
+      51,
+      0,
+      13
+     ],
+     "incumbent": [
+      0,
+      51,
+      2,
+      23
+     ]
+    },
+    {
+     "map": "lishan",
+     "side": "B",
+     "candidate": [
+      0,
+      60,
+      0,
+      23
+     ],
+     "incumbent": [
+      0,
+      58,
+      3,
+      27
+     ]
+    },
+    {
+     "map": "suntemple",
+     "side": "A",
+     "candidate": [
+      1,
+      54,
+      2,
+      11
+     ],
+     "incumbent": [
+      11,
+      52,
+      0,
+      17
+     ]
+    },
+    {
+     "map": "suntemple",
+     "side": "B",
+     "candidate": [
+      6,
+      59,
+      0,
+      19
+     ],
+     "incumbent": [
+      0,
+      51,
+      0,
+      16
+     ]
+    },
+    {
+     "map": "orleans",
+     "side": "A",
+     "candidate": [
+      24,
+      71,
+      0,
+      6
+     ],
+     "incumbent": [
+      1,
+      59,
+      0,
+      26
+     ]
+    },
+    {
+     "map": "orleans",
+     "side": "B",
+     "candidate": [
+      0,
+      62,
+      0,
+      21
+     ],
+     "incumbent": [
+      0,
+      49,
+      0,
+      15
+     ]
+    }
+   ]
+  }
+ ],
+ "closeColumns": [
+  "firstDamageBy0.5s",
+  "firstDamageBy2s",
+  "trials"
+ ],
+ "hotspotColumns": [
+  "lowWindows",
+  "searchWindows",
+  "postScanStalls",
+  "postScanWindows"
+ ],
+ "humanReferenceRevision": 1433,
+ "directHeldOutReplayMeasurement": false
+}
