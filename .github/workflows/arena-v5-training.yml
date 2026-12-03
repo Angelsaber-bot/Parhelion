@@ -78,9 +78,11 @@ jobs:
           COLD: ${{ steps.live.outputs.cold }}
         run: |
           # The v5.1 recipe (docs/arena/ARENA_BOT_POLICY_V5.md); its 900-iteration schedule then holds its final values.
+          # At the resumed schedule floor, keep 10% of non-smoke starts in contact:
+          # 4% wrong-weapon practice, plus 6.25% of the remaining 96% in ordinary encounters.
           flags=(--run "$STATE/run" --resume --device cpu --workers 3 --matches 7 --threads 1
             --lr 2e-4 --epochs 3 --aim-std .05 --move-std .3 --sparring-weight 1 --play-keys 72
-            --encounter .5 --encounter-floor .1 --smoke .15 --approach-floor .3
+            --encounter .5 --encounter-floor .0625 --loadout .04 --weapon .4 --smoke .15 --approach-floor .3
             --spin .05 --loop .03 --wall .015 --idle .003 --kill 1 --death .6 --dealt .004 --taken .0015
             --iterations 100000000 --horizon 900 --snapshot-every 25 --eval-every 0 --save-every 5
             --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE")
