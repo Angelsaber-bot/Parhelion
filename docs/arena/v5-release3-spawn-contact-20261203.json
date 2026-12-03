@@ -1507,5 +1507,37 @@
         ]
       }
     }
+  },
+  "cloudTrainingAdjustment": {
+    "scope": "PPO rollout reward only. During unseen search, each uninterrupted three seconds confined to a 1.5 m radius incurs the existing loop cost once. Reset on travel, sight or a new life.",
+    "pairedReplay": {
+      "policyRelease": 3,
+      "maps": [
+        "suntemple",
+        "orleans",
+        "frostcourt"
+      ],
+      "seats": [
+        "A",
+        "B"
+      ],
+      "seedsInclusive": [
+        1193603,
+        1193622
+      ],
+      "seconds": 60,
+      "matches": 120,
+      "decisionRows": 62624,
+      "identical": [
+        "observations",
+        "privileged critic inputs",
+        "sampled actions",
+        "life flags"
+      ],
+      "rewardChanges": 6,
+      "individualRewardDelta": -0.03,
+      "changedRowsWithContactOrLifeResetDuringWindow": 0
+    },
+    "interpretation": "Verifies reward assignment only. The checkpoint trained with this adjustment still needs independent evaluation."
   }
 }

@@ -25,12 +25,13 @@ interface Seat {
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
   life: number;
+  searchOrigin: { x: number; z: number; tick: number } | null;
   /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
   trail: [number, number][]; contactAt: number; lastYaw: number | null; lastForward: number;
 }
 
 function newSeat(id: string, team: Team): Seat {
-  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1,
+  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, searchOrigin: null,
     trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0 };
 }
 
@@ -43,9 +44,12 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     const obsRow = lastObs!;
     if (seat.life !== me.lifeId) {
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
-      seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
+      seat.searchOrigin = null; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
     }
-    if (obsRow[0] > 0) seat.contactAt = match.tick;
+    if (obsRow[0] > 0) {
+      seat.contactAt = match.tick;
+      seat.searchOrigin = null;
+    }
     // Shaping and stuck penalties belong to the previous decision of the same life.
     // Potential-based shaping (Ng et al., 1999): closing distance to an enemy and closing the angle
     // between the crosshair and a noticed contact. Neither changes which policy is optimal.
@@ -57,6 +61,15 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       if (seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15) seat.rew[k] -= rewards.stuck;
       // Searching behaviour: no enemy noticed for a second.
       if (match.tick - seat.contactAt > TICK) {
+        // The path/net loop metric misses a search that never gets moving. Charge once
+        // per three seconds confined within the same 1.5 m radius, including wall rubbing.
+        const origin = seat.searchOrigin;
+        if (!origin || Math.hypot(me.x - origin.x, me.z - origin.z) >= 1.5) {
+          seat.searchOrigin = { x: me.x, z: me.z, tick: match.tick };
+        } else if (match.tick - origin.tick >= 3 * TICK) {
+          seat.rew[k] -= rewards.loop;
+          seat.searchOrigin = { x: me.x, z: me.z, tick: match.tick };
+        }
         if (seat.lastYaw !== null) {
           const turned = Math.abs(Math.atan2(Math.sin(me.yaw - seat.lastYaw), Math.cos(me.yaw - seat.lastYaw)));
           seat.rew[k] -= rewards.spin * Math.max(0, turned - .15);
