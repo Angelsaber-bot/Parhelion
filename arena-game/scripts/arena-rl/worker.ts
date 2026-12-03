@@ -6,6 +6,9 @@ import { greedyAction, neuralBotControl, seededRandom } from '../../shared/botNe
 import { botObserver, V5_FEATURE_COUNT, V5_FEATURES } from '../../shared/botObservation.ts';
 import { wrapAngle } from '../../shared/humanCombat.ts';
 
+const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
+const FRONT_COS = V5_FEATURES.indexOf('front.cos');
+const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
 import { type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
@@ -144,6 +147,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const start = m.tick;
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
   let stationaryOpeningTicks = 0;
+  let bestRouteDistance: number | undefined;
+  let scoredDecisions = 0;
   if (waiting) waiting.controller = undefined;
   const end = m.tick + spec.seconds * TICK;
   let lastScore = { ...m.score };
@@ -178,6 +183,21 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     }
     if (waiting && !waiting.controller) {
       stationaryOpeningTicks = m.tick - start;
+      // Give the learner feedback on detours around walls before the first contact.
+      // Only a new nearest point on the walkable route counts; pacing cannot earn it twice.
+      if (pilot && pilot.obs.length > scoredDecisions) {
+        scoredDecisions = pilot.obs.length;
+        const row = pilot.obs[scoredDecisions - 1];
+        if (pilot.flags[scoredDecisions - 1] & 1) bestRouteDistance = undefined;
+        if (row[FRONT_SIN] || row[FRONT_COS]) {
+          const distance = row[FRONT_DISTANCE];
+          if (bestRouteDistance === undefined) bestRouteDistance = distance;
+          else if (distance < bestRouteDistance) {
+            pilot.rew[scoredDecisions - 2] += rewards.approach * (bestRouteDistance - distance);
+            bestRouteDistance = distance;
+          }
+        }
+      }
       const noticed = (pilot?.obs.at(-1)?.[0] ?? 0) > 0;
       if (noticed && pilot && stationaryOpeningTicks >= TICK && pilot.rew.length >= 2 && !(pilot.flags.at(-1)! & 1)) {
         // Credit the decision that brought the waiting opponent into view, once per opening.
