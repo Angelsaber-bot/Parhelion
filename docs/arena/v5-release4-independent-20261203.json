@@ -1,0 +1,1489 @@
+{
+ "release": 4,
+ "releaseReceipt": {
+  "published": true,
+  "digest": "101112fcf1eb11c80aace17e9d10fc66b4c38d00c90c768822d70ddc08e01a1a",
+  "at": 1796311976204,
+  "previous": "fb9f980828d5143c598bd1c092dc2ca1b744f07487308e7f016f831d670bb631"
+ },
+ "trainingChange": "Reward new walkable-route progress during the existing stationary spawn practice. Other training and evaluation settings unchanged between these two checkpoints. Sequential checkpoints do not isolate the causal effect of the change.",
+ "previousCheckpoint": {
+  "id": 47126489295,
+  "session": {
+   "start": 2387,
+   "end": 2480,
+   "resumed": true,
+   "rows": 2541961,
+   "minutes": 25.4
+  },
+  "gate": {
+   "seed": 47126489295,
+   "failed": [
+    "spawnSearchProgress"
+   ],
+   "live": {
+    "games": 144,
+    "wins": 84,
+    "draws": 14,
+    "losses": 46,
+    "score": 0.632,
+    "margin": 1.19,
+    "kd": 1.2,
+    "acc": 0.385,
+    "oppAcc": 0.353,
+    "stuck": 0.025,
+    "perMin": {
+     "abilities": 4.22,
+     "throws": 0.0,
+     "swaps": 0.0
+    },
+    "1v1": 0.639,
+    "2v2": 0.625,
+    "pairWins": 50,
+    "pairLosses": 12,
+    "pairTies": 10,
+    "p": 6.071903850093149e-07
+   },
+   "promote": false
+  },
+  "heldOut": [
+   {
+    "seed": 1532011483,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3327934193694455,
+     "low": [
+      21,
+      1069
+     ],
+     "postScan": [
+      7,
+      311
+     ],
+     "discovery": [
+      46,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       11,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       15,
+       23,
+       32
+      ],
+      "homeward/still": [
+       12,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       17,
+       26,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       21,
+       29,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.235309449928167,
+     "low": [
+      19,
+      1071
+     ],
+     "postScan": [
+      13,
+      473
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       11,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       15,
+       27,
+       32
+      ],
+      "homeward/still": [
+       14,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       16,
+       24,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       31,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 119537803,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.181784984596858,
+     "low": [
+      14,
+      1048
+     ],
+     "postScan": [
+      4,
+      330
+     ],
+     "discovery": [
+      46,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       14,
+       16
+      ],
+      "frostcourt/strafe": [
+       20,
+       30,
+       32
+      ],
+      "homeward/still": [
+       9,
+       12,
+       16
+      ],
+      "homeward/strafe": [
+       15,
+       25,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       20,
+       28,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.1913806673627831,
+     "low": [
+      32,
+      1107
+     ],
+     "postScan": [
+      15,
+      470
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       17,
+       30,
+       32
+      ],
+      "homeward/still": [
+       7,
+       12,
+       16
+      ],
+      "homeward/strafe": [
+       11,
+       22,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       29,
+       32
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "releasedCheckpoint": {
+  "id": 47133100054,
+  "session": {
+   "start": 2480,
+   "end": 2574,
+   "resumed": true,
+   "rows": 2568585,
+   "minutes": 25.2
+  },
+  "gate": {
+   "seed": 47133100054,
+   "failed": [],
+   "live": {
+    "games": 144,
+    "wins": 71,
+    "draws": 22,
+    "losses": 51,
+    "score": 0.569,
+    "margin": 0.85,
+    "kd": 1.13,
+    "acc": 0.384,
+    "oppAcc": 0.377,
+    "stuck": 0.032,
+    "perMin": {
+     "abilities": 4.2,
+     "throws": 0.0,
+     "swaps": 0.0
+    },
+    "1v1": 0.562,
+    "2v2": 0.576,
+    "pairWins": 45,
+    "pairLosses": 15,
+    "pairTies": 12,
+    "p": 6.725704046424766e-05
+   },
+   "promote": true
+  },
+  "independentGate": {
+   "seed": 1659604273,
+   "failed": [
+    "spawnSearchProgress"
+   ],
+   "live": {
+    "games": 144,
+    "wins": 79,
+    "draws": 10,
+    "losses": 55,
+    "score": 0.583,
+    "margin": 0.87,
+    "kd": 1.14,
+    "acc": 0.367,
+    "oppAcc": 0.357,
+    "stuck": 0.024,
+    "perMin": {
+     "abilities": 4.22,
+     "throws": 0.0,
+     "swaps": 0.0
+    },
+    "1v1": 0.618,
+    "2v2": 0.549,
+    "pairWins": 49,
+    "pairLosses": 17,
+    "pairTies": 6,
+    "p": 5.07385615839943e-05
+   },
+   "promote": false
+  },
+  "releaseGateCampaign": [
+   {
+    "seed": 2035943446,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.333037933224463,
+     "low": [
+      42,
+      1009
+     ],
+     "postScan": [
+      5,
+      324
+     ],
+     "discovery": [
+      58,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       13,
+       14,
+       16
+      ],
+      "frostcourt/strafe": [
+       18,
+       26,
+       32
+      ],
+      "homeward/still": [
+       16,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       23,
+       32,
+       32
+      ],
+      "blackflag/still": [
+       15,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       23,
+       30,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.348335085145088,
+     "low": [
+      5,
+      1110
+     ],
+     "postScan": [
+      14,
+      498
+     ],
+     "discovery": [
+      50,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       10,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       12,
+       27,
+       32
+      ],
+      "homeward/still": [
+       14,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       21,
+       30,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       25,
+       30,
+       32
+      ]
+     }
+    }
+   }
+  ],
+  "independentCampaigns": [
+   {
+    "seed": 1532011483,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.308168806980702,
+     "low": [
+      16,
+      1017
+     ],
+     "postScan": [
+      4,
+      316
+     ],
+     "discovery": [
+      53,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       16,
+       26,
+       32
+      ],
+      "homeward/still": [
+       14,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       18,
+       27,
+       32
+      ],
+      "blackflag/still": [
+       11,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       21,
+       31,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.235309449928167,
+     "low": [
+      19,
+      1071
+     ],
+     "postScan": [
+      13,
+      473
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       11,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       15,
+       27,
+       32
+      ],
+      "homeward/still": [
+       14,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       16,
+       24,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       31,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 119537803,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.2210991051807145,
+     "low": [
+      10,
+      1017
+     ],
+     "postScan": [
+      4,
+      302
+     ],
+     "discovery": [
+      52,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       21,
+       30,
+       32
+      ],
+      "homeward/still": [
+       11,
+       13,
+       16
+      ],
+      "homeward/strafe": [
+       18,
+       25,
+       32
+      ],
+      "blackflag/still": [
+       13,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       17,
+       28,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.1913806673627831,
+     "low": [
+      32,
+      1107
+     ],
+     "postScan": [
+      15,
+      470
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       17,
+       30,
+       32
+      ],
+      "homeward/still": [
+       7,
+       12,
+       16
+      ],
+      "homeward/strafe": [
+       11,
+       22,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       29,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 59192313,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3561621759229814,
+     "low": [
+      31,
+      1056
+     ],
+     "postScan": [
+      4,
+      312
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       27,
+       32
+      ],
+      "homeward/still": [
+       14,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       17,
+       30,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       23,
+       31,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.2822642944520666,
+     "low": [
+      15,
+      1062
+     ],
+     "postScan": [
+      9,
+      471
+     ],
+     "discovery": [
+      54,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       8,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       16,
+       29,
+       32
+      ],
+      "homeward/still": [
+       12,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       16,
+       30,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       29,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 1321048553,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3098579740533565,
+     "low": [
+      40,
+      1036
+     ],
+     "postScan": [
+      8,
+      303
+     ],
+     "discovery": [
+      50,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       14,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       16,
+       29,
+       32
+      ],
+      "homeward/still": [
+       12,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       21,
+       27,
+       32
+      ],
+      "blackflag/still": [
+       14,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       18,
+       31,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.3015669796099325,
+     "low": [
+      10,
+      1063
+     ],
+     "postScan": [
+      23,
+      497
+     ],
+     "discovery": [
+      52,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       29,
+       32
+      ],
+      "homeward/still": [
+       13,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       16,
+       25,
+       32
+      ],
+      "blackflag/still": [
+       13,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       18,
+       31,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 1659604273,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.2420542568908823,
+     "low": [
+      9,
+      1051
+     ],
+     "postScan": [
+      4,
+      327
+     ],
+     "discovery": [
+      50,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       11,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       17,
+       29,
+       32
+      ],
+      "homeward/still": [
+       10,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       18,
+       26,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       21,
+       30,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.3124439449370549,
+     "low": [
+      21,
+      1111
+     ],
+     "postScan": [
+      12,
+      490
+     ],
+     "discovery": [
+      54,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       10,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       28,
+       32
+      ],
+      "homeward/still": [
+       12,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       11,
+       22,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       23,
+       32,
+       32
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "offlineComparison": {
+  "seed": 714634179,
+  "failed": [],
+  "live": {
+   "games": 144,
+   "wins": 93,
+   "draws": 18,
+   "losses": 33,
+   "score": 0.708,
+   "margin": 1.74,
+   "kd": 1.32,
+   "acc": 0.341,
+   "oppAcc": 0.304,
+   "stuck": 0.021,
+   "perMin": {
+    "abilities": 3.97,
+    "throws": 0.0,
+    "swaps": 0.0
+   },
+   "1v1": 0.681,
+   "2v2": 0.736,
+   "pairWins": 61,
+   "pairLosses": 3,
+   "pairTies": 8,
+   "p": 2.3714212017689196e-15
+  },
+  "promote": true,
+  "campaigns": [
+   {
+    "seed": 714634179,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3346954883710498,
+     "low": [
+      49,
+      1031
+     ],
+     "postScan": [
+      7,
+      324
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       14,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       18,
+       28,
+       32
+      ],
+      "homeward/still": [
+       13,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       15,
+       24,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       19,
+       29,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": -1.0470670619490567,
+     "low": [
+      0,
+      1215
+     ],
+     "postScan": [
+      17,
+      1036
+     ],
+     "discovery": [
+      28,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       13,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       18,
+       29,
+       32
+      ],
+      "homeward/still": [
+       10,
+       13,
+       16
+      ],
+      "homeward/strafe": [
+       12,
+       25,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       20,
+       27,
+       32
+      ]
+     }
+    }
+   }
+  ],
+  "confirmation": [
+   {
+    "seed": 1703137054,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3006385685893282,
+     "low": [
+      47,
+      1061
+     ],
+     "postScan": [
+      13,
+      334
+     ],
+     "discovery": [
+      51,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       12,
+       14,
+       16
+      ],
+      "frostcourt/strafe": [
+       20,
+       29,
+       32
+      ],
+      "homeward/still": [
+       13,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       13,
+       27,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       21,
+       32,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": -1.031718858765012,
+     "low": [
+      0,
+      1256
+     ],
+     "postScan": [
+      18,
+      1042
+     ],
+     "discovery": [
+      22,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       10,
+       14,
+       16
+      ],
+      "frostcourt/strafe": [
+       18,
+       29,
+       32
+      ],
+      "homeward/still": [
+       8,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       9,
+       26,
+       32
+      ],
+      "blackflag/still": [
+       12,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       18,
+       32,
+       32
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "release3Vs4ContactCounts": [
+  "first effective damage by 0.5s",
+  "first effective damage by 2s",
+  "trials"
+ ],
+ "latestCompletedPublicMatches": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "consentedData": {
+  "batches": 1495,
+  "matches": 51,
+  "revision": 1495
+ },
+ "humanReference": {
+  "revision": 1433,
+  "state": "ready",
+  "at": 1796246637879,
+  "completedRevision": 1433,
+  "trainWindows": 2062,
+  "holdoutWindows": 367,
+  "published": false
+ },
+ "directHumanHoldoutScored": false,
+ "fourSeedSummary": {
+  "candidate": {
+   "mapSeatForwardMps": 1.2988220155344385,
+   "low": [
+    97,
+    4126
+   ],
+   "discovery": [
+    206,
+    360
+   ],
+   "postScan": [
+    20,
+    1233
+   ]
+  },
+  "incumbent": {
+   "mapSeatForwardMps": 1.2526303478382372,
+   "low": [
+    76,
+    4303
+   ],
+   "discovery": [
+    208,
+    360
+   ],
+   "postScan": [
+    60,
+    1911
+   ]
+  }
+ },
+ "cloudGateReplay": {
+  "overall": [
+   "spawnSearchProgress",
+   "closeStationaryDamage"
+  ],
+  "campaigns": [
+   {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": false
+   }
+  ],
+  "note": "Replayed the original published candidate and incumbent through the updated spawn/contact gate. Preliminary checks stubbed for this gate-only regression test; full independent combat results are recorded separately."
+ },
+ "frostcourtBySide": [
+  {
+   "seed": 455000239,
+   "map": "frostcourt",
+   "side": "A",
+   "starts": 20,
+   "candidate": {
+    "forward": 0.7225527019708562,
+    "low": 0,
+    "windows": 133,
+    "stationaryFound": 1,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.1384690865818574,
+    "low": 0,
+    "windows": 144,
+    "stationaryFound": 2,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 455000239,
+   "map": "frostcourt",
+   "side": "B",
+   "starts": 20,
+   "candidate": {
+    "forward": 0.7063331253009119,
+    "low": 9,
+    "windows": 147,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.5477718358483161,
+    "low": 0,
+    "windows": 147,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 785311283,
+   "map": "frostcourt",
+   "side": "A",
+   "starts": 20,
+   "candidate": {
+    "forward": 0.9318191640517127,
+    "low": 0,
+    "windows": 114,
+    "stationaryFound": 2,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 0.9534313922862809,
+    "low": 0,
+    "windows": 138,
+    "stationaryFound": 3,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 785311283,
+   "map": "frostcourt",
+   "side": "B",
+   "starts": 20,
+   "candidate": {
+    "forward": 1.4910172328436195,
+    "low": 0,
+    "windows": 132,
+    "stationaryFound": 1,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.5494534095037702,
+    "low": 0,
+    "windows": 130,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 339267541,
+   "map": "frostcourt",
+   "side": "A",
+   "starts": 20,
+   "candidate": {
+    "forward": 0.9602357265840583,
+    "low": 0,
+    "windows": 126,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.3585103378935353,
+    "low": 0,
+    "windows": 141,
+    "stationaryFound": 3,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 339267541,
+   "map": "frostcourt",
+   "side": "B",
+   "starts": 20,
+   "candidate": {
+    "forward": 1.0018996818962196,
+    "low": 19,
+    "windows": 139,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.4601435281182256,
+    "low": 0,
+    "windows": 132,
+    "stationaryFound": 0,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 109150987,
+   "map": "frostcourt",
+   "side": "A",
+   "starts": 20,
+   "candidate": {
+    "forward": 0.977455071685861,
+    "low": 0,
+    "windows": 123,
+    "stationaryFound": 2,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.0938742158563828,
+    "low": 5,
+    "windows": 136,
+    "stationaryFound": 1,
+    "stationaryTrials": 10
+   }
+  },
+  {
+   "seed": 109150987,
+   "map": "frostcourt",
+   "side": "B",
+   "starts": 20,
+   "candidate": {
+    "forward": 1.5728186038463279,
+    "low": 9,
+    "windows": 127,
+    "stationaryFound": 2,
+    "stationaryTrials": 10
+   },
+   "incumbent": {
+    "forward": 1.5933267569616982,
+    "low": 0,
+    "windows": 139,
+    "stationaryFound": 1,
+    "stationaryTrials": 10
+   }
+  }
+ ],
+ "curriculumCheck": {
+  "rows": 26853,
+  "openings": [
+   1093,
+   1039,
+   997,
+   679,
+   1800,
+   1800,
+   1429,
+   1800,
+   1393,
+   673,
+   1800,
+   1800,
+   1800,
+   1800,
+   1081,
+   1309,
+   1800,
+   1800
+  ],
+  "ordinary": 18,
+  "identicalEvaluationLegs": 4
+ },
+ "trainingChangesCommit": "7dd2edddb35a885bd1e157bfefd79ff63a1efe43",
+ "postReleaseFinishedHumanMatches": 0
+}
