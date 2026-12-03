@@ -756,8 +756,11 @@ def train(args):
                 if torch.is_tensor(value) and value.dim() >= 1 and value.shape[0] == OUTPUTS:
                     value[[int(k) for k in args.reset_keys.split(",")]] = 0
         print(f"re-initialized key outputs {args.reset_keys} to bias {args.reset_bias}", flush=True)
-    if args.reset_slots:
+    # Save the marker in the same atomic checkpoint as the updated weights and optimizer.
+    args.slot_prior_initialized = bool(state and state["args"].get("slot_prior_initialized"))
+    if args.reset_slots and (not args.reset_slots_once or not args.slot_prior_initialized):
         reset_slots(actor, args.reset_slots)
+        args.slot_prior_initialized = True
         for opt_state in opt_actor.state.values():
             for value in opt_state.values():
                 if torch.is_tensor(value) and value.dim() >= 1 and value.shape[0] == OUTPUTS:
@@ -1231,6 +1234,7 @@ def main():
     t.add_argument("--play-keys", type=int, default=0, help="BTN mask sampled at play time in exported policies (8 ability, 64 throw)")
     t.add_argument("--play-thresholds", default="", help="cut-offs for --play-keys instead of sampling, e.g. ability=.09,throw=.2")
     t.add_argument("--play-slot", type=float, default=0., help="switch weapon slots at play time once the likeliest other slot passes this")
+    t.add_argument("--reset-slots-once", action="store_true", help="retain a previously initialized weapon head when resuming")
     t.add_argument("--reset-slots", type=float, default=0., help="restart the weapon slot outputs as 'keep the held slot' with this margin")
     t.add_argument("--slot-bonus", type=float, default=0., help="annealed logit bonus for a slot that plausibly suits the moment better")
     t.add_argument("--throw-bonus", type=float, help="annealed logit bonus for a fitting throw (defaults to --key-bonus)")

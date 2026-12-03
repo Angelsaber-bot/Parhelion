@@ -1,0 +1,913 @@
+{
+ "official": {
+  "digest": "101112fcf1eb11c80aace17e9d10fc66b4c38d00c90c768822d70ddc08e01a1a",
+  "at": 1796311976204
+ },
+ "checkpoints": {
+  "47197457148": {
+   "start": 3609,
+   "end": 3701,
+   "resumed": true,
+   "gate": {
+    "seed": 47197457148,
+    "failed": [
+     "not_better_than_live"
+    ],
+    "live": {
+     "games": 144,
+     "wins": 52,
+     "draws": 19,
+     "losses": 73,
+     "score": 0.427,
+     "margin": -0.44,
+     "kd": 0.94,
+     "acc": 0.302,
+     "oppAcc": 0.288,
+     "stuck": 0.013,
+     "perMin": {
+      "abilities": 4.64,
+      "throws": 0.27,
+      "swaps": 0.0,
+      "frags": 0.27,
+      "smokes": 0.0,
+      "fragKills": 0.1,
+      "fragDeaths": 0.0,
+      "selfHarm": 0.69
+     },
+     "1v1": 0.431,
+     "2v2": 0.424,
+     "pairWins": 23,
+     "pairLosses": 39,
+     "pairTies": 10,
+     "p": 0.9849920678254663
+    },
+    "promote": false
+   },
+   "campaign": [
+    {
+     "seed": 2100300540,
+     "gates": {
+      "spawnSearchProgress": true,
+      "closeMovingDamage": true,
+      "closeStationaryDamage": true
+     },
+     "candidate": {
+      "meanMapSeatForwardMps": 1.1452440022463037,
+      "low": [
+       4,
+       1005
+      ],
+      "postScan": [
+       1,
+       137
+      ],
+      "discovery": [
+       50,
+       90
+      ],
+      "close": {
+       "frostcourt/still": [
+        14,
+        14,
+        16
+       ],
+       "frostcourt/strafe": [
+        13,
+        23,
+        32
+       ],
+       "homeward/still": [
+        9,
+        16,
+        16
+       ],
+       "homeward/strafe": [
+        5,
+        24,
+        32
+       ],
+       "blackflag/still": [
+        16,
+        16,
+        16
+       ],
+       "blackflag/strafe": [
+        29,
+        31,
+        32
+       ]
+      }
+     },
+     "incumbent": {
+      "meanMapSeatForwardMps": 1.20489888188851,
+      "low": [
+       15,
+       1012
+      ],
+      "postScan": [
+       8,
+       319
+      ],
+      "discovery": [
+       51,
+       90
+      ],
+      "close": {
+       "frostcourt/still": [
+        13,
+        15,
+        16
+       ],
+       "frostcourt/strafe": [
+        14,
+        23,
+        32
+       ],
+       "homeward/still": [
+        6,
+        16,
+        16
+       ],
+       "homeward/strafe": [
+        2,
+        22,
+        32
+       ],
+       "blackflag/still": [
+        16,
+        16,
+        16
+       ],
+       "blackflag/strafe": [
+        29,
+        31,
+        32
+       ]
+      }
+     }
+    }
+   ]
+  },
+  "47202996889": {
+   "start": 3701,
+   "end": 3809,
+   "resumed": true,
+   "gate": {
+    "seed": 47202996889,
+    "failed": [
+     "not_better_than_live"
+    ],
+    "live": {
+     "games": 144,
+     "wins": 59,
+     "draws": 19,
+     "losses": 66,
+     "score": 0.476,
+     "margin": -0.08,
+     "kd": 0.99,
+     "acc": 0.309,
+     "oppAcc": 0.288,
+     "stuck": 0.013,
+     "perMin": {
+      "abilities": 4.78,
+      "throws": 0.31,
+      "swaps": 0.0,
+      "frags": 0.31,
+      "smokes": 0.0,
+      "fragKills": 0.15,
+      "fragDeaths": 0.0,
+      "selfHarm": 1.43
+     },
+     "1v1": 0.486,
+     "2v2": 0.465,
+     "pairWins": 23,
+     "pairLosses": 30,
+     "pairTies": 19,
+     "p": 0.8641604169672483
+    },
+    "promote": false
+   },
+   "campaign": [
+    {
+     "seed": 2105840281,
+     "gates": {
+      "spawnSearchProgress": true,
+      "closeMovingDamage": true,
+      "closeStationaryDamage": true
+     },
+     "candidate": {
+      "meanMapSeatForwardMps": 1.2909981717502208,
+      "low": [
+       11,
+       1002
+      ],
+      "postScan": [
+       3,
+       155
+      ],
+      "discovery": [
+       51,
+       90
+      ],
+      "close": {
+       "frostcourt/still": [
+        14,
+        15,
+        16
+       ],
+       "frostcourt/strafe": [
+        10,
+        24,
+        32
+       ],
+       "homeward/still": [
+        10,
+        14,
+        16
+       ],
+       "homeward/strafe": [
+        8,
+        25,
+        32
+       ],
+       "blackflag/still": [
+        16,
+        16,
+        16
+       ],
+       "blackflag/strafe": [
+        27,
+        31,
+        32
+       ]
+      }
+     },
+     "incumbent": {
+      "meanMapSeatForwardMps": 1.1299214186497821,
+      "low": [
+       42,
+       1035
+      ],
+      "postScan": [
+       5,
+       338
+      ],
+      "discovery": [
+       49,
+       90
+      ],
+      "close": {
+       "frostcourt/still": [
+        16,
+        16,
+        16
+       ],
+       "frostcourt/strafe": [
+        11,
+        23,
+        32
+       ],
+       "homeward/still": [
+        8,
+        15,
+        16
+       ],
+       "homeward/strafe": [
+        5,
+        24,
+        32
+       ],
+       "blackflag/still": [
+        16,
+        16,
+        16
+       ],
+       "blackflag/strafe": [
+        25,
+        31,
+        32
+       ]
+      }
+     }
+    }
+   ]
+  }
+ },
+ "independent": [
+  {
+   "seed": 359274269,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.4358289222823253,
+    "low": [
+     17,
+     1006
+    ],
+    "postScan": [
+     1,
+     151
+    ],
+    "discovery": [
+     57,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      28,
+      32
+     ],
+     "homeward/still": [
+      13,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      30,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      27,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.4263815953266974,
+    "low": [
+     23,
+     987
+    ],
+    "postScan": [
+     3,
+     292
+    ],
+    "discovery": [
+     59,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      7,
+      27,
+      32
+     ],
+     "homeward/still": [
+      5,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      6,
+      28,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      32,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 890417733,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2217950725089886,
+    "low": [
+     0,
+     986
+    ],
+    "postScan": [
+     2,
+     154
+    ],
+    "discovery": [
+     56,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      26,
+      32
+     ],
+     "homeward/still": [
+      6,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      11,
+      24,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      26,
+      29,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.1119405426159013,
+    "low": [
+     16,
+     1013
+    ],
+    "postScan": [
+     7,
+     339
+    ],
+    "discovery": [
+     45,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      25,
+      32
+     ],
+     "homeward/still": [
+      7,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      8,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      29,
+      31,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "matchedSightline": {
+  "seeds": [
+   289510717,
+   301206653,
+   781360987,
+   562935247
+  ],
+  "previous": [
+   {
+    "actor": "release4",
+    "side": "A",
+    "n": 40,
+    "acquired": 3,
+    "everClear": 12,
+    "meanClosest": 11.659134156191227
+   },
+   {
+    "actor": "release4",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 2,
+    "meanClosest": 16.295000206230007
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 5,
+    "meanClosest": 8.230369185206971
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 0,
+    "meanClosest": 18.200549950735972
+   }
+  ],
+  "current": [
+   {
+    "actor": "release4",
+    "side": "A",
+    "n": 40,
+    "acquired": 3,
+    "everClear": 12,
+    "meanClosest": 11.659134156191227
+   },
+   {
+    "actor": "release4",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 2,
+    "meanClosest": 16.295000206230007
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 1,
+    "everClear": 3,
+    "meanClosest": 11.035209943588747
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 1,
+    "meanClosest": 15.648665516287608
+   }
+  ]
+ },
+ "weaponProbe": {
+  "maps": [
+   "frostcourt",
+   "homeward",
+   "blackflag"
+  ],
+  "fixtures": "48 mirrored cases per seed: near sniper, distant shotgun, spare shotgun and empty magazine. Same inputs, equipment and opponent for each comparison. First damage by 30 and 120 ticks.",
+  "corrected": "Initially wrong weapon followed by a swap to a suitable slot during the first 2 s. Repeated means multiple changes.",
+  "currentPlayModeAndAlternateCutoffs": [
+   {
+    "cutoff": "current",
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 2,
+    "hitTwo": 26
+   },
+   {
+    "cutoff": "current",
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 14,
+    "hitTwo": 38
+   },
+   {
+    "cutoff": 0.2,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 2,
+    "hitTwo": 26
+   },
+   {
+    "cutoff": 0.2,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 14,
+    "hitTwo": 38
+   },
+   {
+    "cutoff": 0.1,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 2,
+    "hitTwo": 26
+   },
+   {
+    "cutoff": 0.1,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 14,
+    "hitTwo": 38
+   },
+   {
+    "cutoff": 0.05,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 2,
+    "hitTwo": 26
+   },
+   {
+    "cutoff": 0.05,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 14,
+    "hitTwo": 38
+   }
+  ],
+  "trainingSlotExplorationBonuses": [
+   {
+    "cutoff": 0,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 6,
+    "hitTwo": 25
+   },
+   {
+    "cutoff": 0,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 10,
+    "hitTwo": 36
+   },
+   {
+    "cutoff": 2,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 6,
+    "hitTwo": 25
+   },
+   {
+    "cutoff": 2,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 10,
+    "hitTwo": 36
+   },
+   {
+    "cutoff": 4,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 6,
+    "hitTwo": 25
+   },
+   {
+    "cutoff": 4,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 10,
+    "hitTwo": 36
+   },
+   {
+    "cutoff": 6,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 0,
+    "anySwap": 1,
+    "repeated": 1,
+    "hitHalf": 6,
+    "hitTwo": 25
+   },
+   {
+    "cutoff": 6,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 10,
+    "hitTwo": 36
+   }
+  ],
+  "trainingHoldCurrentSlotPriorMargins": [
+   {
+    "cutoff": 2,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 39,
+    "anySwap": 47,
+    "repeated": 42,
+    "hitHalf": 3,
+    "hitTwo": 18
+   },
+   {
+    "cutoff": 2,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 29,
+    "anySwap": 44,
+    "repeated": 35,
+    "hitHalf": 8,
+    "hitTwo": 36
+   },
+   {
+    "cutoff": 3,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 21,
+    "anySwap": 35,
+    "repeated": 30,
+    "hitHalf": 4,
+    "hitTwo": 21
+   },
+   {
+    "cutoff": 3,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 11,
+    "anySwap": 21,
+    "repeated": 7,
+    "hitHalf": 10,
+    "hitTwo": 36
+   },
+   {
+    "cutoff": 4,
+    "seed": 171752143,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 23,
+    "anySwap": 30,
+    "repeated": 12,
+    "hitHalf": 6,
+    "hitTwo": 24
+   },
+   {
+    "cutoff": 4,
+    "seed": 441967411,
+    "trials": 48,
+    "initialWrong": 34,
+    "corrected": 3,
+    "anySwap": 6,
+    "repeated": 2,
+    "hitHalf": 10,
+    "hitTwo": 37
+   }
+  ],
+  "unseenTrainingControl": [
+   {
+    "cutoff": 0,
+    "seed": 195270631,
+    "trials": 48,
+    "initialWrong": 42,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 11,
+    "hitTwo": 23
+   },
+   {
+    "cutoff": 0,
+    "seed": 781096711,
+    "trials": 48,
+    "initialWrong": 36,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 13,
+    "hitTwo": 31
+   }
+  ],
+  "unseenTrainingPrior4": [
+   {
+    "cutoff": 4,
+    "seed": 195270631,
+    "trials": 48,
+    "initialWrong": 42,
+    "corrected": 11,
+    "anySwap": 26,
+    "repeated": 5,
+    "hitHalf": 11,
+    "hitTwo": 23
+   },
+   {
+    "cutoff": 4,
+    "seed": 781096711,
+    "trials": 48,
+    "initialWrong": 36,
+    "corrected": 9,
+    "anySwap": 12,
+    "repeated": 6,
+    "hitHalf": 13,
+    "hitTwo": 31
+   }
+  ],
+  "interpretation": "Training sampling only. The hold-slot prior initializes the slot outputs once while preserving the remaining weights. Unchanged damage counts on the confirmation fixture do not establish stronger full matches."
+ },
+ "newestMatch": {
+  "at": 1796331200940,
+  "map": "suntemple",
+  "score": {
+   "A": 10,
+   "B": 9
+  },
+  "layout": "1v2",
+  "source": "offline",
+  "rulesVersion": 43
+ },
+ "humanTeam": "A",
+ "humanReference": {
+  "dataset": {
+   "batches": 1549,
+   "matches": 53,
+   "revision": 1549
+  },
+  "reference": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "directHoldoutScored": false
+ }
+}
