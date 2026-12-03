@@ -1,12 +1,13 @@
-// Run with node --import tsx scripts/audit-spawn-contact.ts candidate.json incumbent.json seed [seed...]
+// Run with node --import tsx scripts/audit-spawn-contact.ts candidate.json incumbent.json seed [seed...] [--december-matches]
 // Both models may also be gzip-compressed checkpoints. Each campaign reuses identical fixtures for both actors.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { MAPS } from '../shared/arenaMap.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
-import { closeContact } from './evaluation/evaluate-close-contact.ts';
-import { assess, fixtures } from './evaluation/evaluate-spawn-search.ts';
+import { passesCloseMovingDamage, passesCloseStationaryDamage } from './evaluation/evaluate-self-play.ts';
+import { closeContact, decemberContactReferences } from './evaluation/evaluate-close-contact.ts';
+import { fixtures, passesSpawnSearch, playSpawnTrial, summarizeSpawnTrials } from './evaluation/evaluate-spawn-search.ts';
 
 function loadActor(path: string) {
   const raw = readFileSync(path);
@@ -16,7 +17,7 @@ function loadActor(path: string) {
   return { model, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
-function summarizeSpawn(result: ReturnType<typeof assess>, trials: number) {
+function summarizeSpawn(result: ReturnType<typeof summarizeSpawnTrials>, trials: number) {
   // assess reports mean window counts per trial. Recover counts so campaigns can be pooled.
   const windows = Math.round(result.windows * trials);
   const lowDisplacementWindows = Math.round(result.stalled * trials);
@@ -44,7 +45,9 @@ function summarizeMatch(reference: ReturnType<typeof closeContact>[number]['refe
   };
 }
 
-const [candidatePath, incumbentPath, ...seedArgs] = process.argv.slice(2);
+const [candidatePath, incumbentPath, ...args] = process.argv.slice(2);
+const recent = args.includes('--december-matches');
+const seedArgs = args.filter(arg => arg !== '--december-matches');
 if (!seedArgs.length) throw new Error('Usage: audit-spawn-contact.ts candidate.json incumbent.json seed [seed...]');
 const seeds = seedArgs.map(arg => {
   const seed = Number(arg);
@@ -57,16 +60,22 @@ const candidate = loadActor(candidatePath), incumbent = loadActor(incumbentPath)
 const seconds = 30, repeats = 10;
 const matchReferences = new Map<string, ReturnType<typeof summarizeMatch>>();
 const campaigns = seeds.map(seed => {
-  const spawn = MAPS.flatMap(({ id: map }) => {
-    const paired = fixtures([map], seed, repeats);
-    return (['A', 'B'] as const).map(side => {
-      const trials = paired.filter(t => t.side === side);
-      return { map, side, trials: trials.length,
-        candidate: summarizeSpawn(assess(candidate.model, incumbent.model, trials, seconds), trials.length),
-        incumbent: summarizeSpawn(assess(incumbent.model, incumbent.model, trials, seconds), trials.length) };
-    });
-  });
-  const close = closeContact(candidate.model, incumbent.model, seed).map(row => {
+  const trials = fixtures(MAPS.map(map => map.id), seed, repeats);
+  const measure = (model: typeof incumbent.model) => trials.map(t => playSpawnTrial(model, incumbent.model, t, seconds));
+  const mine = measure(candidate.model), theirs = measure(incumbent.model);
+  const spawn = MAPS.flatMap(({ id: map }) => (['A', 'B'] as const).map(side => {
+    const indices = trials.flatMap((t, i) => t.map === map && t.side === side ? [i] : []);
+    const group = indices.map(i => trials[i]);
+    const summarize = (rows: typeof mine) => summarizeSpawn(summarizeSpawnTrials(group, indices.map(i => rows[i])), group.length);
+    return { map, side, trials: group.length, candidate: summarize(mine), incumbent: summarize(theirs) };
+  }));
+  const encounters = closeContact(candidate.model, incumbent.model, seed, 8, recent ? decemberContactReferences : undefined);
+  const gates = {
+    spawnSearchProgress: passesSpawnSearch(summarizeSpawnTrials(trials, mine), summarizeSpawnTrials(trials, theirs)),
+    closeMovingDamage: passesCloseMovingDamage(encounters),
+    closeStationaryDamage: passesCloseStationaryDamage(encounters),
+  };
+  const close = encounters.map(row => {
     const reference = summarizeMatch(row.reference);
     matchReferences.set(reference.map, reference);
     return {
@@ -79,6 +88,6 @@ const campaigns = seeds.map(seed => {
       })),
     };
   });
-  return { seed, spawn, close };
+  return { seed, spawn, close, gates };
 });
 console.log(JSON.stringify({ candidate: candidate.sha256, incumbent: incumbent.sha256, seconds, repeats, campaigns, matchReferences: [...matchReferences.values()] }));

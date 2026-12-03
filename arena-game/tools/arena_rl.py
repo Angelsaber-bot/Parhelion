@@ -505,10 +505,24 @@ def gate(args):
             report["audit"] = {"candidate": mine, "live": theirs, "worse": worse}
             print(f"behaviour audit: {', '.join(worse) or 'no regressions'}", flush=True)
             failed += [f"audit_{metric}" for metric in worse]
-        report.update(failed=failed, promote=not failed)
     finally:
         for w in workers:
             w.close()
+    if args.audit_matches:
+        # Retain the per-map measurements for losing candidates as well. Fixtures derive their
+        # held-out simulation seeds from the campaign, independently of the training rollouts.
+        search_report = Path(args.report).with_suffix(".spawn-contact.json")
+        audit = subprocess.run(["node", "--import", "tsx", "scripts/audit-spawn-contact.ts",
+                                str(candidate), str(live), str(args.seed % 2**31), "--december-matches"],
+                               cwd=ROOT, capture_output=True, text=True)
+        if audit.returncode:
+            raise RuntimeError(f"spawn/contact audit failed: {audit.stderr[-2000:]}")
+        results = json.loads(audit.stdout)
+        search_report.write_text(json.dumps(results, separators=(",", ":")))
+        report["spawnContactReport"] = search_report.name
+        report["spawnContactGates"] = results["campaigns"][0]["gates"]
+        failed.extend(name for name, passed in report["spawnContactGates"].items() if not passed)
+    report.update(failed=failed, promote=not failed)
     report["minutes"] = round((time.time() - t0) / 60, 1)
     Path(args.report).write_text(json.dumps(report, indent=1))
     print(f"promote: {report['promote']} {report['failed']} ({report['minutes']} min)", flush=True)

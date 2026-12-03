@@ -26,6 +26,14 @@ const references: MatchReference[] = [
   { map: 'blackflag', at: 1795381709043, bot: 6, human: 7, kit: ['corona', 'firefly', 'hammer'],
     targetKit: ['longnight', 'corona', 'polearm'], targetUtility: 'smoke', humanScore: 7, botScore: 1 },
 ];
+// Recent completed matches, available separately so archived comparisons still replay exactly.
+export const decemberContactReferences: MatchReference[] = [
+  { map: 'frostcourt', at: 1796272881449, bot: 5, human: 4, kit: ['longnight', 'firefly', 'polearm'],
+    targetKit: ['longnight', 'lumen', 'polearm'], targetUtility: 'smoke', humanScore: 4, botScore: 7 },
+  { map: 'homeward', at: 1795744710489, bot: 6, human: 3, kit: ['halo', 'firefly', 'blade'],
+    targetKit: ['corona', 'longnight', 'hammer'], targetUtility: 'frag', humanScore: 4, botScore: 1 },
+  ...references.filter(reference => reference.map === 'blackflag'),
+];
 interface Fixture {
   reference: MatchReference; a: Start; b: Start; angle: number;
 }
@@ -63,8 +71,8 @@ function clearStart(f: Fixture, reverse: boolean, mx: number) {
   return Math.hypot(target.x - x, target.z - z) >= 1;
 }
 
-export function closeContact(candidate: NeuralPolicyModel, incumbent: NeuralPolicyModel, seed: number, pairs = 8) {
-  return references.flatMap(reference => {
+export function closeContact(candidate: NeuralPolicyModel, incumbent: NeuralPolicyModel, seed: number, pairs = 8, matches = references) {
+  return matches.flatMap(reference => {
     const { map } = reference;
     const draw = rng(trialSeed(seed, 'close-contact', map));
     const nodes = navFor({ map: getMap(map) }).nodes;

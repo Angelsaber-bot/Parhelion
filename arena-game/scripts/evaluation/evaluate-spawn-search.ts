@@ -20,7 +20,7 @@ export function fixtures(maps: string[], seed: number, repeats: number): Trial[]
   }))).flat());
 }
 
-function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Trial, seconds: number) {
+export function playSpawnTrial(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Trial, seconds: number) {
   const game = new Match(getMap(trial.map), '1v1'), random = rng(trial.seed);
   let visible = false, acquired = false, damage = 0, received = 0, spins = 0, windows = 0, stalled = 0, contacts = 0;
   let firstSight: boolean | undefined;
@@ -117,7 +117,10 @@ function play(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trial: Tria
 }
 
 export function assess(model: NeuralPolicyModel, opponent: NeuralPolicyModel, trials: Trial[], seconds: number) {
-  const rows = trials.map(t => play(model, opponent, t, seconds));
+  return summarizeSpawnTrials(trials, trials.map(t => playSpawnTrial(model, opponent, t, seconds)));
+}
+
+export function summarizeSpawnTrials(trials: Trial[], rows: ReturnType<typeof playSpawnTrial>[]) {
   const mean = (key: Exclude<keyof typeof rows[number], 'openingRoute'>) => rows.reduce((total, r) => total + r[key], 0) / rows.length;
   const waiting = rows.filter((row, i) => trials[i].waiting && row.initiallyVisible === 0);
   const stationaryBySpawn: Record<string, Partial<Record<Trial['side'], { trials: number; found: number }>>> = {};
