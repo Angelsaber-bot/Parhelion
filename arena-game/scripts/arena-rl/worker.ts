@@ -178,7 +178,12 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     }
     if (waiting && !waiting.controller) {
       stationaryOpeningTicks = m.tick - start;
-      if (pilot?.obs.at(-1)?.[0] || stats[other].taken > 0 || stationaryOpeningTicks >= waitLimit) {
+      const noticed = (pilot?.obs.at(-1)?.[0] ?? 0) > 0;
+      if (noticed && pilot && stationaryOpeningTicks >= TICK && pilot.rew.length >= 2 && !(pilot.flags.at(-1)! & 1)) {
+        // Credit the decision that brought the waiting opponent into view, once per opening.
+        pilot.rew[pilot.rew.length - 2] += .15 * rewards.kill;
+      }
+      if (noticed || stats[other].taken > 0 || stationaryOpeningTicks >= waitLimit) {
         waiting.controller = rivalController;
       }
     }
