@@ -373,6 +373,21 @@ def match_specs(rng, league, count, seconds, encounter=0., smoke=0.):
     return specs
 
 
+def practice_spawn_pair(specs, iteration):
+    """Use at most one eighth of an existing rollout batch for mirrored starts on recurrent stall maps."""
+    if len(specs) < 16:
+        return
+    starts = [i for i, spec in enumerate(specs)
+              if spec["layout"] == "1v1" and not spec["encounter"] and spec["opponent"]["kind"] != "self"]
+    if len(starts) < 2:
+        return
+    first, second = starts[:2]
+    # Keep equipment, clock, league opponent and training seed identical across the two legs.
+    shared = {**specs[first], "map": ("orleans", "suntemple")[iteration % 2]}
+    specs[first] = {**shared, "team": "A"}
+    specs[second] = {**shared, "team": "B"}
+
+
 def paired_specs(rng, pairs, seconds, opponent, name):
     """Mirrored pairs on every map, 1v1 and 2v2: each map, layout and seed is played once from each side."""
     specs = []
@@ -634,6 +649,8 @@ def train(args):
                    "keyBonus": bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke)
+        if args.loop > 0:
+            practice_spawn_pair(specs, iteration)
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
                      "out": str(run / "rollouts" / f"i{iteration % 2}w{w}"), "rewards": rewards} for w in range(args.workers)]
         job["t0"] = time.time()
