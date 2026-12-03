@@ -1,0 +1,492 @@
+{
+ "run": 47213695681,
+ "sourceCommit": "779c660b822d3fbfe792fa30b6a965fa94e20c2a",
+ "session": {
+  "start": 3915,
+  "end": 4061,
+  "resumed": true,
+  "rows": 4117598,
+  "minutes": 25.3,
+  "league": {
+   "sparring": 0.803,
+   "scripted-easy": 0.788,
+   "scripted-normal": 0.625,
+   "scripted-hard": 0.391,
+   "live-101112fcf1eb": 0.554,
+   "snapshot-3925": 0.628,
+   "snapshot-3950": 0.466,
+   "snapshot-3975": 0.512,
+   "snapshot-4000": 0.468,
+   "snapshot-4025": 0.484,
+   "snapshot-4050": 0.679
+  }
+ },
+ "recentGates": [
+  {
+   "at": "2026-12-03T22:05:28+00:00",
+   "run": "47208361864",
+   "live": "101112fcf1eb11c80aace17e9d10fc66b4c38d00c90c768822d70ddc08e01a1a",
+   "iterations": [
+    3809,
+    3915
+   ],
+   "minutes": 25.2,
+   "promote": false,
+   "failed": [
+    "not_better_than_live",
+    "spawnSearchProgress"
+   ],
+   "p": 0.9849920678254663,
+   "published": null
+  },
+  {
+   "at": "2026-12-03T22:33:59+00:00",
+   "run": "47213695681",
+   "live": "101112fcf1eb11c80aace17e9d10fc66b4c38d00c90c768822d70ddc08e01a1a",
+   "iterations": [
+    3915,
+    4061
+   ],
+   "minutes": 25.3,
+   "promote": false,
+   "failed": [
+    "not_better_than_live"
+   ],
+   "p": 0.8735728029059446,
+   "published": null
+  }
+ ],
+ "gate": {
+  "seed": 47213695681,
+  "failed": [
+   "not_better_than_live"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 65,
+   "draws": 13,
+   "losses": 66,
+   "score": 0.497,
+   "margin": -0.2,
+   "kd": 0.97,
+   "acc": 0.32,
+   "oppAcc": 0.297,
+   "stuck": 0.01,
+   "perMin": {
+    "abilities": 4.47,
+    "throws": 0.73,
+    "swaps": 0.0,
+    "frags": 0.73,
+    "smokes": 0.0,
+    "fragKills": 0.25,
+    "fragDeaths": 0.0,
+    "selfHarm": 4.0
+   },
+   "1v1": 0.5,
+   "2v2": 0.493,
+   "pairWins": 27,
+   "pairLosses": 35,
+   "pairTies": 10,
+   "p": 0.8735728029059446
+  },
+  "promote": false
+ },
+ "candidate": "5498f43db2685ae13992e7eaa2652dd0244c66cba108bc5dc46a60a5ef5c7db0",
+ "official": {
+  "digest": "101112fcf1eb11c80aace17e9d10fc66b4c38d00c90c768822d70ddc08e01a1a",
+  "at": 1796311976204
+ },
+ "independent": [
+  {
+   "seed": 147963053,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2205177046892584,
+    "low": [
+     22,
+     1005
+    ],
+    "postScan": [
+     3,
+     168
+    ],
+    "discovery": [
+     55,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      24,
+      32
+     ],
+     "homeward/still": [
+      5,
+      13,
+      16
+     ],
+     "homeward/strafe": [
+      3,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      27,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.1854096761877144,
+    "low": [
+     23,
+     994
+    ],
+    "postScan": [
+     8,
+     293
+    ],
+    "discovery": [
+     60,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      27,
+      32
+     ],
+     "homeward/still": [
+      3,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      6,
+      24,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      30,
+      32,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 810746229,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2956386021001132,
+    "low": [
+     41,
+     1015
+    ],
+    "postScan": [
+     1,
+     151
+    ],
+    "discovery": [
+     55,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      23,
+      32
+     ],
+     "homeward/still": [
+      9,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      11,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      22,
+      30,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.3371706748808037,
+    "low": [
+     40,
+     1002
+    ],
+    "postScan": [
+     8,
+     294
+    ],
+    "discovery": [
+     55,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      26,
+      32
+     ],
+     "homeward/still": [
+      5,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      6,
+      27,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      29,
+      31,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "closeColumns": [
+  "firstDamageBy0.5Seconds",
+  "firstDamageBy2Seconds",
+  "trials"
+ ],
+ "matchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "frostcourt": {
+  "seconds": 30,
+  "seeds": [
+   289510717,
+   301206653,
+   781360987,
+   562935247
+  ],
+  "original": [
+   {
+    "actor": "release4",
+    "side": "A",
+    "n": 40,
+    "acquired": 3,
+    "everClear": 12,
+    "meanClosest": 11.659134156191227
+   },
+   {
+    "actor": "release4",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 2,
+    "meanClosest": 16.295000206230007
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 0,
+    "meanClosest": 8.682721756584886
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 1,
+    "meanClosest": 19.551433030913117
+   }
+  ],
+  "interpolated": [
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 2,
+    "meanClosest": 9.088323690801039
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 1,
+    "everClear": 5,
+    "meanClosest": 16.60762967705204
+   }
+  ],
+  "experiment": "Average the four continuous action head rows, biases and overlapping skip weights with release 4. Preserve new observation columns. Rejected: discovered 1 of 80 versus 5 of 80 for release 4."
+ },
+ "weaponPractice": {
+  "sampler": "Stochastic training controller, matched 2-second fights against live actor with four starting kits; these counts are separate from the deployed controls.",
+  "results": [
+   {
+    "cutoff": 0,
+    "seed": 195270631,
+    "trials": 48,
+    "initialWrong": 42,
+    "corrected": 4,
+    "anySwap": 5,
+    "repeated": 5,
+    "hitHalf": 9,
+    "hitTwo": 22
+   },
+   {
+    "cutoff": 0,
+    "seed": 781096711,
+    "trials": 48,
+    "initialWrong": 36,
+    "corrected": 0,
+    "anySwap": 4,
+    "repeated": 4,
+    "hitHalf": 14,
+    "hitTwo": 28
+   },
+   {
+    "cutoff": 0,
+    "seed": 16080301,
+    "trials": 48,
+    "initialWrong": 38,
+    "corrected": 0,
+    "anySwap": 0,
+    "repeated": 0,
+    "hitHalf": 8,
+    "hitTwo": 27
+   },
+   {
+    "cutoff": 0,
+    "seed": 26090403,
+    "trials": 48,
+    "initialWrong": 40,
+    "corrected": 3,
+    "anySwap": 3,
+    "repeated": 3,
+    "hitHalf": 7,
+    "hitTwo": 27
+   }
+  ]
+ },
+ "humanReference": {
+  "dataset": {
+   "batches": 1549,
+   "matches": 53,
+   "revision": 1549
+  },
+  "transformer": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "directCandidateHoldoutScored": false
+ },
+ "newFinishedMatchesAfter1796331200940": 0
+}
