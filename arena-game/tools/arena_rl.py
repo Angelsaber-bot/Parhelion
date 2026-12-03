@@ -383,8 +383,9 @@ def practice_spawn_pair(specs, iteration):
         return
     first, second = starts[:2]
     # Keep equipment, clock, league opponent and training seed identical across the two legs.
-    shared = {**specs[first], "map": ("orleans", "suntemple")[iteration % 2]}
-    if iteration % 4 < 2:
+    maps = ("orleans", "suntemple", "frostcourt")
+    shared = {**specs[first], "map": maps[iteration % len(maps)]}
+    if (iteration // len(maps)) % 2 == 0:
         shared["stationaryOpening"] = True
     specs[first] = {**shared, "team": "A"}
     specs[second] = {**shared, "team": "B"}
@@ -529,15 +530,24 @@ def gate(args):
         # Retain the per-map measurements for losing candidates as well. Fixtures derive their
         # held-out simulation seeds from the campaign, independently of the training rollouts.
         search_report = Path(args.report).with_suffix(".spawn-contact.json")
+        seed = args.seed % 2**31
+        # Confirm potential promotions on a second campaign. Retain one diagnostic for other candidates.
+        campaign_seeds = [seed] if failed else [seed, seed ^ 0x4F1BBCDD]
         audit = subprocess.run(["node", "--import", "tsx", "scripts/audit-spawn-contact.ts",
-                                str(candidate), str(live), str(args.seed % 2**31), "--december-matches"],
+                                str(candidate), str(live), *map(str, campaign_seeds), "--december-matches"],
                                cwd=ROOT, capture_output=True, text=True)
         if audit.returncode:
             raise RuntimeError(f"spawn/contact audit failed: {audit.stderr[-2000:]}")
         results = json.loads(audit.stdout)
         search_report.write_text(json.dumps(results, separators=(",", ":")))
         report["spawnContactReport"] = search_report.name
-        report["spawnContactGates"] = results["campaigns"][0]["gates"]
+        campaigns = results["campaigns"]
+        if [campaign["seed"] for campaign in campaigns] != campaign_seeds:
+            raise RuntimeError("Incomplete spawn/contact confirmation")
+        report["spawnContactGates"] = {
+            name: all(campaign["gates"][name] for campaign in campaigns)
+            for name in ("spawnSearchProgress", "closeMovingDamage", "closeStationaryDamage")
+        }
         failed.extend(name for name, passed in report["spawnContactGates"].items() if not passed)
     report.update(failed=failed, promote=not failed)
     report["minutes"] = round((time.time() - t0) / 60, 1)
