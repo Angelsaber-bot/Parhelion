@@ -1,0 +1,560 @@
+{
+ "cloudRun": 47087205547,
+ "release": 3,
+ "incumbentSHA256": "fb9f980828d5143c598bd1c092dc2ca1b744f07487308e7f016f831d670bb631",
+ "cloudCheckpoint": {
+  "start": 1760,
+  "end": 1881,
+  "resumed": true,
+  "rows": 3284928,
+  "minutes": 25.3
+ },
+ "gate": {
+  "seed": 47087205547,
+  "failed": [
+   "spawnSearchProgress"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 83,
+   "draws": 11,
+   "losses": 50,
+   "score": 0.615,
+   "margin": 0.76,
+   "kd": 1.12,
+   "acc": 0.42,
+   "oppAcc": 0.369,
+   "stuck": 0.031,
+   "perMin": {
+    "abilities": 4.0,
+    "throws": 0.0,
+    "swaps": 0.0
+   },
+   "1v1": 0.632,
+   "2v2": 0.597,
+   "pairWins": 42,
+   "pairLosses": 17,
+   "pairTies": 13,
+   "p": 0.0007735834651212622
+  },
+  "promote": false
+ },
+ "independentGate": {
+  "seed": 163708339,
+  "failed": [
+   "spawnSearchProgress"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 80,
+   "draws": 13,
+   "losses": 51,
+   "score": 0.601,
+   "margin": 0.85,
+   "kd": 1.13,
+   "acc": 0.419,
+   "oppAcc": 0.395,
+   "stuck": 0.018,
+   "perMin": {
+    "abilities": 4.2,
+    "throws": 0.0,
+    "swaps": 0.0
+   },
+   "1v1": 0.59,
+   "2v2": 0.611,
+   "pairWins": 49,
+   "pairLosses": 17,
+   "pairTies": 6,
+   "p": 5.07385615839943e-05
+  },
+  "promote": false
+ },
+ "spawnAndContact": [
+  {
+   "seed": 1990048939,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2020529405328224,
+    "low": [
+     24,
+     1111
+    ],
+    "postScan": [
+     14,
+     334
+    ],
+    "discovery": [
+     36,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      27,
+      32
+     ],
+     "homeward/still": [
+      14,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      19,
+      28,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      22,
+      29,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.1728824307004126,
+    "low": [
+     20,
+     1098
+    ],
+    "postScan": [
+     19,
+     495
+    ],
+    "discovery": [
+     52,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      27,
+      32
+     ],
+     "homeward/still": [
+      13,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      19,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      29,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 438721039,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.0807271447029114,
+    "low": [
+     36,
+     1152
+    ],
+    "postScan": [
+     8,
+     340
+    ],
+    "discovery": [
+     43,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      20,
+      27,
+      32
+     ],
+     "homeward/still": [
+      15,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      21,
+      30,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      28,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.5035595910821205,
+    "low": [
+     11,
+     1060
+    ],
+    "postScan": [
+     19,
+     469
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      16,
+      27,
+      32
+     ],
+     "homeward/still": [
+      13,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      16,
+      27,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      29,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 1031630439,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2523365976551655,
+    "low": [
+     40,
+     1092
+    ],
+    "postScan": [
+     5,
+     309
+    ],
+    "discovery": [
+     41,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      10,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      16,
+      28,
+      32
+     ],
+     "homeward/still": [
+      13,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      18,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      22,
+      30,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.4889807272160993,
+    "low": [
+     17,
+     1085
+    ],
+    "postScan": [
+     12,
+     473
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      27,
+      32
+     ],
+     "homeward/still": [
+      13,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      16,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      30,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 163708339,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.0694682310732484,
+    "low": [
+     48,
+     1138
+    ],
+    "postScan": [
+     12,
+     319
+    ],
+    "discovery": [
+     36,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      9,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      19,
+      28,
+      32
+     ],
+     "homeward/still": [
+      14,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      17,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      26,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.33545765488204,
+    "low": [
+     27,
+     1098
+    ],
+    "postScan": [
+     8,
+     473
+    ],
+    "discovery": [
+     53,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      16,
+      28,
+      32
+     ],
+     "homeward/still": [
+      12,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      15,
+      23,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      26,
+      32,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "matchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "closeCounts": [
+  "firstDamageWithin0.5s",
+  "firstDamageWithin2s",
+  "trials"
+ ],
+ "humanReference": {
+  "revision": 1433,
+  "state": "ready",
+  "at": 1796246637879,
+  "completedRevision": 1433,
+  "trainWindows": 2062,
+  "holdoutWindows": 367,
+  "published": false
+ },
+ "directV5ReplayScored": false,
+ "newPractice": {
+  "mode": "On alternating pairs at both maps, the opposing controller waits until noticed, damaged, or 30 seconds elapse, capped at half the trial; then the normal league opponent plays the rest. Exclude these practice scores from matchmaking. Evaluation uses fully active policies.",
+  "testedRollouts": 24,
+  "trainingDecisions": 18614,
+  "stationaryStarts": 12,
+  "openingEndedBeforeTimeout": 11,
+  "ordinaryStarts": 12,
+  "identicalEvaluationLegsWithAndWithoutDrillFlag": 4,
+  "policyEffectMeasured": false
+ }
+}
