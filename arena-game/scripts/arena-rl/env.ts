@@ -10,7 +10,7 @@ import tacticsModel from '../../shared/botTacticsModel.json';
 import { CHARACTERS, DASH, FRAG, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Loadout, type Team, type TeamLayout } from '../../shared/content.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import { settleSmoke } from '../../shared/grenade.ts';
-import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { blockedAt, groundAt, lineOfSight, type Vec3 } from '../../shared/map.ts';
 import { Match, type Controller } from '../../shared/match.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { forward, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
@@ -39,6 +39,56 @@ export interface MatchSpec {
    * a shotgun at 15-28 m, a shotgun as the spare at 3-7 m, or an empty magazine at 6-20 m. Swaps matter in only
    * a few percent of ordinary play; these starts give the policy enough of them to learn from. Implies an encounter. */
   loadout?: LoadoutStart;
+  /** Curriculum: the learner's team starts just below a ledge a jump would climb (0.3-1.07 m), facing it, and the
+   * rival stands on the higher level 4-14 m beyond it. Bots that never jump get stuck at such height changes. */
+  ledge?: boolean;
+}
+
+/** Spots below a ledge a jump would climb, per map: the standing point, the heading toward the ledge, the ledge top. */
+const ledgeCache = new WeakMap<object, { x: number; y: number; z: number; yaw: number; top: number }[]>();
+function ledgeSpots(m: Match) {
+  let spots = ledgeCache.get(m.map);
+  if (spots) return spots;
+  spots = [];
+  const reach = 6.2 * 6.2 / 36;
+  for (const n of navFor(m).nodes) {
+    if (n.links.length < 3) continue;
+    for (let i = 0; i < 8; i++) {
+      const yaw = i * Math.PI / 4, dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+      for (const ahead of [.6, 1]) {
+        const x = n.x + dx * ahead, z = n.z + dz * ahead, top = groundAt(m.map, x, z, n.y, reach + .05), up = top - n.y;
+        if (up <= m.map.step + .05) continue;
+        if (up <= reach - .05 && !blockedAt(m.map, x, z, top)) spots.push({ x: n.x, y: n.y, z: n.z, yaw, top });
+        break;
+      }
+    }
+  }
+  ledgeCache.set(m.map, spots);
+  return spots;
+}
+
+function placeLedge(m: Match, mine: string[], theirs: string[], random: () => number): boolean {
+  const spots = ledgeSpots(m), nodes = navFor(m).nodes;
+  for (let attempt = 0; attempt < 60 && spots.length; attempt++) {
+    const s = spots[Math.floor(random() * spots.length)];
+    const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
+    const above = nodes.filter(n => Math.abs(n.y - s.top) < .35 && ((n.x - s.x) * fx + (n.z - s.z) * fz) > 3 &&
+      Math.hypot(n.x - s.x, n.z - s.z) > 4 && Math.hypot(n.x - s.x, n.z - s.z) < 14);
+    if (!above.length) continue;
+    const rival = above[Math.floor(random() * above.length)];
+    mine.forEach((id, k) => {
+      const p = m.player(id)!;
+      Object.assign(p, { x: s.x + (k ? -fz * .9 : 0), y: s.y, z: s.z + (k ? fx * .9 : 0), vx: 0, vy: 0, vz: 0, yaw: s.yaw + (random() - .5) * .6, pitch: 0 });
+      m.slots.get(id)!.spawnProtectedUntilTick = 0;
+    });
+    theirs.forEach((id, k) => {
+      const p = m.player(id)!, n = k ? above[Math.floor(random() * above.length)] : rival;
+      Object.assign(p, { x: n.x, y: n.y, z: n.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw + Math.PI + (random() - .5) * 1.2, pitch: 0 });
+      m.slots.get(id)!.spawnProtectedUntilTick = 0;
+    });
+    return true;
+  }
+  return false;
 }
 
 export type LoadoutStart = 'sniper' | 'shotgun' | 'spareShotgun' | 'empty';
@@ -66,6 +116,8 @@ export interface Rewards {
   throwBonus?: number;
   /** Annealed exploration bonus for jumping while a climbable ledge is ahead and the body is not moving forward. */
   jumpBonus?: number;
+  /** Cost per point of damage from one's own frag (defaults to `taken`). */
+  selfHarm?: number;
   /** Annealed exploration bonus for a weapon slot that plausibly suits the moment better (logit units). */
   slotBonus: number;
   /** Potential-based shaping on the held weapon: -weapon while an enemy is noticed and the held weapon is one a
@@ -278,7 +330,9 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   m.phase = 'countdown'; m.phaseT = 1;
   m.step(); m.snapshot();
   m.phaseT = Math.max(TICK_HZ, Math.min(MATCH_TICKS, Math.round(spec.clockStart)));
-  if (spec.encounter || spec.smoke || spec.loadout) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random, spec.smoke, spec.loadout);
+  const other = ids[spec.team === 'A' ? 'B' : 'A'];
+  if (!(spec.ledge && placeLedge(m, ids[spec.team], other, random)) && (spec.encounter || spec.smoke || spec.loadout))
+    placeEncounter(m, ids[spec.team], other, random, spec.smoke, spec.loadout);
   if (spec.loadout) for (const id of ids[spec.team]) giveLoadout(m, id, spec.loadout, random);
   return { match: m, ids, random };
 }

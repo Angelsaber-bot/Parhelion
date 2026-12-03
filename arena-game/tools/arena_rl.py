@@ -31,8 +31,15 @@ MAPS = ["homeward", "aster", "camlann", "blackflag", "frostcourt", "sakura", "li
 MATCH_TICKS = 5 * 60 * 60
 OUTPUTS = 14
 ACT = 12
-# Outputs trained with a larger effective step (see Actor.head_scale): the throw key and the three weapon slots.
-SCALED = slice(10, 14)
+# Outputs trained with a larger effective step (see Actor.head_scale): the throw key and the three weapon slots,
+# plus the jump key with --scale-jump.
+SCALED_ROWS, JUMP_ROW = (10, 11, 12, 13), 5
+
+
+def scaled_rows(args):
+    """Output rows a run (or a checkpoint's saved arguments) trains with head_scale."""
+    get = args.get if isinstance(args, dict) else lambda k, d=None: getattr(args, k, d)
+    return SCALED_ROWS + ((JUMP_ROW,) if get("scale_jump", False) else ())
 
 
 def rules_version():
@@ -63,14 +70,14 @@ class Block(nn.Module):
 class Actor(nn.Module):
     """Mirror of shared/neuralPolicy.ts. Keep every operation in step with the JavaScript runtime."""
 
-    def __init__(self, features, context, width, heads, layers, ff, aim_std=.15, move_std=.4, head_scale=1.):
+    def __init__(self, features, context, width, heads, layers, ff, aim_std=.15, move_std=.4, head_scale=1., rows=SCALED_ROWS):
         super().__init__()
         self.shape = dict(features=features, context=context, width=width, heads=heads, layers=layers, ff=ff)
         # The throw and weapon-slot outputs are computed as head_scale x their weights during training, and exported
         # with the scale folded in, so the game runs the same network. With Adam a weight moves about one learning
         # rate per update, so these outputs learn head_scale times faster than the aim, which needs very small steps
         # (its exploration noise is about 0.05) and sets the learning rate for everything else.
-        self.head_scale = head_scale
+        self.head_scale, self.rows = head_scale, list(rows)
         self.embed = nn.Linear(features, width)
         self.position = nn.Parameter(torch.randn(context, width) * .02)
         self.layers = nn.ModuleList(Block(width, heads, ff) for _ in range(layers))
@@ -98,14 +105,17 @@ class Actor(nn.Module):
         if self.head_scale == 1:
             return out
         scale = torch.ones(OUTPUTS, device=out.device, dtype=out.dtype)
-        scale[SCALED] = self.head_scale
+        scale[self.rows] = self.head_scale
         return out * scale
 
-    def scale_heads(self, state, factor):
-        """Multiply the scaled outputs' rows in a state dict (out and skip) by `factor`."""
+    def scale_heads(self, state, factor, rows=None):
+        """Multiply the scaled outputs' rows in a state dict (out and skip) by `factor` (a number, or one per row)."""
+        rows = self.rows if rows is None else list(rows)
+        factors = factor if isinstance(factor, (list, tuple)) else [factor] * len(rows)
         for name in ("out.weight", "out.bias", "skip.weight"):
             state[name] = state[name].clone()
-            state[name][SCALED] *= factor
+            for row, f in zip(rows, factors):
+                state[name][row] *= f
         return state
 
     def export(self, rules, interval, play=None, digits=None, release=None):
@@ -144,7 +154,7 @@ class Actor(nn.Module):
         return model
 
 
-def load_export(path, features=None, head_scale=1.):
+def load_export(path, features=None, head_scale=1., rows=SCALED_ROWS):
     """Rebuild an actor from exported weights (the inverse of Actor.export), e.g. the live release. With `features`,
     weights of an earlier release are widened to the current observation (the new inputs start ignored)."""
     model = json.loads(Path(path).read_text())
@@ -153,7 +163,7 @@ def load_export(path, features=None, head_scale=1.):
     trained = len(model["embed"]["weight"][0])
     features = max(features or trained, trained)
     actor = Actor(features, model["context"], model["width"], model["heads"], len(model["layers"]),
-                  len(model["layers"][0]["up"]["bias"]), head_scale=head_scale)
+                  len(model["layers"][0]["up"]["bias"]), head_scale=head_scale, rows=rows)
     t = lambda v: torch.tensor(v, dtype=torch.float32)
     state = {"embed.weight": widen(t(model["embed"]["weight"]), features), "embed.bias": t(model["embed"]["bias"]),
              "position": t(model["position"]), "norm.weight": t(model["norm"]["weight"]), "norm.bias": t(model["norm"]["bias"]),
@@ -271,7 +281,7 @@ def reset_keys(actor, keys, bias):  # bias in logit units
     with torch.no_grad():
         for k in keys:
             actor.out.weight[k].zero_()
-            actor.out.bias[k] = bias / (actor.head_scale if k in range(OUTPUTS)[SCALED] else 1.)
+            actor.out.bias[k] = bias / (actor.head_scale if k in actor.rows else 1.)
             actor.skip.weight[k].zero_()
 
 
@@ -463,7 +473,7 @@ class League:
         return {n: round(self.win_rate(n), 3) for n in self.entries}
 
 
-def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0.):
+def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0., ledge=0.):
     specs = []
     for _ in range(count):
         name, opponent = league.pick(rng)
@@ -473,12 +483,14 @@ def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0.)
         clock = MATCH_TICKS if full else rng.randint(seconds * 60, MATCH_TICKS)
         smoked = rng.random() < smoke
         kit = not smoked and rng.random() < loadout
-        close = smoked or kit or rng.random() < encounter
+        climb = not smoked and not kit and rng.random() < ledge
+        close = smoked or kit or climb or rng.random() < encounter
         # Encounter starts are short: the first engagement is what they are for.
         specs.append({"map": rng.choice(MAPS), "layout": layout, "team": team, "seconds": max(20, seconds // 3) if close else seconds,
                       "clockStart": clock, "seed": rng.randrange(2**31), "opponent": opponent, "opponentName": name,
                       "encounter": close, **({"smoke": rng.choice(["edge", "edge", "between"])} if smoked else {}),
-                      **({"loadout": rng.choice(["sniper", "shotgun", "spareShotgun", "empty"])} if kit else {})})
+                      **({"loadout": rng.choice(["sniper", "shotgun", "spareShotgun", "empty"])} if kit else {}),
+                      **({"ledge": True, "stationaryOpening": True} if climb else {})})
     return specs
 
 
@@ -700,7 +712,7 @@ def train(args):
     info = workers[0].call({"cmd": "info"})
     features, priv = info["features"], info["priv"]
     actor = Actor(features, args.context, args.width, args.heads, args.layers, args.ff, args.aim_std, args.move_std,
-                  head_scale=args.head_scale)
+                  head_scale=args.head_scale, rows=scaled_rows(args))
     critic = Critic(features, priv)
     opt_actor = torch.optim.Adam(actor.parameters(), lr=args.lr, eps=1e-5)
     opt_critic = torch.optim.Adam(critic.parameters(), lr=args.critic_lr, eps=1e-5)
@@ -718,18 +730,22 @@ def train(args):
     if state is not None:
         if widen_checkpoint(state, features, priv):
             print(f"widened the checkpoint to {features} observation and {priv} critic inputs", flush=True)
-        saved_scale = state["args"].get("head_scale", 1.)
-        actor.load_state_dict(actor.scale_heads(state["actor"], saved_scale / args.head_scale))
+        # Convert rows trained with another scale (or not scaled at all) to this run's scale.
+        saved_scale, saved_rows = state["args"].get("head_scale", 1.), scaled_rows(state["args"])
+        changed = {row: (saved_scale if row in saved_rows else 1.) / (args.head_scale if row in actor.rows else 1.)
+                   for row in set(saved_rows) | set(actor.rows)}
+        changed = {row: f for row, f in changed.items() if f != 1.}
+        actor.load_state_dict(actor.scale_heads(state["actor"], list(changed.values()), list(changed)))
         critic.load_state_dict(state["critic"])
         opt_actor.load_state_dict(state["opt_actor"])
         opt_critic.load_state_dict(state["opt_critic"])
-        if saved_scale != args.head_scale:
+        if changed:
             # The rescaled rows' optimizer moments no longer match their weights: restart them.
             for opt_state in opt_actor.state.values():
                 for value in opt_state.values():
                     if torch.is_tensor(value) and value.dim() >= 1 and value.shape[0] == OUTPUTS:
-                        value[SCALED] = 0
-            print(f"output scale {saved_scale} -> {args.head_scale}", flush=True)
+                        value[list(changed)] = 0
+            print(f"rescaled output rows {sorted(changed)} for head scale {args.head_scale}", flush=True)
         start = state["iteration"]
         restore_league(league, state["league"], run)
         rng.setstate(state["rng"])
@@ -737,12 +753,15 @@ def train(args):
     elif args.init:
         if exported is not None:
             # Exported weights carry only the actor: the critic starts fresh (train it first with --critic-warmup).
-            exported, _ = load_export(args.init, features, args.head_scale)
+            exported, _ = load_export(args.init, features, args.head_scale, scaled_rows(args))
             actor.load_state_dict(exported.state_dict())
         else:
             init = torch.load(args.init, map_location="cpu", weights_only=False)
             widen_checkpoint(init, features, priv)
-            actor.load_state_dict(actor.scale_heads(init["actor"], init["args"].get("head_scale", 1.) / args.head_scale))
+            old = init["args"].get("head_scale", 1.)
+            rows = sorted(set(scaled_rows(init["args"])) | set(actor.rows))
+            factors = [(old if r in scaled_rows(init["args"]) else 1.) / (args.head_scale if r in actor.rows else 1.) for r in rows]
+            actor.load_state_dict(actor.scale_heads(init["actor"], factors, rows))
             critic.load_state_dict(init["critic"])
         with torch.no_grad():
             actor.log_std.copy_(torch.tensor([args.aim_std, args.aim_std, args.move_std, args.move_std]).log())
@@ -774,7 +793,8 @@ def train(args):
             for k, v in st.items():
                 if torch.is_tensor(v):
                     st[k] = v.to(device)
-    behavior = Actor(features, args.context, args.width, args.heads, args.layers, args.ff, head_scale=args.head_scale).to(device).eval()
+    behavior = Actor(features, args.context, args.width, args.heads, args.layers, args.ff, head_scale=args.head_scale,
+                     rows=actor.rows).to(device).eval()
     log = (run / "log.jsonl").open("a")
     total_rows = 0
     t_start = time.time()
@@ -802,10 +822,11 @@ def train(args):
         rewards = {"approach": max(args.approach * shaping, args.approach_floor), "aim": args.aim * shaping, "onTarget": args.on_target * shaping,
                    "stuck": args.stuck, "spin": args.spin, "loop": args.loop, "wall": args.wall, "idle": args.idle,
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
+                   **({"selfHarm": args.self_harm} if args.self_harm is not None else {}),
                    "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
-                            args.loadout)
+                            args.loadout, args.ledge)
         if args.loop > 0:
             practice_spawn_pair(specs, iteration)
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
@@ -1142,7 +1163,7 @@ def export(args):
     state = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
     a = state["args"]
     actor = Actor(state["actor"]["embed.weight"].shape[1], a["context"], a["width"], a["heads"], a["layers"], a["ff"],
-                  head_scale=a.get("head_scale", 1.))
+                  head_scale=a.get("head_scale", 1.), rows=scaled_rows(a))
     actor.load_state_dict(state["actor"])
     actor.eval()
     # Keep the play mode the policy was trained for (e.g. sampled ability and throw keys), or the cut-offs given here.
@@ -1200,12 +1221,14 @@ def main():
     t.add_argument("--wall", type=float, default=0., help="cost per decision walking forward into a wall")
     t.add_argument("--idle", type=float, default=0., help="cost per decision after 5 s without noticing an enemy")
     t.add_argument("--weapon", type=float, default=0., help="potential shaping: cost while an enemy is noticed and the held weapon is wrong for the range")
+    t.add_argument("--self-harm", type=float, help="cost per point of damage from one's own frag (defaults to --taken)")
     t.add_argument("--kill", type=float, default=1.)
     t.add_argument("--death", type=float, default=1.)
     t.add_argument("--dealt", type=float, default=.003)
     t.add_argument("--taken", type=float, default=.002)
     t.add_argument("--smoke", type=float, default=0., help="share of matches that start beside a fresh smoke")
     t.add_argument("--loadout", type=float, default=0., help="share of matches that start in a fight with the wrong weapon held")
+    t.add_argument("--ledge", type=float, default=0., help="share of matches that start below a ledge a jump would climb, rival above it")
     t.add_argument("--encounter-floor", type=float, default=0.)
     t.add_argument("--aim", type=float, default=.4)
     t.add_argument("--on-target", type=float, default=.02)
@@ -1240,6 +1263,7 @@ def main():
     t.add_argument("--throw-bonus", type=float, help="annealed logit bonus for a fitting throw (defaults to --key-bonus)")
     t.add_argument("--head-scale", type=float, default=1., help="train the throw and weapon-slot outputs this many times faster")
     t.add_argument("--jump-bonus", type=float, default=0., help="annealed logit bonus for jumping at a climbable ledge while not moving forward")
+    t.add_argument("--scale-jump", action="store_true", help="train the jump output with --head-scale as well")
     t.add_argument("--key-bonus", type=float, default=0., help="annealed logit bonus for contextual ability/throw tries")
     t.add_argument("--key-bonus-from", type=int, default=0)
     t.add_argument("--key-bonus-until", type=int, default=0)

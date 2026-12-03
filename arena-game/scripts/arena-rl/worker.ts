@@ -192,7 +192,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
       if (e.t === 'hit' && e.shooter === e.victim) {
         if (teamOf(e.victim) === spec.team) selfHarm += e.dmg;
         const victim = seats.get(e.victim);
-        if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= rewards.taken * e.dmg;
+        if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= (rewards.selfHarm ?? rewards.taken) * e.dmg;
       }
       if (e.t === 'hit' && e.shooter !== e.victim) {
         const ts = teamOf(e.shooter), tv = teamOf(e.victim);
