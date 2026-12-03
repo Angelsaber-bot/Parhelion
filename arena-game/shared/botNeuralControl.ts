@@ -1,10 +1,10 @@
 import { botGunRecoil } from './aimRecoil.ts';
 import { CHARACTERS, WEAPONS, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from './exploration.ts';
-import { botObserver } from './botObservation.ts';
+import { botObserver, V5_FEATURES } from './botObservation.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import type { Match } from './match.ts';
-import { createNeuralPolicy, decisionTicks, type NeuralPolicyModel } from './neuralPolicy.ts';
+import { createNeuralPolicy, decisionTicks, featureCount, type NeuralPolicyModel, type PlayMode } from './neuralPolicy.ts';
 import { BTN, type Input, type PlayerState } from './sim.ts';
 
 const EDGE_BUTTONS = BTN.JUMP | BTN.DASH | BTN.RELOAD | BTN.THROW;
@@ -36,19 +36,38 @@ export function seededRandom(seed = Math.random() * 4294967296) {
   };
 }
 
-/** Version 5 keeps a little of its training exploration when it plays: aim noise and sampled keys. */
-export function playAction(play: { axisStd: number; sample: boolean; keys?: number; threshold?: number }, random: () => number): SelectAction {
+const CURRENT_SLOT = V5_FEATURES.indexOf('slot.0');
+
+/** Keep the held weapon slot (the HUD one-hot) unless the likeliest other slot's probability passes `cutoff`. */
+export function slotChoice(observation: readonly number[], logits: readonly number[], cutoff: number): number {
+  let current = 0;
+  for (let i = 1; i < 3; i++) if (observation[CURRENT_SLOT + i] > observation[CURRENT_SLOT + current]) current = i;
+  const slots = logits.slice(11, 14), peak = Math.max(...slots);
+  const weights = slots.map(v => Math.exp(v - peak)), total = weights.reduce((a, b) => a + b, 0);
+  let best = -1;
+  for (let i = 0; i < 3; i++) if (i !== current && (best < 0 || weights[i] > weights[best])) best = i;
+  return weights[best] / total > cutoff ? best : current;
+}
+
+/** Version 5 keeps a little of its training exploration when it plays: aim noise and sampled keys. A swap or a
+ * throw the policy makes "soon" is spread over several decisions, each with a moderate probability that greedy
+ * play would never act on, so play can instead act once a key's or a slot's probability passes a cut-off. */
+export function playAction(play: PlayMode, random: () => number): SelectAction {
   return (observation, logits) => {
     if (!play.sample) {
       const action = greedyAction(observation, logits);
-      if (!play.keys) return action;
-      let buttons = action.buttons & ~play.keys;
-      BUTTONS.forEach((button, i) => {
-        if (!(play.keys! & button)) return;
-        const p = 1 / (1 + Math.exp(-logits[4 + i]));
-        if (play.threshold !== undefined ? p > play.threshold : random() < p) buttons |= button;
-      });
-      return { ...action, buttons };
+      let { buttons, weapon } = action;
+      if (play.keys) {
+        buttons &= ~play.keys;
+        BUTTONS.forEach((button, i) => {
+          if (!(play.keys! & button)) return;
+          const p = 1 / (1 + Math.exp(-logits[4 + i]));
+          const cutoff = play.thresholds?.[i] ?? play.threshold;
+          if (cutoff !== undefined ? p > cutoff : random() < p) buttons |= button;
+        });
+      }
+      if (play.slot !== undefined) weapon = slotChoice(observation, logits, play.slot);
+      return { ...action, buttons, weapon };
     }
     const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
     const axes = logits.slice(0, 4).map(mean => mean + play.axisStd * normal());
@@ -91,6 +110,8 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   const policy = createNeuralPolicy(model);
   const recoil = botGunRecoil();
   const interval = decisionTicks(model);
+  // Weights of an earlier release read only the inputs that existed when they were trained.
+  const inputs = featureCount(model);
   let random = seeded;
   let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
   let life = -1, next = -1;
@@ -112,7 +133,8 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       observer.tick(match, me);
       const deciding = match.tick >= next;
       if (deciding) {
-        const features = observer.observe(match, me);
+        const observed = observer.observe(match, me);
+        const features = observed.length > inputs ? observed.slice(0, inputs) : observed;
         action = choose!(features, policy.think(features), next === -1);
         next = match.tick + interval;
       }

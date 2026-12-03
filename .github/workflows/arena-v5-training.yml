@@ -158,8 +158,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # This run still counts as in progress, so a queued run means the next batch is already waiting.
-          waiting=$(gh run list -R "$GITHUB_REPOSITORY" --workflow arena-v5-training.yml --limit 20 --json status \
-            --jq '[.[] | select(.status != "completed" and .status != "in_progress")] | length')
-          if [ "$waiting" != 0 ]; then echo "The next batch is already waiting."; exit 0; fi
+          # Another run that has not started yet means the next batch is already waiting. This run is left out by id:
+          # its own status is not reliably "in_progress" here (on 2026-12-03 that stopped the chain).
+          waiting=$(gh run list -R "$GITHUB_REPOSITORY" --workflow arena-v5-training.yml --limit 20 --json databaseId,status \
+            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and .status != \"completed\" and .status != \"in_progress\") | \"\\(.databaseId) \\(.status)\"]")
+          if [ "$waiting" != "[]" ]; then echo "The next batch is already waiting: $waiting"; exit 0; fi
           gh workflow run arena-v5-training.yml -R "$GITHUB_REPOSITORY" --ref main

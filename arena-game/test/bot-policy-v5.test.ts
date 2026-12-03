@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
-import { botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable } from '../shared/botObservation.ts';
+import { botObserver, V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable, weaponDps } from '../shared/botObservation.ts';
+import { WEAPONS } from '../shared/content.ts';
 import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
 import { BTN } from '../shared/sim.ts';
 import { bundledOpponent, currentRelease, learnedOpponent } from '../shared/learnedOpponent.ts';
@@ -25,10 +26,10 @@ describe('version 5 bot policy', () => {
   it('ships a valid bundled policy with its own decision interval and observation size', () => {
     expect(bundledOpponent.version).toBe(5);
     expect(bundledOpponent.controller).toBe('learned-input-v2');
-    expect(featureCount(bundledOpponent)).toBe(V5_FEATURE_COUNT);
+    expect([V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT]).toContain(featureCount(bundledOpponent));
     expect(V5_FEATURES).toHaveLength(V5_FEATURE_COUNT);
     expect(decisionTicks(bundledOpponent)).toBeGreaterThanOrEqual(2);
-    expect(bundledOpponent.embed.weight[0]).toHaveLength(V5_FEATURE_COUNT);
+    expect(bundledOpponent.embed.weight[0]).toHaveLength(featureCount(bundledOpponent));
     // The research tools still load the last version 4 release explicitly.
     expect(legacyOpponent.version).toBe(4);
   });
@@ -75,12 +76,116 @@ describe('version 5 bot policy', () => {
     expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, keys: BTN.SHIELD, threshold: 1 } })).toBeUndefined();
   });
 
-  it('runs the exported network on the full observation', () => {
+  it('presses keys and switches weapons past per-key and slot cut-offs', () => {
+    const raw = JSON.parse(JSON.stringify(bundledOpponent));
+    const mode = { axisStd: 0, sample: false, keys: BTN.SHIELD | BTN.THROW, thresholds: [.5, .5, .5, .09, .5, .5, .2], slot: .25 };
+    expect(parseNeuralPolicy({ ...raw, play: mode })?.play).toEqual(mode);
+    expect(parseNeuralPolicy({ ...raw, play: { ...mode, thresholds: [.5, .5] } })).toBeUndefined();
+    expect(parseNeuralPolicy({ ...raw, play: { ...mode, thresholds: [.5, .5, .5, 0, .5, .5, .2] } })).toBeUndefined();
+    expect(parseNeuralPolicy({ ...raw, play: { ...mode, slot: 1 } })).toBeUndefined();
+    const select = playAction(mode, seededRandom(6));
+    const holding = (slot: number) => {
+      const obs = Array(V5_FEATURE_COUNT).fill(0);
+      obs[V5_FEATURES.indexOf('slot.0') + slot] = 1;
+      return obs;
+    };
+    const logit = (p: number) => Math.log(p / (1 - p));
+    const act = (throwP: number, slots: number[], held = 0) =>
+      select(holding(held), [0, 0, 0, 0, 4, -4, -4, -4, -4, -4, logit(throwP), ...slots], false);
+    expect(act(.15, [3, 0, 0]).buttons & BTN.THROW).toBe(0);
+    expect(act(.25, [3, 0, 0]).buttons & BTN.THROW).toBe(BTN.THROW);
+    // Slot 1 at about 19% stays below the cut-off, at about 31% it is taken; a held slot is kept otherwise.
+    expect(act(.1, [2, .55, -3]).weapon).toBe(0);
+    expect(act(.1, [2, 1.2, -3]).weapon).toBe(1);
+    expect(act(.1, [-3, 2, -1], 1).weapon).toBe(1);
+    expect(act(.1, [-3, 2, 3], 1).weapon).toBe(2);
+  });
+
+  it('runs the exported network on its observation', () => {
     const policy = createNeuralPolicy(bundledOpponent);
-    const out = policy.think(Array.from({ length: V5_FEATURE_COUNT }, (_, i) => Math.sin(i)));
+    const out = policy.think(Array.from({ length: featureCount(bundledOpponent) }, (_, i) => Math.sin(i)));
     expect(out).toHaveLength(14);
     expect(out.every(Number.isFinite)).toBe(true);
     expect(() => policy.think(Array(30).fill(0))).toThrow();
+  });
+
+  it('still runs weights of releases 1 to 3, which read the inputs before the frag block', () => {
+    const raw = JSON.parse(JSON.stringify(bundledOpponent));
+    // Any width: zero columns stand in for inputs the bundled weights do not read.
+    const fit = (row: number[], columns: number) => row.length >= columns ? row.slice(0, columns) : [...row, ...Array(columns - row.length).fill(0)];
+    const cut = (columns: number) => ({ ...raw, embed: { ...raw.embed, weight: raw.embed.weight.map((row: number[]) => fit(row, columns)) },
+      skip: { weight: raw.skip.weight.map((row: number[]) => fit(row, columns)) } });
+    expect(featureCount(parseNeuralPolicy(cut(V5_FEATURE_COUNT))!)).toBe(V5_FEATURE_COUNT);
+    const older = parseNeuralPolicy(cut(V5_BASE_FEATURE_COUNT))!;
+    expect(older).toBeDefined();
+    expect(featureCount(older)).toBe(V5_BASE_FEATURE_COUNT);
+    expect(parseNeuralPolicy(cut(V5_BASE_FEATURE_COUNT + 1))).toBeUndefined();
+    const m = live('sakura');
+    m.slots.get('pilot')!.controller = learnedOpponent(older);
+    m.slots.get('rival')!.controller = learnedOpponent(bundledOpponent);
+    for (let i = 0; i < 120; i++) { m.step(); m.snapshot(); }
+    expect(Number.isFinite(m.player('pilot')!.x)).toBe(true);
+  });
+
+  it('compares each loadout slot\'s damage per second at the fight range', () => {
+    const weapon = (id: string) => WEAPONS.find(w => w.id === id)!;
+    expect(weaponDps(weapon('corona'), 4)).toBeGreaterThan(weaponDps(weapon('lumen'), 4));
+    expect(weaponDps(weapon('corona'), 20)).toBeLessThan(weaponDps(weapon('longnight'), 20));
+    expect(weaponDps(weapon('lumen'), 20)).toBeGreaterThan(weaponDps(weapon('longnight'), 20));
+    expect(weaponDps(weapon('blade'), 2)).toBeGreaterThan(0);
+    expect(weaponDps(weapon('blade'), 6)).toBe(0);
+    // No enemy in view or remembered: the comparison uses a typical 20 m fight. The pilot carries lumen, longnight, blade.
+    const m = live('aster'), pilot = m.player('pilot')!, observer = botObserver(seededRandom(9));
+    observer.tick(m, pilot);
+    const obs = observer.observe(m, pilot), at = V5_FEATURES.indexOf('slot0.dps');
+    expect(obs.slice(at, at + 3).map(v => +v.toFixed(3))).toEqual([.333, .141, 0]);
+  });
+
+  it('notices a frag in view or at its feet, never one behind it or a teammate\'s', () => {
+    const m = live('aster');
+    const pilot = m.player('pilot')!, nav = navFor(m);
+    const eye: Vec3 = [pilot.x, pilot.y + m.map.eye, pilot.z];
+    const ahead = nav.nodes.find(n => {
+      const d = Math.hypot(n.x - pilot.x, n.z - pilot.z);
+      return d > 6 && d < 12 && Math.abs(n.y - pilot.y) < .3 && lineOfSight(m.map, eye, [n.x, n.y + .09, n.z]);
+    })!;
+    pilot.yaw = Math.atan2(-(ahead.x - pilot.x), -(ahead.z - pilot.z));
+    pilot.pitch = -.2;
+    const frag = (id: number, x: number, z: number, y: number, team: 'A' | 'B', owner: string) =>
+      ({ id, owner, team, kind: 'frag' as const, x, y: y + .09, z, vx: 0, vy: 0, vz: 0, fuse: 60, rest: true });
+    const block = (obs: number[]) => obs.slice(V5_FEATURES.indexOf('frag.noticed'), V5_FEATURES.indexOf('frag.mine') + 1);
+    const look = () => {
+      const observer = botObserver(seededRandom(7));
+      observer.tick(m, pilot);
+      return block(observer.observe(m, pilot));
+    };
+    expect(look()).toEqual([0, 0, 0, 0, 0, 0]);
+    m.grenades.push(frag(1, ahead.x, ahead.z, ahead.y, 'B', 'rival'));
+    const seen = look();
+    expect(seen[0]).toBe(1);
+    expect(seen[2]).toBeGreaterThan(.95); // straight ahead
+    expect(seen[3]).toBeCloseTo(Math.hypot(ahead.x - pilot.x, ahead.z - pilot.z) / 12, 2);
+    expect(seen[5]).toBe(0);
+    // Behind the camera and past hearing range: not noticed. At the feet: heard wherever the camera points.
+    m.grenades.length = 0;
+    m.grenades.push(frag(2, 2 * pilot.x - ahead.x, 2 * pilot.z - ahead.z, pilot.y, 'B', 'rival'));
+    expect(look()[0]).toBe(0);
+    m.grenades.push(frag(3, pilot.x + Math.sin(pilot.yaw) * 2, pilot.z + Math.cos(pilot.yaw) * 2, pilot.y, 'B', 'rival'));
+    expect(look()[0]).toBe(1);
+    // A teammate's frag cannot hurt this player; its own frag can and is marked as its own.
+    m.grenades.length = 0;
+    m.grenades.push(frag(4, ahead.x, ahead.z, ahead.y, 'A', 'mate'));
+    expect(look()[0]).toBe(0);
+    m.grenades.push(frag(5, ahead.x, ahead.z, ahead.y, 'A', 'pilot'));
+    expect(look()[5]).toBe(1);
+    // A frag that went off is forgotten.
+    const observer = botObserver(seededRandom(8));
+    observer.tick(m, pilot);
+    expect(block(observer.observe(m, pilot))[0]).toBe(1);
+    m.grenades.length = 0;
+    m.tick += 6;
+    observer.tick(m, pilot);
+    expect(block(observer.observe(m, pilot))[0]).toBe(0);
   });
 
   it('never lets a hidden enemy position change what the bot observes', () => {
@@ -113,7 +218,7 @@ describe('version 5 bot policy', () => {
     Object.assign(rival, { x: spot.x, y: spot.y, z: spot.z });
     pilot.yaw = Math.atan2(-(spot.x - pilot.x), -(spot.z - pilot.z));
     pilot.pitch = Math.atan2(spot.y + 1.2 - eye[1], Math.hypot(spot.x - pilot.x, spot.z - pilot.z));
-    const observer = botObserver(() => .99); // the fast branch: one decision of noticing time
+    const observer = botObserver(() => .99, { aimError: false }); // the fast branch: one decision of noticing time
     observer.tick(m, pilot);
     const first = observer.observe(m, pilot);
     expect(first.slice(0, 5)).toEqual([0, 0, 0, 0, 0]);
@@ -125,6 +230,37 @@ describe('version 5 bot policy', () => {
     // Crosshair indicator is part of the HUD block near the end of the vector.
     expect(second[V5_FEATURES.indexOf('crosshair')]).toBe(1);
     expect(first.slice(V5_PREFIX)).toHaveLength(V5_FEATURE_COUNT - V5_PREFIX);
+  });
+
+  it('perceives a clear target with a human aim error that settles while it is tracked', () => {
+    const m = live('aster');
+    const nav = navFor(m), pilot = m.player('pilot')!, rival = m.player('rival')!;
+    const eye: Vec3 = [pilot.x, pilot.y + m.map.eye, pilot.z];
+    const spot = nav.nodes.find(n => {
+      const d = Math.hypot(n.x - pilot.x, n.z - pilot.z);
+      return d > 8 && d < 15 && Math.abs(n.y - pilot.y) < .3 && lineOfSight(m.map, eye, [n.x, n.y + 1.1, n.z]) &&
+        lineOfSight(m.map, eye, [n.x, n.y + 1.6, n.z]);
+    })!;
+    Object.assign(rival, { x: spot.x, y: spot.y, z: spot.z });
+    pilot.yaw = Math.atan2(-(spot.x - pilot.x), -(spot.z - pilot.z));
+    pilot.pitch = Math.atan2(spot.y + 1.2 - eye[1], Math.hypot(spot.x - pilot.x, spot.z - pilot.z));
+    const errors = (step: number) => Array.from({ length: 200 }, (_, seed) => {
+      const observer = botObserver(seededRandom(seed)), exact = botObserver(seededRandom(seed), { aimError: false });
+      // Decisions 0.1 s apart; `step` counts decisions since both observers first saw the rival clearly.
+      let error = 0, since = -1;
+      for (let i = 0; i < step + 6 && since < step; i++) {
+        observer.tick(m, pilot); exact.tick(m, pilot);
+        const seen = observer.observe(m, pilot), truth = exact.observe(m, pilot);
+        if (seen[0] === 1 && truth[0] === 1 && ++since === step) error = Math.hypot(seen[1] - truth[1], seen[2] - truth[2]);
+        m.tick += 6;
+      }
+      return error;
+    });
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const fresh = mean(errors(0)), settled = mean(errors(8));
+    expect(fresh).toBeGreaterThan(.01);
+    expect(settled).toBeGreaterThan(0);
+    expect(settled).toBeLessThan(fresh * .6);
   });
 
   it('measures walkable room around the body', () => {

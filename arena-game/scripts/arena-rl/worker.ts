@@ -10,13 +10,13 @@ const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
 const FRONT_COS = V5_FEATURES.indexOf('front.cos');
 const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
-import { type Team } from '../../shared/content.ts';
+import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
 import { aimDir, type Input, type PlayerState } from '../../shared/sim.ts';
 import { raycastMap } from '../../shared/map.ts';
 import {
   createMatch, DEFAULT_REWARDS, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
-  scriptedController, TICK, type MatchSpec, type Rewards,
+  scriptedController, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
 import { readFileSync } from 'node:fs';
 
@@ -57,7 +57,9 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     // Potential-based shaping (Ng et al., 1999): closing distance to an enemy and closing the angle
     // between the crosshair and a noticed contact. Neither changes which policy is optimal.
     const aimError = obsRow[0] > 0 ? Math.min(1, Math.hypot(obsRow[1], obsRow[2]) / .5) : 1;
-    const phi = -rewards.approach * Math.min(nearestEnemyDistance(match, me), 50) / 50 - rewards.aim * aimError;
+    const nearest = nearestEnemyDistance(match, me);
+    const misfit = rewards.weapon && obsRow[0] > 0 && wrongWeapon(me, nearest) ? 1 : 0;
+    const phi = -rewards.approach * Math.min(nearest, 50) / 50 - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit;
     if (!seat.lifeStart && seat.rew.length) {
       const k = seat.rew.length - 1;
       if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
@@ -103,7 +105,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     seat.lifeStart = false;
     seat.lastPos = [me.x, me.z];
     seat.lastMove = Math.hypot(Math.tanh(raw[2]), Math.tanh(raw[3]));
-  }, rewards.keyBonus);
+  }, rewards.keyBonus, rewards.slotBonus, rewards.throwBonus ?? rewards.keyBonus, rewards.jumpBonus ?? 0);
   let lastObs: number[] | null = null;
   const actor = neuralBotControl(model, (obs, logits, first) => { lastObs = obs; return select(obs, logits); }, random);
   let seq = 0;
@@ -153,15 +155,22 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const end = m.tick + spec.seconds * TICK;
   let lastScore = { ...m.score };
   let seen = 0, liveTicks = 0, moving = 0, stuck = 0, abilities = 0, throws = 0, swaps = 0;
+  let frags = 0, smokes = 0, fragKills = 0, fragDeaths = 0, selfHarm = 0;
   const lastSlot = new Map<string, number>();
   const prevPos = new Map<string, [number, number, number]>();
   while (m.phase === 'live' && m.tick < end) {
     m.step();
     const events = m.snapshot().events;
     for (const e of events) {
-      if (e.t === 'throw' && teamOf(e.id) === spec.team) throws++;
+      if (e.t === 'throw' && teamOf(e.id) === spec.team) { throws++; if (e.kind === 'frag') frags++; else smokes++; }
       if (e.t === 'ability' && e.action === 'accepted' && teamOf(e.id) === spec.team) abilities++;
       if (e.t === 'shot') { const t = teamOf(e.id); if (t) stats[t].shots++; }
+      // A frag's blast also hurts its thrower: that counts as damage taken.
+      if (e.t === 'hit' && e.shooter === e.victim) {
+        if (teamOf(e.victim) === spec.team) selfHarm += e.dmg;
+        const victim = seats.get(e.victim);
+        if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= rewards.taken * e.dmg;
+      }
       if (e.t === 'hit' && e.shooter !== e.victim) {
         const ts = teamOf(e.shooter), tv = teamOf(e.victim);
         if (ts && tv && ts !== tv) {
@@ -175,6 +184,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         const tk = teamOf(e.killer), tv = teamOf(e.victim);
         if (tk && tv && tk !== tv) {
           stats[tk].kills++; stats[tv].deaths++;
+          if (e.w === FRAG_KILL) { if (tk === spec.team) fragKills++; else fragDeaths++; }
           const killer = seats.get(e.killer), victim = seats.get(e.victim);
           if (killer?.rew.length) killer.rew[killer.rew.length - 1] += rewards.kill;
           if (victim?.rew.length) victim.rew[victim.rew.length - 1] -= rewards.death;
@@ -244,7 +254,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     } else seat.flags[k] |= 4;
   }
   return { seats: [...seats.values()], result: { map: spec.map, layout: spec.layout, team: spec.team, opponent: spec.opponentName,
-    ...(waiting ? { stationaryOpeningTicks } : {}), margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps, mine: stats[spec.team], theirs: stats[other] } };
+    ...(waiting ? { stationaryOpeningTicks } : {}), margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
+    frags, smokes, fragKills, fragDeaths, selfHarm, mine: stats[spec.team], theirs: stats[other] } };
 }
 
 /** Kickstarting data: a frozen earlier policy plays; the version 5 observer records what the student would see. */

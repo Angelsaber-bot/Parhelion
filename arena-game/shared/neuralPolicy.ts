@@ -1,4 +1,4 @@
-import { V5_FEATURE_COUNT } from './botObservation.ts';
+import { V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT } from './botObservation.ts';
 import { EXPLORATION_SCENE_SIZE } from './exploration.ts';
 import { HUMAN_FEATURES } from './humanCombat.ts';
 import { RULES_VERSION } from './protocol.ts';
@@ -42,8 +42,10 @@ export interface NeuralPolicyModel {
   /** Version 5 play mode. `sample`: axes add Gaussian noise and every key and the slot are sampled.
    * `keys`: a BTN mask sampled from the policy's own probability while everything else stays greedy
    * (an ability the policy uses "soon" has a moderate per-decision probability that greedy would never fire).
-   * `threshold`: press those keys when their probability exceeds it instead of sampling (a lower greedy cut-off). */
-  play?: { axisStd: number; sample: boolean; keys?: number; threshold?: number };
+   * `threshold`: press those keys when their probability exceeds it instead of sampling (a lower greedy cut-off).
+   * `thresholds`: the same cut-off per key, in the order fire, jump, dash, ability, reload, crouch, throw.
+   * `slot`: switch to the likeliest other weapon slot once its probability exceeds this, else keep the current one. */
+  play?: PlayMode;
   /** Version 5: linear path from the newest observation straight to the outputs (wide and deep). */
   skip?: { weight: number[][] };
   context: number;
@@ -56,8 +58,28 @@ export interface NeuralPolicyModel {
   out: Linear;
 }
 
+export interface PlayMode { axisStd: number; sample: boolean; keys?: number; threshold?: number; thresholds?: number[]; slot?: number }
+
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const integer = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const cutoff = (v: unknown): v is number => typeof v === 'number' && v > 0 && v < 1;
+
+function playMode(play: unknown): PlayMode | undefined {
+  if (!object(play) || typeof play.sample !== 'boolean' || typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1)) return undefined;
+  const { keys, threshold, thresholds, slot } = play;
+  if ((keys !== undefined && !integer(keys, 0, 127)) || (threshold !== undefined && !cutoff(threshold)) ||
+      (thresholds !== undefined && !(Array.isArray(thresholds) && thresholds.length === 7 && thresholds.every(cutoff))) ||
+      (slot !== undefined && !cutoff(slot))) return undefined;
+  return { axisStd: play.axisStd, sample: play.sample, ...(keys !== undefined ? { keys } : {}), ...(threshold !== undefined ? { threshold } : {}),
+    ...(thresholds !== undefined ? { thresholds: [...thresholds] as number[] } : {}), ...(slot !== undefined ? { slot } : {}) };
+}
+
+/** Observation width of a version 5 network: releases 1 to 3 read the inputs before the frag block. */
+function v5Features(embed: unknown): number | undefined {
+  if (!object(embed) || !Array.isArray(embed.weight) || !Array.isArray(embed.weight[0])) return undefined;
+  const columns = embed.weight[0].length;
+  return columns === V5_FEATURE_COUNT || columns === V5_BASE_FEATURE_COUNT ? columns : undefined;
+}
 
 function vector(v: unknown, count: number): v is number[] {
   if (!Array.isArray(v) || v.length !== count) return false;
@@ -91,11 +113,10 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
       !integer(heads, 1, 8) || width % heads || !Array.isArray(layers) || layers.length < 1 || layers.length > 6) return undefined;
   if (version === 5 ? !integer(interval, 2, 24) : interval !== undefined) return undefined;
   if (release !== undefined && (version !== 5 || !integer(release, 1, 1_000_000))) return undefined;
-  if (play !== undefined && (version !== 5 || !object(play) || typeof play.sample !== 'boolean' ||
-      typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1) ||
-      (play.keys !== undefined && !integer(play.keys, 0, 127)) ||
-      (play.threshold !== undefined && !(typeof play.threshold === 'number' && play.threshold > 0 && play.threshold < 1)))) return undefined;
-  const features = version === 5 ? V5_FEATURE_COUNT : NEURAL_FEATURE_COUNT;
+  const mode = play === undefined ? undefined : version === 5 ? playMode(play) : undefined;
+  if (play !== undefined && !mode) return undefined;
+  const features = version === 5 ? v5Features(embed) : NEURAL_FEATURE_COUNT;
+  if (features === undefined) return undefined;
   if (skip !== undefined && (version !== 5 || !object(skip) || !matrix(skip.weight, NEURAL_OUTPUT_COUNT, features))) return undefined;
 
   let multiplies = context * width * (features + (context + 1) * layers.length);
@@ -118,13 +139,13 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
     ...(synthetic ? { synthetic } : {}), ...(expectedController ? { controller: expectedController } : {}),
     ...(version === 5 ? { interval: interval as number } : {}),
     ...(release !== undefined ? { release: release as number } : {}),
-    ...(play ? { play: { axisStd: play.axisStd as number, sample: play.sample as boolean,
-      ...(play.keys !== undefined ? { keys: play.keys as number } : {}),
-      ...(play.threshold !== undefined ? { threshold: play.threshold as number } : {}) } } : {}),
+    ...(mode ? { play: mode } : {}),
     ...(skip ? { skip: { weight: (skip as { weight: number[][] }).weight } } : {}) };
 }
 
-export const featureCount = (model: Pick<NeuralPolicyModel, 'version'>) => model.version === 5 ? V5_FEATURE_COUNT : NEURAL_FEATURE_COUNT;
+/** Inputs the network reads. A version 5 network may end before the observer's newest blocks (releases 1 to 3). */
+export const featureCount = (model: Pick<NeuralPolicyModel, 'version' | 'embed'>) =>
+  model.version === 5 ? model.embed.weight[0].length : NEURAL_FEATURE_COUNT;
 export const decisionTicks = (model: Pick<NeuralPolicyModel, 'interval'>) => model.interval ?? DEFAULT_DECISION_TICKS;
 
 type Vector = Float64Array;

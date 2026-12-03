@@ -1,10 +1,11 @@
-// Behaviour audit for Arena bot policies: looping while searching, rubbing walls, aggression and smoke.
+// Behaviour audit for Arena bot policies: looping while searching, rubbing walls, aggression, smoke, and how the
+// bot uses its loadout (weapon swaps, a weapon wrong for the range, frags and smokes).
 // usage: node --import tsx scripts/arena-rl/audit.ts <policy.json | scripted> [--matches 18] [--smoke 60] [--seed 1]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { getMap } from '../../shared/arenaMap.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
-import { SMOKE, TICK_HZ, type Team } from '../../shared/content.ts';
+import { FRAG_KILL, SMOKE, TICK_HZ, type Team } from '../../shared/content.ts';
 import { settleSmoke } from '../../shared/grenade.ts';
 import { humanObservation } from '../../shared/humanCombat.ts';
 import { learnedOpponent } from '../../shared/learnedOpponent.ts';
@@ -12,7 +13,7 @@ import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
 import type { Controller, Match } from '../../shared/match.ts';
 import { parseNeuralPolicy } from '../../shared/neuralPolicy.ts';
 import { aimDir, playerEye, type Input } from '../../shared/sim.ts';
-import { createMatch, scriptedController } from './env.ts';
+import { createMatch, scriptedController, wrongWeapon } from './env.ts';
 
 const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];
 const WINDOW = 3 * TICK_HZ;
@@ -45,7 +46,7 @@ interface Track { life: number; pts: [number, number, number, number][]; lastCon
 function auditMatches(policy: string, matches: number, seed: number) {
   const t = { live: 0, noContact: 0, looping: 0, spinning: 0, windows: 0, moving: 0, blocked: 0, faceWall: 0, forwardTicks: 0,
     clear: 0, glimpse: 0, onsets: 0, distSum: 0, distN: 0, firstContact: 0, firstN: 0, approach: 0, approachN: 0,
-    glimpseFire: 0, kills: 0, deaths: 0, damage: 0 };
+    glimpseFire: 0, kills: 0, deaths: 0, damage: 0, fight: 0, wrong: 0, swaps: 0, frags: 0, smokes: 0, fragKills: 0, selfHarm: 0 };
   for (let i = 0; i < matches; i++) {
     const map = MAPS[i % MAPS.length], layout = i % 2 ? '2v2' as const : '1v1' as const;
     const inputs = new Map<string, Input>();
@@ -55,6 +56,7 @@ function auditMatches(policy: string, matches: number, seed: number) {
       return { think(mm, pid) { const input = inner.think(mm, pid); inputs.set(pid, input); return input; } };
     });
     const tracks = new Map<string, Track>();
+    const slots = new Map<string, number>();
     const end = m.tick + 120 * TICK_HZ;
     while (m.phase === 'live' && m.tick < end) {
       m.step();
@@ -62,12 +64,17 @@ function auditMatches(policy: string, matches: number, seed: number) {
         if (e.t === 'kill' && ids.A.includes(e.killer) && !ids.A.includes(e.victim)) t.kills++;
         if (e.t === 'kill' && ids.A.includes(e.victim) && !ids.A.includes(e.killer)) t.deaths++;
         if (e.t === 'hit' && ids.A.includes(e.shooter) && !ids.A.includes(e.victim)) t.damage += e.dmg;
+        if (e.t === 'hit' && e.shooter === e.victim && ids.A.includes(e.victim)) t.selfHarm += e.dmg;
+        if (e.t === 'kill' && ids.A.includes(e.killer) && !ids.A.includes(e.victim) && e.w === FRAG_KILL) t.fragKills++;
+        if (e.t === 'throw' && ids.A.includes(e.id)) { if (e.kind === 'frag') t.frags++; else t.smokes++; }
       }
       for (const id of ids.A) {
         const me = m.player(id)!;
         if (!me.alive) { tracks.delete(id); continue; }
         let tr = tracks.get(id);
         if (!tr || tr.life !== me.lifeId) { tr = { life: me.lifeId, pts: [], lastContact: -1e9, spawnTick: m.tick, contacted: false }; tracks.set(id, tr); }
+        else if (slots.get(id) !== me.weaponSlot) t.swaps++;
+        slots.set(id, me.weaponSlot);
         t.live++;
         const seen = sight(m, id), input = inputs.get(id);
         if (seen === 1) t.clear++;
@@ -79,6 +86,7 @@ function auditMatches(policy: string, matches: number, seed: number) {
         }
         const d = nearestEnemy(m, id);
         if (Number.isFinite(d)) { t.distSum += d; t.distN++; }
+        if (seen === 1 && Number.isFinite(d)) { t.fight++; if (wrongWeapon(me, d)) t.wrong++; }
         tr.pts.push([me.x, me.z, me.yaw, d]);
         if (tr.pts.length > WINDOW) tr.pts.shift();
         const searching = m.tick - tr.lastContact > 2 * TICK_HZ;
@@ -121,6 +129,9 @@ function auditMatches(policy: string, matches: number, seed: number) {
     meanEnemyDistance: +(t.distSum / Math.max(1, t.distN)).toFixed(1), secondsToFirstContact: +(t.firstContact / Math.max(1, t.firstN) / TICK_HZ).toFixed(1),
     approachMetersPerSecWhileSearching: +(t.approach / Math.max(1, t.approachN)).toFixed(2),
     glimpseFirePct: pct(t.glimpseFire, t.glimpse), kd: +(t.kills / Math.max(1, t.deaths)).toFixed(2), damagePerMin: +(t.damage / Math.max(1e-9, minutes)).toFixed(0),
+    wrongWeaponInFightPct: pct(t.wrong, t.fight), swapsPerMin: +(t.swaps / Math.max(1e-9, minutes)).toFixed(2),
+    fragsPerMin: +(t.frags / Math.max(1e-9, minutes)).toFixed(2), smokesPerMin: +(t.smokes / Math.max(1e-9, minutes)).toFixed(2),
+    fragKillsPerMin: +(t.fragKills / Math.max(1e-9, minutes)).toFixed(2), selfHarmPerMin: +(t.selfHarm / Math.max(1e-9, minutes)).toFixed(1),
   };
 }
 

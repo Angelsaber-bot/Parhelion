@@ -5,9 +5,14 @@
 // enemy was last seen, mono gunshot loudness, tracers inside the field of view, the HUD (own health,
 // ammo, ability and dash readiness, score, clock) and teammates. Hidden enemy positions never enter.
 // A newly visible enemy is withheld for one or two decisions to model human noticing time.
-import { abilityFor, CHARACTERS, DASH, MATCH_TICKS, WEAPONS, loadoutWeapon } from './content.ts';
+// Newer releases append a frag a player would notice (one in view and in the open, or one that lands at their feet),
+// each loadout slot's damage per second at the current fight range, and ledges a jump would climb.
+//
+// Aim perception (every version 5 policy): a clear target is seen with a human-like error instead of exactly. The
+// error starts larger on a new sighting (a flick), settles while the target is tracked, and grows with how fast the
+// target crosses the view. The reference point is the upper chest, so precise play lands body shots, not heads.
+import { abilityFor, CHARACTERS, DASH, FRAG, MATCH_TICKS, WEAPONS, falloff, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, visibleSmokeDepths } from './exploration.ts';
-import { playerHitbox, rayPlayer } from './hit.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import { blockedAt, groundAt, insideMovementBounds, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
 import type { Match } from './match.ts';
@@ -25,6 +30,27 @@ const HEARING_TICKS = 30;
 const TRACER_RANGE = 32;
 const MEMORY_TICKS = 10 * 60;
 const ROUTE_LOOKAHEAD = 6;
+/** A grenade is small: past this it is hard to pick out. Closer than FRAG_HEARD it is heard wherever you look. */
+const FRAG_SIGHT = 24;
+const FRAG_HEARD = 4;
+const FRAG_SCALE = 12;
+/** Fight range assumed for the weapon comparison when no enemy is in view or remembered. */
+const TYPICAL_RANGE = 20;
+const DPS_SCALE = 600;
+/** A jump lifts the feet about 1.07 m (MOVE.jump 6.2 m/s against gravity 18). */
+const JUMP_REACH = 6.2 * 6.2 / (2 * 18);
+/** Aim perception error, in radians. `flick` (plus `flickScale` of the angle to the target) on a new sighting;
+ * while tracking it keeps `keep` of itself per decision and is pulled toward `track` plus `motion` per rad/s of the
+ * target's angular speed. `chest`: metres from the neck point down to the upper chest (standing, crouched). */
+export const AIM_PERCEPTION = { flick: .015, flickScale: .08, track: .005, motion: .06, keep: .7, chest: [.15, .03] as const };
+
+/** Damage per second a weapon deals to a standing body at this range: falloff, the share of its spread cone that
+ * covers a body (0.36 m), and its rate of fire. Melee counts only within reach. Public weapon knowledge. */
+export function weaponDps(weapon: (typeof WEAPONS)[number], distance: number): number {
+  if (weapon.kind === 'melee') return distance <= (weapon.range ?? 0) ? weapon.damage * 60 / weapon.interval : 0;
+  const cone = weapon.spread * distance, cover = cone > .36 ? (.36 / cone) ** 2 : 1;
+  return weapon.damage * weapon.pellets * falloff(weapon, distance) * cover * 60 / weapon.interval;
+}
 
 export const V5_FEATURES = [
   // 0-29: the v4 observation (camera contact, own state, scene rays and last-seen bearing)
@@ -42,8 +68,18 @@ export const V5_FEATURES = [
   'slot.0', 'slot.1', 'slot.2',
   'crosshair', 'target.yawRate', 'target.pitchRate',
   'clock', 'score', 'enemies', 'protected',
+  // Release 4: the nearest live frag that could hurt this player (an enemy's, or their own).
+  'frag.noticed', 'frag.sin', 'frag.cos', 'frag.distance', 'frag.recency', 'frag.mine',
+  // Release 4: each loadout slot's damage per second against a body at the current fight range (a player's own
+  // weapon knowledge: falloff, spread and rate of fire), so comparing the held weapon with the others is direct.
+  'slot0.dps', 'slot1.dps', 'slot2.dps',
+  // Release 5: a ledge within a metre that a jump would climb (above the automatic step, within jump reach, with
+  // room above it), in eight directions around the camera heading: its height, or 0.
+  ...Array.from({ length: 8 }, (_, i) => `climb.${i}`),
 ] as const;
 export const V5_FEATURE_COUNT = V5_FEATURES.length;
+/** Inputs of version 5 releases 1 to 3, which end before the frag block. Such weights still run on this observer. */
+export const V5_BASE_FEATURE_COUNT = V5_FEATURES.indexOf('frag.noticed');
 
 const clamp = (x: number, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -139,11 +175,13 @@ export function walkable(map: ArenaMap, x: number, y: number, z: number, dx: num
 export interface ObservationSettings {
   /** Probability that a new contact needs a second extra decision to be noticed. */
   slowNotice?: number;
+  /** Aim perception error (default on). Tests of exact geometry turn it off. */
+  aimError?: boolean;
 }
 
 /** Stateful per-seat observer. Call tick() every simulation tick and observe() on decision ticks. */
 export function botObserver(random: () => number, settings: ObservationSettings = {}) {
-  const slow = settings.slowNotice ?? .5;
+  const slow = settings.slowNotice ?? .5, aimNoise = settings.aimError ?? true;
   let life = -1;
   // Noticing: contact must persist over decisions before the policy sees it.
   let pending = 0, noticed = false, lostAt = -Infinity;
@@ -158,12 +196,88 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   let hp = -1, hurtAt = -Infinity, hurtAmount = 0;
   let lastTarget: { yaw: number; pitch: number; tick: number } | null = null;
   let prior: [number, number] = [0, 0];
+  // Frags this player has noticed: where each was last seen. One that went off is gone (the blast is plain to all).
+  const frags = new Map<number, { x: number; z: number; at: number; mine: boolean }>();
+  // Aim perception: the current error, and the true direction of the tracked target at the previous decision.
+  let aimError: [number, number] = [0, 0];
+  let tracked: { yaw: number; pitch: number; tick: number } | null = null;
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
   function reset() {
     life = -1; pending = 0; noticed = false; lostAt = -Infinity;
     bearing = 0; seenAt = -Infinity; memory = null; memoryPath = null; memoryPathAt = -Infinity;
     loudness = 0; near = 0; heardAt = -Infinity; tracerAt = -Infinity; hp = -1; hurtAt = -Infinity; hurtAmount = 0;
-    lastTarget = null; prior = [0, 0];
+    lastTarget = null; prior = [0, 0]; frags.clear(); aimError = [0, 0]; tracked = null;
+  }
+
+  /** Perceive a clear target the way a player does (see AIM_PERCEPTION). Changes obs[1] and obs[2] in place. */
+  function perceiveAim(match: Match, me: PlayerState, obs: number[]) {
+    const distance = Math.max(1, obs[3] * 45);
+    obs[2] -= AIM_PERCEPTION.chest[obs[4] ? 1 : 0] / distance;
+    const yaw = me.yaw + obs[1], pitch = me.pitch + obs[2], a = AIM_PERCEPTION;
+    if (!aimNoise) return;
+    if (!tracked) {
+      const spread = a.flick + a.flickScale * Math.hypot(obs[1], obs[2]);
+      aimError = [spread * gauss(), spread * gauss()];
+    } else {
+      const dt = Math.max(1, match.tick - tracked.tick) / 60;
+      const speed = Math.hypot(wrapAngle(yaw - tracked.yaw), pitch - tracked.pitch) / dt;
+      const spread = (a.track + a.motion * speed) * Math.sqrt(1 - a.keep * a.keep);
+      aimError = [a.keep * aimError[0] + spread * gauss(), a.keep * aimError[1] + spread * gauss()];
+    }
+    tracked = { yaw, pitch, tick: match.tick };
+    obs[1] = wrapAngle(obs[1] + aimError[0]);
+    obs[2] += aimError[1];
+  }
+
+  /** Ledges a jump would climb, in eight directions around the camera heading (height in metres / JUMP_REACH). */
+  function climbFeatures(map: ArenaMap, me: PlayerState): number[] {
+    const out: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const angle = me.yaw + i * Math.PI / 4, dx = -Math.sin(angle), dz = -Math.cos(angle);
+      let rise = 0;
+      for (const ahead of [.45, .8, 1.1]) {
+        const x = me.x + dx * ahead, z = me.z + dz * ahead;
+        const top = groundAt(map, x, z, me.y, JUMP_REACH + .05);
+        const up = top - me.y;
+        if (up <= map.step + .02) continue;
+        if (up <= JUMP_REACH + .05 && !blockedAt(map, x, z, top)) rise = up;
+        break;
+      }
+      out.push(clamp(rise / JUMP_REACH, 0, 1));
+    }
+    return out;
+  }
+
+  /** A live frag is noticed in the camera's view with a clear line to it, or heard landing within a few metres.
+   * A teammate's frag cannot hurt this player and is ignored. */
+  function watchFrags(match: Match, me: PlayerState, eye: Vec3, hfov: number) {
+    const live = new Set<number>();
+    for (const g of match.grenades) {
+      if (g.kind !== 'frag' || (g.team === me.team && g.owner !== me.id)) continue;
+      live.add(g.id);
+      const dx = g.x - me.x, dz = g.z - me.z, d = Math.hypot(dx, dz);
+      let noticed = d <= FRAG_HEARD;
+      if (!noticed && d <= FRAG_SIGHT) {
+        const yaw = wrapAngle(Math.atan2(-dx, -dz) - me.yaw);
+        const pitch = Math.atan2(g.y - eye[1], d) - me.pitch;
+        noticed = Math.abs(yaw) <= hfov && Math.abs(pitch) <= 39 * Math.PI / 180 && match.heroes.visible(eye, [g.x, g.y, g.z]);
+      }
+      if (noticed) frags.set(g.id, { x: g.x, z: g.z, at: match.tick, mine: g.owner === me.id });
+    }
+    for (const id of frags.keys()) if (!live.has(id)) frags.delete(id);
+  }
+
+  /** The nearest noticed frag, relative to the camera. */
+  function fragFeatures(match: Match, me: PlayerState): number[] {
+    let best: { x: number; z: number; at: number; mine: boolean } | null = null, bestD = Infinity;
+    for (const f of frags.values()) {
+      const d = Math.hypot(f.x - me.x, f.z - me.z);
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    if (!best) return [0, 0, 0, 0, 0, 0];
+    const rel = wrapAngle(Math.atan2(-(best.x - me.x), -(best.z - me.z)) - me.yaw);
+    return [1, Math.sin(rel), Math.cos(rel), clamp(bestD / FRAG_SCALE, 0, 1), clamp(1 - (match.tick - best.at) / FRAG.fuse, 0, 1), Number(best.mine)];
   }
 
   function contacts(match: Match, me: PlayerState): CombatContact[] {
@@ -182,6 +296,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     hp = me.hp;
     const eye: Vec3 = [me.x, me.y + playerEye(match.map, me), me.z];
     const hfov = Math.atan(Math.tan(39 * Math.PI / 180) * 16 / 9);
+    watchFrags(match, me, eye, hfov);
     for (const { state: p } of match.slots.values()) {
       if (p.team === me.team) continue;
       const weapon = p.weapon, count = p.ammo[weapon] ?? 0;
@@ -247,6 +362,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       noticed = false; pending = 0;
     }
     if (obs[0] && !noticed) for (let i = 0; i < 5; i++) obs[i] = 0;
+    if (obs[0] === 1) perceiveAim(match, me, obs);
+    else tracked = null;
     let targetRate: [number, number] = [0, 0];
     if (obs[0]) {
       bearing = me.yaw + obs[1]; seenAt = match.tick;
@@ -310,16 +427,12 @@ export function botObserver(random: () => number, settings: ObservationSettings 
         weapon.kind === 'melee' ? 1 : clamp((me.ammo[loadoutWeapon(me.loadout, slot)] ?? 0) / Math.max(1, weapon.mag), 0, 1));
     }
     for (let slot = 0; slot < 3; slot++) features.push(Number(me.weaponSlot === slot));
-    // Crosshair over a clearly visible enemy (the reticle a player sees).
+    // Crosshair over the enemy as the player judges it: the perceived target (aim perception error included) inside
+    // the body's outline around the upper-chest point. A player fires on that judgement, so a misjudged flick misses.
     let crosshair = 0;
     if (noticed && obs[0] === 1) {
-      const dir = aimDir(me.yaw, me.pitch);
-      const wall = raycastMap(map, eye, dir, 80);
-      for (const { state: p } of match.slots.values()) {
-        if (!p.alive || p.team === me.team) continue;
-        const hit = rayPlayer(eye, dir, p.x, p.y, p.z, p.crouched);
-        if (hit && hit.t < wall && match.heroes.visible(eye, [p.x, p.y + playerHitbox(p.crouched).headY * .6, p.z])) { crosshair = 1; break; }
-      }
+      const distance = Math.max(1, obs[3] * 45), [up, down] = obs[4] ? [.38, .62] : [.56, .95];
+      crosshair = Number(Math.abs(obs[1]) <= .36 / distance && obs[2] >= -up / distance && obs[2] <= down / distance);
     }
     features.push(crosshair, targetRate[0], targetRate[1]);
     const enemies = [...match.slots.values()].filter(s => s.info.team !== me.team);
@@ -327,6 +440,11 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     features.push(clamp(1 - match.phaseT / MATCH_TICKS, 0, 1), clamp((match.score[me.team] - match.score[other]) / 5),
       enemies.length ? enemies.filter(s => s.state.alive).length / enemies.length : 0,
       Number((match.slots.get(me.id)?.spawnProtectedUntilTick ?? 0) > match.tick));
+    features.push(...fragFeatures(match, me));
+    // The range to compare weapons at: the enemy in view, else where one was last seen, else a typical fight range.
+    const range = obs[0] ? obs[3] * 45 : memory ? Math.hypot(memory.x - me.x, memory.z - me.z) : TYPICAL_RANGE;
+    for (let slot = 0; slot < 3; slot++) features.push(clamp(weaponDps(WEAPONS[loadoutWeapon(me.loadout, slot)], range) / DPS_SCALE, 0, 1));
+    features.push(...climbFeatures(map, me));
     return features;
   }
 

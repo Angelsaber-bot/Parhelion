@@ -7,7 +7,7 @@ import { Bot, BOT_SKILL } from '../../shared/bot.ts';
 import { neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
 import { learnedTactics } from '../../shared/botTactics.ts';
 import tacticsModel from '../../shared/botTacticsModel.json';
-import { CHARACTERS, DASH, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Team, type TeamLayout } from '../../shared/content.ts';
+import { CHARACTERS, DASH, FRAG, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Loadout, type Team, type TeamLayout } from '../../shared/content.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import { settleSmoke } from '../../shared/grenade.ts';
 import { lineOfSight, type Vec3 } from '../../shared/map.ts';
@@ -15,7 +15,7 @@ import { Match, type Controller } from '../../shared/match.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { forward, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
 
-export const PRIV_SIZE = 46;
+export const PRIV_SIZE = 54;
 const TACTICS = learnedTactics(tacticsModel.weights, tacticsModel.margin);
 const clamp = (x: number, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -27,26 +27,57 @@ export type OpponentSpec =
 export interface MatchSpec {
   map: string; layout: TeamLayout; team: Team; seconds: number; clockStart: number; seed: number;
   opponent: OpponentSpec; opponentName: string;
-  /** Curriculum: start both teams 6-22 m apart with a clear line, instead of at their spawns. */
+  /** Curriculum: start both teams 4-28 m apart with a clear line, instead of at their spawns. The spread covers
+   * shotgun and blade range as well as sniper range, so the held weapon is often the wrong one. */
   encounter?: boolean;
   /** Training-only spawn drill: rival waits until noticed, hit, or the opening expires. */
   stationaryOpening?: boolean;
   /** Curriculum: a fresh smoke at the start, with the rival just inside its near rim ('edge') or the cloud
    * across the line between the teams ('between'). Implies an encounter start. */
   smoke?: 'edge' | 'between';
+  /** Curriculum: the learner's team starts in a fight where the held weapon is the wrong one: a sniper at 4-10 m,
+   * a shotgun at 15-28 m, a shotgun as the spare at 3-7 m, or an empty magazine at 6-20 m. Swaps matter in only
+   * a few percent of ordinary play; these starts give the policy enough of them to learn from. Implies an encounter. */
+  loadout?: LoadoutStart;
+}
+
+export type LoadoutStart = 'sniper' | 'shotgun' | 'spareShotgun' | 'empty';
+const LOADOUT_RANGE: Record<LoadoutStart, [number, number]> = { sniper: [4, 10], shotgun: [15, 28], spareShotgun: [3, 7], empty: [6, 20] };
+
+function giveLoadout(m: Match, id: string, start: LoadoutStart, random: () => number) {
+  const p = m.player(id)!, slot = m.slots.get(id)!;
+  const pick = <T,>(xs: readonly T[]) => xs[Math.min(xs.length - 1, Math.floor(random() * xs.length))];
+  const melee = p.loadout[2];
+  const loadout: Loadout = start === 'sniper' ? ['longnight', pick(['lumen', 'halo', 'firefly', 'corona'] as const), melee]
+    : start === 'shotgun' ? ['corona', pick(['lumen', 'halo', 'firefly', 'longnight'] as const), melee]
+    : start === 'spareShotgun' ? [pick(['lumen', 'halo', 'firefly', 'longnight'] as const), 'corona', melee]
+    : [p.loadout[0], p.loadout[1], melee];
+  p.loadout = loadout; slot.info.loadout = [...loadout] as Loadout;
+  Object.assign(p, { weaponSlot: 0, weapon: loadoutWeapon(loadout, 0), reload: 0, ammo: WEAPONS.map(w => w.mag) });
+  if (start === 'empty') p.ammo[p.weapon] = 0;
 }
 
 export interface Rewards {
   kill: number; death: number; team: number; dealt: number; taken: number; win: number;
   approach: number; aim: number; onTarget: number; stuck: number;
-  /** Annealed exploration bonus for the ability and the throw (logit units). */
+  /** Annealed exploration bonus for the ability and, unless throwBonus is set, the throw (logit units). */
   keyBonus: number;
+  /** Annealed exploration bonus for a fitting throw (logit units); defaults to keyBonus. */
+  throwBonus?: number;
+  /** Annealed exploration bonus for jumping while a climbable ledge is ahead and the body is not moving forward. */
+  jumpBonus?: number;
+  /** Annealed exploration bonus for a weapon slot that plausibly suits the moment better (logit units). */
+  slotBonus: number;
+  /** Potential-based shaping on the held weapon: -weapon while an enemy is noticed and the held weapon is one a
+   * player would put away (see wrongWeapon), so a swap to a fitting weapon pays at once and a swap away from one
+   * costs at once. As potential shaping it leaves the optimal policy unchanged (Ng et al., 1999). */
+  weapon?: number;
   /** Behaviour costs while searching (no enemy noticed for a second): turning faster than 1.5 rad/s,
    * looping (3 s of travel that went nowhere), walking into a wall, and going long without any contact. */
   spin: number; loop: number; wall: number; idle: number;
 }
 export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01, keyBonus: 0,
-  spin: 0, loop: 0, wall: 0, idle: 0 };
+  slotBonus: 0, spin: 0, loop: 0, wall: 0, idle: 0 };
 
 /** Curriculum sparring partner: the rule-based bot's movement with very slow, inaccurate shooting. */
 const SPARRING = { reaction: 90, aimRate: .03, aimError: .12, fireCone: .03, settle: .4, lag: 12, burst: [4, 8] as [number, number],
@@ -64,24 +95,54 @@ export function loadModel(path: string): NeuralPolicyModel {
 }
 
 /** Training-time transform of the logits before sampling (tools/arena_rl.py mirrors it). An additive,
- * annealed bonus makes the policy try the ability when it is ready and an enemy is noticed, and a throw when
- * it is ready with the enemy 8 m or more away. Additive, so gradients reach the policy's own logits (a clamped
- * floor passes none); the trainer anneals `bonus` to 0, and play never applies it. */
-const ABILITY_READY = 76, UTILITY_READY = 79;
-export function explorationLogits(raw: readonly number[], obs: readonly number[], bonus = 0): number[] {
+ * annealed bonus makes the policy try what a moment plausibly calls for, so self-play can find out whether it pays:
+ * the ability when it is ready and an enemy is noticed; a frag when one is ready and the enemy is 7-20 m away
+ * (past its own blast); a smoke when hurt below half health; and a weapon slot that suits the moment better
+ * (the other gun when the held one is empty, or when the range is wrong for a sniper or a shotgun). Additive, so
+ * gradients reach the policy's own logits (a clamped floor passes none); the trainer anneals the bonuses to 0,
+ * and play never applies them. Only the actor's own observation is read. */
+const ABILITY_READY = 76, UTILITY_READY = 79, UTILITY_SMOKE = 80, SLOTS = 81, CURRENT = 93, CLIMB = 112;
+type GunKind = 'melee' | 'shotgun' | 'sniper' | 'rifle';
+function gunKind(obs: readonly number[], slot: number): GunKind {
+  const at = SLOTS + 4 * slot;
+  if (obs[at] > 0) return 'melee';
+  if (obs[at + 1] > 0) return 'rifle';
+  return obs[at + 2] < .1 ? 'shotgun' : obs[at + 2] > .9 ? 'sniper' : 'rifle';
+}
+export function explorationLogits(raw: readonly number[], obs: readonly number[], bonus = 0, slotBonus = 0, throwBonus = bonus,
+  jumpBonus = 0): number[] {
   const logits = raw.slice();
-  if (!bonus || !(obs[0] > 0)) return logits;
-  if (obs[ABILITY_READY] > 0) logits[7] += bonus;
-  if (obs[UTILITY_READY] > 0 && obs[3] * 45 >= 8) logits[10] += bonus;
+  // A ledge a jump would climb straight ahead or 45 degrees either side, and hardly any forward speed.
+  if (jumpBonus && Math.max(obs[CLIMB + 7], obs[CLIMB], obs[CLIMB + 1]) > 0 && Math.abs(obs[6]) < .15) logits[5] += jumpBonus;
+  const contact = obs[0] > 0, distance = obs[3] * 45;
+  if (contact) {
+    if (bonus && obs[ABILITY_READY] > 0) logits[7] += bonus;
+    if (throwBonus && obs[UTILITY_READY] > 0 && (obs[UTILITY_SMOKE] > 0 ? obs[5] < .5 && distance >= 5 : distance >= 7 && distance <= 20)) logits[10] += throwBonus;
+  }
+  if (slotBonus) {
+    let current = 0;
+    for (let i = 1; i < 3; i++) if (obs[CURRENT + i] > obs[CURRENT + current]) current = i;
+    const held = gunKind(obs, current);
+    for (let slot = 0; slot < 3; slot++) {
+      const kind = gunKind(obs, slot);
+      if (slot === current || kind === 'melee' || !(obs[SLOTS + 4 * slot + 3] > 0)) continue;
+      const better = held === 'melee' ? !contact || distance > 4
+        : !(obs[8] > 0) ||
+          (contact && ((held === 'sniper' && distance < 12 && kind !== 'sniper') || (held === 'shotgun' && distance > 12 && kind !== 'shotgun') ||
+            (kind === 'shotgun' && distance < 6 && held !== 'shotgun') || (kind === 'sniper' && distance > 28 && held !== 'sniper')));
+      if (better) logits[11 + slot] += slotBonus;
+    }
+  }
   return logits;
 }
 
 /** Sample from the training distribution: Gaussian axes (pre-tanh), Bernoulli keys, categorical slot. */
-export function sampler(axisStd: readonly number[], random: () => number, record?: (logits: number[], action: NeuralAction, raw: number[]) => void, bonus = 0) {
+export function sampler(axisStd: readonly number[], random: () => number, record?: (logits: number[], action: NeuralAction, raw: number[]) => void, bonus = 0,
+  slotBonus = 0, throwBonus = bonus, jumpBonus = 0) {
   const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
   const BUTTONS = [1, 2, 4, 8, 16, 32, 64];
   return (obs: number[], rawLogits: number[]): NeuralAction => {
-    const logits = explorationLogits(rawLogits, obs, bonus);
+    const logits = explorationLogits(rawLogits, obs, bonus, slotBonus, throwBonus, jumpBonus);
     const axes = logits.slice(0, 4).map((mean, i) => mean + axisStd[i] * normal());
     const keys: number[] = [];
     let buttons = 0;
@@ -160,8 +221,40 @@ export function privileged(match: Match, me: PlayerState): number[] {
   const lineToNearest = enemies[0]?.alive ? Number(lineOfSight(match.map, eye, [enemies[0].x, enemies[0].y + 1.1, enemies[0].z])) : 0;
   out.push(clamp((match.score[me.team] - match.score[other]) / 6), clamp(match.phaseT / MATCH_TICKS, 0, 1),
     alive(me.team) / 2, alive(other) / 2, lineToNearest, Number(me.alive));
+  // Live frags: how close the nearest of mine lies to each enemy (and how soon it goes off), whether each enemy
+  // still carries a frag, and the frag that can hurt me soonest. A good throw is then worth something at once.
+  const frags = match.grenades.filter(g => g.kind === 'frag');
+  const nearest = (x: number, z: number, own: boolean) => {
+    let best: (typeof frags)[number] | null = null, distance = Infinity;
+    for (const g of frags) {
+      if (own ? g.owner !== me.id : g.team === me.team && g.owner !== me.id) continue;
+      const d = Math.hypot(g.x - x, g.z - z);
+      if (d < distance) { distance = d; best = g; }
+    }
+    return best ? [clamp(distance / 12, 0, 1), best.fuse / FRAG.fuse] : [1, 0];
+  };
+  for (let i = 0; i < 2; i++) {
+    const p = enemies[i];
+    if (!p || !p.alive) { out.push(1, 0, 0); continue; }
+    out.push(...nearest(p.x, p.z, true), Number(p.utility === 'frag' && p.utilityCharges > 0));
+  }
+  out.push(...nearest(me.x, me.z, false));
   if (out.length !== PRIV_SIZE) throw Error(`privileged size ${out.length}`);
   return out;
+}
+
+const kindOf = (weapon: number) => WEAPONS[weapon].kind === 'melee' ? 'melee' : WEAPONS[weapon].id === 'corona' ? 'shotgun'
+  : WEAPONS[weapon].id === 'longnight' ? 'sniper' : 'rifle';
+
+/** In a fight at this range, is the held weapon one a player would put away for the other? A sniper inside 10 m
+ * or a shotgun past 15 m when the spare gun is different, an empty gun while the spare is loaded, or a melee
+ * weapon past 5 m while a gun has ammo. Training rewards and the behaviour audit use the same test. */
+export function wrongWeapon(me: PlayerState, distance: number): boolean {
+  const held = kindOf(me.weapon), other = loadoutWeapon(me.loadout, me.weaponSlot === 0 ? 1 : 0), spare = kindOf(other);
+  if (held === 'melee') return distance > 5 && [0, 1].some(slot => (me.ammo[loadoutWeapon(me.loadout, slot)] ?? 0) > 0);
+  if (!((me.ammo[other] ?? 0) > 0)) return false;
+  return (me.ammo[me.weapon] ?? 0) === 0 || (held === 'sniper' && distance < 10 && spare !== 'sniper') ||
+    (held === 'shotgun' && distance > 15 && spare !== 'shotgun');
 }
 
 export function nearestEnemyDistance(match: Match, me: PlayerState): number {
@@ -185,19 +278,21 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   m.phase = 'countdown'; m.phaseT = 1;
   m.step(); m.snapshot();
   m.phaseT = Math.max(TICK_HZ, Math.min(MATCH_TICKS, Math.round(spec.clockStart)));
-  if (spec.encounter || spec.smoke) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random, spec.smoke);
+  if (spec.encounter || spec.smoke || spec.loadout) placeEncounter(m, ids[spec.team], ids[spec.team === 'A' ? 'B' : 'A'], random, spec.smoke, spec.loadout);
+  if (spec.loadout) for (const id of ids[spec.team]) giveLoadout(m, id, spec.loadout, random);
   return { match: m, ids, random };
 }
 
 /** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */
-function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number, smoke?: 'edge' | 'between') {
+function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number, smoke?: 'edge' | 'between', loadout?: LoadoutStart) {
+  const [closest, farthest] = loadout ? LOADOUT_RANGE[loadout] : smoke ? [6, 22] : [4, 28];
   const nav = navFor(m), nodes = nav.nodes.filter(n => n.links.length >= 4);
   const eye = (n: { x: number; y: number; z: number }): Vec3 => [n.x, n.y + m.map.eye, n.z];
   for (let attempt = 0; attempt < 400; attempt++) {
     const a = nodes[Math.floor(random() * nodes.length)];
     const b = nodes[Math.floor(random() * nodes.length)];
     const d = Math.hypot(a.x - b.x, a.z - b.z);
-    if (d < 6 || d > 22 || Math.abs(a.y - b.y) > 1.5 || !lineOfSight(m.map, eye(a), eye(b))) continue;
+    if (d < closest || d > farthest || Math.abs(a.y - b.y) > 1.5 || !lineOfSight(m.map, eye(a), eye(b))) continue;
     const near = (c: typeof a) => {
       for (let k = 0; k < 40; k++) {
         const n = nodes[Math.floor(random() * nodes.length)];
