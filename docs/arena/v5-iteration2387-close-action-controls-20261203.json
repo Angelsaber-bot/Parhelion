@@ -1,0 +1,762 @@
+{
+ "checkpoint": 2387,
+ "release": 3,
+ "candidateSHA256": "6a4cf19b2b21973dd1ec599918e97e28d264a1a2d08f71cd4d049adbdabd014e",
+ "incumbentSHA256": "fb9f980828d5143c598bd1c092dc2ca1b744f07487308e7f016f831d670bb631",
+ "seeds": [
+  820410377,
+  932618341,
+  156133461,
+  637611139
+ ],
+ "realMatchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "methods": "Eight paired encounter positions per map per seed, both seats and both strafe directions plus stationary opponents. Turn is absolute yaw travel and lateral motion is world displacement projected on pilot right; rates cover alive ticks in the first half second. Shot measurement uses simulation shot events; damage measurement uses positive hit receipts. Selective substitutions replace candidate raw action logits from release 3 evaluated on its own copy of the same observation history. Both actors have the same deterministic play decoder. Only diagnostic, no policy substitutions in the game or training.",
+ "logitChannels": {
+  "trigger": [
+   4
+  ],
+  "look": [
+   0,
+   1
+  ],
+  "move": [
+   2,
+   3
+  ],
+  "keys": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "slots": [
+   11,
+   12,
+   13
+  ]
+ },
+ "controls": "Unmodified candidate reproduced all traces, full replacement exactly reproduced release 3. Both actors reproduced all previously recorded damage counts on overlapping seeds.",
+ "results": {
+  "release3": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 62,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 62,
+    "firstGunByHalfSecond": {
+     "corona": 62
+    },
+    "observedTicksFirstHalfSecond": 1827,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.49956549388400595,
+    "meanLateralMetersPerObservedSecond": 2.5012675553307413
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 107,
+    "firstDamageByTwoSeconds": 128,
+    "shotByHalfSecond": 109,
+    "firstGunByHalfSecond": {
+     "corona": 109
+    },
+    "observedTicksFirstHalfSecond": 3720,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6830188461945216,
+    "meanLateralMetersPerObservedSecond": 2.431416042095803
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 51,
+    "firstGunByHalfSecond": {
+     "longnight": 51
+    },
+    "observedTicksFirstHalfSecond": 1403,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6947329026152955,
+    "meanLateralMetersPerObservedSecond": 1.8068438228945625
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 75,
+    "firstDamageByTwoSeconds": 116,
+    "shotByHalfSecond": 76,
+    "firstGunByHalfSecond": {
+     "longnight": 76
+    },
+    "observedTicksFirstHalfSecond": 3151,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9016378147670343,
+    "meanLateralMetersPerObservedSecond": 1.9593171468111317
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 55,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 58,
+    "firstGunByHalfSecond": {
+     "halo": 58
+    },
+    "observedTicksFirstHalfSecond": 1912,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5890012405126444,
+    "meanLateralMetersPerObservedSecond": 2.367531111261013
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 79,
+    "firstDamageByTwoSeconds": 111,
+    "shotByHalfSecond": 86,
+    "firstGunByHalfSecond": {
+     "halo": 86
+    },
+    "observedTicksFirstHalfSecond": 3824,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7587355064419599,
+    "meanLateralMetersPerObservedSecond": 2.251163396256
+   }
+  },
+  "iteration2263": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 53,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 53,
+    "firstGunByHalfSecond": {
+     "corona": 53
+    },
+    "observedTicksFirstHalfSecond": 1848,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5229159697378144,
+    "meanLateralMetersPerObservedSecond": 1.7526314222080996
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 68,
+    "firstDamageByTwoSeconds": 124,
+    "shotByHalfSecond": 68,
+    "firstGunByHalfSecond": {
+     "corona": 68
+    },
+    "observedTicksFirstHalfSecond": 3772,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7529623857927785,
+    "meanLateralMetersPerObservedSecond": 1.8226159125869645
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 46,
+    "firstDamageByTwoSeconds": 59,
+    "shotByHalfSecond": 46,
+    "firstGunByHalfSecond": {
+     "longnight": 46
+    },
+    "observedTicksFirstHalfSecond": 1399,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7088031390495915,
+    "meanLateralMetersPerObservedSecond": 1.6200733211482463
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 68,
+    "firstDamageByTwoSeconds": 114,
+    "shotByHalfSecond": 68,
+    "firstGunByHalfSecond": {
+     "longnight": 68
+    },
+    "observedTicksFirstHalfSecond": 3119,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9449066594653843,
+    "meanLateralMetersPerObservedSecond": 1.7673182266449547
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 57,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 57,
+    "firstGunByHalfSecond": {
+     "halo": 57
+    },
+    "observedTicksFirstHalfSecond": 1888,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5850077036288419,
+    "meanLateralMetersPerObservedSecond": 1.9119130274565157
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 80,
+    "firstDamageByTwoSeconds": 114,
+    "shotByHalfSecond": 83,
+    "firstGunByHalfSecond": {
+     "halo": 83
+    },
+    "observedTicksFirstHalfSecond": 3820,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7769726556218256,
+    "meanLateralMetersPerObservedSecond": 1.9449820796065211
+   }
+  },
+  "iteration2387": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 52,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "corona": 52
+    },
+    "observedTicksFirstHalfSecond": 1787,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5775688039020553,
+    "meanLateralMetersPerObservedSecond": 2.3272864476833055
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 91,
+    "firstDamageByTwoSeconds": 123,
+    "shotByHalfSecond": 91,
+    "firstGunByHalfSecond": {
+     "corona": 91
+    },
+    "observedTicksFirstHalfSecond": 3685,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7741735232274143,
+    "meanLateralMetersPerObservedSecond": 2.2687868923289525
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 50,
+    "firstDamageByTwoSeconds": 61,
+    "shotByHalfSecond": 50,
+    "firstGunByHalfSecond": {
+     "longnight": 50
+    },
+    "observedTicksFirstHalfSecond": 1428,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7220159042251523,
+    "meanLateralMetersPerObservedSecond": 1.7774673513588413
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 72,
+    "firstDamageByTwoSeconds": 119,
+    "shotByHalfSecond": 73,
+    "firstGunByHalfSecond": {
+     "longnight": 73
+    },
+    "observedTicksFirstHalfSecond": 3101,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9516867178395626,
+    "meanLateralMetersPerObservedSecond": 1.884051775449388
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "halo": 52
+    },
+    "observedTicksFirstHalfSecond": 1910,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6339890497451446,
+    "meanLateralMetersPerObservedSecond": 2.4249963720472314
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 71,
+    "firstDamageByTwoSeconds": 116,
+    "shotByHalfSecond": 81,
+    "firstGunByHalfSecond": {
+     "halo": 81
+    },
+    "observedTicksFirstHalfSecond": 3827,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7943669577653539,
+    "meanLateralMetersPerObservedSecond": 2.2609013930519355
+   }
+  },
+  "trigger": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "corona": 52
+    },
+    "observedTicksFirstHalfSecond": 1798,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5795749029319501,
+    "meanLateralMetersPerObservedSecond": 2.335702401444276
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 91,
+    "firstDamageByTwoSeconds": 123,
+    "shotByHalfSecond": 91,
+    "firstGunByHalfSecond": {
+     "corona": 91
+    },
+    "observedTicksFirstHalfSecond": 3685,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7742358200175036,
+    "meanLateralMetersPerObservedSecond": 2.2693145848078258
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 50,
+    "firstDamageByTwoSeconds": 61,
+    "shotByHalfSecond": 50,
+    "firstGunByHalfSecond": {
+     "longnight": 50
+    },
+    "observedTicksFirstHalfSecond": 1428,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7220159042251523,
+    "meanLateralMetersPerObservedSecond": 1.7774673513588413
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 72,
+    "firstDamageByTwoSeconds": 119,
+    "shotByHalfSecond": 73,
+    "firstGunByHalfSecond": {
+     "longnight": 73
+    },
+    "observedTicksFirstHalfSecond": 3101,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9516867178395626,
+    "meanLateralMetersPerObservedSecond": 1.884051775449388
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "halo": 52
+    },
+    "observedTicksFirstHalfSecond": 1910,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6344612700377341,
+    "meanLateralMetersPerObservedSecond": 2.42787763495731
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 70,
+    "firstDamageByTwoSeconds": 116,
+    "shotByHalfSecond": 78,
+    "firstGunByHalfSecond": {
+     "halo": 78
+    },
+    "observedTicksFirstHalfSecond": 3827,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.794643697701947,
+    "meanLateralMetersPerObservedSecond": 2.2627117464602993
+   }
+  },
+  "look": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 57,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 57,
+    "firstGunByHalfSecond": {
+     "corona": 57
+    },
+    "observedTicksFirstHalfSecond": 1743,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.48634279978421513,
+    "meanLateralMetersPerObservedSecond": 2.375627364857927
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 88,
+    "firstDamageByTwoSeconds": 126,
+    "shotByHalfSecond": 88,
+    "firstGunByHalfSecond": {
+     "corona": 88
+    },
+    "observedTicksFirstHalfSecond": 3704,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6848660314641019,
+    "meanLateralMetersPerObservedSecond": 2.210454137201699
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 51,
+    "firstGunByHalfSecond": {
+     "longnight": 51
+    },
+    "observedTicksFirstHalfSecond": 1415,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6727709367213351,
+    "meanLateralMetersPerObservedSecond": 1.7865333993359327
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 64,
+    "firstDamageByTwoSeconds": 114,
+    "shotByHalfSecond": 67,
+    "firstGunByHalfSecond": {
+     "longnight": 67
+    },
+    "observedTicksFirstHalfSecond": 3202,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.8925722307986909,
+    "meanLateralMetersPerObservedSecond": 1.9578589568744353
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 54,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 57,
+    "firstGunByHalfSecond": {
+     "halo": 57
+    },
+    "observedTicksFirstHalfSecond": 1906,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5996358468783896,
+    "meanLateralMetersPerObservedSecond": 2.498608651033377
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 68,
+    "firstDamageByTwoSeconds": 113,
+    "shotByHalfSecond": 74,
+    "firstGunByHalfSecond": {
+     "halo": 74
+    },
+    "observedTicksFirstHalfSecond": 3832,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7740062948067956,
+    "meanLateralMetersPerObservedSecond": 2.293164427441483
+   }
+  },
+  "trigger-look": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 57,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 57,
+    "firstGunByHalfSecond": {
+     "corona": 57
+    },
+    "observedTicksFirstHalfSecond": 1754,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.4879497003867523,
+    "meanLateralMetersPerObservedSecond": 2.3812391102759753
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 89,
+    "firstDamageByTwoSeconds": 126,
+    "shotByHalfSecond": 90,
+    "firstGunByHalfSecond": {
+     "corona": 90
+    },
+    "observedTicksFirstHalfSecond": 3704,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.684081743517877,
+    "meanLateralMetersPerObservedSecond": 2.211871023867486
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 51,
+    "firstGunByHalfSecond": {
+     "longnight": 51
+    },
+    "observedTicksFirstHalfSecond": 1415,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6727709367213351,
+    "meanLateralMetersPerObservedSecond": 1.7865333993359327
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 64,
+    "firstDamageByTwoSeconds": 114,
+    "shotByHalfSecond": 67,
+    "firstGunByHalfSecond": {
+     "longnight": 67
+    },
+    "observedTicksFirstHalfSecond": 3202,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.8925722307986909,
+    "meanLateralMetersPerObservedSecond": 1.9578589568744353
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 54,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 56,
+    "firstGunByHalfSecond": {
+     "halo": 56
+    },
+    "observedTicksFirstHalfSecond": 1906,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6003250036599372,
+    "meanLateralMetersPerObservedSecond": 2.5002588742676113
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 68,
+    "firstDamageByTwoSeconds": 114,
+    "shotByHalfSecond": 73,
+    "firstGunByHalfSecond": {
+     "halo": 73
+    },
+    "observedTicksFirstHalfSecond": 3832,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7737704711423868,
+    "meanLateralMetersPerObservedSecond": 2.295173403652748
+   }
+  },
+  "move": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 53,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 53,
+    "firstGunByHalfSecond": {
+     "corona": 53
+    },
+    "observedTicksFirstHalfSecond": 1771,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5946193132142145,
+    "meanLateralMetersPerObservedSecond": 2.4485282199603606
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 95,
+    "firstDamageByTwoSeconds": 123,
+    "shotByHalfSecond": 95,
+    "firstGunByHalfSecond": {
+     "corona": 95
+    },
+    "observedTicksFirstHalfSecond": 3681,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7748454686353742,
+    "meanLateralMetersPerObservedSecond": 2.366479436520521
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 48,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 49,
+    "firstGunByHalfSecond": {
+     "longnight": 49
+    },
+    "observedTicksFirstHalfSecond": 1450,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7470926293346769,
+    "meanLateralMetersPerObservedSecond": 1.7992056140606354
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 76,
+    "firstDamageByTwoSeconds": 118,
+    "shotByHalfSecond": 79,
+    "firstGunByHalfSecond": {
+     "longnight": 79
+    },
+    "observedTicksFirstHalfSecond": 3123,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9509869746473065,
+    "meanLateralMetersPerObservedSecond": 1.8481088124191019
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 54,
+    "firstDamageByTwoSeconds": 62,
+    "shotByHalfSecond": 56,
+    "firstGunByHalfSecond": {
+     "halo": 56
+    },
+    "observedTicksFirstHalfSecond": 1920,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6225127533993479,
+    "meanLateralMetersPerObservedSecond": 2.266620115112002
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 79,
+    "firstDamageByTwoSeconds": 113,
+    "shotByHalfSecond": 89,
+    "firstGunByHalfSecond": {
+     "halo": 89
+    },
+    "observedTicksFirstHalfSecond": 3840,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7749814547493745,
+    "meanLateralMetersPerObservedSecond": 2.190665190491282
+   }
+  },
+  "keys": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 57,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 57,
+    "firstGunByHalfSecond": {
+     "corona": 57
+    },
+    "observedTicksFirstHalfSecond": 1771,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5816890708564344,
+    "meanLateralMetersPerObservedSecond": 2.4386530722217015
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 96,
+    "firstDamageByTwoSeconds": 123,
+    "shotByHalfSecond": 96,
+    "firstGunByHalfSecond": {
+     "corona": 96
+    },
+    "observedTicksFirstHalfSecond": 3686,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7818640978092574,
+    "meanLateralMetersPerObservedSecond": 2.332441492665042
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 50,
+    "firstDamageByTwoSeconds": 61,
+    "shotByHalfSecond": 50,
+    "firstGunByHalfSecond": {
+     "longnight": 50
+    },
+    "observedTicksFirstHalfSecond": 1428,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7220159042251523,
+    "meanLateralMetersPerObservedSecond": 1.7774673513588413
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 72,
+    "firstDamageByTwoSeconds": 119,
+    "shotByHalfSecond": 73,
+    "firstGunByHalfSecond": {
+     "longnight": 73
+    },
+    "observedTicksFirstHalfSecond": 3101,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9516867178395626,
+    "meanLateralMetersPerObservedSecond": 1.884051775449388
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 49,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "halo": 52
+    },
+    "observedTicksFirstHalfSecond": 1910,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6332438277070154,
+    "meanLateralMetersPerObservedSecond": 2.428726511879136
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 71,
+    "firstDamageByTwoSeconds": 115,
+    "shotByHalfSecond": 80,
+    "firstGunByHalfSecond": {
+     "halo": 80
+    },
+    "observedTicksFirstHalfSecond": 3827,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7930509368626314,
+    "meanLateralMetersPerObservedSecond": 2.2612156377396966
+   }
+  },
+  "slots": {
+   "blackflag/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 52,
+    "firstDamageByTwoSeconds": 64,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "corona": 52
+    },
+    "observedTicksFirstHalfSecond": 1787,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.5775688039020553,
+    "meanLateralMetersPerObservedSecond": 2.3272864476833055
+   },
+   "blackflag/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 91,
+    "firstDamageByTwoSeconds": 123,
+    "shotByHalfSecond": 91,
+    "firstGunByHalfSecond": {
+     "corona": 91
+    },
+    "observedTicksFirstHalfSecond": 3685,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7741735232274143,
+    "meanLateralMetersPerObservedSecond": 2.2687868923289525
+   },
+   "frostcourt/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 50,
+    "firstDamageByTwoSeconds": 61,
+    "shotByHalfSecond": 50,
+    "firstGunByHalfSecond": {
+     "longnight": 50
+    },
+    "observedTicksFirstHalfSecond": 1428,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7220159042251523,
+    "meanLateralMetersPerObservedSecond": 1.7774673513588413
+   },
+   "frostcourt/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 72,
+    "firstDamageByTwoSeconds": 119,
+    "shotByHalfSecond": 73,
+    "firstGunByHalfSecond": {
+     "longnight": 73
+    },
+    "observedTicksFirstHalfSecond": 3101,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.9516867178395626,
+    "meanLateralMetersPerObservedSecond": 1.884051775449388
+   },
+   "homeward/still": {
+    "trials": 64,
+    "firstDamageByHalfSecond": 51,
+    "firstDamageByTwoSeconds": 63,
+    "shotByHalfSecond": 52,
+    "firstGunByHalfSecond": {
+     "halo": 52
+    },
+    "observedTicksFirstHalfSecond": 1910,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.6339890497451446,
+    "meanLateralMetersPerObservedSecond": 2.4249963720472314
+   },
+   "homeward/strafe": {
+    "trials": 128,
+    "firstDamageByHalfSecond": 71,
+    "firstDamageByTwoSeconds": 116,
+    "shotByHalfSecond": 81,
+    "firstGunByHalfSecond": {
+     "halo": 81
+    },
+    "observedTicksFirstHalfSecond": 3827,
+    "meanAbsoluteYawRadiansPerObservedSecond": 0.7943669577653539,
+    "meanLateralMetersPerObservedSecond": 2.2609013930519355
+   }
+  }
+ },
+ "directHumanHoldoutScored": false
+}
