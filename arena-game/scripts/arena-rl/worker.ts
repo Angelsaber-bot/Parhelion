@@ -136,6 +136,15 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   });
   const teamOf = (id: string): Team | undefined => ids.A.includes(id) ? 'A' : ids.B.includes(id) ? 'B' : undefined;
   const stats = { A: teamStats(), B: teamStats() };
+  const other: Team = spec.team === 'A' ? 'B' : 'A';
+  const waiting = learner.kind === 'train' && spec.stationaryOpening && spec.layout === '1v1' && spec.opponent.kind !== 'self'
+    ? m.slots.get(ids[other][0]) : undefined;
+  const pilot = seats.get(ids[spec.team][0]);
+  const rivalController = waiting?.controller;
+  const start = m.tick;
+  const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
+  let stationaryOpeningTicks = 0;
+  if (waiting) waiting.controller = undefined;
   const end = m.tick + spec.seconds * TICK;
   let lastScore = { ...m.score };
   let seen = 0, liveTicks = 0, moving = 0, stuck = 0, abilities = 0, throws = 0, swaps = 0;
@@ -167,6 +176,12 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         }
       }
     }
+    if (waiting && !waiting.controller) {
+      stationaryOpeningTicks = m.tick - start;
+      if (pilot?.obs.at(-1)?.[0] || stats[other].taken > 0 || stationaryOpeningTicks >= waitLimit) {
+        waiting.controller = rivalController;
+      }
+    }
     if (m.score.A !== lastScore.A || m.score.B !== lastScore.B) {
       for (const seat of seats.values()) {
         if (!seat.rew.length) continue;
@@ -193,7 +208,6 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     void seen;
   }
   const ended = m.phase !== 'live';
-  const other: Team = spec.team === 'A' ? 'B' : 'A';
   const margin = m.score[spec.team] - m.score[other];
   for (const seat of seats.values()) {
     if (!seat.rew.length) continue;
@@ -205,7 +219,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     } else seat.flags[k] |= 4;
   }
   return { seats: [...seats.values()], result: { map: spec.map, layout: spec.layout, team: spec.team, opponent: spec.opponentName,
-    margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps, mine: stats[spec.team], theirs: stats[other] } };
+    ...(waiting ? { stationaryOpeningTicks } : {}), margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps, mine: stats[spec.team], theirs: stats[other] } };
 }
 
 /** Kickstarting data: a frozen earlier policy plays; the version 5 observer records what the student would see. */

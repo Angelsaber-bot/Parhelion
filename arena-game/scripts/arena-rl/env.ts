@@ -29,6 +29,8 @@ export interface MatchSpec {
   opponent: OpponentSpec; opponentName: string;
   /** Curriculum: start both teams 6-22 m apart with a clear line, instead of at their spawns. */
   encounter?: boolean;
+  /** Training-only spawn drill: rival waits until noticed, hit, or the opening expires. */
+  stationaryOpening?: boolean;
   /** Curriculum: a fresh smoke at the start, with the rival just inside its near rim ('edge') or the cloud
    * across the line between the teams ('between'). Implies an encounter start. */
   smoke?: 'edge' | 'between';

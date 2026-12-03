@@ -384,6 +384,8 @@ def practice_spawn_pair(specs, iteration):
     first, second = starts[:2]
     # Keep equipment, clock, league opponent and training seed identical across the two legs.
     shared = {**specs[first], "map": ("orleans", "suntemple")[iteration % 2]}
+    if iteration % 4 < 2:
+        shared["stationaryOpening"] = True
     specs[first] = {**shared, "team": "A"}
     specs[second] = {**shared, "team": "B"}
 
@@ -689,7 +691,8 @@ def train(args):
             if iteration + 1 < args.iterations and not evaluating and not out_of_time:
                 pending = launch(iteration + 1)
             for r in results:
-                league.observe(r["opponent"], r["margin"])
+                if "stationaryOpeningTicks" not in r:
+                    league.observe(r["opponent"], r["margin"])
             obs = torch.cat([p[0] for p in parts])
             pr = torch.cat([p[1] for p in parts])
             act = torch.cat([p[2] for p in parts])
