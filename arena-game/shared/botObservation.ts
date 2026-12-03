@@ -112,7 +112,7 @@ class Heap {
 }
 
 /** Multi-source Dijkstra over the walkable grid, run backwards so every node knows its route length. */
-function distanceField(nav: NavGrid, sources: readonly NavNode[]): Float64Array {
+export function distanceField(nav: NavGrid, sources: readonly NavNode[]): Float64Array {
   // Float64: a float32 store rounds up and would re-relax the same node forever.
   const dist = new Float64Array(nav.nodes.length).fill(Infinity);
   // Reverse links: the field must give the cost of walking *to* the sources.

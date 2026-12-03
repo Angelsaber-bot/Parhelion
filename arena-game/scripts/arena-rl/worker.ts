@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { greedyAction, neuralBotControl, seededRandom } from '../../shared/botNeuralControl.ts';
-import { botObserver, V5_FEATURE_COUNT, V5_FEATURES } from '../../shared/botObservation.ts';
+import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES } from '../../shared/botObservation.ts';
 import { wrapAngle } from '../../shared/humanCombat.ts';
 
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
@@ -13,7 +13,8 @@ const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
 import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
 import { aimDir, type Input, type PlayerState } from '../../shared/sim.ts';
-import { raycastMap } from '../../shared/map.ts';
+import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
+import { navFor } from '../../shared/botLocomotion.ts';
 import {
   createMatch, DEFAULT_REWARDS, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, TICK, wrongWeapon, type MatchSpec, type Rewards,
@@ -120,6 +121,18 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
 
 function teamStats() { return { kills: 0, deaths: 0, dealt: 0, taken: 0, shots: 0, hits: 0, heads: 0 }; }
 
+// Reward-only route to a clear view of the stationary rival. The actor still sees its usual observations.
+function distanceToSightline(match: Match, target: PlayerState) {
+  const nav = navFor(match);
+  const chest: Vec3 = [target.x, target.y + 1.1, target.z];
+  const visible = nav.nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
+  const field = distanceField(nav, visible);
+  return (me: PlayerState) => {
+    const node = nav.nearest(me.x, me.y, me.z);
+    return node ? field[node.id] / 80 : Infinity;
+  };
+}
+
 function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | null, rewards: Rewards,
   learner: { kind: 'train' } | { kind: 'eval'; path: string; sample: boolean }) {
   const seats = new Map<string, Seat>();
@@ -146,6 +159,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     ? m.slots.get(ids[other][0]) : undefined;
   const pilot = seats.get(ids[spec.team][0]);
   const rivalController = waiting?.controller;
+  const sightlineDistance = waiting && spec.map === 'frostcourt' ? distanceToSightline(m, waiting.state) : undefined;
   const start = m.tick;
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
   let stationaryOpeningTicks = 0;
@@ -208,8 +222,9 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         scoredDecisions = pilot.obs.length;
         const row = pilot.obs[scoredDecisions - 1];
         if (pilot.flags[scoredDecisions - 1] & 1) bestRouteDistance = undefined;
-        if (row[FRONT_SIN] || row[FRONT_COS]) {
-          const distance = row[FRONT_DISTANCE];
+        const distance = sightlineDistance ? sightlineDistance(m.player(ids[spec.team][0])!)
+          : (row[FRONT_SIN] || row[FRONT_COS]) ? row[FRONT_DISTANCE] : Infinity;
+        if (Number.isFinite(distance)) {
           if (bestRouteDistance === undefined) bestRouteDistance = distance;
           else if (distance < bestRouteDistance) {
             pilot.rew[scoredDecisions - 2] += rewards.approach * (bestRouteDistance - distance);
