@@ -151,7 +151,16 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   let stationaryOpeningTicks = 0;
   let bestRouteDistance: number | undefined;
   let scoredDecisions = 0;
-  if (waiting) waiting.controller = undefined;
+  if (waiting) {
+    waiting.controller = undefined;
+    // Half the mirrored waiting drills start with the learner looking off the spawn heading.
+    // Use the same angular offset on both sides without consuming any action or equipment RNG.
+    if (spec.seed % 2) {
+      const me = m.player(ids[spec.team][0])!;
+      const offset = (seededRandom(spec.seed)() - .5) * Math.PI * 1.8;
+      me.yaw = wrapAngle(me.yaw + offset);
+    }
+  }
   const end = m.tick + spec.seconds * TICK;
   let lastScore = { ...m.score };
   let seen = 0, liveTicks = 0, moving = 0, stuck = 0, abilities = 0, throws = 0, swaps = 0;
