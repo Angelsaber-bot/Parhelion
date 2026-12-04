@@ -226,7 +226,9 @@ def record(args):
             c, l = routes["candidate"], routes["live"]
             lines.append(f"- Route audit, candidate / live: opening spread at 6 s {c['openingSpread6s']} / {l['openingSpread6s']} m, "
                          f"same opening route {c['sameRouteAt6s']} / {l['sameRouteAt6s']}, "
-                         f"closing on a lost enemy {c['lostSightApproachMps']} / {l['lostSightApproachMps']} m/s"
+                         f"closing on a lost enemy {c['lostSightApproachMps']} / {l['lostSightApproachMps']} m/s, "
+                         f"far enemy on screen: faced in 1.5 s {c.get('farFaced')} / {l.get('farFaced')}, "
+                         f"fired in 2 s {c.get('farFired2s')} / {l.get('farFired2s')}"
                          + (f"; worse: {', '.join(routes['worse'])}" if routes["worse"] else ""))
     if release.get("published"):
         number = (read_json(out / "candidate.json", {}) or {}).get("release")

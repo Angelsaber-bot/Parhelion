@@ -47,6 +47,9 @@ export interface MatchSpec {
   /** Curriculum (1v1): the teams start in sight; the rival then walks out of the learner's sight to a spot 3-10 m
    * away and waits there, so the learner has to go where it was last seen (see retreatController). */
   lostContact?: boolean;
+  /** Curriculum: an encounter start 30-60 m apart, roughly facing each other with a clear line, so long-range
+   * sightings (noticing a far enemy, turning to it, picking a weapon that reaches, firing) get practice. */
+  far?: boolean;
   /** Distillation only: the acting policy samples its controls the way training rollouts do. */
   noisy?: boolean;
 }
@@ -360,7 +363,7 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   const other = ids[spec.team === 'A' ? 'B' : 'A'];
   const ledgeTop = spec.ledge ? placeLedge(m, ids[spec.team], other, random) : null;
   if (ledgeTop === null && (spec.encounter || spec.smoke || spec.loadout))
-    placeEncounter(m, ids[spec.team], other, random, spec.smoke, spec.loadout);
+    placeEncounter(m, ids[spec.team], other, random, spec.smoke, spec.loadout, spec.far);
   if (spec.loadout) for (const id of ids[spec.team]) giveLoadout(m, id, spec.loadout, random);
   const retreat = spec.lostContact && spec.layout === '1v1' && ledgeTop === null ? hidePath(m, ids[spec.team][0], other[0], random) : null;
   return { match: m, ids, random, ledgeTop, retreat };
@@ -410,8 +413,9 @@ export function retreatController(path: readonly NavNode[], showTicks: number): 
 }
 
 /** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */
-function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number, smoke?: 'edge' | 'between', loadout?: LoadoutStart) {
-  const [closest, farthest] = loadout ? LOADOUT_RANGE[loadout] : smoke ? [6, 22] : [4, 28];
+function placeEncounter(m: Match, mine: string[], theirs: string[], random: () => number, smoke?: 'edge' | 'between', loadout?: LoadoutStart,
+  far?: boolean) {
+  const [closest, farthest] = loadout ? LOADOUT_RANGE[loadout] : smoke ? [6, 22] : far ? [30, 60] : [4, 28];
   const nav = navFor(m), nodes = nav.nodes.filter(n => n.links.length >= 4);
   const eye = (n: { x: number; y: number; z: number }): Vec3 => [n.x, n.y + m.map.eye, n.z];
   for (let attempt = 0; attempt < 400; attempt++) {

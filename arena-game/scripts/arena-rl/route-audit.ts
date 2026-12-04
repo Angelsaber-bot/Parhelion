@@ -3,12 +3,14 @@
 //   first sees the enemy). A bot that runs the same route every match stays within a few metres of itself;
 // - pursuit: after losing sight of the enemy for a second, how fast it closes on the spot where it last saw it, and
 //   how often it finds the enemy again within 4 s;
-// - unseen hits: shot by an enemy it cannot see, whether it finds the shooter or breaks the line within 1.5 s.
+// - unseen hits: shot by an enemy it cannot see, whether it finds the shooter or breaks the line within 1.5 s;
+// - long range: when a clear line opens at 25 m or more with the enemy on screen, whether it turns to face the enemy
+//   within 1.5 s and fires within 2 s.
 // usage: node --import tsx scripts/arena-rl/route-audit.ts <policy.json | scripted> [--runs 4] [--seed 5000]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { TICK_HZ } from '../../shared/content.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
+import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
 import { lineOfSight, type Vec3 } from '../../shared/map.ts';
 import type { Match } from '../../shared/match.ts';
 import { parseNeuralPolicy } from '../../shared/neuralPolicy.ts';
@@ -17,6 +19,7 @@ import { createMatch, frozenController, scriptedController } from './env.ts';
 
 const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];
 const SECONDS = 120;
+const HFOV = Math.atan(Math.tan(39 * Math.PI / 180) * 16 / 9);
 
 /** What a seat sees: 1 clear, 0.5 glimpse, 0 nothing (the bots' camera rules). */
 function sight(m: Match, id: string) {
@@ -33,6 +36,7 @@ export function routeAudit(policy: string, runs: number, seed: number) {
   const spread: number[][] = [[], [], []];
   const lostApproach: number[] = [], reacquired: number[] = [];
   let unseenHits = 0, foundShooter = 0, brokeLine = 0;
+  const farFaced: number[] = [], farFired: number[] = [];
   for (const map of MAPS) for (const team of ['A', 'B'] as const) {
     const openings: ([number, number] | null)[][] = [];
     for (let k = 0; k < runs; k++) {
@@ -45,6 +49,7 @@ export function routeAudit(policy: string, runs: number, seed: number) {
       let lastSeen: [number, number] | null = null, lastSeenTick = -1;
       let lostAt = -1, lostFrom: [number, number] = [0, 0], lostTarget: [number, number] = [0, 0];
       let hitAt = -1;
+      let far: { start: number; faced: boolean; fired: boolean } | null = null, lastLine = -1e9;
       for (let t = 0; t < SECONDS * TICK_HZ && m.phase === 'live'; t++) {
         m.step();
         const events = m.snapshot().events;
@@ -70,6 +75,20 @@ export function routeAudit(policy: string, runs: number, seed: number) {
         else if (lastSeen && r.alive && lostAt < 0 && t - lastSeenTick === TICK_HZ) {
           lostAt = t; lostFrom = [p.x, p.z]; lostTarget = lastSeen; lastSeen = null;
         }
+        // Long range: a clear line opening at 25 m or more with the enemy on screen.
+        if (r.alive) {
+          const eye: Vec3 = [p.x, p.y + playerEye(m.map, p), p.z];
+          const line = m.heroes.visible(eye, [r.x, r.y + 1.1, r.z]) || m.heroes.visible(eye, [r.x, r.y + 1.6, r.z]);
+          const off = Math.abs(wrapAngle(Math.atan2(-(r.x - p.x), -(r.z - p.z)) - p.yaw));
+          if (far) {
+            if (t - far.start <= 1.5 * TICK_HZ && off < .1) far.faced = true;
+            if (events.some(e => e.t === 'shot' && e.id === me)) far.fired = true;
+            if (t - far.start >= 2 * TICK_HZ) { farFaced.push(Number(far.faced)); farFired.push(Number(far.fired)); far = null; }
+          } else if (line && t - lastLine > TICK_HZ && Math.hypot(r.x - p.x, r.z - p.z) >= 25 && off <= HFOV) {
+            far = { start: t, faced: false, fired: false };
+          }
+          if (line) lastLine = t;
+        } else far = null;
         // Shot by an enemy it cannot see.
         for (const e of events) if (e.t === 'hit' && e.victim === me && e.shooter === rival && seen < 1 && hitAt < 0) hitAt = t;
         if (hitAt >= 0) {
@@ -98,6 +117,7 @@ export function routeAudit(policy: string, runs: number, seed: number) {
     reacquiredWithin4s: mean(reacquired),
     unseenHits, unseenFoundShooter: +(foundShooter / Math.max(1, unseenHits)).toFixed(2),
     unseenBrokeLine: +(brokeLine / Math.max(1, unseenHits)).toFixed(2),
+    farSightings: farFaced.length, farFaced: mean(farFaced), farFired2s: mean(farFired),
   };
 }
 

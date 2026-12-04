@@ -172,6 +172,22 @@ describe('opening lanes and match memory', () => {
     expect(hidden).toBeGreaterThanOrEqual(drills - 1);
   });
 
+  it('long-range starts put the teams 30-60 m apart with a clear line', () => {
+    const idle = { think(m: Match, id: string) {
+      const p = m.player(id)!;
+      return { seq: 0, view: m.tick, yaw: p.yaw, pitch: p.pitch, mx: 0, mz: 0, buttons: 0, weapon: p.weaponSlot };
+    } };
+    for (const [map, seed] of [['homeward', 3], ['camlann', 4], ['orleans', 5], ['lishan', 6]] as const) {
+      const { match: m, ids } = createMatch({ map, layout: '1v1', team: 'A', seconds: 20, clockStart: 18000, seed,
+        opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'rule', encounter: true, far: true }, () => idle);
+      const a = m.player(ids.A[0])!, b = m.player(ids.B[0])!;
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      expect(d, map).toBeGreaterThanOrEqual(30);
+      expect(d, map).toBeLessThanOrEqual(60);
+      expect(lineOfSight(m.map, [a.x, a.y + m.map.eye, a.z], [b.x, b.y + m.map.eye, b.z]), map).toBe(true);
+    }
+  });
+
   it('accepts observation options only in their known form', () => {
     const raw = JSON.parse(JSON.stringify(bundledOpponent));
     expect(parseNeuralPolicy({ ...raw, observe: { lanes: 3, memory: 'match' } })?.observe).toEqual({ lanes: 3, memory: 'match' });
