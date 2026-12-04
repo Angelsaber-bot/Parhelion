@@ -508,6 +508,12 @@ def practice_spawn_pair(specs, iteration):
     shared = {**specs[first], "map": maps[iteration % len(maps)]}
     if (iteration // len(maps)) % 2 == 0:
         shared["stationaryOpening"] = True
+        # Reserve one occluded and one visible edge pair per eight stationary Frostcourt turns.
+        # The match seed still controls equipment, heading and sampled actions.
+        if shared["map"] == "frostcourt":
+            cycle = iteration // (2 * len(maps)) % 8
+            if cycle in (2, 6):
+                shared["sightlineEdge"] = "occluded" if cycle == 2 else "visible"
     specs[first] = {**shared, "team": "A"}
     specs[second] = {**shared, "team": "B"}
 

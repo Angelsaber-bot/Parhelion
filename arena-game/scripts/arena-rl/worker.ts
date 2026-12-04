@@ -155,7 +155,7 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
   const chest: Vec3 = [target.x, target.y + 1.1, target.z];
   const visible = nav.nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
   // Bit zero selects the initial yaw. Use other bits to select the drill independently.
-  const drill = (spec.seed >>> 1) % 8;
+  const drill = spec.sightlineEdge ? 2 : (spec.seed >>> 1) % 8;
   let startKind = 'spawn';
   // Most trials begin at spawn. Practice the missed turn separately after the pilot reaches an opening.
   if (!spec.ledge && !spec.encounter && drill % 4 === 0) {
@@ -193,7 +193,8 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     if (spawn && Number.isFinite(rewardField[spawn.id]) && rewardField[spawn.id] > remaining) {
       let node = spawn;
       let start: typeof node | undefined;
-      const practiceEdge = (spec.seed & 16) !== 0;
+      const practiceEdge = spec.sightlineEdge !== undefined || (spec.seed & 16) !== 0;
+      const startOccluded = spec.sightlineEdge ? spec.sightlineEdge === 'occluded' : (spec.seed & 32) === 0;
       while (true) {
         if (!start && rewardField[node.id] <= remaining) start = node;
         if (start && !practiceEdge) break;
@@ -202,7 +203,7 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
         // Sample both sides of the first sightline in the final five meters.
         // Routes with no transition retain their usual sampled start.
         if (practiceEdge && rewardField[node.id] <= 5 && !clear.has(node.id) && clear.has(next)) {
-          start = (spec.seed & 32) === 0 ? node : nav.nodes[next];
+          start = startOccluded ? node : nav.nodes[next];
           startKind = clear.has(start.id) ? 'edge-visible' : 'edge-occluded';
           break;
         }
