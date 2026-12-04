@@ -175,8 +175,8 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
   // A single clear ray at a corner can disappear before the next noticing decision.
   // Score progress to an opening that remains visible from the neighboring walkable cells.
   let rewardField = field;
+  const clear = new Set(visible.map(node => node.id));
   if (!spec.ledge && !spec.encounter) {
-    const clear = new Set(visible.map(node => node.id));
     const interior = visible.filter(node => node.links.length >= 4 && node.links.every(id => clear.has(id)));
     if (interior.length) {
       const interiorField = distanceField(nav, interior);
@@ -190,13 +190,23 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     const remaining = 5 * seededRandom(spec.seed)();
     if (spawn && Number.isFinite(rewardField[spawn.id]) && rewardField[spawn.id] > remaining) {
       let node = spawn;
-      while (rewardField[node.id] > remaining) {
+      let start: typeof node | undefined;
+      const practiceEdge = (spec.seed & 16) !== 0;
+      while (true) {
+        if (!start && rewardField[node.id] <= remaining) start = node;
+        if (start && !practiceEdge) break;
         const next = node.links.find((id, i) => Math.abs(rewardField[id] + node.costs[i] - rewardField[node.id]) < 1e-6);
         if (next === undefined) break;
+        // Sample both sides of the first sightline in the final five meters.
+        // Routes with no transition retain their usual sampled start.
+        if (practiceEdge && rewardField[node.id] <= 5 && !clear.has(node.id) && clear.has(next)) {
+          start = (spec.seed & 32) === 0 ? node : nav.nodes[next];
+          break;
+        }
         node = nav.nodes[next];
       }
-      if (rewardField[node.id] <= remaining) {
-        Object.assign(pilot, { x: node.x, y: node.y, z: node.z, vx: 0, vy: 0, vz: 0, grounded: true });
+      if (start) {
+        Object.assign(pilot, { x: start.x, y: start.y, z: start.z, vx: 0, vy: 0, vz: 0, grounded: true });
       }
     }
   }
