@@ -203,7 +203,15 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
         // Sample both sides of the first sightline in the final five meters.
         // Routes with no transition retain their usual sampled start.
         if (practiceEdge && rewardField[node.id] <= 5 && !clear.has(node.id) && clear.has(next)) {
-          start = startOccluded ? node : nav.nodes[next];
+          const exit = nav.nodes[next];
+          start = startOccluded ? node : exit;
+          // At half the scheduled crossings, start facing along the walkable link.
+          // Other starts still require finding the turn from the original heading.
+          if (spec.sightlineEdge && (spec.seed & 64) !== 0) {
+            const heading = Math.atan2(node.x - exit.x, node.z - exit.z);
+            const jitter = (seededRandom(spec.seed ^ 23981)() - .5) * .8;
+            pilot.yaw = wrapAngle(heading + jitter);
+          }
           startKind = clear.has(start.id) ? 'edge-visible' : 'edge-occluded';
           break;
         }
