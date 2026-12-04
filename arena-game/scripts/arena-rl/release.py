@@ -221,6 +221,13 @@ def record(args):
                          f"first contact {pair('match', 'secondsToFirstContact', ' s')}, "
                          f"smoke-edge kills {pair('smokeEdge', 'killedPct')}, deaths {pair('smokeEdge', 'diedPct')}"
                          + (f"; worse: {', '.join(audit['worse'])}" if audit["worse"] else ""))
+        routes = report.get("routes")
+        if routes:
+            c, l = routes["candidate"], routes["live"]
+            lines.append(f"- Route audit, candidate / live: opening spread at 6 s {c['openingSpread6s']} / {l['openingSpread6s']} m, "
+                         f"same opening route {c['sameRouteAt6s']} / {l['sameRouteAt6s']}, "
+                         f"closing on a lost enemy {c['lostSightApproachMps']} / {l['lostSightApproachMps']} m/s"
+                         + (f"; worse: {', '.join(routes['worse'])}" if routes["worse"] else ""))
     if release.get("published"):
         number = (read_json(out / "candidate.json", {}) or {}).get("release")
         lines.append(f"- **Published** release {number} `{release['digest'][:12]}` (replaced `{release['previous'][:12]}`)")

@@ -86,6 +86,9 @@ jobs:
             --spin .05 --loop .03 --wall .015 --idle .003 --kill 1 --death .6 --dealt .004 --taken .0015
             --iterations 100000000 --horizon 900 --snapshot-every 25 --eval-every 0 --save-every 5
             --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE")
+          # Opening routes drawn per match, the last sighting remembered across deaths, and shaping toward where a lost
+          # enemy was last seen (docs: 开局路线和本局记忆). Candidates carry the options in their `observe` field.
+          flags+=(--observe-lanes 3 --match-memory --pursuit .3)
           # Release 4's restored slot head never tried a replacement in the matched wrong-weapon tests.
           release=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")
           if [[ "$release" == 4 ]]; then

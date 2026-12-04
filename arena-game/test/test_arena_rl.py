@@ -32,7 +32,8 @@ class ArenaRlTest(unittest.TestCase):
         actor, model = rl.load_export(BUNDLED)
         again = actor.export(model["rulesVersion"], model["interval"], model.get("play"), digits=6, release=model.get("release"))
         self.assertEqual(json.loads(json.dumps(again)), json.loads(BUNDLED.read_text()))
-        self.assertEqual(actor.shape, {"features": 103, "context": 6, "width": 64, "heads": 4, "layers": 2, "ff": 128})
+        features = len(json.loads(BUNDLED.read_text())["embed"]["weight"][0])
+        self.assertEqual(actor.shape, {"features": features, "context": 6, "width": 64, "heads": 4, "layers": 2, "ff": 128})
 
     def test_sign_test_and_pair_outcomes(self):
         self.assertAlmostEqual(rl.sign_test(9, 1), 11 / 1024)
@@ -88,7 +89,8 @@ class ArenaRlTest(unittest.TestCase):
             checkpoint, out = Path(tmp) / "checkpoint.pt", Path(tmp) / "policy.json"
             torch.save({"actor": actor.state_dict(), "iteration": 1, "args": {**actor.shape, "interval": model["interval"],
                                                                                 "play_keys": 72}}, checkpoint)
-            options = dict(checkpoint=str(checkpoint), output=str(out), features=103, play_sample=False, play_std=.1, release=None, like=None)
+            options = dict(checkpoint=str(checkpoint), output=str(out), features=103, play_sample=False, play_std=.1, release=None, like=None,
+                           play_keys=None, play_thresholds=None, play_slot=None)
             rl.export(argparse.Namespace(**options))
             exported = json.loads(out.read_text())
             self.assertEqual(exported["play"], {"axisStd": 0, "sample": False, "keys": 72})
@@ -98,6 +100,12 @@ class ArenaRlTest(unittest.TestCase):
             exported = json.loads(out.read_text())
             self.assertEqual(exported["play"], model["play"])
             self.assertEqual(exported["release"], model["release"] + 1)
+            self.assertNotIn("observe", exported)
+            # Observation options come from training, also for the successor of a release trained without them.
+            torch.save({"actor": actor.state_dict(), "iteration": 1, "args": {**actor.shape, "interval": model["interval"],
+                        "play_keys": 72, "observe_lanes": 3, "match_memory": True}}, checkpoint)
+            rl.export(argparse.Namespace(**{**options, "like": str(BUNDLED)}))
+            self.assertEqual(json.loads(out.read_text())["observe"], {"lanes": 3, "memory": "match"})
 
     def test_audit_flags_only_regressions_beyond_their_limit(self):
         live = {"match": {"loopingSearchPct": 30., "spinningSearchPct": 1., "faceWallPct": 2., "blockedMovePct": 2.7,

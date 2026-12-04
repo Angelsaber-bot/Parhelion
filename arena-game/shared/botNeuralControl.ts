@@ -1,7 +1,7 @@
 import { botGunRecoil } from './aimRecoil.ts';
 import { CHARACTERS, WEAPONS, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from './exploration.ts';
-import { botObserver, V5_FEATURES } from './botObservation.ts';
+import { botObserver, V5_FEATURES, type ObservationSettings } from './botObservation.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import type { Match } from './match.ts';
 import { createNeuralPolicy, decisionTicks, featureCount, type NeuralPolicyModel, type PlayMode } from './neuralPolicy.ts';
@@ -105,6 +105,15 @@ function seatSeed(id: string) {
   return seed >>> 0;
 }
 
+/** The observation options a release was trained with. A live seat (no seeded random) draws its opening lane with
+ * Math.random, so the first approach differs from match to match; rollouts and evaluations stay repeatable. */
+function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined): ObservationSettings {
+  const options = model.observe;
+  if (!options) return {};
+  return { ...(options.lanes ? { openingLanes: options.lanes } : {}), ...(options.memory === 'match' ? { matchMemory: true } : {}),
+    ...(seeded ? {} : { laneRandom: Math.random }) };
+}
+
 /** Version 5: the body, route, hearing and HUD observer, at the model's own decision interval. */
 function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | undefined, seeded: (() => number) | undefined) {
   const policy = createNeuralPolicy(model);
@@ -127,7 +136,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       if (!observer) {
         random ??= seededRandom(seatSeed(me.id));
         choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
-        observer = botObserver(random);
+        observer = botObserver(random, observeSettings(model, seeded));
       }
       if (life !== me.lifeId) { reset(); life = me.lifeId; }
       observer.tick(match, me);

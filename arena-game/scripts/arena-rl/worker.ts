@@ -10,6 +10,7 @@ const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
 const FRONT_COS = V5_FEATURES.indexOf('front.cos');
 const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
+const MEMORY_DISTANCE = V5_FEATURES.indexOf('memory.distance'), MEMORY_RECENCY = V5_FEATURES.indexOf('memory.recency');
 import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
 import { aimDir, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
@@ -65,7 +66,10 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     const aimError = obsRow[0] > 0 ? Math.min(1, Math.hypot(obsRow[1], obsRow[2]) / .5) : 1;
     const nearest = nearestEnemyDistance(match, me);
     const misfit = rewards.weapon && obsRow[0] > 0 && wrongWeapon(me, nearest) ? 1 : 0;
-    const phi = -rewards.approach * Math.min(nearest, 50) / 50 - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit;
+    // Pursuit: while the enemy is out of sight and remembered, the route length to where it was last seen.
+    const pursuit = rewards.pursuit && !obsRow[0] && obsRow[MEMORY_RECENCY] > 0 ? obsRow[MEMORY_DISTANCE] : 0;
+    const phi = -rewards.approach * Math.min(nearest, 50) / 50 - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit -
+      (rewards.pursuit ?? 0) * pursuit;
     // In a hidden stationary drill, approaching through a wall can increase the reward
     // while taking the walkable detour decreases it. Replace the straight-line component
     // only for transitions whose two endpoints both belong to the drill.

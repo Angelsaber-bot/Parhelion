@@ -118,7 +118,7 @@ class Actor(nn.Module):
                 state[name][row] *= f
         return state
 
-    def export(self, rules, interval, play=None, digits=None, release=None):
+    def export(self, rules, interval, play=None, digits=None, release=None, observe=None):
         def values(t):
             data = t.detach().cpu().double().tolist()
             if digits is None:
@@ -151,6 +151,8 @@ class Actor(nn.Module):
             model["release"] = release
         if play:
             model["play"] = play
+        if observe:
+            model["observe"] = observe
         return model
 
 
@@ -615,6 +617,30 @@ def run_audits(paths, matches, smoke, seed):
     return reports
 
 
+ROUTE_AUDIT = ROOT / "scripts/arena-rl/route-audit.ts"
+# Route audit limits: (metric, +1 when higher is worse / -1 when lower is worse, largest allowed change).
+ROUTE_LIMITS = (("openingSpread6s", -1, 1.), ("lostSightApproachMps", -1, .3))
+
+
+def run_route_audits(paths, runs, seed):
+    """scripts/arena-rl/route-audit.ts for several policies at once, on the same match seeds."""
+    procs = [subprocess.Popen(["node", "--import", "tsx", str(ROUTE_AUDIT), str(path), "--runs", str(runs), "--seed", str(seed)],
+                              cwd=ROOT, stdout=subprocess.PIPE, text=True) for path in paths]
+    reports = []
+    for proc in procs:
+        out, _ = proc.communicate()
+        if proc.returncode:
+            raise RuntimeError(f"route audit exited with {proc.returncode}")
+        reports.append(json.loads(out.strip().splitlines()[-1]))
+    return reports
+
+
+def route_regressions(candidate, live):
+    """Route metrics on which the candidate is worse than the live release by more than the allowed change."""
+    return [metric for metric, sign, limit in ROUTE_LIMITS
+            if candidate[metric] is not None and live[metric] is not None and sign * (candidate[metric] - live[metric]) > limit]
+
+
 def audit_regressions(candidate, live):
     """Behaviour metrics on which the candidate is worse than the live release by more than the allowed change."""
     return [metric for section, metric, sign, limit in AUDIT_LIMITS
@@ -659,6 +685,13 @@ def gate(args):
             report["audit"] = {"candidate": mine, "live": theirs, "worse": worse}
             print(f"behaviour audit: {', '.join(worse) or 'no regressions'}", flush=True)
             failed += [f"audit_{metric}" for metric in worse]
+        if not failed and args.route_runs:
+            # Opening routes that differ from match to match, and going after an enemy that slipped out of sight.
+            mine, theirs = run_route_audits([candidate, live], args.route_runs, args.seed % 2**31)
+            worse = route_regressions(mine, theirs)
+            report["routes"] = {"candidate": mine, "live": theirs, "worse": worse}
+            print(f"route audit: {', '.join(worse) or 'no regressions'}", flush=True)
+            failed += [f"route_{metric}" for metric in worse]
     finally:
         for w in workers:
             w.close()
@@ -816,7 +849,7 @@ def train(args):
         frac = progress(iteration)
         shaping = max(0., 1 - frac / args.shaping_until)
         policy_path = run / "policies" / f"policy-{iteration}.json"
-        policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
+        policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
         job = {"iteration": iteration, "path": policy_path, "state": {k: v.detach().clone() for k, v in actor.state_dict().items()},
                "std": actor.log_std.exp().tolist(), "approach": args.approach * shaping}
         # Exploration bonuses hold until --key-bonus-from, then fall linearly to 0 at --key-bonus-until.
@@ -829,7 +862,7 @@ def train(args):
                    "stuck": args.stuck, "spin": args.spin, "loop": args.loop, "wall": args.wall, "idle": args.idle,
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
                    **({"selfHarm": args.self_harm} if args.self_harm is not None else {}),
-                   "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
+                   "pursuit": args.pursuit, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
                             args.loadout, args.ledge)
@@ -973,7 +1006,7 @@ def train(args):
                 "league": league.summary(),
             }
             policy_path = run / "policies" / f"policy-{iteration + 1}.json"
-            policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
+            policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
             if evaluating:
                 opponents = {"scripted-normal": {"kind": "scripted", "skill": "normal"},
                              "scripted-hard": {"kind": "scripted", "skill": "hard"}}
@@ -1006,7 +1039,7 @@ def train(args):
                     stale.unlink(missing_ok=True)
             if (iteration + 1) % args.save_every == 0 or iteration + 1 == args.iterations:
                 save(run, actor, critic, opt_actor, opt_critic, iteration + 1, league, rng, args)
-                (run / "latest.json").write_text(json.dumps(actor.export(rules, args.interval, play_mode(args))))
+                (run / "latest.json").write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
             if (run / "stop").exists() or out_of_time:
                 print("stop requested" if not out_of_time else "time budget reached", flush=True)
                 break
@@ -1044,6 +1077,13 @@ def restore_league(league, saved, run):
 
 
 KEY_NAMES = ("fire", "jump", "dash", "ability", "reload", "crouch", "throw")
+
+
+def observe_mode(args):
+    """Observation options trained with (shared/neuralPolicy.ts ObserveOptions): opening lanes, match-long memory."""
+    lanes, memory = getattr(args, "observe_lanes", 0) or 0, getattr(args, "match_memory", False)
+    mode = {**({"lanes": lanes} if lanes > 1 else {}), **({"memory": "match"} if memory else {})}
+    return mode or None
 
 
 def play_mode(args):
@@ -1196,7 +1236,10 @@ def export(args):
         like = json.loads(Path(args.like).read_text())
         play = like.get("play")
         release = like.get("release", 1) + 1
-    Path(args.output).write_text(json.dumps(actor.export(rules_version(), a["interval"], play, digits=6, release=release),
+    # The observation options come from training, also for a successor of a release trained without them.
+    observe = observe_mode(argparse.Namespace(**a))
+    Path(args.output).write_text(json.dumps(actor.export(rules_version(), a["interval"], play, digits=6, release=release,
+                                                         observe=observe),
                                             separators=(",", ":")))
     print(f"exported iteration {state['iteration']} -> {args.output}" + (f" (release {release})" if release else ""))
 
@@ -1241,6 +1284,12 @@ def main():
     t.add_argument("--loop", type=float, default=0., help="cost per decision after 3 s of travel that went nowhere")
     t.add_argument("--wall", type=float, default=0., help="cost per decision walking forward into a wall")
     t.add_argument("--idle", type=float, default=0., help="cost per decision after 5 s without noticing an enemy")
+    t.add_argument("--pursuit", type=float, default=0., help="potential shaping toward where the enemy was last seen while "
+                   "it is out of sight (route length along the memory input)")
+    t.add_argument("--observe-lanes", type=int, default=0, help="opening lanes: a match's first approach follows one of "
+                   "this many map routes, drawn at random (exported as observe.lanes)")
+    t.add_argument("--match-memory", action="store_true", help="remember the last enemy sighting across deaths "
+                   "(exported as observe.memory)")
     t.add_argument("--weapon", type=float, default=0., help="potential shaping: cost while an enemy is noticed and the held weapon is wrong for the range")
     t.add_argument("--self-harm", type=float, help="cost per point of damage from one's own frag (defaults to --taken)")
     t.add_argument("--kill", type=float, default=1.)
@@ -1324,6 +1373,7 @@ def main():
                    help="largest allowed drop of the candidate's score against a rule bot, relative to the live release")
     g.add_argument("--audit-matches", type=int, default=36, help="behaviour audit matches per policy (0 skips the audit)")
     g.add_argument("--audit-smoke", type=int, default=120, help="behaviour audit smoke-edge duels per policy")
+    g.add_argument("--route-runs", type=int, default=4, help="route audit matches per map and side (0 skips it)")
     g.add_argument("--seconds", type=int, default=120)
     g.add_argument("--workers", type=int, default=4)
     g.add_argument("--seed", type=int, default=424242)

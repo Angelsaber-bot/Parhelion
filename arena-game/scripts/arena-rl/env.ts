@@ -128,6 +128,9 @@ export interface Rewards {
   /** Behaviour costs while searching (no enemy noticed for a second): turning faster than 1.5 rad/s without subsequent contact or displacement,
    * looping (3 s of travel that went nowhere), walking into a wall, and going long without any contact. */
   spin: number; loop: number; wall: number; idle: number;
+  /** Potential-based shaping toward where the enemy was last seen, while it is out of sight: -pursuit times the
+   * route length along the memory input. Losing sight costs, closing in and finding the enemy again pay. */
+  pursuit?: number;
 }
 export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01, keyBonus: 0,
   slotBonus: 0, spin: 0, loop: 0, wall: 0, idle: 0 };

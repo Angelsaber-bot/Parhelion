@@ -145,6 +145,90 @@ export function enemyFront(map: ArenaMap, team: "A" | "B"): Float64Array {
   return field;
 }
 
+// ---- Opening lanes: other routes to the enemy side, for the first approach of a match. ----
+// Lane 0 is the shortest route (enemyFront). Each later lane is a distance field in which walking through the
+// corridors of the earlier lanes costs more, so following it takes another way where the map has one. Players know
+// a map's routes; which one a bot opens with is chosen at random, and from then on the policy decides.
+const LANE_PENALTY = 6, LANE_WIDTH = 3.5, LANE_KEEP_CLEAR = 6, LANE_DETOUR = 1.6, LANE_DISTINCT = .6;
+interface Lanes { fields: Float64Array[]; /** Per lane: whether it is a real alternative from each own spawn anchor. */ fromSpawn: boolean[][]; spawns: NavNode[] }
+const laneCache = new WeakMap<ArenaMap, Partial<Record<"A" | "B", Lanes>>>();
+
+function laneField(nav: NavGrid, sources: readonly NavNode[], penalty: Float64Array | null): Float64Array {
+  if (!penalty) return distanceField(nav, sources);
+  const dist = new Float64Array(nav.nodes.length).fill(Infinity);
+  const reverse: { from: number; cost: number }[][] = nav.nodes.map(() => []);
+  for (const node of nav.nodes) node.links.forEach((to, i) => reverse[to].push({ from: node.id, cost: node.costs[i] * penalty[to] }));
+  const heap = new Heap();
+  for (const s of sources) { dist[s.id] = 0; heap.push(s.id, 0); }
+  while (heap.size) {
+    const [id, d] = heap.pop();
+    if (d > dist[id]) continue;
+    for (const { from, cost } of reverse[id]) {
+      const nd = d + cost;
+      if (nd < dist[from]) { dist[from] = nd; heap.push(from, nd); }
+    }
+  }
+  return dist;
+}
+
+/** The nodes walked from `start` down a field to its sources, and the walking length (unpenalised). */
+function lanePath(nav: NavGrid, field: Float64Array, start: NavNode): { nodes: NavNode[]; length: number } {
+  const nodes = [start];
+  let node = start, length = 0;
+  for (let step = 0; step < 4000 && field[node.id] > 0; step++) {
+    let best = node, bestD = field[node.id], cost = 0;
+    node.links.forEach((id, i) => { if (field[id] < bestD) { bestD = field[id]; best = nav.nodes[id]; cost = node.costs[i]; } });
+    if (best === node) break;
+    node = best; length += cost; nodes.push(node);
+  }
+  return { nodes, length };
+}
+
+export function openingLanes(map: ArenaMap, team: "A" | "B", count: number): Lanes {
+  let entry = laneCache.get(map);
+  if (!entry) laneCache.set(map, entry = {});
+  const cached = entry[team];
+  if (cached && cached.fields.length >= Math.min(count, 4)) return cached;
+  const nav = navFor({ map });
+  const anchorsOf = (side: string) => map.data.anchors.filter(a => a.kind === 'spawn' && a.team === side)
+    .map(a => nav.nearest(a.position[0], a.position[1], a.position[2])).filter((n): n is NavNode => !!n);
+  const spawns = anchorsOf(team === 'A' ? 'west' : 'east'), targets = anchorsOf(team === 'A' ? 'east' : 'west');
+  const shortest = enemyFront(map, team);
+  const fields = [shortest], fromSpawn = [spawns.map(() => true)];
+  const paths = [spawns.map(s => lanePath(nav, shortest, s))];
+  const penalty = new Float64Array(nav.nodes.length).fill(1);
+  const near = (n: NavNode, list: readonly NavNode[], r: number) => list.some(s => Math.hypot(s.x - n.x, s.z - n.z) < r);
+  const cellKey = (x: number, z: number) => (Math.floor(x) + 4096) * 8192 + Math.floor(z) + 4096;
+  for (let lane = 1; lane < Math.min(count, 4); lane++) {
+    // Make the corridors of every lane so far expensive, except around the spawns that every route has to use.
+    const corridor = new Set<number>();
+    const reach = Math.ceil(LANE_WIDTH);
+    for (const p of paths[lane - 1]) for (const n of p.nodes) {
+      for (let dx = -reach; dx <= reach; dx++) for (let dz = -reach; dz <= reach; dz++) {
+        if (dx * dx + dz * dz <= LANE_WIDTH * LANE_WIDTH) corridor.add(cellKey(n.x + dx, n.z + dz));
+      }
+    }
+    for (const node of nav.nodes) {
+      if (!corridor.has(cellKey(node.x, node.z))) continue;
+      if (near(node, spawns, LANE_KEEP_CLEAR) || near(node, targets, LANE_KEEP_CLEAR)) continue;
+      penalty[node.id] = LANE_PENALTY;
+    }
+    const field = laneField(nav, targets, penalty);
+    const lanePaths = spawns.map(s => lanePath(nav, field, s));
+    // A lane counts from a spawn when it is not much longer than the shortest route and mostly avoids earlier lanes.
+    fromSpawn.push(spawns.map((s, i) => {
+      const own = lanePaths[i], base = paths[0][i];
+      if (!own.nodes.length || own.length > LANE_DETOUR * Math.max(1, base.length)) return false;
+      const away = own.nodes.filter(n => !near(n, spawns, LANE_KEEP_CLEAR) && !near(n, targets, LANE_KEEP_CLEAR));
+      if (!away.length) return false;
+      const shared = away.filter(n => paths.some(earlier => near(n, earlier[i].nodes, 2))).length;
+      return shared / away.length < LANE_DISTINCT;
+    }));
+    fields.push(field); paths.push(lanePaths);
+  }
+  return entry[team] = { fields, fromSpawn, spawns };
+}
+
 /** Follow the field downhill for a few cells; returns the lookahead point and the remaining route length. */
 function descend(nav: NavGrid, field: Float64Array, start: NavNode): { x: number; z: number; distance: number } | null {
   if (!Number.isFinite(field[start.id])) return null;
@@ -177,12 +261,25 @@ export interface ObservationSettings {
   slowNotice?: number;
   /** Aim perception error (default on). Tests of exact geometry turn it off. */
   aimError?: boolean;
+  /** Opening lanes: a match's first approach follows one of this many routes, picked at random (see openingLanes).
+   * The opening ends with the first information about the enemy (noticed, heard close by, a tracer, a hit) or the
+   * first death; from then on the route input is the shortest one again and the policy decides with what it knows. */
+  openingLanes?: number;
+  /** Remember where the enemy was last seen across deaths, for MATCH_MEMORY_TICKS, instead of within one life. */
+  matchMemory?: boolean;
+  /** Draws the opening lane. Defaults to the observer's own random; the live game passes Math.random. */
+  laneRandom?: () => number;
 }
+
+const MATCH_MEMORY_TICKS = 30 * 60;
 
 /** Stateful per-seat observer. Call tick() every simulation tick and observe() on decision ticks. */
 export function botObserver(random: () => number, settings: ObservationSettings = {}) {
   const slow = settings.slowNotice ?? .5, aimNoise = settings.aimError ?? true;
+  const memoryTicks = settings.matchMemory ? MATCH_MEMORY_TICKS : MEMORY_TICKS;
   let life = -1;
+  // The opening lives across reset(): it belongs to the match, not to a life. lane -1 = not drawn yet.
+  let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1;
   // Noticing: contact must persist over decisions before the policy sees it.
   let pending = 0, noticed = false, lostAt = -Infinity;
   // Last seen bearing for the v4 scene block, and a remembered position for the memory route.
@@ -205,7 +302,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
 
   function reset() {
     life = -1; pending = 0; noticed = false; lostAt = -Infinity;
-    bearing = 0; seenAt = -Infinity; memory = null; memoryPath = null; memoryPathAt = -Infinity;
+    bearing = 0; seenAt = -Infinity; memoryPath = null; memoryPathAt = -Infinity;
+    if (!settings.matchMemory) memory = null;
     loudness = 0; near = 0; heardAt = -Infinity; tracerAt = -Infinity; hp = -1; hurtAt = -Infinity; hurtAmount = 0;
     lastTarget = null; prior = [0, 0]; frags.clear(); aimError = [0, 0]; tracked = null;
   }
@@ -292,7 +390,12 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   /** Runs every tick: tracks sounds, tracers and damage, which are brief events. */
   function tick(match: Match, me: PlayerState) {
     if (life !== me.lifeId) { reset(); life = me.lifeId; }
-    if (hp >= 0 && me.hp < hp) { hurtAt = match.tick; hurtAmount = Math.min(1, hurtAmount * .5 + (hp - me.hp) / CHARACTERS[me.char].hp); }
+    if (firstLife < 0) firstLife = me.lifeId;
+    else if (me.lifeId !== firstLife) opening = false;
+    if (hp >= 0 && me.hp < hp) {
+      hurtAt = match.tick; hurtAmount = Math.min(1, hurtAmount * .5 + (hp - me.hp) / CHARACTERS[me.char].hp);
+      opening = false;
+    }
     hp = me.hp;
     const eye: Vec3 = [me.x, me.y + playerEye(match.map, me), me.z];
     const hfov = Math.atan(Math.tan(39 * Math.PI / 180) * 16 / 9);
@@ -308,22 +411,39 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       const level = d < 25 ? Math.max(.25, 1 - d / 40) : .18;
       if (level >= loudness || match.tick - heardAt > 6) { loudness = level; near = Number(d < 25); }
       heardAt = match.tick;
+      if (d < 25) opening = false;
       // A muzzle flash and tracer inside the camera's view within 32 m show where it came from.
       if (d < TRACER_RANGE) {
         const yaw = wrapAngle(Math.atan2(-(p.x - me.x), -(p.z - me.z)) - me.yaw);
         const pitch = Math.atan2(p.y + 1.3 - eye[1], Math.hypot(p.x - me.x, p.z - me.z)) - me.pitch;
         if (Math.abs(yaw) <= hfov && Math.abs(pitch) <= 39 * Math.PI / 180) {
           tracerAt = match.tick; tracerYaw = Math.round(yaw / .15) * .15; tracerPitch = Math.round(pitch / .15) * .15;
+          opening = false;
           if (!memory || match.tick - memory.at > 30) memory = { x: Math.round(p.x / 2) * 2, y: p.y, z: Math.round(p.z / 2) * 2, at: match.tick };
         }
       }
     }
   }
 
+  /** The route input's field: an opening lane while the match's first approach lasts, else the shortest route. */
+  function routeField(match: Match, me: PlayerState): Float64Array {
+    const shortest = enemyFront(match.map, me.team);
+    if (!opening) return shortest;
+    const lanes = openingLanes(match.map, me.team, settings.openingLanes!);
+    if (lane < 0) {
+      // Drawn once per match, among the lanes that are real alternatives from the spawn this bot started at.
+      let spawn = 0, best = Infinity;
+      lanes.spawns.forEach((s, i) => { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < best) { best = d; spawn = i; } });
+      const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
+      lane = choices[Math.floor((settings.laneRandom ?? random)() * choices.length)] ?? 0;
+    }
+    return lanes.fields[lane] ?? shortest;
+  }
+
   function routeTo(match: Match, me: PlayerState, nav: NavGrid, start: NavNode | null): number[] {
     if (!memory || !start) return [0, 0, 0, 0];
     const age = match.tick - memory.at;
-    if (age > MEMORY_TICKS || Math.hypot(memory.x - me.x, memory.z - me.z) < 1.5) { memory = null; memoryPath = null; return [0, 0, 0, 0]; }
+    if (age > memoryTicks || Math.hypot(memory.x - me.x, memory.z - me.z) < 1.5) { memory = null; memoryPath = null; return [0, 0, 0, 0]; }
     let path = memoryPath;
     const off = path && path.length ? Math.min(...path.slice(0, 8).map(n => Math.hypot(n.x - me.x, n.z - me.z))) : Infinity;
     if (!path || match.tick - memoryPathAt > 90 || off > 2.5) {
@@ -331,7 +451,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       path = goal ? nav.path(start, goal, 6000) : null;
       memoryPath = path; memoryPathAt = match.tick;
     }
-    if (!path || !path.length) return [0, 0, 0, 1 - age / MEMORY_TICKS];
+    if (!path || !path.length) return [0, 0, 0, 1 - age / memoryTicks];
     // Drop nodes already passed, then look a few cells ahead.
     let index = 0, best = Infinity;
     for (let i = 0; i < Math.min(path.length, 12); i++) {
@@ -341,7 +461,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     path.splice(0, index);
     const ahead = path[Math.min(path.length - 1, ROUTE_LOOKAHEAD)];
     const rel = wrapAngle(Math.atan2(-(ahead.x - me.x), -(ahead.z - me.z)) - me.yaw);
-    return [Math.sin(rel), Math.cos(rel), clamp(path.length * .5 / 60, 0, 1), 1 - age / MEMORY_TICKS];
+    return [Math.sin(rel), Math.cos(rel), clamp(path.length * .5 / 60, 0, 1), 1 - age / memoryTicks];
   }
 
   /** Builds the full feature vector. Call once per decision, after tick(). */
@@ -362,6 +482,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       noticed = false; pending = 0;
     }
     if (obs[0] && !noticed) for (let i = 0; i < 5; i++) obs[i] = 0;
+    if (noticed) opening = false;
     if (obs[0] === 1) perceiveAim(match, me, obs);
     else tracked = null;
     let targetRate: [number, number] = [0, 0];
@@ -397,7 +518,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     // Map knowledge: the route toward the enemy side, then toward the remembered enemy.
     const nav = navFor(match);
     const start = nav.nearest(me.x, me.y, me.z);
-    const front = start && descend(nav, enemyFront(map, me.team), start);
+    const front = start && descend(nav, routeField(match, me), start);
     if (front) {
       const rel = wrapAngle(Math.atan2(-(front.x - me.x), -(front.z - me.z)) - me.yaw);
       features.push(Math.sin(rel), Math.cos(rel), clamp(front.distance / 80, 0, 1));

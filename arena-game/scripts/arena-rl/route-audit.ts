@@ -1,0 +1,108 @@
+// Route audit for Arena bot policies, in real 1v1 matches against the normal rule bot on every map and side:
+// - opening spread: how far apart the bot is, across matches with the same start, 4/6/8 s after spawning (before it
+//   first sees the enemy). A bot that runs the same route every match stays within a few metres of itself;
+// - pursuit: after losing sight of the enemy for a second, how fast it closes on the spot where it last saw it, and
+//   how often it finds the enemy again within 4 s;
+// - unseen hits: shot by an enemy it cannot see, whether it finds the shooter or breaks the line within 1.5 s.
+// usage: node --import tsx scripts/arena-rl/route-audit.ts <policy.json | scripted> [--runs 4] [--seed 5000]
+import { readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { TICK_HZ } from '../../shared/content.ts';
+import { humanObservation } from '../../shared/humanCombat.ts';
+import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import type { Match } from '../../shared/match.ts';
+import { parseNeuralPolicy } from '../../shared/neuralPolicy.ts';
+import { playerEye } from '../../shared/sim.ts';
+import { createMatch, frozenController, scriptedController } from './env.ts';
+
+const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];
+const SECONDS = 120;
+
+/** What a seat sees: 1 clear, 0.5 glimpse, 0 nothing (the bots' camera rules). */
+function sight(m: Match, id: string) {
+  const me = m.player(id)!;
+  const contacts = [...m.slots.values()].filter(s => s.state.alive && s.state.team !== me.team)
+    .map(({ state: o }) => ({ team: o.team, crouched: o.crouched, feet: [o.x, o.y, o.z] as Vec3 }));
+  return humanObservation(m.map, me, contacts, (a, b) => m.heroes.visible(a, b), [0, 0], undefined, undefined,
+    (a, b) => m.heroes.visible(a, b, true))[0];
+}
+
+export function routeAudit(policy: string, runs: number, seed: number) {
+  const model = policy === 'scripted' ? null : parseNeuralPolicy(JSON.parse(readFileSync(policy, 'utf8')));
+  if (policy !== 'scripted' && !model) throw Error('bad policy ' + policy);
+  const spread: number[][] = [[], [], []];
+  const lostApproach: number[] = [], reacquired: number[] = [];
+  let unseenHits = 0, foundShooter = 0, brokeLine = 0;
+  for (const map of MAPS) for (const team of ['A', 'B'] as const) {
+    const openings: ([number, number] | null)[][] = [];
+    for (let k = 0; k < runs; k++) {
+      const { match: m, ids } = createMatch({ map, layout: '1v1', team, seconds: SECONDS, clockStart: 18000,
+        seed: seed + 7919 * k + (team === 'A' ? 0 : 104729), opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'rule' },
+      (_id, t, s) => t === team ? (model ? frozenController(model, s) : scriptedController('normal', s)) : scriptedController('normal', s));
+      const me = ids[team][0], rival = ids[team === 'A' ? 'B' : 'A'][0];
+      const opening: ([number, number] | null)[] = [null, null, null];
+      let life = -1, lifeTick = 0, firstLife = -1, sighted = false;
+      let lastSeen: [number, number] | null = null, lastSeenTick = -1;
+      let lostAt = -1, lostFrom: [number, number] = [0, 0], lostTarget: [number, number] = [0, 0];
+      let hitAt = -1;
+      for (let t = 0; t < SECONDS * TICK_HZ && m.phase === 'live'; t++) {
+        m.step();
+        const events = m.snapshot().events;
+        const p = m.player(me)!, r = m.player(rival)!;
+        if (p.lifeId !== life) { life = p.lifeId; lifeTick = t; lastSeen = null; lostAt = -1; hitAt = -1; if (firstLife < 0) firstLife = life; }
+        if (!p.alive) continue;
+        const seen = r.alive ? sight(m, me) : 0;
+        if (seen >= 1) sighted = true;
+        // The opening: the first life, until the enemy is first seen.
+        if (life === firstLife && !sighted) {
+          const at = [4, 6, 8].indexOf((t - lifeTick) / TICK_HZ);
+          if (at >= 0) opening[at] = [p.x, p.z];
+        }
+        // Losing sight: close the measurement first, so finding the enemy again ends it early and counts.
+        if (lostAt >= 0 && (t - lostAt === 4 * TICK_HZ || seen >= 1)) {
+          const dt = (t - lostAt) / TICK_HZ;
+          reacquired.push(seen >= 1 ? 1 : 0);
+          if (dt >= 1) lostApproach.push((Math.hypot(lostTarget[0] - lostFrom[0], lostTarget[1] - lostFrom[1]) -
+            Math.hypot(lostTarget[0] - p.x, lostTarget[1] - p.z)) / dt);
+          lostAt = -1;
+        }
+        if (seen >= 1) { lastSeenTick = t; lastSeen = [r.x, r.z]; }
+        else if (lastSeen && r.alive && lostAt < 0 && t - lastSeenTick === TICK_HZ) {
+          lostAt = t; lostFrom = [p.x, p.z]; lostTarget = lastSeen; lastSeen = null;
+        }
+        // Shot by an enemy it cannot see.
+        for (const e of events) if (e.t === 'hit' && e.victim === me && e.shooter === rival && seen < 1 && hitAt < 0) hitAt = t;
+        if (hitAt >= 0) {
+          const eye: Vec3 = [r.x, r.y + playerEye(m.map, r), r.z];
+          const cover = !r.alive || !lineOfSight(m.map, eye, [p.x, p.y + 1.1, p.z]);
+          if (seen >= 1 || cover || t - hitAt >= 1.5 * TICK_HZ) {
+            unseenHits++;
+            if (seen >= 1) foundShooter++; else if (cover) brokeLine++;
+            hitAt = -1;
+          }
+        }
+      }
+      openings.push(opening);
+    }
+    for (let s = 0; s < 3; s++) for (let i = 0; i < openings.length; i++) for (let j = i + 1; j < openings.length; j++) {
+      const a = openings[i][s], b = openings[j][s];
+      if (a && b) spread[s].push(Math.hypot(a[0] - b[0], a[1] - b[1]));
+    }
+  }
+  const mean = (v: number[]) => v.length ? +(v.reduce((x, y) => x + y, 0) / v.length).toFixed(2) : null;
+  const share = (v: number[], f: (x: number) => boolean) => v.length ? +(v.filter(f).length / v.length).toFixed(2) : null;
+  return {
+    openingSpread4s: mean(spread[0]), openingSpread6s: mean(spread[1]), openingSpread8s: mean(spread[2]),
+    sameRouteAt6s: share(spread[1], d => d < 4),
+    lostSightCases: lostApproach.length, lostSightApproachMps: mean(lostApproach), lostSightToward: share(lostApproach, v => v > .5),
+    reacquiredWithin4s: mean(reacquired),
+    unseenHits, unseenFoundShooter: +(foundShooter / Math.max(1, unseenHits)).toFixed(2),
+    unseenBrokeLine: +(brokeLine / Math.max(1, unseenHits)).toFixed(2),
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+    runs: { type: 'string', default: '4' }, seed: { type: 'string', default: '5000' } } });
+  console.log(JSON.stringify({ policy: positionals[0].split('/').pop(), ...routeAudit(positionals[0], Number(values.runs), Number(values.seed)) }));
+}

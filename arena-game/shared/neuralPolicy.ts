@@ -46,6 +46,10 @@ export interface NeuralPolicyModel {
    * `thresholds`: the same cut-off per key, in the order fire, jump, dash, ability, reload, crouch, throw.
    * `slot`: switch to the likeliest other weapon slot once its probability exceeds this, else keep the current one. */
   play?: PlayMode;
+  /** Version 5: observation options the release was trained with. `lanes`: a match's first approach follows one of
+   * this many map routes, drawn at random (shared/botObservation.ts openingLanes). `memory: 'match'`: where the enemy
+   * was last seen is kept across deaths. Clients that do not know the field play the release without them. */
+  observe?: ObserveOptions;
   /** Version 5: linear path from the newest observation straight to the outputs (wide and deep). */
   skip?: { weight: number[][] };
   context: number;
@@ -102,9 +106,19 @@ function norm(v: unknown, size: number): v is Norm {
 }
 
 /** Checks dimensions, rules compatibility, numeric parameters and the per-decision compute budget. */
+export interface ObserveOptions { lanes?: number; memory?: 'life' | 'match' }
+
+function observeOptions(raw: unknown): ObserveOptions | undefined {
+  if (!object(raw)) return undefined;
+  const { lanes, memory, ...rest } = raw;
+  if (Object.keys(rest).length || (lanes !== undefined && !integer(lanes, 1, 4)) ||
+      (memory !== undefined && memory !== 'life' && memory !== 'match')) return undefined;
+  return { ...(lanes !== undefined ? { lanes: lanes as number } : {}), ...(memory !== undefined ? { memory: memory as 'life' | 'match' } : {}) };
+}
+
 export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (!object(raw)) return undefined;
-  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip, release } = raw;
+  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip, release, observe } = raw;
   if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== NEURAL_POLICY_VERSION) return undefined;
   const controllers = [undefined, undefined, 'perceptual-options-v1', 'perceptual-options-v2', 'learned-input-v1', 'learned-input-v2'] as const;
   const expectedController = controllers[version];
@@ -115,6 +129,8 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (release !== undefined && (version !== 5 || !integer(release, 1, 1_000_000))) return undefined;
   const mode = play === undefined ? undefined : version === 5 ? playMode(play) : undefined;
   if (play !== undefined && !mode) return undefined;
+  const options = observe === undefined ? undefined : version === 5 ? observeOptions(observe) : undefined;
+  if (observe !== undefined && !options) return undefined;
   const features = version === 5 ? v5Features(embed) : NEURAL_FEATURE_COUNT;
   if (features === undefined) return undefined;
   if (skip !== undefined && (version !== 5 || !object(skip) || !matrix(skip.weight, NEURAL_OUTPUT_COUNT, features))) return undefined;
@@ -140,6 +156,7 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
     ...(version === 5 ? { interval: interval as number } : {}),
     ...(release !== undefined ? { release: release as number } : {}),
     ...(mode ? { play: mode } : {}),
+    ...(options ? { observe: options } : {}),
     ...(skip ? { skip: { weight: (skip as { weight: number[][] }).weight } } : {}) };
 }
 
