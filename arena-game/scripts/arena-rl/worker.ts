@@ -15,6 +15,7 @@ const MEMORY_DISTANCE = V5_FEATURES.indexOf('memory.distance'), MEMORY_RECENCY =
 import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
 import { aimDir, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
+import { playerHitbox } from '../../shared/hit.ts';
 import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import {
@@ -241,6 +242,19 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
       const interiorField = distanceField(nav, interior);
       const start = nav.nearest(pilot.x, pilot.y, pilot.z);
       if (start && Number.isFinite(interiorField[start.id])) rewardField = interiorField;
+    }
+  }
+  // Full-spawn searches often pass within 1–3 walkable meters of sight without crossing the corner.
+  // Sample those blind approaches around the waiting rival, including routes off the shortest spawn path.
+  if (!spec.ledge && !spec.encounter && drill === 3) {
+    const head: Vec3 = [target.x, target.y + playerHitbox(target.crouched).headY, target.z];
+    const corners = nav.nodes.filter(n => field[n.id] >= 1 && field[n.id] <= 3 &&
+      Number.isFinite(rewardField[n.id]) && Math.hypot(n.x - target.x, n.z - target.z) <= 15 &&
+      !lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], head));
+    if (corners.length) {
+      const corner = corners[Math.floor(seededRandom(spec.seed)() * corners.length)];
+      Object.assign(pilot, { x: corner.x, y: corner.y, z: corner.z, vx: 0, vy: 0, vz: 0, grounded: true });
+      startKind = 'blind-corner';
     }
   }
   // On a separate subset, start on the last few meters of the route to a stable sightline.
