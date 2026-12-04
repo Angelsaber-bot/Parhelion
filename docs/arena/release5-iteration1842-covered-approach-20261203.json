@@ -1,0 +1,896 @@
+{
+ "completedRun": 47261058687,
+ "checkpoint": {
+  "start": 1691,
+  "end": 1842,
+  "resumed": true,
+  "rows": 3861298,
+  "minutes": 25.3
+ },
+ "release5": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+ "candidate": "ac4f2924e9c08aa175d8619c78956301b48c3459675561af7effd18da74b3b6f",
+ "gate": {
+  "seed": 47261058687,
+  "live": {
+   "games": 144,
+   "wins": 78,
+   "draws": 11,
+   "losses": 55,
+   "score": 0.58,
+   "margin": 0.52,
+   "kd": 1.07,
+   "acc": 0.332,
+   "oppAcc": 0.348,
+   "stuck": 0.005,
+   "perMin": {
+    "abilities": 4.63,
+    "throws": 4.72,
+    "swaps": 5.25,
+    "frags": 4.07,
+    "smokes": 0.64,
+    "fragKills": 0.99,
+    "fragDeaths": 0.8,
+    "selfHarm": 18.93
+   },
+   "1v1": 0.597,
+   "2v2": 0.562,
+   "pairWins": 38,
+   "pairLosses": 19,
+   "pairTies": 15,
+   "p": 0.008174051948688074
+  },
+  "failed": [
+   "spawnSearchProgress"
+  ],
+  "promote": false
+ },
+ "includesCoveredApproachDrill": true,
+ "includesNewSpinCost": false,
+ "independent": [
+  {
+   "seed": 844478779,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.8115173208017328,
+    "low": [
+     16,
+     962
+    ],
+    "postScan": [
+     1,
+     112
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      28,
+      32
+     ],
+     "homeward/still": [
+      6,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      23,
+      31,
+      32
+     ]
+    },
+    "frostcourtStationaryBySeat": {
+     "A": [
+      0,
+      5
+     ],
+     "B": [
+      1,
+      5
+     ]
+    },
+    "wallRecovery": [
+     0,
+     2
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.279148358888388,
+    "low": [
+     5,
+     1007
+    ],
+    "postScan": [
+     1,
+     277
+    ],
+    "discovery": [
+     62,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      16,
+      27,
+      32
+     ],
+     "homeward/still": [
+      10,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      24,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      26,
+      31,
+      32
+     ]
+    },
+    "frostcourtStationaryBySeat": {
+     "A": [
+      0,
+      5
+     ],
+     "B": [
+      0,
+      5
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "seed": 133913857,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.7088183510429134,
+    "low": [
+     17,
+     1013
+    ],
+    "postScan": [
+     2,
+     111
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      26,
+      32
+     ],
+     "homeward/still": [
+      9,
+      13,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      23,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      29,
+      32
+     ]
+    },
+    "frostcourtStationaryBySeat": {
+     "A": [
+      0,
+      5
+     ],
+     "B": [
+      1,
+      5
+     ]
+    },
+    "wallRecovery": [
+     0,
+     1
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2807318560470944,
+    "low": [
+     16,
+     993
+    ],
+    "postScan": [
+     2,
+     284
+    ],
+    "discovery": [
+     59,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      25,
+      32
+     ],
+     "homeward/still": [
+      8,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      26,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      31,
+      32
+     ]
+    },
+    "frostcourtStationaryBySeat": {
+     "A": [
+      0,
+      5
+     ],
+     "B": [
+      0,
+      5
+     ]
+    },
+    "wallRecovery": [
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "frostcourt30sRetest": [
+  {
+   "turn": 0,
+   "side": "A",
+   "n": 80,
+   "byHalf": 0,
+   "byTwo": 0,
+   "noticed": 0,
+   "clear": 0
+  },
+  {
+   "turn": 0,
+   "side": "B",
+   "n": 80,
+   "byHalf": 0,
+   "byTwo": 0,
+   "noticed": 15,
+   "clear": 20
+  }
+ ],
+ "columns": [
+  "by0.5s",
+  "by2s",
+  "trials"
+ ],
+ "realMatchFixtures": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "v5CandidateHumanHoldoutScored": false,
+ "midpoint": {
+  "parents": [
+   1386,
+   1560
+  ],
+  "recipe": "Arithmetic mean of the learned embedding, positional encodings, transformer layers, final normalization, output and skip heads; identical release metadata and controls. No additional training jobs.",
+  "candidate": "5637e28e0964d2e78363cc4458cbf1164c20144465758b4c26b9f95b84237c3f",
+  "independent": [
+   {
+    "seed": 259400387,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.236797132081155,
+     "low": [
+      0,
+      1045
+     ],
+     "postScan": [
+      8,
+      167
+     ],
+     "discovery": [
+      59,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       15,
+       30,
+       32
+      ],
+      "homeward/still": [
+       4,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       8,
+       31,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       26,
+       32,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.2932679089049164,
+     "low": [
+      1,
+      1019
+     ],
+     "postScan": [
+      3,
+      301
+     ],
+     "discovery": [
+      61,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       17,
+       28,
+       32
+      ],
+      "homeward/still": [
+       9,
+       16,
+       16
+      ],
+      "homeward/strafe": [
+       8,
+       31,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       27,
+       32,
+       32
+      ]
+     }
+    }
+   },
+   {
+    "seed": 494646101,
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 1.3000736558360337,
+     "low": [
+      11,
+      1049
+     ],
+     "postScan": [
+      2,
+      168
+     ],
+     "discovery": [
+      56,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       29,
+       32
+      ],
+      "homeward/still": [
+       8,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       13,
+       28,
+       32
+      ],
+      "blackflag/still": [
+       15,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       28,
+       29,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.2129442251394495,
+     "low": [
+      17,
+      1057
+     ],
+     "postScan": [
+      4,
+      306
+     ],
+     "discovery": [
+      57,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       15,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       28,
+       32
+      ],
+      "homeward/still": [
+       10,
+       15,
+       16
+      ],
+      "homeward/strafe": [
+       7,
+       29,
+       32
+      ],
+      "blackflag/still": [
+       15,
+       15,
+       16
+      ],
+      "blackflag/strafe": [
+       29,
+       30,
+       32
+      ]
+     }
+    }
+   }
+  ],
+  "gate": {
+   "seed": 766789001,
+   "live": {
+    "games": 144,
+    "wins": 65,
+    "draws": 17,
+    "losses": 62,
+    "score": 0.51,
+    "margin": 0.23,
+    "kd": 1.03,
+    "acc": 0.292,
+    "oppAcc": 0.335,
+    "stuck": 0.007,
+    "perMin": {
+     "abilities": 4.67,
+     "throws": 4.44,
+     "swaps": 5.53,
+     "frags": 3.88,
+     "smokes": 0.56,
+     "fragKills": 1.09,
+     "fragDeaths": 0.95,
+     "selfHarm": 15.68
+    },
+    "1v1": 0.458,
+    "2v2": 0.562,
+    "pairWins": 36,
+    "pairLosses": 24,
+    "pairTies": 12,
+    "p": 0.0775009520016303
+   },
+   "failed": [
+    "not_better_than_live"
+   ],
+   "promote": false
+  }
+ },
+ "cameraControlFollowup": {
+  "candidateIteration": 1691,
+  "method": "Fresh fixtures following the 3-map human-reference comparison. Scale the learned V5 yaw output at noticed contact or blend 50% archived v4 yaw. The other controls and observations are untouched.",
+  "yawGains": {
+   "stock": 1,
+   "half": 0.5,
+   "fast": 1.5,
+   "faster": 2
+  },
+  "rows": [
+   {
+    "seed": 718697213,
+    "group": "stock",
+    "still": [
+     37,
+     45,
+     48
+    ],
+    "moving": [
+     47,
+     86,
+     96
+    ]
+   },
+   {
+    "seed": 718697213,
+    "group": "half",
+    "still": [
+     24,
+     45,
+     48
+    ],
+    "moving": [
+     28,
+     74,
+     96
+    ]
+   },
+   {
+    "seed": 718697213,
+    "group": "yaw",
+    "still": [
+     33,
+     46,
+     48
+    ],
+    "moving": [
+     30,
+     86,
+     96
+    ]
+   },
+   {
+    "seed": 718697213,
+    "group": "fast",
+    "still": [
+     33,
+     44,
+     48
+    ],
+    "moving": [
+     46,
+     82,
+     96
+    ]
+   },
+   {
+    "seed": 718697213,
+    "group": "faster",
+    "still": [
+     33,
+     46,
+     48
+    ],
+    "moving": [
+     50,
+     85,
+     96
+    ]
+   },
+   {
+    "seed": 53633941,
+    "group": "stock",
+    "still": [
+     34,
+     44,
+     48
+    ],
+    "moving": [
+     45,
+     86,
+     96
+    ]
+   },
+   {
+    "seed": 53633941,
+    "group": "half",
+    "still": [
+     22,
+     43,
+     48
+    ],
+    "moving": [
+     29,
+     63,
+     96
+    ]
+   },
+   {
+    "seed": 53633941,
+    "group": "yaw",
+    "still": [
+     30,
+     44,
+     48
+    ],
+    "moving": [
+     33,
+     80,
+     96
+    ]
+   },
+   {
+    "seed": 53633941,
+    "group": "fast",
+    "still": [
+     30,
+     43,
+     48
+    ],
+    "moving": [
+     47,
+     80,
+     96
+    ]
+   },
+   {
+    "seed": 53633941,
+    "group": "faster",
+    "still": [
+     29,
+     42,
+     48
+    ],
+    "moving": [
+     46,
+     81,
+     96
+    ]
+   },
+   {
+    "seed": 920712947,
+    "group": "stock",
+    "still": [
+     36,
+     47,
+     48
+    ],
+    "moving": [
+     43,
+     83,
+     96
+    ]
+   },
+   {
+    "seed": 920712947,
+    "group": "half",
+    "still": [
+     23,
+     45,
+     48
+    ],
+    "moving": [
+     28,
+     73,
+     96
+    ]
+   },
+   {
+    "seed": 920712947,
+    "group": "yaw",
+    "still": [
+     36,
+     46,
+     48
+    ],
+    "moving": [
+     31,
+     87,
+     96
+    ]
+   },
+   {
+    "seed": 920712947,
+    "group": "fast",
+    "still": [
+     35,
+     47,
+     48
+    ],
+    "moving": [
+     54,
+     84,
+     96
+    ]
+   },
+   {
+    "seed": 920712947,
+    "group": "faster",
+    "still": [
+     31,
+     45,
+     48
+    ],
+    "moving": [
+     53,
+     79,
+     96
+    ]
+   }
+  ]
+ },
+ "independentCombat": {
+  "games": 144,
+  "wins": 70,
+  "draws": 14,
+  "losses": 60,
+  "score": 0.535,
+  "margin": 0.35,
+  "kd": 1.05,
+  "acc": 0.35,
+  "oppAcc": 0.354,
+  "stuck": 0.008,
+  "perMin": {
+   "abilities": 4.65,
+   "throws": 4.65,
+   "swaps": 4.97,
+   "frags": 3.96,
+   "smokes": 0.69,
+   "fragKills": 1.06,
+   "fragDeaths": 0.82,
+   "selfHarm": 17.82
+  },
+  "1v1": 0.479,
+  "2v2": 0.59,
+  "seed": 318340109,
+  "pairWins": 33,
+  "pairLosses": 25,
+  "pairTies": 14,
+  "p": 0.17907165090306895
+ },
+ "continuation": {
+  "run": 47264909598,
+  "restoredCheckpoint": 1842,
+  "includesNewSpinCost": true
+ },
+ "frostcourt30sRetestMethod": "First two Frostcourt seed batches from release5-iteration1560-spawn-transfer-20261203.json. 80 ordinary fixed stationary spawn fixtures per side."
+}
