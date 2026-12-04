@@ -1,0 +1,2878 @@
+{
+ "source": "f193fe275fce3c4dafac535ae467d385f62f4612",
+ "candidate": "cb9dc9e415b4f8aa6069843752e197ea11a62a3621045525dc9eedf3ce1ef9a5",
+ "incumbent": "0136a438cf7eb896670f8c015784aaaf298ab6cc275eb08fba6b7c212ac2c583",
+ "sessions": [
+  {
+   "run": "47302640681",
+   "start": 2882,
+   "end": 3009,
+   "rows": 3176569,
+   "resumed": true,
+   "failed": [
+    "not_better_than_live"
+   ],
+   "duel": {
+    "games": 144,
+    "wins": 65,
+    "draws": 17,
+    "losses": 62,
+    "score": 0.51,
+    "margin": 0.08,
+    "kd": 1.01,
+    "acc": 0.334,
+    "oppAcc": 0.337,
+    "stuck": 0.006,
+    "perMin": {
+     "abilities": 4.73,
+     "throws": 3.97,
+     "swaps": 4.93,
+     "frags": 3.66,
+     "smokes": 0.31,
+     "fragKills": 0.91,
+     "fragDeaths": 0.84,
+     "selfHarm": 11.44
+    },
+    "1v1": 0.5,
+    "2v2": 0.521,
+    "pairWins": 32,
+    "pairLosses": 30,
+    "pairTies": 10,
+    "p": 0.4495381568264295
+   },
+   "spawnContactGates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   }
+  },
+  {
+   "run": "47307212375",
+   "start": 3009,
+   "end": 3107,
+   "rows": 2411487,
+   "resumed": true,
+   "failed": [
+    "not_better_than_live"
+   ],
+   "duel": {
+    "games": 144,
+    "wins": 64,
+    "draws": 12,
+    "losses": 68,
+    "score": 0.486,
+    "margin": 0.01,
+    "kd": 1.0,
+    "acc": 0.323,
+    "oppAcc": 0.327,
+    "stuck": 0.004,
+    "perMin": {
+     "abilities": 4.82,
+     "throws": 4.92,
+     "swaps": 4.86,
+     "frags": 4.66,
+     "smokes": 0.26,
+     "fragKills": 1.21,
+     "fragDeaths": 1.01,
+     "selfHarm": 11.55
+    },
+    "1v1": 0.479,
+    "2v2": 0.493,
+    "pairWins": 35,
+    "pairLosses": 27,
+    "pairTies": 10,
+    "p": 0.18707585620239744
+   },
+   "spawnContactGates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   }
+  },
+  {
+   "run": "47311896614",
+   "start": 3107,
+   "end": 3208,
+   "rows": 2479745,
+   "resumed": true,
+   "failed": [
+    "not_better_than_live"
+   ],
+   "duel": {
+    "games": 144,
+    "wins": 69,
+    "draws": 8,
+    "losses": 67,
+    "score": 0.507,
+    "margin": 0.19,
+    "kd": 1.03,
+    "acc": 0.331,
+    "oppAcc": 0.331,
+    "stuck": 0.01,
+    "perMin": {
+     "abilities": 4.75,
+     "throws": 4.71,
+     "swaps": 5.62,
+     "frags": 4.37,
+     "smokes": 0.34,
+     "fragKills": 1.17,
+     "fragDeaths": 0.94,
+     "selfHarm": 12.76
+    },
+    "1v1": 0.5,
+    "2v2": 0.514,
+    "pairWins": 33,
+    "pairLosses": 24,
+    "pairTies": 15,
+    "p": 0.14462187355451026
+   },
+   "spawnContactGates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   }
+  }
+ ],
+ "pairedDuels": {
+  "games": 144,
+  "wins": 69,
+  "draws": 12,
+  "losses": 63,
+  "score": 0.521,
+  "margin": 0.06,
+  "kd": 1.01,
+  "acc": 0.335,
+  "oppAcc": 0.324,
+  "stuck": 0.005,
+  "perMin": {
+   "abilities": 4.8,
+   "throws": 4.36,
+   "swaps": 5.52,
+   "frags": 4.0,
+   "smokes": 0.36,
+   "fragKills": 1.03,
+   "fragDeaths": 0.88,
+   "selfHarm": 12.61
+  },
+  "1v1": 0.5,
+  "2v2": 0.542,
+  "pairWins": 29,
+  "pairLosses": 30,
+  "pairTies": 13,
+  "p": 0.6025781730085695,
+  "seed": 532719043
+ },
+ "independentSpawnAndContact": {
+  "candidate": "cb9dc9e415b4f8aa6069843752e197ea11a62a3621045525dc9eedf3ce1ef9a5",
+  "incumbent": "0136a438cf7eb896670f8c015784aaaf298ab6cc275eb08fba6b7c212ac2c583",
+  "seconds": 30,
+  "repeats": 10,
+  "campaigns": [
+   {
+    "seed": 292714839,
+    "spawn": [
+     {
+      "map": "homeward",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.257254311457552,
+       "lowDisplacementWindows": 0,
+       "windows": 67,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 16,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.4656780957922169,
+       "lowDisplacementWindows": 0,
+       "windows": 65,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 10,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "homeward",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.5441072949762604,
+       "lowDisplacementWindows": 0,
+       "windows": 66,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 23,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.0963511134808823,
+       "lowDisplacementWindows": 0,
+       "windows": 68,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 26,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 2,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.4
+      }
+     },
+     {
+      "map": "aster",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.6096929146469743,
+       "lowDisplacementWindows": 0,
+       "windows": 45,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.8242636836722357,
+       "lowDisplacementWindows": 0,
+       "windows": 51,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 7,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "aster",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.6791078394376797,
+       "lowDisplacementWindows": 0,
+       "windows": 57,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 17,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 0.9042534598228317,
+       "lowDisplacementWindows": 0,
+       "windows": 64,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 19,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     },
+     {
+      "map": "camlann",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.853162255327574,
+       "lowDisplacementWindows": 0,
+       "windows": 59,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 2,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.786490463229932,
+       "lowDisplacementWindows": 0,
+       "windows": 69,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      }
+     },
+     {
+      "map": "camlann",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.951798154908588,
+       "lowDisplacementWindows": 0,
+       "windows": 68,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 18,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.5151091059761186,
+       "lowDisplacementWindows": 0,
+       "windows": 73,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 17,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     },
+     {
+      "map": "blackflag",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.3454304737394145,
+       "lowDisplacementWindows": 0,
+       "windows": 60,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 12,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.553172907301714,
+       "lowDisplacementWindows": 0,
+       "windows": 62,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 7,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "blackflag",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 0.6557430328327571,
+       "lowDisplacementWindows": 0,
+       "windows": 65,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 24,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 0.7074650283714936,
+       "lowDisplacementWindows": 0,
+       "windows": 62,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 12,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      }
+     },
+     {
+      "map": "frostcourt",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.71673822735114,
+       "lowDisplacementWindows": 0,
+       "windows": 55,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 0,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.5526006923643583,
+       "lowDisplacementWindows": 0,
+       "windows": 61,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 0,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0
+      }
+     },
+     {
+      "map": "frostcourt",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.1398671861528227,
+       "lowDisplacementWindows": 0,
+       "windows": 57,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 12,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 0,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.3067164255002712,
+       "lowDisplacementWindows": 5,
+       "windows": 57,
+       "lowDisplacementFraction": 0.08771929824561403,
+       "postScanStalls": 1,
+       "postScanWindows": 7,
+       "postScanStallFraction": 0.14285714285714285,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     },
+     {
+      "map": "sakura",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.465453365498117,
+       "lowDisplacementWindows": 0,
+       "windows": 30,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 3,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.9313916040634038,
+       "lowDisplacementWindows": 0,
+       "windows": 24,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "sakura",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 3.3175789793775805,
+       "lowDisplacementWindows": 0,
+       "windows": 34,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.6584651613803936,
+       "lowDisplacementWindows": 0,
+       "windows": 38,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 5,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "lishan",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.0511574767632457,
+       "lowDisplacementWindows": 0,
+       "windows": 31,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.237483732896694,
+       "lowDisplacementWindows": 0,
+       "windows": 33,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 1,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0.1111111111111111,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "lishan",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.999076066527137,
+       "lowDisplacementWindows": 0,
+       "windows": 30,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.614729834169085,
+       "lowDisplacementWindows": 0,
+       "windows": 44,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 10,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      }
+     },
+     {
+      "map": "suntemple",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.4470038952816204,
+       "lowDisplacementWindows": 0,
+       "windows": 39,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 2,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.1252411888273497,
+       "lowDisplacementWindows": 0,
+       "windows": 34,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 1,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "suntemple",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.9419604875408187,
+       "lowDisplacementWindows": 0,
+       "windows": 38,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.004610595064122,
+       "lowDisplacementWindows": 0,
+       "windows": 50,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "orleans",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.385902697863866,
+       "lowDisplacementWindows": 0,
+       "windows": 32,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 2,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.4310418468170307,
+       "lowDisplacementWindows": 0,
+       "windows": 40,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 3,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "orleans",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 3.1273230077568406,
+       "lowDisplacementWindows": 0,
+       "windows": 37,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.6046419958958618,
+       "lowDisplacementWindows": 0,
+       "windows": 43,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 11,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     }
+    ],
+    "close": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 0.9375,
+       "fractionByTwoSeconds": 1
+      },
+      "incumbent": {
+       "byHalfSecond": 13,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 0.8125,
+       "fractionByTwoSeconds": 1
+      },
+      "directions": []
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 9,
+       "byTwoSeconds": 19,
+       "fractionByHalfSecond": 0.28125,
+       "fractionByTwoSeconds": 0.59375
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 25,
+       "fractionByHalfSecond": 0.46875,
+       "fractionByTwoSeconds": 0.78125
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 1,
+         "byTwoSeconds": 6,
+         "fractionByHalfSecond": 0.0625,
+         "fractionByTwoSeconds": 0.375
+        },
+        "incumbent": {
+         "byHalfSecond": 5,
+         "byTwoSeconds": 9,
+         "fractionByHalfSecond": 0.3125,
+         "fractionByTwoSeconds": 0.5625
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 8,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.5,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 10,
+         "byTwoSeconds": 16,
+         "fractionByHalfSecond": 0.625,
+         "fractionByTwoSeconds": 1
+        }
+       }
+      ]
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 15,
+       "fractionByHalfSecond": 0.3125,
+       "fractionByTwoSeconds": 0.9375
+      },
+      "incumbent": {
+       "byHalfSecond": 9,
+       "byTwoSeconds": 15,
+       "fractionByHalfSecond": 0.5625,
+       "fractionByTwoSeconds": 0.9375
+      },
+      "directions": []
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 23,
+       "fractionByHalfSecond": 0.34375,
+       "fractionByTwoSeconds": 0.71875
+      },
+      "incumbent": {
+       "byHalfSecond": 4,
+       "byTwoSeconds": 22,
+       "fractionByHalfSecond": 0.125,
+       "fractionByTwoSeconds": 0.6875
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 5,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.3125,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 2,
+         "byTwoSeconds": 11,
+         "fractionByHalfSecond": 0.125,
+         "fractionByTwoSeconds": 0.6875
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 6,
+         "byTwoSeconds": 10,
+         "fractionByHalfSecond": 0.375,
+         "fractionByTwoSeconds": 0.625
+        },
+        "incumbent": {
+         "byHalfSecond": 2,
+         "byTwoSeconds": 11,
+         "fractionByHalfSecond": 0.125,
+         "fractionByTwoSeconds": 0.6875
+        }
+       }
+      ]
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 14,
+       "fractionByHalfSecond": 0.875,
+       "fractionByTwoSeconds": 0.875
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 14,
+       "fractionByHalfSecond": 0.875,
+       "fractionByTwoSeconds": 0.875
+      },
+      "directions": []
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 25,
+       "byTwoSeconds": 28,
+       "fractionByHalfSecond": 0.78125,
+       "fractionByTwoSeconds": 0.875
+      },
+      "incumbent": {
+       "byHalfSecond": 27,
+       "byTwoSeconds": 28,
+       "fractionByHalfSecond": 0.84375,
+       "fractionByTwoSeconds": 0.875
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 13,
+         "byTwoSeconds": 14,
+         "fractionByHalfSecond": 0.8125,
+         "fractionByTwoSeconds": 0.875
+        },
+        "incumbent": {
+         "byHalfSecond": 14,
+         "byTwoSeconds": 14,
+         "fractionByHalfSecond": 0.875,
+         "fractionByTwoSeconds": 0.875
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 12,
+         "byTwoSeconds": 14,
+         "fractionByHalfSecond": 0.75,
+         "fractionByTwoSeconds": 0.875
+        },
+        "incumbent": {
+         "byHalfSecond": 13,
+         "byTwoSeconds": 14,
+         "fractionByHalfSecond": 0.8125,
+         "fractionByTwoSeconds": 0.875
+        }
+       }
+      ]
+     }
+    ],
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    }
+   },
+   {
+    "seed": 715933357,
+    "spawn": [
+     {
+      "map": "homeward",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.8235141106288233,
+       "lowDisplacementWindows": 0,
+       "windows": 71,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 18,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.3852646539126907,
+       "lowDisplacementWindows": 0,
+       "windows": 76,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 10,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "homeward",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.8845840459630423,
+       "lowDisplacementWindows": 0,
+       "windows": 55,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.3737850871635096,
+       "lowDisplacementWindows": 0,
+       "windows": 65,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 22,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 2,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.4
+      }
+     },
+     {
+      "map": "aster",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.2661743322928043,
+       "lowDisplacementWindows": 0,
+       "windows": 41,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 1,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.9094414981866794,
+       "lowDisplacementWindows": 0,
+       "windows": 42,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 3,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "aster",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.379638821706852,
+       "lowDisplacementWindows": 0,
+       "windows": 54,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 10,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 0.6446236857802119,
+       "lowDisplacementWindows": 0,
+       "windows": 65,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 13,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 2,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.4
+      }
+     },
+     {
+      "map": "camlann",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.7821897786460528,
+       "lowDisplacementWindows": 0,
+       "windows": 57,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 7,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.0310121546990962,
+       "lowDisplacementWindows": 0,
+       "windows": 69,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 8,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "camlann",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.83249608486607,
+       "lowDisplacementWindows": 8,
+       "windows": 66,
+       "lowDisplacementFraction": 0.12121212121212122,
+       "postScanStalls": 0,
+       "postScanWindows": 16,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 1,
+       "wallRecoveryFraction": 0,
+       "stationaryFound": 4,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.8
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.6194207314647455,
+       "lowDisplacementWindows": 0,
+       "windows": 69,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 16,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     },
+     {
+      "map": "blackflag",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.5701533141059583,
+       "lowDisplacementWindows": 0,
+       "windows": 48,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.4743208793032436,
+       "lowDisplacementWindows": 0,
+       "windows": 48,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 13,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "blackflag",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 0.052887247001925146,
+       "lowDisplacementWindows": 0,
+       "windows": 64,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 1,
+       "postScanWindows": 30,
+       "postScanStallFraction": 0.03333333333333333,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 1,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.2
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 0.7067780269082548,
+       "lowDisplacementWindows": 0,
+       "windows": 66,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 12,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     },
+     {
+      "map": "frostcourt",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 1.3815566120818117,
+       "lowDisplacementWindows": 0,
+       "windows": 62,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 13,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 0,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.24425191232238,
+       "lowDisplacementWindows": 0,
+       "windows": 62,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 5,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 0,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0
+      }
+     },
+     {
+      "map": "frostcourt",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.3446970869761397,
+       "lowDisplacementWindows": 0,
+       "windows": 56,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 13,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 1,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.2
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.82206399852013,
+       "lowDisplacementWindows": 3,
+       "windows": 61,
+       "lowDisplacementFraction": 0.04918032786885246,
+       "postScanStalls": 2,
+       "postScanWindows": 13,
+       "postScanStallFraction": 0.15384615384615385,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 2,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.4
+      }
+     },
+     {
+      "map": "sakura",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.527394681231845,
+       "lowDisplacementWindows": 0,
+       "windows": 28,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 5,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.6217884627338823,
+       "lowDisplacementWindows": 0,
+       "windows": 28,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 3,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "sakura",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 3.0354029983854587,
+       "lowDisplacementWindows": 0,
+       "windows": 30,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.5118129656299746,
+       "lowDisplacementWindows": 0,
+       "windows": 36,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "lishan",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.4867764887451496,
+       "lowDisplacementWindows": 0,
+       "windows": 37,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 1,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0.16666666666666666,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.0388815035633496,
+       "lowDisplacementWindows": 0,
+       "windows": 32,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 6,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "lishan",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.761111088225966,
+       "lowDisplacementWindows": 0,
+       "windows": 38,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 5,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.867398142946728,
+       "lowDisplacementWindows": 0,
+       "windows": 37,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 7,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "suntemple",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.9381309178157275,
+       "lowDisplacementWindows": 0,
+       "windows": 36,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.364329956024725,
+       "lowDisplacementWindows": 0,
+       "windows": 37,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 2,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "suntemple",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 3.071372715267819,
+       "lowDisplacementWindows": 0,
+       "windows": 46,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.666916084951042,
+       "lowDisplacementWindows": 0,
+       "windows": 49,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 8,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "orleans",
+      "side": "A",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 2.5610657124249014,
+       "lowDisplacementWindows": 0,
+       "windows": 36,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 4,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 2.35449775884141,
+       "lowDisplacementWindows": 0,
+       "windows": 31,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 2,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      }
+     },
+     {
+      "map": "orleans",
+      "side": "B",
+      "trials": 10,
+      "candidate": {
+       "netForwardMetersPerSecond": 3.156274274923525,
+       "lowDisplacementWindows": 0,
+       "windows": 44,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 9,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 5,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 1
+      },
+      "incumbent": {
+       "netForwardMetersPerSecond": 1.9646745947743844,
+       "lowDisplacementWindows": 0,
+       "windows": 57,
+       "lowDisplacementFraction": 0,
+       "postScanStalls": 0,
+       "postScanWindows": 14,
+       "postScanStallFraction": 0,
+       "wallRecoveries": 0,
+       "wallRecoveryTrials": 0,
+       "wallRecoveryFraction": null,
+       "stationaryFound": 3,
+       "stationaryTrials": 5,
+       "stationaryDiscoveryFraction": 0.6
+      }
+     }
+    ],
+    "close": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 0.875,
+       "fractionByTwoSeconds": 1
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 0.9375,
+       "fractionByTwoSeconds": 1
+      },
+      "directions": []
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 26,
+       "fractionByHalfSecond": 0.46875,
+       "fractionByTwoSeconds": 0.8125
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 27,
+       "fractionByHalfSecond": 0.46875,
+       "fractionByTwoSeconds": 0.84375
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 6,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.375,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 6,
+         "byTwoSeconds": 12,
+         "fractionByHalfSecond": 0.375,
+         "fractionByTwoSeconds": 0.75
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 9,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.5625,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 9,
+         "byTwoSeconds": 15,
+         "fractionByHalfSecond": 0.5625,
+         "fractionByTwoSeconds": 0.9375
+        }
+       }
+      ]
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 13,
+       "fractionByHalfSecond": 0.3125,
+       "fractionByTwoSeconds": 0.8125
+      },
+      "incumbent": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 14,
+       "fractionByHalfSecond": 0.3125,
+       "fractionByTwoSeconds": 0.875
+      },
+      "directions": []
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 26,
+       "fractionByHalfSecond": 0.25,
+       "fractionByTwoSeconds": 0.8125
+      },
+      "incumbent": {
+       "byHalfSecond": 6,
+       "byTwoSeconds": 27,
+       "fractionByHalfSecond": 0.1875,
+       "fractionByTwoSeconds": 0.84375
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 4,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.25,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 4,
+         "byTwoSeconds": 14,
+         "fractionByHalfSecond": 0.25,
+         "fractionByTwoSeconds": 0.875
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 4,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.25,
+         "fractionByTwoSeconds": 0.8125
+        },
+        "incumbent": {
+         "byHalfSecond": 2,
+         "byTwoSeconds": 13,
+         "fractionByHalfSecond": 0.125,
+         "fractionByTwoSeconds": 0.8125
+        }
+       }
+      ]
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 0.9375,
+       "fractionByTwoSeconds": 1
+      },
+      "incumbent": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16,
+       "fractionByHalfSecond": 1,
+       "fractionByTwoSeconds": 1
+      },
+      "directions": []
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 24,
+       "byTwoSeconds": 31,
+       "fractionByHalfSecond": 0.75,
+       "fractionByTwoSeconds": 0.96875
+      },
+      "incumbent": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 31,
+       "fractionByHalfSecond": 0.875,
+       "fractionByTwoSeconds": 0.96875
+      },
+      "directions": [
+       {
+        "mx": -1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 11,
+         "byTwoSeconds": 16,
+         "fractionByHalfSecond": 0.6875,
+         "fractionByTwoSeconds": 1
+        },
+        "incumbent": {
+         "byHalfSecond": 15,
+         "byTwoSeconds": 16,
+         "fractionByHalfSecond": 0.9375,
+         "fractionByTwoSeconds": 1
+        }
+       },
+       {
+        "mx": 1,
+        "trials": 16,
+        "candidate": {
+         "byHalfSecond": 13,
+         "byTwoSeconds": 15,
+         "fractionByHalfSecond": 0.8125,
+         "fractionByTwoSeconds": 0.9375
+        },
+        "incumbent": {
+         "byHalfSecond": 13,
+         "byTwoSeconds": 15,
+         "fractionByHalfSecond": 0.8125,
+         "fractionByTwoSeconds": 0.9375
+        }
+       }
+      ]
+     }
+    ],
+    "gates": {
+     "spawnSearchProgress": true,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    }
+   }
+  ],
+  "matchReferences": [
+   {
+    "map": "frostcourt",
+    "at": 1796272881449,
+    "humanScore": 4,
+    "botScore": 7,
+    "pilotLoadout": [
+     "longnight",
+     "firefly",
+     "polearm"
+    ],
+    "targetLoadout": [
+     "longnight",
+     "lumen",
+     "polearm"
+    ],
+    "targetUtility": "smoke"
+   },
+   {
+    "map": "homeward",
+    "at": 1795744710489,
+    "humanScore": 4,
+    "botScore": 1,
+    "pilotLoadout": [
+     "halo",
+     "firefly",
+     "blade"
+    ],
+    "targetLoadout": [
+     "corona",
+     "longnight",
+     "hammer"
+    ],
+    "targetUtility": "frag"
+   },
+   {
+    "map": "blackflag",
+    "at": 1795381709043,
+    "humanScore": 7,
+    "botScore": 1,
+    "pilotLoadout": [
+     "corona",
+     "firefly",
+     "hammer"
+    ],
+    "targetLoadout": [
+     "longnight",
+     "corona",
+     "polearm"
+    ],
+    "targetUtility": "smoke"
+   }
+  ]
+ },
+ "frostcourtBStationaryTrialsByHeading": [
+  {
+   "seed": 661098677,
+   "side": "B",
+   "actor": "candidate",
+   "result": [
+    {
+     "seed": 2370345789,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2580061550,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2686110286,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2498165610,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 3001467949,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2706138485,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2944441107,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2537605313,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2925577679,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2317360145,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2409969534,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2485447257,
+     "randomYaw": 1,
+     "found": 0
+    }
+   ]
+  },
+  {
+   "seed": 661098677,
+   "side": "B",
+   "actor": "live",
+   "result": [
+    {
+     "seed": 2370345789,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2580061550,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2686110286,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2498165610,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 3001467949,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2706138485,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2944441107,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2537605313,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2925577679,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2317360145,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2409969534,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2485447257,
+     "randomYaw": 1,
+     "found": 1
+    }
+   ]
+  },
+  {
+   "seed": 39117193,
+   "side": "B",
+   "actor": "candidate",
+   "result": [
+    {
+     "seed": 2899635149,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2570281899,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2575845519,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2478517464,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2447238624,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 3106825582,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2965432721,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3035095103,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3126431078,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2828829298,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2903193958,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 3078115438,
+     "randomYaw": 0,
+     "found": 0
+    }
+   ]
+  },
+  {
+   "seed": 39117193,
+   "side": "B",
+   "actor": "live",
+   "result": [
+    {
+     "seed": 2899635149,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2570281899,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2575845519,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2478517464,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2447238624,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 3106825582,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2965432721,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 3035095103,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 3126431078,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2828829298,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 2903193958,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 3078115438,
+     "randomYaw": 0,
+     "found": 1
+    }
+   ]
+  },
+  {
+   "seed": 197288819,
+   "side": "B",
+   "actor": "candidate",
+   "result": [
+    {
+     "seed": 2829809335,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2709842783,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3206022026,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2402561205,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2221826021,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2177736689,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2162239753,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3186481279,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2375177597,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2578416219,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2268099844,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2871281860,
+     "randomYaw": 0,
+     "found": 0
+    }
+   ]
+  },
+  {
+   "seed": 197288819,
+   "side": "B",
+   "actor": "live",
+   "result": [
+    {
+     "seed": 2829809335,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2709842783,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 3206022026,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2402561205,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2221826021,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2177736689,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2162239753,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3186481279,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2375177597,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2578416219,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2268099844,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2871281860,
+     "randomYaw": 0,
+     "found": 1
+    }
+   ]
+  },
+  {
+   "seed": 852302993,
+   "side": "B",
+   "actor": "candidate",
+   "result": [
+    {
+     "seed": 2664940950,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2177141837,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2752903410,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2464719778,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2693768208,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2402661138,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2174202593,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2523323512,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 3056332136,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 3105848459,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2409929821,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3147241530,
+     "randomYaw": 0,
+     "found": 0
+    }
+   ]
+  },
+  {
+   "seed": 852302993,
+   "side": "B",
+   "actor": "live",
+   "result": [
+    {
+     "seed": 2664940950,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2177141837,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2752903410,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2464719778,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 2693768208,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2402661138,
+     "randomYaw": 0,
+     "found": 0
+    },
+    {
+     "seed": 2174202593,
+     "randomYaw": 1,
+     "found": 1
+    },
+    {
+     "seed": 2523323512,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 3056332136,
+     "randomYaw": 0,
+     "found": 1
+    },
+    {
+     "seed": 3105848459,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 2409929821,
+     "randomYaw": 1,
+     "found": 0
+    },
+    {
+     "seed": 3147241530,
+     "randomYaw": 0,
+     "found": 0
+    }
+   ]
+  }
+ ],
+ "frostcourtBySeat": [
+  {
+   "side": "A",
+   "seed": 661098677,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 57.513224556650734,
+   "forwardMetersPerSecond": 0.6751962913186077,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "A",
+   "seed": 661098677,
+   "actor": "live",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 58.863665908171846,
+   "forwardMetersPerSecond": 1.15553426639421,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 661098677,
+   "actor": "candidate",
+   "waitingAcquired": 0.08333333333333333,
+   "waitingTrials": 12,
+   "reach": 58.31278553963747,
+   "forwardMetersPerSecond": 1.348220867084391,
+   "stalled": 0,
+   "windows": 9.916666666666666
+  },
+  {
+   "side": "B",
+   "seed": 661098677,
+   "actor": "live",
+   "waitingAcquired": 0.25,
+   "waitingTrials": 12,
+   "reach": 59.062056905204805,
+   "forwardMetersPerSecond": 1.5836177299351746,
+   "stalled": 0,
+   "windows": 9.666666666666666
+  },
+  {
+   "side": "A",
+   "seed": 39117193,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 52.244700879216886,
+   "forwardMetersPerSecond": 0.9618850439672292,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "A",
+   "seed": 39117193,
+   "actor": "live",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 58.56787622348613,
+   "forwardMetersPerSecond": 1.1046937698929327,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 39117193,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 57.39766453503762,
+   "forwardMetersPerSecond": 1.4551845503054397,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 39117193,
+   "actor": "live",
+   "waitingAcquired": 0.6666666666666666,
+   "waitingTrials": 12,
+   "reach": 58.86529455310236,
+   "forwardMetersPerSecond": 1.942112414114044,
+   "stalled": 0,
+   "windows": 9.25
+  },
+  {
+   "side": "A",
+   "seed": 197288819,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 57.10825121519818,
+   "forwardMetersPerSecond": 0.9184216006577103,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "A",
+   "seed": 197288819,
+   "actor": "live",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 59.105395081159934,
+   "forwardMetersPerSecond": 1.0273122487831363,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 197288819,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 58.74149848055237,
+   "forwardMetersPerSecond": 1.525618379409232,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 197288819,
+   "actor": "live",
+   "waitingAcquired": 0.16666666666666666,
+   "waitingTrials": 12,
+   "reach": 49.73598529878174,
+   "forwardMetersPerSecond": 1.4499189909794192,
+   "stalled": 1.5,
+   "windows": 9.833333333333334
+  },
+  {
+   "side": "A",
+   "seed": 852302993,
+   "actor": "candidate",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 55.84812579561875,
+   "forwardMetersPerSecond": 0.7230416543113045,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "A",
+   "seed": 852302993,
+   "actor": "live",
+   "waitingAcquired": 0,
+   "waitingTrials": 12,
+   "reach": 58.57692329448772,
+   "forwardMetersPerSecond": 1.2690856862868845,
+   "stalled": 0,
+   "windows": 10
+  },
+  {
+   "side": "B",
+   "seed": 852302993,
+   "actor": "candidate",
+   "waitingAcquired": 0.08333333333333333,
+   "waitingTrials": 12,
+   "reach": 57.66802301615326,
+   "forwardMetersPerSecond": 1.5936209863286355,
+   "stalled": 0,
+   "windows": 9.833333333333334
+  },
+  {
+   "side": "B",
+   "seed": 852302993,
+   "actor": "live",
+   "waitingAcquired": 0.4166666666666667,
+   "waitingTrials": 12,
+   "reach": 58.848734218241084,
+   "forwardMetersPerSecond": 1.7091216553331807,
+   "stalled": 0,
+   "windows": 9.416666666666666
+  }
+ ],
+ "homewardMatch": {
+  "at": 1796360757921,
+  "humanBotsScore": [
+   10,
+   4
+  ],
+  "layout": "1v2",
+  "individualBotKitProbes": [
+   {
+    "seed": 292714839,
+    "slot": 0,
+    "rows": [
+     {
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 30,
+       "byTwoSeconds": 30
+      },
+      "incumbent": {
+       "byHalfSecond": 30,
+       "byTwoSeconds": 30
+      }
+     },
+     {
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 42,
+       "byTwoSeconds": 58
+      },
+      "incumbent": {
+       "byHalfSecond": 46,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   },
+   {
+    "seed": 715933357,
+    "slot": 0,
+    "rows": [
+     {
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 29
+      },
+      "incumbent": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 29
+      }
+     },
+     {
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 45,
+       "byTwoSeconds": 57
+      },
+      "incumbent": {
+       "byHalfSecond": 46,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   },
+   {
+    "seed": 292714839,
+    "slot": 1,
+    "rows": [
+     {
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 26,
+       "byTwoSeconds": 30
+      },
+      "incumbent": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 29
+      }
+     },
+     {
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 47,
+       "byTwoSeconds": 57
+      },
+      "incumbent": {
+       "byHalfSecond": 51,
+       "byTwoSeconds": 60
+      }
+     }
+    ]
+   },
+   {
+    "seed": 715933357,
+    "slot": 1,
+    "rows": [
+     {
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 29
+      },
+      "incumbent": {
+       "byHalfSecond": 26,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 55,
+       "byTwoSeconds": 61
+      },
+      "incumbent": {
+       "byHalfSecond": 53,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "shortDuels": [
+  {
+   "map": "blackflag",
+   "opponent": "incumbent",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": 1,
+    "incumbent": 0
+   }
+  },
+  {
+   "map": "blackflag",
+   "opponent": "scripted",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": 17,
+    "incumbent": 12
+   }
+  },
+  {
+   "map": "frostcourt",
+   "opponent": "incumbent",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": 0,
+    "incumbent": 0
+   }
+  },
+  {
+   "map": "frostcourt",
+   "opponent": "scripted",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": 9,
+    "incumbent": 9
+   }
+  },
+  {
+   "map": "homeward",
+   "opponent": "incumbent",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": -1,
+    "incumbent": 0
+   }
+  },
+  {
+   "map": "homeward",
+   "opponent": "scripted",
+   "trials": 24,
+   "summedMargins": {
+    "candidate": 15,
+    "incumbent": 14
+   }
+  }
+ ],
+ "humanReference": {
+  "consentedCorpus": {
+   "batches": 1607,
+   "matches": 55,
+   "revision": 1607
+  },
+  "archived": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "directCandidateHoldoutAvailable": false
+ },
+ "trainingChange": {
+  "map": "frostcourt",
+  "matchedSeedsInclusive": [
+   85711008,
+   85711071
+  ],
+  "change": "Select stationary sightline drill independently of spawn yaw and apply authored turn after heading variation.",
+  "measuredStarts": {
+   "before": {
+    "A": {
+     "originalSpawnAndHeading": 8,
+     "originalSpawn": 40,
+     "trials": 64
+    },
+    "B": {
+     "originalSpawnAndHeading": 8,
+     "originalSpawn": 40,
+     "trials": 64
+    }
+   },
+   "after": {
+    "A": {
+     "originalSpawnAndHeading": 20,
+     "originalSpawn": 40,
+     "trials": 64
+    },
+    "B": {
+     "originalSpawnAndHeading": 20,
+     "originalSpawn": 40,
+     "trials": 64
+    }
+   }
+  },
+  "newWeightsValidated": false
+ }
+}
