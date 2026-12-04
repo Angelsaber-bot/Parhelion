@@ -29,6 +29,7 @@ interface Seat {
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
   life: number;
+  openingDistance?: (me: PlayerState) => number;
   searchOrigin: { x: number; z: number; tick: number } | null;
   pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
   /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
@@ -43,6 +44,7 @@ function newSeat(id: string, team: Team): Seat {
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards): Controller {
   const model = loadModel(path);
   const random = seededRandom(seed);
+  let previousRouteCorrection: number | undefined;
   let current: { match: Match; me: PlayerState } | null = null;
   const select = sampler(axisStd, random, (_logits, _action, raw) => {
     const { match, me } = current!;
@@ -63,9 +65,17 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     const nearest = nearestEnemyDistance(match, me);
     const misfit = rewards.weapon && obsRow[0] > 0 && wrongWeapon(me, nearest) ? 1 : 0;
     const phi = -rewards.approach * Math.min(nearest, 50) / 50 - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit;
+    // In a hidden stationary drill, approaching through a wall can increase the reward
+    // while taking the walkable detour decreases it. Replace the straight-line component
+    // only for transitions whose two endpoints both belong to the drill.
+    const route = obsRow[0] ? undefined : seat.openingDistance?.(me);
+    const correction = route !== undefined && Number.isFinite(route)
+      ? rewards.approach * (Math.min(nearest, 50) / 50 - Math.min(1, route)) : undefined;
     if (!seat.lifeStart && seat.rew.length) {
       const k = seat.rew.length - 1;
       if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
+      if (correction !== undefined && previousRouteCorrection !== undefined)
+        seat.rew[k] += GAMMA * correction - previousRouteCorrection;
       if (seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15) seat.rew[k] -= rewards.stuck;
       // Searching behaviour: no enemy noticed for a second.
       if (match.tick - seat.contactAt > TICK) {
@@ -106,6 +116,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     seat.lastForward = Math.tanh(raw[3]);
     // Holding the crosshair on a noticed enemy (the reticle a player sees) earns a little each decision.
     if (obsRow[CROSSHAIR] > 0 && seat.rew.length && !seat.lifeStart) seat.rew[seat.rew.length - 1] += rewards.onTarget;
+    previousRouteCorrection = correction;
     seat.potential = phi;
     seat.obs.push(obsRow);
     seat.priv.push(privileged(match, me));
@@ -213,6 +224,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const rivalController = waiting?.controller;
   const sightlineDistance = waiting && spec.map === 'frostcourt'
     ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
+  if (pilot && !spec.ledge && !spec.encounter) pilot.openingDistance = sightlineDistance;
   const start = m.tick;
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
   let stationaryOpeningTicks = 0;
@@ -312,6 +324,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         pilot.rew[pilot.rew.length - 2] += .15 * rewards.kill;
       }
       if (noticed || stats[other].taken > 0 || stationaryOpeningTicks >= waitLimit) {
+        if (pilot) pilot.openingDistance = undefined;
         waiting.controller = rivalController;
       }
     }

@@ -1,7 +1,7 @@
 import { scoreSearchProgress } from '../search-progress.ts';
 import { getMap } from '../../shared/arenaMap.ts';
 import { greedyAction, neuralBotControl, playAction } from '../../shared/botNeuralControl.ts';
-import { randomBotLoadout, randomBotUtility, TICK_HZ } from '../../shared/content.ts';
+import { randomBotHero, randomBotLoadout, randomBotUtility, TICK_HZ } from '../../shared/content.ts';
 import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
 import { learnedOpponent } from '../../shared/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
@@ -47,8 +47,11 @@ export function playSpawnTrial(model: NeuralPolicyModel, opponent: NeuralPolicyM
     decisions.push({ obs, reset, axes: action.axes.slice(0, 4), reward: 0 });
     return action;
   }, samplingRandom);
-  const kit = () => ({ skins: [], bot: true, char: Math.floor(random() * 7), loadout: randomBotLoadout(random), utility: randomBotUtility(random) });
-  game.addPlayer('pilot', { ...kit(), name: 'pilot', team: trial.side }, {
+  const other = trial.side === 'A' ? 'B' : 'A';
+  const kit = (team: 'A' | 'B') => ({ skins: [], bot: true, team,
+    char: randomBotHero([...game.slots.values()].map(slot => slot.info), team, random),
+    loadout: randomBotLoadout(random), utility: randomBotUtility(random) });
+  game.addPlayer('pilot', { ...kit(trial.side), name: 'pilot' }, {
     think(match, id) {
       const me = match.player(id)!;
       const input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
@@ -60,7 +63,7 @@ export function playSpawnTrial(model: NeuralPolicyModel, opponent: NeuralPolicyM
       actor.reset(); return input;
     },
   });
-  game.addPlayer('rival', { ...kit(), name: 'rival', team: trial.side === 'A' ? 'B' : 'A' },
+  game.addPlayer('rival', { ...kit(other), name: 'rival' },
     trial.waiting ? undefined : learnedOpponent(opponent));
   game.phase = 'countdown'; game.phaseT = 1; game.step(); game.snapshot();
   const isLive = () => game.phase === 'live';
