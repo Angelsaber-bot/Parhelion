@@ -1,0 +1,734 @@
+{
+ "evaluatedAtCommit": "996e4136dbcd694aab3ceee89e346e20482b04f4",
+ "release5": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+ "iteration1560": "e34eab3664bdfd7c0644548b46c4dbb03f27c627d222a3c87048f68a7143e9c2",
+ "releaseChecks": [
+  {
+   "runId": 47249376889,
+   "checkpoint": {
+    "start": 1290,
+    "end": 1386,
+    "resumed": true,
+    "rows": 2474195,
+    "minutes": 25.2
+   },
+   "pairedGamesAgainstRelease5": {
+    "games": 144,
+    "wins": 75,
+    "draws": 16,
+    "losses": 53,
+    "score": 0.576,
+    "margin": 0.32,
+    "kd": 1.04,
+    "acc": 0.292,
+    "oppAcc": 0.341,
+    "stuck": 0.008,
+    "perMin": {
+     "abilities": 4.72,
+     "throws": 4.25,
+     "swaps": 5.86,
+     "frags": 3.84,
+     "smokes": 0.41,
+     "fragKills": 1.1,
+     "fragDeaths": 1.03,
+     "selfHarm": 19.47
+    },
+    "1v1": 0.604,
+    "2v2": 0.549,
+    "pairWins": 39,
+    "pairLosses": 24,
+    "pairTies": 9,
+    "p": 0.038462916804804625
+   },
+   "failed": [
+    "audit_secondsToFirstContact"
+   ],
+   "promote": false
+  },
+  {
+   "runId": 47253788348,
+   "checkpoint": {
+    "start": 1386,
+    "end": 1560,
+    "resumed": true,
+    "rows": 4352979,
+    "minutes": 25.2
+   },
+   "pairedGamesAgainstRelease5": {
+    "games": 144,
+    "wins": 73,
+    "draws": 12,
+    "losses": 59,
+    "score": 0.549,
+    "margin": 0.19,
+    "kd": 1.03,
+    "acc": 0.334,
+    "oppAcc": 0.351,
+    "stuck": 0.007,
+    "perMin": {
+     "abilities": 4.6,
+     "throws": 5.01,
+     "swaps": 5.16,
+     "frags": 4.41,
+     "smokes": 0.6,
+     "fragKills": 1.13,
+     "fragDeaths": 1.09,
+     "selfHarm": 24.4
+    },
+    "1v1": 0.521,
+    "2v2": 0.576,
+    "pairWins": 34,
+    "pairLosses": 26,
+    "pairTies": 12,
+    "p": 0.18314700335164552
+   },
+   "failed": [
+    "not_better_than_live",
+    "spawnSearchProgress",
+    "closeMovingDamage"
+   ],
+   "promote": false
+  }
+ ],
+ "closeColumns": [
+  "hitBy0.5s",
+  "hitBy2s",
+  "trials"
+ ],
+ "independent": [
+  {
+   "seed": 376722871,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.020206048356459,
+    "low": [
+     3,
+     1038
+    ],
+    "postScan": [
+     0,
+     143
+    ],
+    "discovery": [
+     47,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      22,
+      32
+     ],
+     "homeward/still": [
+      8,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      28,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      29,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2257222201213755,
+    "low": [
+     7,
+     969
+    ],
+    "postScan": [
+     6,
+     288
+    ],
+    "discovery": [
+     56,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      26,
+      32
+     ],
+     "homeward/still": [
+      7,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      30,
+      32,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 645331903,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.291393849770075,
+    "low": [
+     0,
+     1007
+    ],
+    "postScan": [
+     0,
+     115
+    ],
+    "discovery": [
+     56,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      26,
+      32
+     ],
+     "homeward/still": [
+      4,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      27,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      30,
+      31,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.256279532015601,
+    "low": [
+     0,
+     972
+    ],
+    "postScan": [
+     4,
+     292
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      15,
+      27,
+      32
+     ],
+     "homeward/still": [
+      5,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      27,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      31,
+      31,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "realMatches": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "frostcourt": {
+  "method": "Each seed supplies 10 paired stationary-opponent fixtures per side, seeded equipment, natural lobby spawn positions, headings varied by the ordinary spawn audit. A positive result requires a noticed observation. Turn=0 uses the ordinary 30-second test. Turn=-1/+1 starts 120\u2013160 degrees away at a clear walkable point and runs for 5 seconds. Each comparison uses the same fixtures for all three policies.",
+  "firstSeeds": [
+   35191537,
+   147041189,
+   657901271,
+   890336827
+  ],
+  "confirmationSeeds": [
+   59203241,
+   195720029,
+   900104311,
+   337097699
+  ],
+  "first": [
+   {
+    "actor": "release5",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 5
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 1,
+    "everClear": 2
+   },
+   {
+    "actor": "release5",
+    "side": "A",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 4,
+    "everClear": 32
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 33
+   },
+   {
+    "actor": "release5",
+    "side": "A",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 5,
+    "everClear": 32
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 36
+   },
+   {
+    "actor": "iteration1386",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 4
+   },
+   {
+    "actor": "iteration1386",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 5,
+    "everClear": 7
+   },
+   {
+    "actor": "iteration1386",
+    "side": "A",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 6,
+    "everClear": 32
+   },
+   {
+    "actor": "iteration1386",
+    "side": "B",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 1,
+    "everClear": 33
+   },
+   {
+    "actor": "iteration1386",
+    "side": "A",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 6,
+    "everClear": 32
+   },
+   {
+    "actor": "iteration1386",
+    "side": "B",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 33
+   },
+   {
+    "actor": "iteration1560",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 0
+   },
+   {
+    "actor": "iteration1560",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 13,
+    "everClear": 14
+   },
+   {
+    "actor": "iteration1560",
+    "side": "A",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 8,
+    "everClear": 32
+   },
+   {
+    "actor": "iteration1560",
+    "side": "B",
+    "turn": -1,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 33
+   },
+   {
+    "actor": "iteration1560",
+    "side": "A",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 6,
+    "everClear": 32
+   },
+   {
+    "actor": "iteration1560",
+    "side": "B",
+    "turn": 1,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 33
+   }
+  ],
+  "confirmation": [
+   {
+    "actor": "release5",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 8
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 3,
+    "everClear": 6
+   },
+   {
+    "actor": "iteration1386",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 5
+   },
+   {
+    "actor": "iteration1386",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 8,
+    "everClear": 11
+   },
+   {
+    "actor": "iteration1560",
+    "side": "A",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 0,
+    "everClear": 0
+   },
+   {
+    "actor": "iteration1560",
+    "side": "B",
+    "turn": 0,
+    "trials": 40,
+    "noticed": 13,
+    "everClear": 14
+   }
+  ]
+ },
+ "behaviorAudit": {
+  "seed": 774325979,
+  "matchesPerPolicy": 36,
+  "smokeDuelsPerPolicy": 60,
+  "release5": {
+   "policy": "model",
+   "match": {
+    "loopingSearchPct": 8.6,
+    "spinningSearchPct": 0,
+    "blockedMovePct": 0.7,
+    "faceWallPct": 0.9,
+    "clearSightPct": 20.1,
+    "engagementsPerMin": 8.17,
+    "meanEnemyDistance": 22.9,
+    "secondsToFirstContact": 3.8,
+    "approachMetersPerSecWhileSearching": 0.21,
+    "glimpseFirePct": 20.3,
+    "kd": 1.3,
+    "damagePerMin": 438,
+    "wrongWeaponInFightPct": 20.4,
+    "swapsPerMin": 3.35,
+    "fragsPerMin": 2.37,
+    "smokesPerMin": 0.23,
+    "fragKillsPerMin": 0.17,
+    "selfHarmPerMin": 22.6
+   },
+   "smokeEdge": {
+    "trials": 60,
+    "damagedPct": 56.7,
+    "killedPct": 23.3,
+    "diedPct": 18.3,
+    "secondsToFirstHit": 1.88,
+    "glimpseTickPct": 1.7,
+    "fireWhileGlimpsePct": 36.4
+   }
+  },
+  "iteration1386": {
+   "policy": "candidate.json",
+   "match": {
+    "loopingSearchPct": 7.2,
+    "spinningSearchPct": 0,
+    "blockedMovePct": 0.6,
+    "faceWallPct": 0.5,
+    "clearSightPct": 20.9,
+    "engagementsPerMin": 8.1,
+    "meanEnemyDistance": 23.2,
+    "secondsToFirstContact": 4.4,
+    "approachMetersPerSecWhileSearching": 0.45,
+    "glimpseFirePct": 11.1,
+    "kd": 1.4,
+    "damagePerMin": 491,
+    "wrongWeaponInFightPct": 21.2,
+    "swapsPerMin": 4.4,
+    "fragsPerMin": 2.27,
+    "smokesPerMin": 0.12,
+    "fragKillsPerMin": 0.2,
+    "selfHarmPerMin": 18.7
+   },
+   "smokeEdge": {
+    "trials": 60,
+    "damagedPct": 51.7,
+    "killedPct": 26.7,
+    "diedPct": 16.7,
+    "secondsToFirstHit": 1.75,
+    "glimpseTickPct": 1,
+    "fireWhileGlimpsePct": 3.8
+   }
+  },
+  "iteration1560": {
+   "policy": "candidate.json",
+   "match": {
+    "loopingSearchPct": 8.4,
+    "spinningSearchPct": 0,
+    "blockedMovePct": 0.6,
+    "faceWallPct": 0.4,
+    "clearSightPct": 20.3,
+    "engagementsPerMin": 7.29,
+    "meanEnemyDistance": 23.2,
+    "secondsToFirstContact": 4.4,
+    "approachMetersPerSecWhileSearching": 0.14,
+    "glimpseFirePct": 17.1,
+    "kd": 1.5,
+    "damagePerMin": 459,
+    "wrongWeaponInFightPct": 17.8,
+    "swapsPerMin": 3.78,
+    "fragsPerMin": 2.21,
+    "smokesPerMin": 0.25,
+    "fragKillsPerMin": 0.17,
+    "selfHarmPerMin": 16.4
+   },
+   "smokeEdge": {
+    "trials": 60,
+    "damagedPct": 55,
+    "killedPct": 31.7,
+    "diedPct": 10,
+    "secondsToFirstHit": 2,
+    "glimpseTickPct": 1,
+    "fireWhileGlimpsePct": 9.6
+   }
+  }
+ },
+ "human": {
+  "dataset": {
+   "batches": 1549,
+   "matches": 53,
+   "revision": 1549
+  },
+  "legacyReference": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "legacyHoldoutRun": 46851748437,
+  "legacyComparatorDigest": "091e3994667018f4587831074809120460314266cec81895342381e9b6d0314d",
+  "legacyComparatorMetrics": {
+   "cameraAndMovement": {
+    "all": {
+     "windows": 367,
+     "yawMaeRad": 0.08476249632458596,
+     "pitchMaeRad": 0.04713681439287981,
+     "moveMae": 0.4418475777316808,
+     "stillYawMaeRad": 0.03133433339381413
+    },
+    "noContact": {
+     "windows": 260,
+     "yawMaeRad": 0.09059360008973341,
+     "pitchMaeRad": 0.044619571520732,
+     "moveMae": 0.4801228798352755,
+     "stillYawMaeRad": 0.03676538476577172
+    },
+    "unseenTurn": {
+     "windows": 46,
+     "yawMaeRad": 0.18616185136463334,
+     "pitchMaeRad": 0.050559502775254464,
+     "moveMae": 0.4826593904391579,
+     "stillYawMaeRad": 0.19085652413575546
+    },
+    "unseenQuiet": {
+     "windows": 214,
+     "yawMaeRad": 0.07005088685828949,
+     "pitchMaeRad": 0.04334276524659629,
+     "moveMae": 0.47957763047975915,
+     "stillYawMaeRad": 0.0036429906977671327
+    },
+    "visibleContact": {
+     "windows": 107,
+     "yawMaeRad": 0.07059343306817742,
+     "pitchMaeRad": 0.05325348421792004,
+     "moveMae": 0.34884226879226826,
+     "stillYawMaeRad": 0.018137382625419404
+    }
+   },
+   "weaponAccuracy": 0.9237057220708447
+  },
+  "candidateScoredOnHeldOutHumanInputs": false,
+  "newCompletedPlayerMatchesAfter1796331200941": 0
+ },
+ "trainingChange": {
+  "scope": "One eighth of seeds in the existing mirrored stationary Frostcourt spawn drill, separate from the rear-facing drill. Put the learner on a connected approach, still occluded and 3\u20138 m of walking from a clear sightline (up to one grid edge of rounding). The learner keeps its spawn heading.",
+  "verification": "16 selected starts on both sides were occluded with 3.21\u20136.92 m of route remaining. 32 unselected training trajectories were identical to the previous worker, including all five rollout buffers. All 16 paired evaluation starts and match results were identical.",
+  "candidateFromThisChangeEvaluated": false
+ }
+}

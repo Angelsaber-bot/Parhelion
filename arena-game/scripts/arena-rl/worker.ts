@@ -121,7 +121,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
 
 function teamStats() { return { kills: 0, deaths: 0, dealt: 0, taken: 0, shots: 0, hits: 0, heads: 0 }; }
 
-// Prepare the stationary Frostcourt drill. The route is used for rewards only.
+// Prepare the stationary Frostcourt drill. The walkable route is available only to the trainer.
 function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerState, spec: MatchSpec) {
   const nav = navFor(match);
   const chest: Vec3 = [target.x, target.y + 1.1, target.z];
@@ -142,6 +142,22 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     }
   }
   const field = distanceField(nav, visible);
+  // On a separate subset, practice the last covered approach before a sightline opens.
+  if (!spec.ledge && !spec.encounter && spec.seed % 8 === 2) {
+    const spawn = nav.nearest(pilot.x, pilot.y, pilot.z);
+    const remaining = 3 + 5 * seededRandom(spec.seed)();
+    if (spawn && Number.isFinite(field[spawn.id]) && field[spawn.id] > remaining) {
+      let node = spawn;
+      while (field[node.id] > remaining) {
+        const next = node.links.find((id, i) => Math.abs(field[id] + node.costs[i] - field[node.id]) < 1e-6);
+        if (next === undefined) break;
+        node = nav.nodes[next];
+      }
+      if (field[node.id] > 0 && field[node.id] <= remaining) {
+        Object.assign(pilot, { x: node.x, y: node.y, z: node.z, vx: 0, vy: 0, vz: 0, grounded: true });
+      }
+    }
+  }
   return (me: PlayerState) => {
     const node = nav.nearest(me.x, me.y, me.z);
     return node ? field[node.id] / 80 : Infinity;
