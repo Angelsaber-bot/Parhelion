@@ -30,13 +30,14 @@ interface Seat {
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
   life: number;
   searchOrigin: { x: number; z: number; tick: number } | null;
+  pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
   /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
   trail: [number, number][]; contactAt: number; lastYaw: number | null; lastForward: number;
 }
 
 function newSeat(id: string, team: Team): Seat {
   return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, searchOrigin: null,
-    trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0 };
+    pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0 };
 }
 
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards): Controller {
@@ -48,10 +49,11 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     const obsRow = lastObs!;
     if (seat.life !== me.lifeId) {
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
-      seat.searchOrigin = null; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
+      seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
     }
     if (obsRow[0] > 0) {
       seat.contactAt = match.tick;
+      seat.pendingTurns.length = 0;
       seat.searchOrigin = null;
     }
     // Shaping and stuck penalties belong to the previous decision of the same life.
@@ -76,9 +78,16 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
           seat.rew[k] -= rewards.loop;
           seat.searchOrigin = { x: me.x, z: me.z, tick: match.tick };
         }
-        if (seat.lastYaw !== null) {
+        // Judge a search turn after the next two seconds of movement. Seeing an opponent
+        // or starting a new life clears pending turns before this point.
+        while (seat.pendingTurns.length && match.tick - seat.pendingTurns[0].tick >= 2 * TICK) {
+          const turn = seat.pendingTurns.shift()!;
+          if (Math.hypot(me.x - turn.x, me.z - turn.z) < 1.5) seat.rew[turn.row] -= turn.cost;
+        }
+        if (seat.lastYaw !== null && rewards.spin > 0) {
           const turned = Math.abs(Math.atan2(Math.sin(me.yaw - seat.lastYaw), Math.cos(me.yaw - seat.lastYaw)));
-          seat.rew[k] -= rewards.spin * Math.max(0, turned - .15);
+          if (turned > .15) seat.pendingTurns.push({ tick: match.tick, row: k, x: me.x, z: me.z,
+            cost: rewards.spin * (turned - .15) });
         }
         if (seat.trail.length >= 30) {
           let path = 0;

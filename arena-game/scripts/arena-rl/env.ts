@@ -124,7 +124,7 @@ export interface Rewards {
    * player would put away (see wrongWeapon), so a swap to a fitting weapon pays at once and a swap away from one
    * costs at once. As potential shaping it leaves the optimal policy unchanged (Ng et al., 1999). */
   weapon?: number;
-  /** Behaviour costs while searching (no enemy noticed for a second): turning faster than 1.5 rad/s,
+  /** Behaviour costs while searching (no enemy noticed for a second): turning faster than 1.5 rad/s without subsequent contact or displacement,
    * looping (3 s of travel that went nowhere), walking into a wall, and going long without any contact. */
   spin: number; loop: number; wall: number; idle: number;
 }

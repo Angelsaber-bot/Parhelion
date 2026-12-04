@@ -1,0 +1,1281 @@
+{
+ "sourceCommit": "a3df827776a2526e6a290311547f50df3d717a08",
+ "release": 5,
+ "incumbentSha256": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+ "latestCompletedCheckpoint": 1691,
+ "queueRun": 47261058687,
+ "rolloutRewardCheck": {
+  "matches": 48,
+  "rows": 19690,
+  "turns": {
+   "still": 10,
+   "moved": 455,
+   "contact": 93,
+   "incomplete": 28
+  },
+  "seeds": [
+   18091871,
+   380683157,
+   727409443,
+   956429073
+  ],
+  "maps": [
+   "frostcourt",
+   "homeward",
+   "blackflag",
+   "sakura",
+   "orleans",
+   "suntemple"
+  ],
+  "fixture": "45 seconds, 1v1, both seats, training sampler with fixed axis standard deviations [0.05,0.05,0.3,0.3]; learner 1691 and frozen release 5. Verification compares before and after trajectories and each individual reward to a separate reconstruction from world coordinates.",
+  "conditions": "A turn exceeding 0.15 radians in search incurs its previous spin cost only if a full two seconds later the same life has noticed no enemy and net horizontal displacement from the end of the turn is below 1.5 m. Contact, respawn, or an incomplete observation window discards the pending cost.",
+  "unchangedBuffers": [
+   "observations",
+   "privilegedInputs",
+   "actions",
+   "lifeFlags"
+  ],
+  "behaviorAfterTrainingEvaluated": false
+ },
+ "closeCounterfactual": {
+  "seeds": [
+   292381693,
+   647219029,
+   862531873
+  ],
+  "probe": "Standard December close-contact fixtures in both seats with identical starts, equipment and seeds for all variants. From the V5 observed prefix, evaluate the archived v4 policy at its native 12-tick cadence. At a noticed contact, blend half the raw yaw or lateral-axis output into the candidate, substitute the suggested weapon slot, or apply all three. Other controls remain from iteration 1691. The unchanged control reproduces stock measurements for every seed. Diagnostics only; none were promoted.",
+  "archivedActorSha256": "091e3994667018f4587831074809120460314266cec81895342381e9b6d0314d",
+  "historicalReplayRun": 46851748437,
+  "historicalReplayRevision": 1162,
+  "historicalHeldCaptures": 1,
+  "historicalReferenceVisibleContact": {
+   "windows": 107,
+   "yawMaeRad": 0.07059343306817742,
+   "pitchMaeRad": 0.05325348421792004,
+   "moveMae": 0.34884226879226826,
+   "stillYawMaeRad": 0.018137382625419404
+  },
+  "historicalReferenceWeaponAccuracy": 0.9237057220708447,
+  "v5CandidateDirectlyScoredOnHumanHoldout": false,
+  "columns": [
+   "hitBy0.5s",
+   "hitBy2s",
+   "trials"
+  ],
+  "pooledPerMap": {
+   "stock": {
+    "frostcourt/still": [
+     36,
+     43,
+     48
+    ],
+    "frostcourt/strafe": [
+     27,
+     72,
+     96
+    ],
+    "homeward/still": [
+     17,
+     45,
+     48
+    ],
+    "homeward/strafe": [
+     22,
+     76,
+     96
+    ],
+    "blackflag/still": [
+     46,
+     46,
+     48
+    ],
+    "blackflag/strafe": [
+     77,
+     92,
+     96
+    ]
+   },
+   "release5": {
+    "frostcourt/still": [
+     41,
+     44,
+     48
+    ],
+    "frostcourt/strafe": [
+     29,
+     75,
+     96
+    ],
+    "homeward/still": [
+     25,
+     45,
+     48
+    ],
+    "homeward/strafe": [
+     30,
+     76,
+     96
+    ],
+    "blackflag/still": [
+     45,
+     45,
+     48
+    ],
+    "blackflag/strafe": [
+     82,
+     92,
+     96
+    ]
+   },
+   "control": {
+    "frostcourt/still": [
+     36,
+     43,
+     48
+    ],
+    "frostcourt/strafe": [
+     27,
+     72,
+     96
+    ],
+    "homeward/still": [
+     17,
+     45,
+     48
+    ],
+    "homeward/strafe": [
+     22,
+     76,
+     96
+    ],
+    "blackflag/still": [
+     46,
+     46,
+     48
+    ],
+    "blackflag/strafe": [
+     77,
+     92,
+     96
+    ]
+   },
+   "yaw": {
+    "frostcourt/still": [
+     31,
+     45,
+     48
+    ],
+    "frostcourt/strafe": [
+     19,
+     69,
+     96
+    ],
+    "homeward/still": [
+     30,
+     44,
+     48
+    ],
+    "homeward/strafe": [
+     24,
+     77,
+     96
+    ],
+    "blackflag/still": [
+     44,
+     46,
+     48
+    ],
+    "blackflag/strafe": [
+     47,
+     88,
+     96
+    ]
+   },
+   "strafe": {
+    "frostcourt/still": [
+     35,
+     43,
+     48
+    ],
+    "frostcourt/strafe": [
+     32,
+     70,
+     96
+    ],
+    "homeward/still": [
+     13,
+     44,
+     48
+    ],
+    "homeward/strafe": [
+     17,
+     80,
+     96
+    ],
+    "blackflag/still": [
+     45,
+     45,
+     48
+    ],
+    "blackflag/strafe": [
+     73,
+     92,
+     96
+    ]
+   },
+   "slot": {
+    "frostcourt/still": [
+     36,
+     42,
+     48
+    ],
+    "frostcourt/strafe": [
+     27,
+     72,
+     96
+    ],
+    "homeward/still": [
+     17,
+     45,
+     48
+    ],
+    "homeward/strafe": [
+     22,
+     76,
+     96
+    ],
+    "blackflag/still": [
+     46,
+     46,
+     48
+    ],
+    "blackflag/strafe": [
+     77,
+     92,
+     96
+    ]
+   },
+   "mixed": {
+    "frostcourt/still": [
+     30,
+     44,
+     48
+    ],
+    "frostcourt/strafe": [
+     20,
+     65,
+     96
+    ],
+    "homeward/still": [
+     25,
+     45,
+     48
+    ],
+    "homeward/strafe": [
+     18,
+     76,
+     96
+    ],
+    "blackflag/still": [
+     44,
+     45,
+     48
+    ],
+    "blackflag/strafe": [
+     48,
+     90,
+     96
+    ]
+   }
+  },
+  "perSeed": [
+   {
+    "seed": 292381693,
+    "group": "stock",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 23
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 16,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 26,
+      "byTwoSeconds": 32
+     }
+    ]
+   },
+   {
+    "seed": 292381693,
+    "group": "yaw",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 11,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 19
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 17,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 292381693,
+    "group": "strafe",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 21
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 16,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 25,
+      "byTwoSeconds": 32
+     }
+    ]
+   },
+   {
+    "seed": 292381693,
+    "group": "slot",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 23
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 16,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 26,
+      "byTwoSeconds": 32
+     }
+    ]
+   },
+   {
+    "seed": 292381693,
+    "group": "mixed",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 20
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 27
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 18,
+      "byTwoSeconds": 32
+     }
+    ]
+   },
+   {
+    "seed": 647219029,
+    "group": "stock",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 12,
+      "byTwoSeconds": 24
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 26,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 647219029,
+    "group": "yaw",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 12,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 26
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 647219029,
+    "group": "strafe",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 13
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 26
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 23,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 647219029,
+    "group": "slot",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 13
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 12,
+      "byTwoSeconds": 24
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 26,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 647219029,
+    "group": "mixed",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 11,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 21
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 5,
+      "byTwoSeconds": 22
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 16,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 862531873,
+    "group": "stock",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 23
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 4,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 28
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 25,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 862531873,
+    "group": "yaw",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 25
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 9,
+      "byTwoSeconds": 26
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 14,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 28
+     }
+    ]
+   },
+   {
+    "seed": 862531873,
+    "group": "strafe",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 12,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 24
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 3,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 4,
+      "byTwoSeconds": 29
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 14,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 25,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 862531873,
+    "group": "slot",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 13,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 23
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 4,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 28
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 15,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 25,
+      "byTwoSeconds": 30
+     }
+    ]
+   },
+   {
+    "seed": 862531873,
+    "group": "mixed",
+    "metrics": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 10,
+      "byTwoSeconds": 15
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 6,
+      "byTwoSeconds": 24
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 7,
+      "byTwoSeconds": 16
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 8,
+      "byTwoSeconds": 27
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "byHalfSecond": 14,
+      "byTwoSeconds": 14
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "byHalfSecond": 14,
+      "byTwoSeconds": 28
+     }
+    ]
+   }
+  ]
+ },
+ "recordsAfter1796331200941": {
+  "abandoned": 5,
+  "completed": 0
+ },
+ "humanCorpus": {
+  "revision": 1549,
+  "matches": 53
+ },
+ "recordedMatchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "iteration1386Independent": [
+  {
+   "seed": 194369897,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.409419554167294,
+    "low": [
+     10,
+     978
+    ],
+    "postScan": [
+     1,
+     177
+    ],
+    "discovery": [
+     57,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      21,
+      32
+     ],
+     "homeward/still": [
+      2,
+      11,
+      16
+     ],
+     "homeward/strafe": [
+      3,
+      22,
+      32
+     ],
+     "blackflag/still": [
+      12,
+      13,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      28,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.3944182323477134,
+    "low": [
+     1,
+     969
+    ],
+    "postScan": [
+     6,
+     266
+    ],
+    "discovery": [
+     62,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      24,
+      32
+     ],
+     "homeward/still": [
+      3,
+      11,
+      16
+     ],
+     "homeward/strafe": [
+      6,
+      21,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      14,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      28,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 688094173,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2787216249960816,
+    "low": [
+     2,
+     989
+    ],
+    "postScan": [
+     6,
+     206
+    ],
+    "discovery": [
+     62,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      13,
+      16
+     ],
+     "frostcourt/strafe": [
+      9,
+      20,
+      32
+     ],
+     "homeward/still": [
+      10,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      30,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      23,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2482363087109272,
+    "low": [
+     5,
+     1020
+    ],
+    "postScan": [
+     1,
+     321
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      20,
+      32
+     ],
+     "homeward/still": [
+      12,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      12,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      27,
+      32,
+      32
+     ]
+    }
+   }
+  }
+ ]
+}
