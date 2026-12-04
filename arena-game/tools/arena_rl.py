@@ -685,13 +685,16 @@ def gate(args):
             report["audit"] = {"candidate": mine, "live": theirs, "worse": worse}
             print(f"behaviour audit: {', '.join(worse) or 'no regressions'}", flush=True)
             failed += [f"audit_{metric}" for metric in worse]
-        if not failed and args.route_runs:
+        if args.route_runs:
             # Opening routes that differ from match to match, and going after an enemy that slipped out of sight.
-            mine, theirs = run_route_audits([candidate, live], args.route_runs, args.seed % 2**31)
+            # Every candidate is measured, so the summaries show the trend; it decides only once all else passed.
+            runs = args.route_runs if not failed else max(1, args.route_runs // 2)
+            mine, theirs = run_route_audits([candidate, live], runs, args.seed % 2**31)
             worse = route_regressions(mine, theirs)
-            report["routes"] = {"candidate": mine, "live": theirs, "worse": worse}
+            report["routes"] = {"candidate": mine, "live": theirs, "worse": worse, "runs": runs}
             print(f"route audit: {', '.join(worse) or 'no regressions'}", flush=True)
-            failed += [f"route_{metric}" for metric in worse]
+            if not failed:
+                failed += [f"route_{metric}" for metric in worse]
     finally:
         for w in workers:
             w.close()
