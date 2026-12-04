@@ -829,6 +829,12 @@ def train(args):
                             args.loadout, args.ledge)
         if args.loop > 0:
             practice_spawn_pair(specs, iteration)
+            # On Blackflag the enemy crossing the deck can hide a missed route out of spawn.
+            # Reuse half the ordinary, non-self duels drawn on this map. Keep bit zero for the heading.
+            for spec in specs:
+                if (spec["map"] == "blackflag" and spec["layout"] == "1v1" and not spec["encounter"]
+                        and spec["opponent"]["kind"] != "self" and spec["seed"] & 256):
+                    spec["stationaryOpening"] = True
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
                      "out": str(run / "rollouts" / f"i{iteration % 2}w{w}"), "rewards": rewards} for w in range(args.workers)]
         job["t0"] = time.time()
