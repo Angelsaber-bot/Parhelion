@@ -1,0 +1,918 @@
+{
+ "source": "ebaa231354ce5a6f66ab94ae1802e90f3884e630",
+ "run": 47272664384,
+ "candidate": "978433ac1d9bc21315bac818872b4b8eddfb6f1fccff56f28ed46b61b02f5ed0",
+ "release5": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+ "training": {
+  "start": 2079,
+  "end": 2183,
+  "rows": 2542355
+ },
+ "cloudGate": {
+  "live": {
+   "games": 144,
+   "wins": 75,
+   "draws": 9,
+   "losses": 60,
+   "score": 0.552,
+   "margin": 0.4,
+   "kd": 1.05,
+   "acc": 0.349,
+   "oppAcc": 0.352,
+   "stuck": 0.008,
+   "perMin": {
+    "abilities": 4.83,
+    "throws": 4.87,
+    "swaps": 5.27,
+    "frags": 4.35,
+    "smokes": 0.52,
+    "fragKills": 1.17,
+    "fragDeaths": 1.04,
+    "selfHarm": 17.47
+   },
+   "1v1": 0.465,
+   "2v2": 0.639,
+   "pairWins": 37,
+   "pairLosses": 27,
+   "pairTies": 8,
+   "p": 0.13021773828832675
+  },
+  "failed": [
+   "not_better_than_live"
+  ],
+  "promote": false
+ },
+ "independentDuel": {
+  "games": 144,
+  "wins": 86,
+  "draws": 17,
+  "losses": 41,
+  "score": 0.656,
+  "margin": 0.76,
+  "kd": 1.1,
+  "acc": 0.323,
+  "oppAcc": 0.351,
+  "stuck": 0.007,
+  "perMin": {
+   "abilities": 4.78,
+   "throws": 5.14,
+   "swaps": 5.12,
+   "frags": 4.52,
+   "smokes": 0.62,
+   "fragKills": 1.25,
+   "fragDeaths": 1.06,
+   "selfHarm": 19.25
+  },
+  "1v1": 0.639,
+  "2v2": 0.674,
+  "seed": 67193419,
+  "pairWins": 43,
+  "pairLosses": 14,
+  "pairTies": 15,
+  "p": 7.694451122217116e-05
+ },
+ "independent": [
+  {
+   "seed": 118473229,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.5819529116688775,
+    "low": [
+     7,
+     997
+    ],
+    "postScan": [
+     0,
+     121
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      10,
+      27,
+      32
+     ],
+     "homeward/still": [
+      4,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      27,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      32,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2060931243102584,
+    "low": [
+     0,
+     990
+    ],
+    "postScan": [
+     1,
+     276
+    ],
+    "discovery": [
+     62,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      28,
+      32
+     ],
+     "homeward/still": [
+      3,
+      13,
+      16
+     ],
+     "homeward/strafe": [
+      5,
+      26,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      31,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "seed": 802347811,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.57375836595119,
+    "low": [
+     14,
+     1007
+    ],
+    "postScan": [
+     4,
+     126
+    ],
+    "discovery": [
+     57,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      29,
+      32
+     ],
+     "homeward/still": [
+      7,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      28,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      32,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     1
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2991660739597632,
+    "low": [
+     4,
+     978
+    ],
+    "postScan": [
+     4,
+     269
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      19,
+      30,
+      32
+     ],
+     "homeward/still": [
+      7,
+      16,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      32,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "closeColumns": [
+  "by0.5s",
+  "by2s",
+  "trials"
+ ],
+ "references": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "frostcourt": {
+  "archivedSeeds": [
+   {
+    "f": "47272664384/out/candidate.json",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 0
+   },
+   {
+    "f": "47272664384/out/candidate.json",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 36,
+    "clear": 36
+   }
+  ],
+  "newSeeds": [
+   90927251,
+   118753631,
+   659811913,
+   215981177,
+   40891087,
+   64281919,
+   31673419,
+   816092357
+  ],
+  "fresh": [
+   {
+    "f": "47272664384/out/candidate.json",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 0
+   },
+   {
+    "f": "47272664384/out/candidate.json",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 33,
+    "clear": 34
+   },
+   {
+    "f": "../audit1816/model",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 15
+   },
+   {
+    "f": "../audit1816/model",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 7,
+    "clear": 12
+   },
+   {
+    "f": "../audit2253/47264909598/out/candidate.json",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 0
+   },
+   {
+    "f": "../audit2253/47264909598/out/candidate.json",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 22,
+    "clear": 32
+   }
+  ]
+ },
+ "newFinishedMatches": [
+  {
+   "map": "suntemple",
+   "score": {
+    "A": 10,
+    "B": 6
+   },
+   "layout": "1v2",
+   "at": 1796360105132
+  },
+  {
+   "map": "homeward",
+   "score": {
+    "A": 10,
+    "B": 4
+   },
+   "layout": "1v2",
+   "at": 1796360757921
+  }
+ ],
+ "homewardDec4": {
+  "method": "Real 1v2 kits, separately evaluated as single matched 1v1 encounters for each bot on both sides; not a recreation of team tactics.",
+  "human": [
+   {
+    "char": 8,
+    "loadout": [
+     "longnight",
+     "corona",
+     "polearm"
+    ],
+    "utility": "smoke"
+   }
+  ],
+  "bots": [
+   {
+    "team": "B",
+    "char": 3,
+    "loadout": [
+     "lumen",
+     "halo",
+     "hammer"
+    ]
+   },
+   {
+    "team": "B",
+    "char": 4,
+    "loadout": [
+     "corona",
+     "lumen",
+     "polearm"
+    ]
+   }
+  ],
+  "paired": [
+   {
+    "slot": 0,
+    "seed": 88170379,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 44,
+       "byTwoSeconds": 61
+      },
+      "incumbent": {
+       "byHalfSecond": 46,
+       "byTwoSeconds": 60
+      }
+     }
+    ]
+   },
+   {
+    "slot": 0,
+    "seed": 19073851,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 32,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 32
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 50,
+       "byTwoSeconds": 60
+      },
+      "incumbent": {
+       "byHalfSecond": 50,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   },
+   {
+    "slot": 1,
+    "seed": 88170379,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 52,
+       "byTwoSeconds": 60
+      },
+      "incumbent": {
+       "byHalfSecond": 53,
+       "byTwoSeconds": 60
+      }
+     }
+    ]
+   },
+   {
+    "slot": 1,
+    "seed": 19073851,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 32,
+       "byTwoSeconds": 32
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 51,
+       "byTwoSeconds": 61
+      },
+      "incumbent": {
+       "byHalfSecond": 52,
+       "byTwoSeconds": 60
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "dataset": {
+  "batches": 1607,
+  "matches": 55,
+  "revision": 1607
+ },
+ "humanReference": {
+  "revision": 1433,
+  "state": "ready",
+  "at": 1796246637879,
+  "completedRevision": 1433,
+  "trainWindows": 2062,
+  "holdoutWindows": 367,
+  "published": false
+ },
+ "historicalHumanReferenceAblation": {
+  "method": "Reference action projection, same archived reference and control protocol as iteration 1950. Not a direct V5 holdout score.",
+  "seeds": [
+   55139387,
+   93216161
+  ],
+  "counts": {
+   "control": {
+    "frostcourt/still": [
+     30,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     31,
+     54,
+     64
+    ],
+    "homeward/still": [
+     10,
+     28,
+     32
+    ],
+    "homeward/moving": [
+     20,
+     54,
+     64
+    ],
+    "blackflag/still": [
+     32,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     54,
+     62,
+     64
+    ]
+   },
+   "mixed": {
+    "frostcourt/still": [
+     24,
+     31,
+     32
+    ],
+    "frostcourt/moving": [
+     16,
+     49,
+     64
+    ],
+    "homeward/still": [
+     12,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     6,
+     49,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     26,
+     59,
+     64
+    ]
+   },
+   "slot": {
+    "frostcourt/still": [
+     30,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     31,
+     54,
+     64
+    ],
+    "homeward/still": [
+     10,
+     28,
+     32
+    ],
+    "homeward/moving": [
+     20,
+     55,
+     64
+    ],
+    "blackflag/still": [
+     32,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     54,
+     62,
+     64
+    ]
+   },
+   "stock": {
+    "frostcourt/still": [
+     30,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     31,
+     54,
+     64
+    ],
+    "homeward/still": [
+     10,
+     28,
+     32
+    ],
+    "homeward/moving": [
+     20,
+     54,
+     64
+    ],
+    "blackflag/still": [
+     32,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     54,
+     62,
+     64
+    ]
+   },
+   "strafe": {
+    "frostcourt/still": [
+     29,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     27,
+     55,
+     64
+    ],
+    "homeward/still": [
+     10,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     14,
+     56,
+     64
+    ],
+    "blackflag/still": [
+     32,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     51,
+     62,
+     64
+    ]
+   },
+   "yaw": {
+    "frostcourt/still": [
+     22,
+     31,
+     32
+    ],
+    "frostcourt/moving": [
+     15,
+     49,
+     64
+    ],
+    "homeward/still": [
+     11,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     11,
+     52,
+     64
+    ],
+    "blackflag/still": [
+     30,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     26,
+     59,
+     64
+    ]
+   }
+  }
+ },
+ "trainingDrill": {
+  "method": "Fixed iteration 2183 with normal rollout sampling. 32 paired seeds per campaign, 45 seconds, measure noticed before existing stationary-opening termination. Prior uses 3\u20138 m from a thin sightline, proposed uses 3\u20138 m from the interior, near uses 0\u20135 m from the interior including terminal nodes. These are practice starts, not ordinary spawns.",
+  "firstSeed": 40821362,
+  "confirmFirstSeed": 61748386,
+  "stride": 8,
+  "foundAndTrials": {
+   "prior": {
+    "A": [
+     0,
+     32
+    ],
+    "B": [
+     3,
+     32
+    ]
+   },
+   "proposed": {
+    "A": [
+     0,
+     32
+    ],
+    "B": [
+     1,
+     32
+    ]
+   },
+   "near": {
+    "A": [
+     5,
+     32
+    ],
+    "B": [
+     4,
+     32
+    ]
+   },
+   "check-prior": {
+    "A": [
+     0,
+     32
+    ],
+    "B": [
+     2,
+     32
+    ]
+   },
+   "check-near": {
+    "A": [
+     1,
+     32
+    ],
+    "B": [
+     4,
+     32
+    ]
+   }
+  },
+  "negativeControls": {
+   "matches": 12,
+   "rows": 3273,
+   "identical": [
+    "observations",
+    "privileged observations",
+    "actions",
+    "rewards",
+    "life flags"
+   ]
+  }
+ }
+}

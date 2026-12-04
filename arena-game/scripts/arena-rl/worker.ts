@@ -151,22 +151,6 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     }
   }
   const field = distanceField(nav, visible);
-  // On a separate subset, practice the last covered approach before a sightline opens.
-  if (!spec.ledge && !spec.encounter && spec.seed % 8 === 2) {
-    const spawn = nav.nearest(pilot.x, pilot.y, pilot.z);
-    const remaining = 3 + 5 * seededRandom(spec.seed)();
-    if (spawn && Number.isFinite(field[spawn.id]) && field[spawn.id] > remaining) {
-      let node = spawn;
-      while (field[node.id] > remaining) {
-        const next = node.links.find((id, i) => Math.abs(field[id] + node.costs[i] - field[node.id]) < 1e-6);
-        if (next === undefined) break;
-        node = nav.nodes[next];
-      }
-      if (field[node.id] > 0 && field[node.id] <= remaining) {
-        Object.assign(pilot, { x: node.x, y: node.y, z: node.z, vx: 0, vy: 0, vz: 0, grounded: true });
-      }
-    }
-  }
   // A single clear ray at a corner can disappear before the next noticing decision.
   // Score progress to an opening that remains visible from the neighboring walkable cells.
   let rewardField = field;
@@ -177,6 +161,22 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
       const interiorField = distanceField(nav, interior);
       const start = nav.nearest(pilot.x, pilot.y, pilot.z);
       if (start && Number.isFinite(interiorField[start.id])) rewardField = interiorField;
+    }
+  }
+  // On a separate subset, start on the last few meters of the route to a stable sightline.
+  if (!spec.ledge && !spec.encounter && spec.seed % 8 === 2) {
+    const spawn = nav.nearest(pilot.x, pilot.y, pilot.z);
+    const remaining = 5 * seededRandom(spec.seed)();
+    if (spawn && Number.isFinite(rewardField[spawn.id]) && rewardField[spawn.id] > remaining) {
+      let node = spawn;
+      while (rewardField[node.id] > remaining) {
+        const next = node.links.find((id, i) => Math.abs(rewardField[id] + node.costs[i] - rewardField[node.id]) < 1e-6);
+        if (next === undefined) break;
+        node = nav.nodes[next];
+      }
+      if (rewardField[node.id] <= remaining) {
+        Object.assign(pilot, { x: node.x, y: node.y, z: node.z, vx: 0, vy: 0, vz: 0, grounded: true });
+      }
     }
   }
   return (me: PlayerState) => {
