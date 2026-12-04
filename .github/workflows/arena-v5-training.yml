@@ -90,7 +90,7 @@ jobs:
           release=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")
           if [[ "$release" == 4 ]]; then
             flags+=(--reset-slots 4 --reset-slots-once)
-          elif [[ "$release" == 5 ]]; then
+          elif (( release >= 5 )); then
             # Continue the published policy's ledge practice and costs for stalled movement and self-damage.
             flags+=(--ledge .1 --stuck .04 --self-harm .008)
           fi
