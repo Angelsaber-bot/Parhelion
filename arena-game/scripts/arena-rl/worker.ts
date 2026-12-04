@@ -197,9 +197,12 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     if (openings.length) {
       const random = seededRandom(spec.seed);
       const opening = openings[Math.floor(random() * openings.length)];
-      startKind = 'visible-turn';
+      // Practice a turn just outside the horizontal field of view on half the seeds.
+      // The other half retain the full rear search, with the same draws on both seats.
+      const nearTurn = (spec.seed & 128) !== 0;
+      startKind = nearTurn ? 'near-turn' : 'visible-turn';
       const bearing = Math.atan2(opening.x - target.x, opening.z - target.z);
-      const turn = (random() < .5 ? -1 : 1) * (120 + 40 * random()) * Math.PI / 180;
+      const turn = (random() < .5 ? -1 : 1) * ((nearTurn ? 60 : 120) + 40 * random()) * Math.PI / 180;
       Object.assign(pilot, { x: opening.x, y: opening.y, z: opening.z, yaw: wrapAngle(bearing - turn),
         pitch: 0, vx: 0, vy: 0, vz: 0, grounded: true });
     }
