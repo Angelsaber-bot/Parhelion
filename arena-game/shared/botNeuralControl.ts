@@ -16,7 +16,9 @@ export interface NeuralAction {
   weapon: number;
 }
 
-type SelectAction = (observation: number[], logits: number[], firstInLife: boolean) => NeuralAction;
+/** `observation` is what the model read; `full` is the whole version 5 observation it was cut from (training tools
+ * record it, so labels and inputs come from the same perception draw and the same tick). */
+type SelectAction = (observation: number[], logits: number[], firstInLife: boolean, full?: readonly number[]) => NeuralAction;
 
 export function greedyAction(_observation: number[], logits: number[]): NeuralAction {
   const buttons = BUTTONS.reduce((mask, button, i) => logits[4 + i] > 0 ? mask | button : mask, 0);
@@ -123,20 +125,22 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   const inputs = featureCount(model);
   let random = seeded;
   let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
-  let life = -1, next = -1;
+  let life = -1, next = -1, first = true;
   let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
   function reset() {
     if (life === -1) return;
     policy.reset(); observer?.reset();
-    life = next = -1;
+    life = next = -1; first = true;
   }
   return {
     reset,
+    /** The route plan the observer follows and its flank counts (training tools pay progress along the plan). */
+    flanks: () => observer?.flanks(),
     apply(match: Match, me: PlayerState, input: Input): Input {
       if (!observer) {
         random ??= seededRandom(seatSeed(me.id));
         choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
-        observer = botObserver(random, observeSettings(model, seeded, laneRandom));
+        observer = botObserver(random, { ...observeSettings(model, seeded, laneRandom), routes: model.play?.routes ?? 0 });
       }
       if (life !== me.lifeId) { reset(); life = me.lifeId; }
       observer.tick(match, me);
@@ -144,7 +148,8 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       if (deciding) {
         const observed = observer.observe(match, me);
         const features = observed.length > inputs ? observed.slice(0, inputs) : observed;
-        action = choose!(features, policy.think(features), next === -1);
+        action = choose!(features, policy.think(features), first, observed);
+        first = false;
         next = match.tick + interval;
       }
       applyNeuralAction(input, me, action, deciding);

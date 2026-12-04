@@ -43,6 +43,8 @@ export interface MatchSpec {
   /** Curriculum: the learner's team starts just below a ledge a jump would climb (0.3-1.07 m), facing it, and the
    * rival stands on the higher level 4-14 m beyond it. Bots that never jump get stuck at such height changes. */
   ledge?: boolean;
+  /** Distillation only: the acting policy samples its controls the way training rollouts do. */
+  noisy?: boolean;
 }
 
 /** Spots below a ledge a jump would climb, per map: the standing point, the heading toward the ledge, the ledge top. */
@@ -68,7 +70,7 @@ function ledgeSpots(m: Match) {
   return spots;
 }
 
-function placeLedge(m: Match, mine: string[], theirs: string[], random: () => number): boolean {
+function placeLedge(m: Match, mine: string[], theirs: string[], random: () => number): number | null {
   const spots = ledgeSpots(m), nodes = navFor(m).nodes;
   for (let attempt = 0; attempt < 60 && spots.length; attempt++) {
     const s = spots[Math.floor(random() * spots.length)];
@@ -76,7 +78,11 @@ function placeLedge(m: Match, mine: string[], theirs: string[], random: () => nu
     const above = nodes.filter(n => Math.abs(n.y - s.top) < .35 && ((n.x - s.x) * fx + (n.z - s.z) * fz) > 3 &&
       Math.hypot(n.x - s.x, n.z - s.z) > 4 && Math.hypot(n.x - s.x, n.z - s.z) < 14);
     if (!above.length) continue;
-    const rival = above[Math.floor(random() * above.length)];
+    // Prefer a rival the learner cannot see from below, so climbing (or going round) is the way to it.
+    const eye: Vec3 = [s.x, s.y + m.map.eye, s.z];
+    const hidden = above.filter(n => !lineOfSight(m.map, eye, [n.x, n.y + 1.1, n.z]) && !lineOfSight(m.map, eye, [n.x, n.y + 1.6, n.z]));
+    const pool = hidden.length ? hidden : above;
+    const rival = pool[Math.floor(random() * pool.length)];
     mine.forEach((id, k) => {
       const p = m.player(id)!;
       Object.assign(p, { x: s.x + (k ? -fz * .9 : 0), y: s.y, z: s.z + (k ? fx * .9 : 0), vx: 0, vy: 0, vz: 0, yaw: s.yaw + (random() - .5) * .6, pitch: 0 });
@@ -87,9 +93,9 @@ function placeLedge(m: Match, mine: string[], theirs: string[], random: () => nu
       Object.assign(p, { x: n.x, y: n.y, z: n.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw + Math.PI + (random() - .5) * 1.2, pitch: 0 });
       m.slots.get(id)!.spawnProtectedUntilTick = 0;
     });
-    return true;
+    return s.top;
   }
-  return false;
+  return null;
 }
 
 export type LoadoutStart = 'sniper' | 'shotgun' | 'spareShotgun' | 'empty';
@@ -119,6 +125,15 @@ export interface Rewards {
   jumpBonus?: number;
   /** Cost per point of damage from one's own frag (defaults to `taken`). */
   selfHarm?: number;
+  /** Ledge drill: potential for standing on the ledge's upper level (climbing it pays once, falling back costs it). */
+  climb?: number;
+  /** Reward per 80 m walked along the route plan the route input follows: this life's flank route (through its
+   * waypoint toward the enemy side) or a non-shortest opening lane. It is not a potential: what it paid stays paid
+   * when the plan ends, so walking the plan before contact is worth more than the shortest route. The approach
+   * potential is suspended meanwhile. */
+  route?: number;
+  /** Paid once when a life reaches its planned flank waypoint before noticing an enemy. */
+  flank?: number;
   /** Annealed exploration bonus for a weapon slot that plausibly suits the moment better (logit units). */
   slotBonus: number;
   /** Potential-based shaping on the held weapon: -weapon while an enemy is noticed and the held weapon is one a
@@ -335,10 +350,11 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   m.step(); m.snapshot();
   m.phaseT = Math.max(TICK_HZ, Math.min(MATCH_TICKS, Math.round(spec.clockStart)));
   const other = ids[spec.team === 'A' ? 'B' : 'A'];
-  if (!(spec.ledge && placeLedge(m, ids[spec.team], other, random)) && (spec.encounter || spec.smoke || spec.loadout))
+  const ledgeTop = spec.ledge ? placeLedge(m, ids[spec.team], other, random) : null;
+  if (ledgeTop === null && (spec.encounter || spec.smoke || spec.loadout))
     placeEncounter(m, ids[spec.team], other, random, spec.smoke, spec.loadout);
   if (spec.loadout) for (const id of ids[spec.team]) giveLoadout(m, id, spec.loadout, random);
-  return { match: m, ids, random };
+  return { match: m, ids, random, ledgeTop };
 }
 
 /** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */

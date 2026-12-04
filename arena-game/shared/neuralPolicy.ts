@@ -44,7 +44,8 @@ export interface NeuralPolicyModel {
    * (an ability the policy uses "soon" has a moderate per-decision probability that greedy would never fire).
    * `threshold`: press those keys when their probability exceeds it instead of sampling (a lower greedy cut-off).
    * `thresholds`: the same cut-off per key, in the order fire, jump, dash, ability, reload, crouch, throw.
-   * `slot`: switch to the likeliest other weapon slot once its probability exceeds this, else keep the current one. */
+   * `slot`: switch to the likeliest other weapon slot once its probability exceeds this, else keep the current one.
+   * `routes`: chance that a life plans a flank route instead of the shortest one (see ObservationSettings.routes). */
   play?: PlayMode;
   /** Version 5: observation options the release was trained with. `lanes`: a match's first approach follows one of
    * this many map routes, drawn at random (shared/botObservation.ts openingLanes). `memory: 'match'`: where the enemy
@@ -62,7 +63,7 @@ export interface NeuralPolicyModel {
   out: Linear;
 }
 
-export interface PlayMode { axisStd: number; sample: boolean; keys?: number; threshold?: number; thresholds?: number[]; slot?: number }
+export interface PlayMode { axisStd: number; sample: boolean; keys?: number; threshold?: number; thresholds?: number[]; slot?: number; routes?: number }
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const integer = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
@@ -70,12 +71,13 @@ const cutoff = (v: unknown): v is number => typeof v === 'number' && v > 0 && v 
 
 function playMode(play: unknown): PlayMode | undefined {
   if (!object(play) || typeof play.sample !== 'boolean' || typeof play.axisStd !== 'number' || !(play.axisStd >= 0 && play.axisStd <= 1)) return undefined;
-  const { keys, threshold, thresholds, slot } = play;
+  const { keys, threshold, thresholds, slot, routes } = play;
   if ((keys !== undefined && !integer(keys, 0, 127)) || (threshold !== undefined && !cutoff(threshold)) ||
       (thresholds !== undefined && !(Array.isArray(thresholds) && thresholds.length === 7 && thresholds.every(cutoff))) ||
-      (slot !== undefined && !cutoff(slot))) return undefined;
+      (slot !== undefined && !cutoff(slot)) || (routes !== undefined && !(typeof routes === 'number' && routes >= 0 && routes <= 1))) return undefined;
   return { axisStd: play.axisStd, sample: play.sample, ...(keys !== undefined ? { keys } : {}), ...(threshold !== undefined ? { threshold } : {}),
-    ...(thresholds !== undefined ? { thresholds: [...thresholds] as number[] } : {}), ...(slot !== undefined ? { slot } : {}) };
+    ...(thresholds !== undefined ? { thresholds: [...thresholds] as number[] } : {}), ...(slot !== undefined ? { slot } : {}),
+    ...(routes !== undefined ? { routes } : {}) };
 }
 
 /** Observation width of a version 5 network: releases 1 to 3 read the inputs before the frag block. */

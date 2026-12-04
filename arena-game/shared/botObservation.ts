@@ -269,14 +269,37 @@ export interface ObservationSettings {
   matchMemory?: boolean;
   /** Draws the opening lane. Defaults to the observer's own random; the live game passes Math.random. */
   laneRandom?: () => number;
+  /** Chance that a life plans a flank: its route to the enemy side first passes a waypoint off every shortest route
+   * (a 10-50% longer path). The route inputs lead there until it is reached or an enemy is noticed. A training
+   * curriculum for following the route input; releases play with 0. */
+  routes?: number;
+}
+
+/** A flank waypoint for a life that starts at `start`: part way across, off every shortest route, at most 50% longer. */
+function pickFlank(nav: NavGrid, front: Float64Array, start: NavNode, random: () => number): NavNode | null {
+  const total = front[start.id];
+  if (!Number.isFinite(total) || total < 20) return null;
+  const fromStart = distanceField(nav, [start]);
+  const options = nav.nodes.filter(n => n.links.length >= 3 && front[n.id] > .25 * total && front[n.id] < .7 * total &&
+    fromStart[n.id] + front[n.id] > 1.1 * total && fromStart[n.id] + front[n.id] < 1.5 * total);
+  return options.length ? options[Math.floor(random() * options.length)] : null;
 }
 
 const MATCH_MEMORY_TICKS = 30 * 60;
 
 /** Stateful per-seat observer. Call tick() every simulation tick and observe() on decision ticks. */
 export function botObserver(random: () => number, settings: ObservationSettings = {}) {
-  const slow = settings.slowNotice ?? .5, aimNoise = settings.aimError ?? true;
+  const slow = settings.slowNotice ?? .5, aimNoise = settings.aimError ?? true, flankChance = settings.routes ?? 0;
   const memoryTicks = settings.matchMemory ? MATCH_MEMORY_TICKS : MEMORY_TICKS;
+  // This life's flank plan: undecided (undefined), none (null), or a waypoint and the route field toward it.
+  let flank: { node: NavNode; field: Float64Array } | null | undefined;
+  // Flank plans made and waypoints reached over this observer's lifetime (training rewards a reached waypoint).
+  let flanksPlanned = 0, flanksReached = 0;
+  // Meters left on the active flank route: to the waypoint, then from it to the enemy side.
+  let flankLeft = 0;
+  // While the route input follows a non-shortest opening lane (and no flank): its walking metres left at the last
+  // decision (null when none).
+  let laneLeft: number | null = null;
   let life = -1;
   // The opening lives across reset(): it belongs to the match, not to a life. lane -1 = not drawn yet.
   let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1;
@@ -305,7 +328,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     bearing = 0; seenAt = -Infinity; memoryPath = null; memoryPathAt = -Infinity;
     if (!settings.matchMemory) memory = null;
     loudness = 0; near = 0; heardAt = -Infinity; tracerAt = -Infinity; hp = -1; hurtAt = -Infinity; hurtAmount = 0;
-    lastTarget = null; prior = [0, 0]; frags.clear(); aimError = [0, 0]; tracked = null;
+    lastTarget = null; prior = [0, 0]; frags.clear(); aimError = [0, 0]; tracked = null; flank = undefined; laneLeft = null;
   }
 
   /** Perceive a clear target the way a player does (see AIM_PERCEPTION). Changes obs[1] and obs[2] in place. */
@@ -518,13 +541,31 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     // Map knowledge: the route toward the enemy side, then toward the remembered enemy.
     const nav = navFor(match);
     const start = nav.nearest(me.x, me.y, me.z);
+    const shortest = enemyFront(map, me.team);
+    // The opening lane while the match's first approach lasts, else the shortest route.
     const field = routeField(match, me);
-    const front = start && descend(nav, field, start);
+    if (flank === undefined) {
+      flank = null;
+      if (flankChance > 0 && start && random() < flankChance) {
+        const node = pickFlank(nav, shortest, start, random);
+        if (node) { flank = { node, field: distanceField(nav, [node]) }; flanksPlanned++; }
+      }
+    }
+    // A flank is given up once reached or once an enemy is noticed.
+    if (flank && start && (obs[0] > 0 || flank.field[start.id] < 3)) {
+      if (!(obs[0] > 0)) flanksReached++;
+      flank = null;
+    }
+    const via = flank && start ? descend(nav, flank.field, start) : null;
+    if (via) flankLeft = via.distance + shortest[flank!.node.id];
+    // A lane's field also counts the extra cost of the corridors it avoids: while a lane leads (and no flank), its
+    // route is reported in walking metres, as the shortest route and a flank are.
+    laneLeft = !flank && start && field !== shortest && Number.isFinite(field[start.id]) ? lanePath(nav, field, start).length : null;
+    const ahead = via ?? (start && descend(nav, field, start));
+    const front = ahead && { ...ahead, distance: via ? flankLeft : laneLeft ?? ahead.distance };
     if (front) {
       const rel = wrapAngle(Math.atan2(-(front.x - me.x), -(front.z - me.z)) - me.yaw);
-      // A lane's field also counts the extra cost of the corridors it avoids; report walking metres, as for the shortest route.
-      const metres = field === enemyFront(map, me.team) ? front.distance : lanePath(nav, field, start).length;
-      features.push(Math.sin(rel), Math.cos(rel), clamp(metres / 80, 0, 1));
+      features.push(Math.sin(rel), Math.cos(rel), clamp(front.distance / 80, 0, 1));
     } else features.push(0, 0, 0);
     features.push(...routeTo(match, me, nav, start));
     // Hearing and tracers decay over half a second.
@@ -576,6 +617,13 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     reset, tick, observe,
     /** The camera turn applied since the previous tick feeds the v4 prefix, as for humans. */
     turned(yaw: number, pitch: number) { prior = [yaw, pitch]; },
+    /** The route plan the route input follows now: a flank, a non-shortest opening lane, or none. `left` is the
+     * walking distance still to go on it in metres (0 when none), the distance the route input reads. `active`,
+     * `planned` and `reached` count this life's flank and the flank plans and reached waypoints so far. */
+    flanks() {
+      const plan: 'flank' | 'lane' | null = flank ? 'flank' : laneLeft !== null ? 'lane' : null;
+      return { active: !!flank, plan, left: flank ? flankLeft : laneLeft ?? 0, planned: flanksPlanned, reached: flanksReached };
+    },
   };
 }
 

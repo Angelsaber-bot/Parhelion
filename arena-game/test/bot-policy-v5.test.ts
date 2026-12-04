@@ -263,6 +263,42 @@ describe('version 5 bot policy', () => {
     expect(settled).toBeLessThan(fresh * .6);
   });
 
+  it('plans a flank route for some lives when the play mode asks for it', () => {
+    const raw = JSON.parse(JSON.stringify(bundledOpponent));
+    expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, routes: .5 } })?.play?.routes).toBe(.5);
+    expect(parseNeuralPolicy({ ...raw, play: { axisStd: 0, sample: false, routes: 1.5 } })).toBeUndefined();
+    const m = live('frostcourt'), pilot = m.player('pilot')!;
+    const front = (routes: number, seed: number) => {
+      const observer = botObserver(seededRandom(seed), { routes });
+      observer.tick(m, pilot);
+      const obs = observer.observe(m, pilot), at = V5_FEATURES.indexOf('front.sin');
+      return obs.slice(at, at + 3);
+    };
+    const shortest = front(0, 1);
+    // Across seeds, some flank plans lead elsewhere and are longer; the same seed always plans the same route.
+    const plans = Array.from({ length: 12 }, (_, seed) => front(1, seed));
+    expect(plans.some(f => f[2] > shortest[2] + .01)).toBe(true);
+    expect(plans.every(f => f[2] >= shortest[2] - 1e-9)).toBe(true);
+    expect(front(1, 5)).toEqual(front(1, 5));
+    // The observer reports a life's plan; a reached waypoint is counted once and the route returns to the shortest.
+    const observer = botObserver(seededRandom(3), { routes: 1 });
+    observer.tick(m, pilot); observer.observe(m, pilot);
+    expect(observer.flanks()).toMatchObject({ active: true, planned: 1, reached: 0 });
+    // `left` is the route left in meters (to the waypoint, then to the enemy side); following the route shortens it.
+    const left = observer.flanks().left;
+    expect(left).toBeGreaterThan(20);
+    let shortened = false;
+    for (let i = 0; i < 2400 && observer.flanks().active; i++) {
+      const at = V5_FEATURES.indexOf('front.sin'), f = observer.observe(m, pilot);
+      if (observer.flanks().active && observer.flanks().left < left - 5) shortened = true;
+      const yaw = pilot.yaw + Math.atan2(f[at], f[at + 1]);
+      Object.assign(pilot, { x: pilot.x - Math.sin(yaw) * .5, z: pilot.z - Math.cos(yaw) * .5 });
+      observer.tick(m, pilot);
+    }
+    expect(shortened).toBe(true);
+    expect(observer.flanks()).toMatchObject({ active: false, left: 0, planned: 1, reached: 1 });
+  });
+
   it('measures walkable room around the body', () => {
     const m = live('aster');
     const p = m.player('pilot')!;

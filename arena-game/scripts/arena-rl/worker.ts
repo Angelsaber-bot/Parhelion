@@ -2,8 +2,9 @@
 // answers with one JSON line. Trajectories are written as raw little-endian arrays next to `out`.
 import { writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { greedyAction, neuralBotControl, seededRandom } from '../../shared/botNeuralControl.ts';
+import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
 import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
+import { createNeuralPolicy, featureCount } from '../../shared/neuralPolicy.ts';
 import { wrapAngle } from '../../shared/humanCombat.ts';
 
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
@@ -36,14 +37,20 @@ interface Seat {
   pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
   /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
   trail: [number, number][]; contactAt: number; lastYaw: number | null; lastForward: number;
+  /** Flank plans made and waypoints reached so far (the observer's running counts). */
+  flanksPlanned: number; flanksReached: number;
+  /** Meters left on the followed route plan at the previous decision of this life (null when none), and which plan
+   * that was: progress pays only while one plan lasts, never across a hand-over from one to the other. */
+  routeLeft: number | null; routePlan: 'flank' | 'lane' | null;
 }
 
 function newSeat(id: string, team: Team): Seat {
   return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, searchOrigin: null,
-    pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0 };
+    pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0, flanksPlanned: 0, flanksReached: 0, routeLeft: null, routePlan: null };
 }
 
-function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards): Controller {
+function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards,
+  drill: { ledgeTop: number | null } = { ledgeTop: null }): Controller {
   const model = loadModel(path);
   const random = seededRandom(seed);
   let previousRouteCorrection: number | undefined;
@@ -54,6 +61,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     if (seat.life !== me.lifeId) {
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
       seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
+      seat.routeLeft = null; seat.routePlan = null;
     }
     if (obsRow[0] > 0) {
       seat.contactAt = match.tick;
@@ -66,14 +74,26 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     const aimError = obsRow[0] > 0 ? Math.min(1, Math.hypot(obsRow[1], obsRow[2]) / .5) : 1;
     const nearest = nearestEnemyDistance(match, me);
     const misfit = rewards.weapon && obsRow[0] > 0 && wrongWeapon(me, nearest) ? 1 : 0;
+    const climbed = drill.ledgeTop !== null && rewards.climb && me.grounded && me.y > drill.ledgeTop - .15 ? rewards.climb : 0;
+    const plan = 'flanks' in actor ? actor.flanks() : undefined;
+    // The route plan the route input follows now (a flank, or a non-shortest opening lane), when progress on it pays.
+    // The approach potential is suspended meanwhile: the straight line to the nearest enemy would pull back toward the
+    // shortest route. Progress along the plan is paid below instead.
+    const following = rewards.route ? plan?.plan ?? null : null;
+    const approach = following ? 0 : -rewards.approach * Math.min(nearest, 50) / 50;
     // Pursuit: while the enemy is out of sight and remembered, the route length to where it was last seen.
     const pursuit = rewards.pursuit && !obsRow[0] && obsRow[MEMORY_RECENCY] > 0 ? obsRow[MEMORY_DISTANCE] : 0;
-    const phi = -rewards.approach * Math.min(nearest, 50) / 50 - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit -
-      (rewards.pursuit ?? 0) * pursuit;
+    const phi = approach - rewards.aim * aimError - (rewards.weapon ?? 0) * misfit + climbed - (rewards.pursuit ?? 0) * pursuit;
+    if (plan) {
+      // Reaching a planned flank waypoint pays once: following the plan, not only the shortest route, is the task.
+      if (rewards.flank && plan.reached > seat.flanksReached && seat.rew.length) seat.rew[seat.rew.length - 1] += rewards.flank;
+      seat.flanksPlanned = plan.planned; seat.flanksReached = plan.reached;
+    }
     // In a hidden stationary drill, approaching through a wall can increase the reward
     // while taking the walkable detour decreases it. Replace the straight-line component
-    // only for transitions whose two endpoints both belong to the drill.
-    const route = obsRow[0] ? undefined : seat.openingDistance?.(me);
+    // only for transitions whose two endpoints both belong to the drill (and not while following a route plan,
+    // which has no straight-line component to replace).
+    const route = obsRow[0] || following ? undefined : seat.openingDistance?.(me);
     const correction = route !== undefined && Number.isFinite(route)
       ? rewards.approach * (Math.min(nearest, 50) / 50 - Math.min(1, route)) : undefined;
     if (!seat.lifeStart && seat.rew.length) {
@@ -81,6 +101,11 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
       if (correction !== undefined && previousRouteCorrection !== undefined)
         seat.rew[k] += GAMMA * correction - previousRouteCorrection;
+      // Progress along the followed route plan, per 80 m walked. Unlike a potential, it is not handed back when the
+      // plan ends (an enemy noticed, the waypoint reached, the opening over), so walking the plan before contact beats
+      // the shortest route.
+      if (following && seat.routePlan === following && seat.routeLeft !== null)
+        seat.rew[k] += rewards.route! * (seat.routeLeft - plan!.left) / 80;
       const stalled = seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15;
       if (stalled) seat.rew[k] -= rewards.stuck;
       // Searching behaviour: no enemy noticed for a second.
@@ -131,6 +156,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     if (obsRow[CROSSHAIR] > 0 && seat.rew.length && !seat.lifeStart) seat.rew[seat.rew.length - 1] += rewards.onTarget;
     previousRouteCorrection = correction;
     seat.potential = phi;
+    seat.routeLeft = following ? plan!.left : null; seat.routePlan = following;
     seat.obs.push(obsRow);
     seat.priv.push(privileged(match, me));
     seat.act.push(raw);
@@ -240,7 +266,9 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const seats = new Map<string, Seat>();
   const opponentModel = spec.opponent.kind === 'model' ? loadModel(spec.opponent.path) : null;
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
-  const { match: m, ids } = createMatch(spec, (id, team, seed) => {
+  // Filled once the match is placed: the learners' controllers read it when they score climbing.
+  const drill: { ledgeTop: number | null } = { ledgeTop: null };
+  const { match: m, ids, ledgeTop } = createMatch(spec, (id, team, seed) => {
     const mine = team === spec.team;
     if (learner.kind === 'eval' && mine) {
       const model = loadModel(learner.path);
@@ -249,11 +277,12 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     if (mine || spec.opponent.kind === 'self') {
       const seat = newSeat(id, team);
       seats.set(id, seat);
-      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards);
+      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards, drill);
     }
     if (spec.opponent.kind === 'scripted') return scriptedController(spec.opponent.skill, seed);
     return frozenController(opponentModel!, seed, !!opponentStd, opponentStd);
   });
+  drill.ledgeTop = ledgeTop;
   const teamOf = (id: string): Team | undefined => ids.A.includes(id) ? 'A' : ids.B.includes(id) ? 'B' : undefined;
   const stats = { A: teamStats(), B: teamStats() };
   const other: Team = spec.team === 'A' ? 'B' : 'A';
@@ -418,11 +447,21 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     ...(waiting ? { stationaryOpeningTicks } : {}),
     ...(sightline && !spec.encounter && !spec.ledge ? { sightlineStart: sightline.startKind, noticedWhileWaiting } : {}),
     margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
-    frags, smokes, fragKills, fragDeaths, selfHarm, mine: stats[spec.team], theirs: stats[other] } };
+    frags, smokes, fragKills, fragDeaths, selfHarm,
+    flanks: [...seats.values()].filter(s => teamOf(s.id) === spec.team).reduce((n, s) => n + s.flanksPlanned, 0),
+    flanksReached: [...seats.values()].filter(s => teamOf(s.id) === spec.team).reduce((n, s) => n + s.flanksReached, 0),
+    mine: stats[spec.team], theirs: stats[other] } };
 }
 
-/** Kickstarting data: a frozen earlier policy plays; the version 5 observer records what the student would see. */
-function distill(spec: MatchSpec, teacherPath: string, interval: number) {
+/** Kickstarting data: a frozen earlier policy's outputs for what a version 5 student would see.
+ *
+ * A version 5 teacher is recorded at its own decisions, with the observation it decided on: a second observer would
+ * draw its own aim-perception error and observe on another tick (each seat decides on its own phase), so its rows
+ * would pair inputs with outputs meant for a different view. With `noise`, the acting policy samples its controls
+ * as training rollouts do (Gaussian axes, Bernoulli keys, categorical slot), so the rows also cover the states a
+ * learner's own exploration leads to (DART, Laskey et al. 2017). With a `studentPath`, the student acts and the
+ * teacher labels the observations the student meets (DAgger, Ross et al. 2011). */
+function distill(spec: MatchSpec, teacherPath: string, interval: number, noise?: number[], studentPath?: string) {
   const teacher = loadModel(teacherPath);
   const rows: { obs: number[]; logits: number[]; start: boolean }[] = [];
   const { match: m } = createMatch(spec, (id, team, seed) => {
@@ -431,8 +470,33 @@ function distill(spec: MatchSpec, teacherPath: string, interval: number) {
       return frozenController(spec.opponent.kind === 'model' ? loadModel(spec.opponent.path) : teacher, seed);
     }
     const random = seededRandom(seed);
+    if (teacher.version === 5) {
+      const student = studentPath ? loadModel(studentPath) : null;
+      const pilot = student ?? teacher;
+      // The labelling teacher keeps its own context window over the same observations the pilot reads.
+      const labels = student ? createNeuralPolicy(teacher) : null;
+      const teacherInputs = featureCount(teacher);
+      const act = noise ? sampler(noise, random) : pilot.play ? playAction(pilot.play, random) : greedyAction;
+      const actor = neuralBotControl(pilot, (obs, out, first, full) => {
+        const seen = [...(full ?? obs)];
+        if (first) labels?.reset();
+        const label = labels ? labels.think(seen.slice(0, teacherInputs)) : out;
+        rows.push({ obs: seen, logits: [...label], start: first });
+        return act(obs, out, first);
+      }, random);
+      let seq = 0;
+      return { think(match, pid) {
+        const me = match.player(pid)!;
+        const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+        if (!(me.alive && match.phase === 'live')) { actor.reset(); return input; }
+        return actor.apply(match, me, input);
+      } };
+    }
     let logits: number[] = Array(14).fill(0);
-    const actor = neuralBotControl(teacher, (obs, out) => { logits = out; return greedyAction(obs, out); }, random);
+    // The teacher acts the way it plays in the game (its key and slot cut-offs), so the recorded states include its
+    // throws, jumps and swaps; the student learns from its logits.
+    const act = teacher.play ? playAction(teacher.play, random) : greedyAction;
+    const actor = neuralBotControl(teacher, (obs, out, first) => { logits = out; return act(obs, out, first); }, random);
     const observer = botObserver(random);
     let life = -1, next = 0, seq = 0, start = true;
     return { think(match, pid) {
@@ -474,7 +538,7 @@ function writeTrajectories(out: string, seats: Seat[]) {
 
 interface Command {
   cmd: 'collect' | 'eval' | 'info' | 'distill';
-  teacher?: string; interval?: number;
+  teacher?: string; interval?: number; student?: string;
   policy?: string; axisStd?: number[]; matches?: MatchSpec[]; out?: string; rewards?: Partial<Rewards>;
   sample?: boolean;
 }
@@ -482,7 +546,8 @@ interface Command {
 function handle(command: Command) {
   if (command.cmd === 'info') return { features: V5_FEATURE_COUNT, priv: PRIV_SIZE, act: ACT };
   if (command.cmd === 'distill') {
-    const rows = (command.matches ?? []).flatMap(spec => distill(spec, command.teacher!, command.interval ?? 6));
+    const rows = (command.matches ?? []).flatMap(spec => distill(spec, command.teacher!, command.interval ?? 6,
+      spec.noisy ? command.axisStd ?? [.05, .05, .3, .3] : undefined, command.student));
     const obs = new Float32Array(rows.length * V5_FEATURE_COUNT), logits = new Float32Array(rows.length * 14), flags = new Uint8Array(rows.length);
     rows.forEach((r, i) => { obs.set(r.obs, i * V5_FEATURE_COUNT); logits.set(r.logits, i * 14); flags[i] = r.start ? 1 : 0; });
     writeFileSync(command.out + '.obs', Buffer.from(obs.buffer));

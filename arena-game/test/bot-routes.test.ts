@@ -68,6 +68,42 @@ describe('opening lanes and match memory', () => {
     expect(route(.99, true)[1]).toBe(shortest);
   });
 
+  it('reports a non-shortest opening lane as the followed route plan, in the walking metres the route input reads', () => {
+    const m = live('suntemple');
+    hide(m);
+    const pilot = m.player('pilot')!, home = { x: pilot.x, z: pilot.z };
+    const nav = navFor(m), meters = enemyFront(m.map, 'A')[nav.nearest(pilot.x, pilot.y, pilot.z)!.id];
+    const opened = (draw: number) => {
+      const observer = botObserver(seededRandom(3), { openingLanes: 3, laneRandom: () => draw });
+      observer.tick(m, pilot);
+      return { observer, distance: observer.observe(m, pilot)[FRONT_DISTANCE] };
+    };
+    // The shortest lane is no plan of its own.
+    expect(opened(0).observer.flanks()).toMatchObject({ active: false, plan: null, left: 0 });
+    const { observer, distance } = opened(.99), start = observer.flanks();
+    expect(start).toMatchObject({ active: false, plan: 'lane' });
+    expect(distance).toBeCloseTo(Math.min(1, start.left / 80), 9);
+    // Walking meters along the lane, not the lane field's penalised cost: no shorter than the shortest route and
+    // within the detour a lane may take.
+    expect(start.left).toBeGreaterThanOrEqual(meters - 1e-6);
+    expect(start.left).toBeLessThan(1.6 * meters + 4);
+    // Following the route input shortens it.
+    const at = V5_FEATURES.indexOf('front.sin');
+    for (let i = 0; i < 30; i++) {
+      const f = observer.observe(m, pilot), yaw = pilot.yaw + Math.atan2(f[at], f[at + 1]);
+      Object.assign(pilot, { x: pilot.x - Math.sin(yaw) * .5, z: pilot.z - Math.cos(yaw) * .5 });
+      observer.tick(m, pilot);
+    }
+    observer.observe(m, pilot);
+    expect(observer.flanks().plan).toBe('lane');
+    expect(observer.flanks().left).toBeLessThan(start.left - 8);
+    // Once the opening ends, no plan is followed.
+    pilot.hp -= 10; observer.tick(m, pilot); pilot.hp += 10;
+    observer.observe(m, pilot);
+    expect(observer.flanks()).toMatchObject({ plan: null, left: 0 });
+    Object.assign(pilot, home);
+  });
+
   it('remembers the last sighting across a death only with match memory', () => {
     const m = live('aster');
     const pilot = m.player('pilot')!, rival = m.player('rival')!;

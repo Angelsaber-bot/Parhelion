@@ -545,7 +545,7 @@ def play_specs(workers, policy_path, axis_std, specs, sample):
     return results
 
 
-USAGE = ("abilities", "throws", "swaps", "frags", "smokes", "fragKills", "fragDeaths", "selfHarm")
+USAGE = ("abilities", "throws", "swaps", "frags", "smokes", "fragKills", "fragDeaths", "selfHarm", "flanks", "flanksReached")
 
 
 def per_minute(results):
@@ -800,9 +800,10 @@ def train(args):
         else:
             init = torch.load(args.init, map_location="cpu", weights_only=False)
             widen_checkpoint(init, features, priv)
-            old = init["args"].get("head_scale", 1.)
-            rows = sorted(set(scaled_rows(init["args"])) | set(actor.rows))
-            factors = [(old if r in scaled_rows(init["args"]) else 1.) / (args.head_scale if r in actor.rows else 1.) for r in rows]
+            saved = init.get("args", {})
+            old = saved.get("head_scale", 1.)
+            rows = sorted(set(scaled_rows(saved)) | set(actor.rows))
+            factors = [(old if r in scaled_rows(saved) else 1.) / (args.head_scale if r in actor.rows else 1.) for r in rows]
             actor.load_state_dict(actor.scale_heads(init["actor"], factors, rows))
             critic.load_state_dict(init["critic"])
         with torch.no_grad():
@@ -864,7 +865,8 @@ def train(args):
         rewards = {"approach": max(args.approach * shaping, args.approach_floor), "aim": args.aim * shaping, "onTarget": args.on_target * shaping,
                    "stuck": args.stuck, "spin": args.spin, "loop": args.loop, "wall": args.wall, "idle": args.idle,
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
-                   **({"selfHarm": args.self_harm} if args.self_harm is not None else {}),
+                   **({"selfHarm": args.self_harm} if args.self_harm is not None else {}), "climb": args.climb,
+                   "route": args.route, "flank": args.flank_bonus,
                    "pursuit": args.pursuit, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
@@ -1095,7 +1097,8 @@ def play_mode(args):
     keys = getattr(args, "play_keys", 0)
     thresholds = getattr(args, "play_thresholds", "") or ""
     slot = getattr(args, "play_slot", 0) or 0
-    if not keys and not slot:
+    routes = getattr(args, "play_routes", 0) or 0
+    if not keys and not slot and not routes:
         return None
     mode = {"axisStd": 0, "sample": False}
     if keys:
@@ -1108,6 +1111,8 @@ def play_mode(args):
         mode["thresholds"] = cut
     if slot:
         mode["slot"] = slot
+    if routes:
+        mode["routes"] = routes
     return mode
 
 
@@ -1127,99 +1132,126 @@ def save(run, actor, critic, opt_actor, opt_critic, iteration, league, rng, args
 
 
 def distill(args):
-    """Kickstart: imitate a frozen earlier policy from the version 5 observations it was seen with."""
+    """Kickstart: imitate a frozen earlier policy from the version 5 observations it decided on.
+
+    In a share of the matches (--noise) the acting policy samples its controls as a training rollout does, and each
+    --dagger iteration lets the current student act while the teacher labels what it sees, so the student also learns
+    the states that its own exploration and mistakes lead to, not only the teacher's."""
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     workers = [Worker(i) for i in range(args.workers)]
-    features = workers[0].call({"cmd": "info"})["features"]
+    info = workers[0].call({"cmd": "info"})
+    features, priv = info["features"], info["priv"]
     teacher = str(Path(args.teacher).resolve())
+    teacher_play = json.loads(Path(teacher).read_text()).get("play")
     out = Path(args.output).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
+    axis_std = [float(v) for v in args.axis_std.split(",")]
     data = []
 
-    def load_files():
-        for w in range(args.workers):
-            prefix = out.parent / f"distill-w{w}"
-            if not Path(f"{prefix}.obs").exists():
-                continue
-            obs = torch.frombuffer(bytearray(Path(f"{prefix}.obs").read_bytes()), dtype=torch.float32).reshape(-1, features)
-            logits = torch.frombuffer(bytearray(Path(f"{prefix}.logits").read_bytes()), dtype=torch.float32).reshape(-1, OUTPUTS)
-            flags = torch.frombuffer(bytearray(Path(f"{prefix}.flags").read_bytes()), dtype=torch.uint8)
-            data.append((obs, logits, flags))
+    def read(prefix):
+        obs = torch.frombuffer(bytearray(Path(f"{prefix}.obs").read_bytes()), dtype=torch.float32).reshape(-1, features)
+        logits = torch.frombuffer(bytearray(Path(f"{prefix}.logits").read_bytes()), dtype=torch.float32).reshape(-1, OUTPUTS)
+        flags = torch.frombuffer(bytearray(Path(f"{prefix}.flags").read_bytes()), dtype=torch.uint8)
+        return obs, logits, flags
 
-    if args.reuse:
-        for w in workers:
-            w.close()
-        for path in sorted(out.parent.glob("distill-r*-w*.obs")):
-            prefix = str(path)[:-4]
-            obs = torch.frombuffer(bytearray(Path(f"{prefix}.obs").read_bytes()), dtype=torch.float32).reshape(-1, features)
-            logits = torch.frombuffer(bytearray(Path(f"{prefix}.logits").read_bytes()), dtype=torch.float32).reshape(-1, OUTPUTS)
-            flags = torch.frombuffer(bytearray(Path(f"{prefix}.flags").read_bytes()), dtype=torch.uint8)
-            data.append((obs, logits, flags))
-        load_files() if not data else None
-    else:
-        try:
-            for round_ in range(args.rounds):
-                specs = []
-                for _ in range(args.workers * 2):
-                    kind = rng.random()
-                    opponent = ({"kind": "scripted", "skill": "normal"} if kind < .4 else {"kind": "scripted", "skill": "sparring"}
-                                if kind < .7 else {"kind": "model", "path": teacher})
-                    specs.append({"map": rng.choice(MAPS), "layout": rng.choice(["1v1", "2v2"]), "team": rng.choice(["A", "B"]),
-                                  "seconds": 60, "clockStart": MATCH_TICKS, "seed": rng.randrange(2**31), "opponent": opponent,
-                                  "opponentName": "distill", "encounter": rng.random() < .4})
-                commands = [{"cmd": "distill", "teacher": teacher, "interval": args.interval, "matches": specs[w::args.workers],
-                             "out": str(out.parent / f"distill-r{round_}-w{w}")} for w in range(args.workers)]
-                parallel(workers, commands)
-                for w in range(args.workers):
-                    prefix = out.parent / f"distill-r{round_}-w{w}"
-                    obs = torch.frombuffer(bytearray(Path(f"{prefix}.obs").read_bytes()), dtype=torch.float32).reshape(-1, features)
-                    logits = torch.frombuffer(bytearray(Path(f"{prefix}.logits").read_bytes()), dtype=torch.float32).reshape(-1, OUTPUTS)
-                    flags = torch.frombuffer(bytearray(Path(f"{prefix}.flags").read_bytes()), dtype=torch.uint8)
-                    data.append((obs, logits, flags))
-                print(f"round {round_ + 1}/{args.rounds}: {sum(len(d[0]) for d in data)} rows", flush=True)
-        finally:
-            for w in workers:
-                w.close()
-    obs = torch.cat([d[0] for d in data])
-    target = torch.cat([d[1] for d in data])
-    flags = torch.cat([d[2] for d in data])
-    # Every worker file starts with a fresh life, so window boundaries never cross files.
-    index = window_index(flags, args.context)
-    padded = torch.cat((obs, torch.zeros(1, features)))
+    def collect(tag, rounds, student=None):
+        fresh = []
+        for round_ in range(rounds):
+            specs = []
+            for _ in range(args.workers * 2):
+                kind = rng.random()
+                opponent = ({"kind": "scripted", "skill": "normal"} if kind < .4 else {"kind": "scripted", "skill": "sparring"}
+                            if kind < .7 else {"kind": "model", "path": teacher})
+                specs.append({"map": rng.choice(MAPS), "layout": rng.choice(["1v1", "2v2"]), "team": rng.choice(["A", "B"]),
+                              "seconds": 60, "clockStart": MATCH_TICKS, "seed": rng.randrange(2**31), "opponent": opponent,
+                              "opponentName": "distill", "encounter": rng.random() < .4, "noisy": rng.random() < args.noise})
+            commands = [{"cmd": "distill", "teacher": teacher, "interval": args.interval, "matches": specs[w::args.workers],
+                         "axisStd": axis_std, **({"student": student} if student else {}),
+                         "out": str(out.parent / f"distill-{tag}{round_}-w{w}")} for w in range(args.workers)]
+            parallel(workers, commands)
+            fresh += [read(out.parent / f"distill-{tag}{round_}-w{w}") for w in range(args.workers)]
+        print(f"collected {sum(len(d[0]) for d in fresh)} rows ({tag}{rounds} rounds" +
+              (", student acting)" if student else ", teacher acting)"), flush=True)
+        return fresh
+
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     actor = Actor(features, args.context, args.width, args.heads, args.layers, args.ff).to(device)
-    padded, index, target = padded.to(device), index.to(device), target.to(device)
     opt = torch.optim.Adam(actor.parameters(), lr=1e-3)
-    n = len(obs)
-    holdout = torch.arange(n, device=device)[torch.arange(n) % 10 == 0]
-    train_rows = torch.arange(n, device=device)[torch.arange(n) % 10 != 0]
 
-    def loss_fn(rows):
+    def tensors(chunks):
+        obs = torch.cat([d[0] for d in chunks])
+        flags = torch.cat([d[2] for d in chunks])
+        # Every worker file starts with a fresh life, so window boundaries never cross files.
+        index = window_index(flags, args.context)
+        padded = torch.cat((obs, torch.zeros(1, features)))
+        return padded.to(device), index.to(device), torch.cat([d[1] for d in chunks]).to(device), len(obs)
+
+    def loss_fn(batch, rows):
+        padded, index, target, _ = batch
         logits = actor(padded[index[rows]])
         t = target[rows]
         axes = F.mse_loss(logits[:, :4].tanh(), t[:, :4].tanh())
-        # The teacher played greedily: imitate the keys it actually pressed and the slot it actually held,
-        # so the sampled student is not trigger-happy where the teacher only leaned toward firing.
-        keys = F.binary_cross_entropy_with_logits(logits[:, 4:11], (t[:, 4:11] > 0).float())
-        slot = F.cross_entropy(logits[:, 11:], t[:, 11:].argmax(-1))
-        return axes * 4 + keys + slot * .5, axes
+        if args.soft:
+            # Match the teacher's probabilities: a teacher that acts on key and slot cut-offs (play.thresholds,
+            # play.slot) keeps its rare throws, jumps and swaps only if the student keeps the same probabilities.
+            keys = F.binary_cross_entropy_with_logits(logits[:, 4:11], t[:, 4:11].sigmoid())
+            slot = -(t[:, 11:].softmax(-1) * logits[:, 11:].log_softmax(-1)).sum(-1).mean()
+        else:
+            # The teacher played greedily: imitate the keys it actually pressed and the slot it actually held,
+            # so the sampled student is not trigger-happy where the teacher only leaned toward firing.
+            keys = F.binary_cross_entropy_with_logits(logits[:, 4:11], (t[:, 4:11] > 0).float())
+            slot = F.cross_entropy(logits[:, 11:], t[:, 11:].argmax(-1))
+        return axes * args.axes_weight + keys + slot * .5, axes
 
-    for epoch in range(args.epochs):
-        for g in opt.param_groups:
-            g["lr"] = 1e-3 * .5 * (1 + math.cos(math.pi * epoch / args.epochs))
-        for mb in train_rows[torch.randperm(len(train_rows), device=device)].split(2048):
-            loss, _ = loss_fn(mb)
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            nn.utils.clip_grad_norm_(actor.parameters(), 1.)
-            opt.step()
+    def measure(batch, rows):
         with torch.no_grad():
-            test, axes = loss_fn(holdout)
-        print(f"epoch {epoch + 1}: holdout loss {test.item():.4f} axes mse {axes.item():.4f}", flush=True)
+            parts = [loss_fn(batch, mb) for mb in rows.split(8192)]
+        weights = [len(mb) for mb in rows.split(8192)]
+        return (sum(p[0].item() * w for p, w in zip(parts, weights)) / sum(weights),
+                sum(p[1].item() * w for p, w in zip(parts, weights)) / sum(weights))
+
+    def fit(epochs, peak):
+        batch = tensors(data)
+        n = batch[3]
+        holdout = torch.arange(n, device=device)[torch.arange(n) % 10 == 0]
+        train_rows = torch.arange(n, device=device)[torch.arange(n) % 10 != 0]
+        for epoch in range(epochs):
+            for g in opt.param_groups:
+                g["lr"] = peak * .5 * (1 + math.cos(math.pi * epoch / epochs))
+            for mb in train_rows[torch.randperm(len(train_rows), device=device)].split(2048):
+                loss, _ = loss_fn(batch, mb)
+                opt.zero_grad(set_to_none=True)
+                loss.backward()
+                nn.utils.clip_grad_norm_(actor.parameters(), 1.)
+                opt.step()
+            test, axes = measure(batch, holdout)
+            print(f"epoch {epoch + 1}: holdout loss {test:.4f} axes mse {axes:.5f}", flush=True)
+        return n
+
+    try:
+        if args.reuse:
+            for path in sorted(out.parent.glob("distill-*r*-w*.obs")):
+                data.append(read(str(path)[:-4]))
+        else:
+            data += collect("r", args.rounds)
+        n = fit(args.epochs, 1e-3)
+        for k in range(args.dagger):
+            student = out.parent / f"student-d{k + 1}.json"
+            student.write_text(json.dumps(actor.export(rules_version(), args.interval, teacher_play)))
+            fresh = collect(f"d{k + 1}-r", args.dagger_rounds, str(student))
+            test, axes = measure(tensors(fresh), torch.arange(sum(len(d[0]) for d in fresh), device=device))
+            # The error on states the student reached itself, before it trains on them.
+            print(f"dagger {k + 1}: student-visited loss {test:.4f} axes mse {axes:.5f}", flush=True)
+            data += fresh
+            n = fit(args.dagger_epochs, args.dagger_lr)
+    finally:
+        for w in workers:
+            w.close()
     actor.cpu()
-    critic = Critic(features, 46)
-    torch.save({"actor": actor.state_dict(), "critic": critic.state_dict(), "teacher": teacher, "rows": n}, out)
+    critic = Critic(features, priv)
+    torch.save({"actor": actor.state_dict(), "critic": critic.state_dict(), "teacher": teacher, "rows": n,
+                "args": {"context": args.context, "width": args.width, "heads": args.heads, "layers": args.layers, "ff": args.ff}}, out)
     print(f"saved {out} from {n} rows", flush=True)
 
 
@@ -1232,6 +1264,8 @@ def export(args):
     actor.eval()
     # Keep the play mode the policy was trained for (e.g. sampled ability and throw keys), or the cut-offs given here.
     chosen = {k: v for k, v in (("play_keys", args.play_keys), ("play_thresholds", args.play_thresholds), ("play_slot", args.play_slot)) if v}
+    if getattr(args, "play_routes", None) is not None:
+        chosen["play_routes"] = args.play_routes
     play = {"axisStd": args.play_std, "sample": True} if args.play_sample else play_mode(argparse.Namespace(**{**a, **chosen}))
     release = args.release
     if args.like:
@@ -1295,6 +1329,10 @@ def main():
                    "(exported as observe.memory)")
     t.add_argument("--weapon", type=float, default=0., help="potential shaping: cost while an enemy is noticed and the held weapon is wrong for the range")
     t.add_argument("--self-harm", type=float, help="cost per point of damage from one's own frag (defaults to --taken)")
+    t.add_argument("--climb", type=float, default=0., help="ledge drill: potential for standing on the ledge's upper level")
+    t.add_argument("--play-routes", type=float, default=0., help="chance per life of a flank route at play time (and in training)")
+    t.add_argument("--route", type=float, default=0., help="reward per 80 m of progress along the route plan the route input follows (a flank through its waypoint, or a non-shortest opening lane)")
+    t.add_argument("--flank-bonus", type=float, default=0., help="reward for reaching a planned flank waypoint before noticing an enemy")
     t.add_argument("--kill", type=float, default=1.)
     t.add_argument("--death", type=float, default=1.)
     t.add_argument("--dealt", type=float, default=.003)
@@ -1354,12 +1392,21 @@ def main():
     d.add_argument("--ff", type=int, default=128)
     d.add_argument("--seed", type=int, default=11)
     d.add_argument("--reuse", action="store_true", help="refit from the recorded rows in the output directory")
+    d.add_argument("--soft", action="store_true", help="match the teacher's key and slot probabilities instead of its greedy choices")
+    d.add_argument("--noise", type=float, default=0., help="share of matches where the acting policy samples like a training rollout")
+    d.add_argument("--axis-std", default=".05,.05,.3,.3", help="axis noise for --noise matches (aim yaw, aim pitch, move x, move z)")
+    d.add_argument("--axes-weight", type=float, default=4., help="weight of the camera and movement error in the loss")
+    d.add_argument("--dagger", type=int, default=0, help="iterations in which the student acts and the teacher labels")
+    d.add_argument("--dagger-rounds", type=int, default=8)
+    d.add_argument("--dagger-epochs", type=int, default=6)
+    d.add_argument("--dagger-lr", type=float, default=3e-4)
     e = sub.add_parser("export")
     e.add_argument("checkpoint")
     e.add_argument("output")
     e.add_argument("--play-keys", type=int, default=0, help="override the trained play keys (BTN mask)")
     e.add_argument("--play-thresholds", default="", help="cut-offs for the play keys, e.g. ability=.09,throw=.2")
     e.add_argument("--play-slot", type=float, default=0., help="weapon slot cut-off at play time")
+    e.add_argument("--play-routes", type=float, help="override the chance per life of a flank route at play time")
     e.add_argument("--play-sample", action="store_true")
     e.add_argument("--play-std", type=float, default=.1)
     e.add_argument("--release", type=int, help="release number within version 5 (a newer release replaces an older one)")
