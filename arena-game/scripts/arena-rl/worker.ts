@@ -329,6 +329,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const waiting = learner.kind === 'train' && spec.stationaryOpening && spec.layout === '1v1' && spec.opponent.kind !== 'self'
     ? m.slots.get(ids[other][0]) : undefined;
   const pilot = seats.get(ids[spec.team][0]);
+  const closeDuel = pilot && spec.layout === '1v1' && spec.encounter && !spec.smoke && !spec.ledge &&
+    !spec.lostContact && !spec.far && !waiting && spec.opponent.kind !== 'self';
   const rivalController = waiting?.controller;
   const start = m.tick;
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
@@ -379,6 +381,16 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
       if (e.t === 'hit' && e.shooter !== e.victim) {
         const ts = teamOf(e.shooter), tv = teamOf(e.victim);
         if (ts && tv && ts !== tv) {
+          // In an ordinary close encounter, credit the first damaging hit on a crossing rival.
+          // Measure transverse speed in the world so a turn of the shooter's camera cannot earn it.
+          if (closeDuel && ts === spec.team && e.dmg > 0 && stats[ts].dealt === 0 && m.tick - start <= TICK / 2 && pilot.rew.length) {
+            const me = m.player(e.shooter)!, target = m.player(e.victim)!;
+            const dx = target.x - me.x, dz = target.z - me.z;
+            const range = Math.hypot(dx, dz);
+            if (range > 0 && range <= 12 && Math.abs(dx * target.vz - dz * target.vx) > range) {
+              pilot.rew[pilot.rew.length - 1] += .08 * rewards.kill;
+            }
+          }
           stats[ts].hits++; stats[ts].dealt += e.dmg; if (e.head) stats[ts].heads++; stats[tv].taken += e.dmg;
           const shooter = seats.get(e.shooter), victim = seats.get(e.victim);
           if (shooter?.rew.length) shooter.rew[shooter.rew.length - 1] += rewards.dealt * e.dmg;
