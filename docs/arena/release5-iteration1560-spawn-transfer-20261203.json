@@ -196,7 +196,477 @@
       32
      ]
     }
-   }
+   },
+   "spawnByMapAndSeat": [
+    {
+     "map": "homeward",
+     "seat": "A",
+     "candidate": [
+      1.8171830640025746,
+      0,
+      69,
+      0,
+      9,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.8755532791718352,
+      0,
+      63,
+      1,
+      12,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "homeward",
+     "seat": "B",
+     "candidate": [
+      0.778752718700116,
+      0,
+      73,
+      0,
+      7,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.7135128374167443,
+      0,
+      75,
+      0,
+      28,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "aster",
+     "seat": "A",
+     "candidate": [
+      1.0310512496166513,
+      0,
+      52,
+      0,
+      5,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.963069494077817,
+      0,
+      47,
+      0,
+      8,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "aster",
+     "seat": "B",
+     "candidate": [
+      0.44402207785350106,
+      0,
+      55,
+      0,
+      9,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.9238751991010054,
+      0,
+      51,
+      0,
+      16,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "camlann",
+     "seat": "A",
+     "candidate": [
+      1.7949799898472758,
+      0,
+      63,
+      0,
+      5,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      2.107947807048629,
+      0,
+      70,
+      0,
+      7,
+      3,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "camlann",
+     "seat": "B",
+     "candidate": [
+      0.9488261450741857,
+      0,
+      67,
+      0,
+      11,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.4086456403402585,
+      0,
+      80,
+      0,
+      36,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "blackflag",
+     "seat": "A",
+     "candidate": [
+      -0.10718128827912428,
+      0,
+      60,
+      0,
+      8,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.17496834017526974,
+      0,
+      57,
+      2,
+      24,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "blackflag",
+     "seat": "B",
+     "candidate": [
+      0.12458060878105372,
+      0,
+      69,
+      0,
+      7,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      -0.17479473738568005,
+      0,
+      68,
+      0,
+      31,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "seat": "A",
+     "candidate": [
+      0.3452757747390506,
+      0,
+      62,
+      0,
+      6,
+      0,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.5262002405800698,
+      0,
+      62,
+      0,
+      20,
+      0,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "seat": "B",
+     "candidate": [
+      1.1593870677229783,
+      0,
+      61,
+      0,
+      9,
+      0,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.5568841003613143,
+      7,
+      61,
+      1,
+      16,
+      0,
+      5,
+      0,
+      1
+     ]
+    },
+    {
+     "map": "sakura",
+     "seat": "A",
+     "candidate": [
+      0.5006841139354228,
+      0,
+      52,
+      0,
+      12,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.6775706668060048,
+      0,
+      44,
+      0,
+      9,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "sakura",
+     "seat": "B",
+     "candidate": [
+      1.1159509185547938,
+      0,
+      53,
+      0,
+      7,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.79975968042863,
+      0,
+      44,
+      0,
+      16,
+      3,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "lishan",
+     "seat": "A",
+     "candidate": [
+      0.6388980261520524,
+      2,
+      53,
+      0,
+      11,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.1893157098275202,
+      0,
+      40,
+      0,
+      10,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "lishan",
+     "seat": "B",
+     "candidate": [
+      2.220945236878417,
+      0,
+      45,
+      0,
+      10,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      2.499198072841136,
+      0,
+      31,
+      1,
+      9,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "suntemple",
+     "seat": "A",
+     "candidate": [
+      0.4436392820954333,
+      0,
+      54,
+      0,
+      7,
+      1,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.46421380679304364,
+      0,
+      49,
+      1,
+      18,
+      3,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "suntemple",
+     "seat": "B",
+     "candidate": [
+      2.289245587184932,
+      0,
+      37,
+      0,
+      4,
+      5,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      2.97590346933662,
+      0,
+      28,
+      0,
+      5,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "orleans",
+     "seat": "A",
+     "candidate": [
+      1.1377882485407438,
+      1,
+      65,
+      0,
+      11,
+      1,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.8835870451365535,
+      0,
+      50,
+      0,
+      10,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "orleans",
+     "seat": "B",
+     "candidate": [
+      1.679680049016202,
+      0,
+      48,
+      0,
+      5,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.4975893101279896,
+      0,
+      49,
+      0,
+      13,
+      2,
+      5,
+      0,
+      0
+     ]
+    }
+   ]
   },
   {
    "seed": 645331903,
@@ -298,7 +768,477 @@
       32
      ]
     }
-   }
+   },
+   "spawnByMapAndSeat": [
+    {
+     "map": "homeward",
+     "seat": "A",
+     "candidate": [
+      1.4385149461510407,
+      0,
+      67,
+      0,
+      13,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.6469382672191055,
+      0,
+      64,
+      0,
+      18,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "homeward",
+     "seat": "B",
+     "candidate": [
+      1.303047673338611,
+      0,
+      71,
+      0,
+      9,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.136277808525537,
+      0,
+      68,
+      0,
+      31,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "aster",
+     "seat": "A",
+     "candidate": [
+      1.1159504430840794,
+      0,
+      50,
+      0,
+      0,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.8778643830110697,
+      0,
+      45,
+      0,
+      6,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "aster",
+     "seat": "B",
+     "candidate": [
+      1.480447057471324,
+      0,
+      52,
+      0,
+      5,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.9199292429918274,
+      0,
+      62,
+      0,
+      22,
+      3,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "camlann",
+     "seat": "A",
+     "candidate": [
+      2.284186354457417,
+      0,
+      66,
+      0,
+      3,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      2.3588446779501875,
+      0,
+      65,
+      1,
+      8,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "camlann",
+     "seat": "B",
+     "candidate": [
+      0.7760066923501729,
+      0,
+      71,
+      0,
+      5,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.2591700714047325,
+      0,
+      65,
+      0,
+      25,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "blackflag",
+     "seat": "A",
+     "candidate": [
+      -0.0735255661208976,
+      0,
+      71,
+      0,
+      9,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.609925302804548,
+      0,
+      52,
+      1,
+      16,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "blackflag",
+     "seat": "B",
+     "candidate": [
+      0.0846391568865459,
+      0,
+      62,
+      0,
+      12,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.11892665208144641,
+      0,
+      74,
+      0,
+      34,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "seat": "A",
+     "candidate": [
+      0.9205073993344993,
+      0,
+      59,
+      0,
+      7,
+      0,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.4366272673635383,
+      0,
+      59,
+      0,
+      19,
+      0,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "frostcourt",
+     "seat": "B",
+     "candidate": [
+      1.892439713519785,
+      0,
+      60,
+      0,
+      6,
+      1,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.2428892182674356,
+      0,
+      62,
+      1,
+      26,
+      1,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "sakura",
+     "seat": "A",
+     "candidate": [
+      1.2715720542775026,
+      0,
+      36,
+      0,
+      0,
+      5,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.0299828322528666,
+      0,
+      39,
+      0,
+      4,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "sakura",
+     "seat": "B",
+     "candidate": [
+      1.5412171404191652,
+      0,
+      44,
+      0,
+      7,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.1032280934003702,
+      0,
+      49,
+      0,
+      17,
+      3,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "lishan",
+     "seat": "A",
+     "candidate": [
+      1.4069644004397865,
+      0,
+      45,
+      0,
+      5,
+      5,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.7248962980847835,
+      0,
+      33,
+      0,
+      7,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "lishan",
+     "seat": "B",
+     "candidate": [
+      2.344499520932169,
+      0,
+      48,
+      0,
+      15,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.9303782970650991,
+      0,
+      33,
+      0,
+      15,
+      4,
+      5,
+      1,
+      1
+     ]
+    },
+    {
+     "map": "suntemple",
+     "seat": "A",
+     "candidate": [
+      0.914468438372266,
+      0,
+      44,
+      0,
+      3,
+      3,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      0.18741071208013071,
+      0,
+      49,
+      0,
+      11,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "suntemple",
+     "seat": "B",
+     "candidate": [
+      1.7407431196709693,
+      0,
+      38,
+      0,
+      4,
+      4,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      2.527013776856473,
+      0,
+      42,
+      0,
+      7,
+      5,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "orleans",
+     "seat": "A",
+     "candidate": [
+      1.4820173143389954,
+      0,
+      60,
+      0,
+      7,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.949532305224318,
+      0,
+      50,
+      1,
+      11,
+      4,
+      5,
+      0,
+      0
+     ]
+    },
+    {
+     "map": "orleans",
+     "seat": "B",
+     "candidate": [
+      1.3213934369379154,
+      0,
+      63,
+      0,
+      5,
+      2,
+      5,
+      0,
+      0
+     ],
+     "incumbent": [
+      1.55319636969735,
+      0,
+      61,
+      0,
+      15,
+      3,
+      5,
+      0,
+      0
+     ]
+    }
+   ]
   }
  ],
  "realMatches": [
@@ -730,5 +1670,123 @@
   "scope": "One eighth of seeds in the existing mirrored stationary Frostcourt spawn drill, separate from the rear-facing drill. Put the learner on a connected approach, still occluded and 3\u20138 m of walking from a clear sightline (up to one grid edge of rounding). The learner keeps its spawn heading.",
   "verification": "16 selected starts on both sides were occluded with 3.21\u20136.92 m of route remaining. 32 unselected training trajectories were identical to the previous worker, including all five rollout buffers. All 16 paired evaluation starts and match results were identical.",
   "candidateFromThisChangeEvaluated": false
+ },
+ "spawnColumns": [
+  "netForwardMetersPerSecond",
+  "lowDisplacementWindows",
+  "windows",
+  "postScanStalls",
+  "postScanWindows",
+  "stationaryFound",
+  "stationaryTrials",
+  "wallRecoveries",
+  "wallRecoveryTrials"
+ ],
+ "coveredApproachBaseline": {
+  "seeds": [
+   275337643,
+   758445857,
+   553639601,
+   326183977
+  ],
+  "notes": "Before training on covered approaches, test 30 seconds from ordinary spawns and from covered approach starts on the same fixtures. Each seed supplies 10 stationary fixtures per seat.",
+  "trials": [
+   {
+    "policy": "release5",
+    "coveredApproach": false,
+    "seat": "A",
+    "noticed": 0,
+    "clear": 8,
+    "trials": 40
+   },
+   {
+    "policy": "release5",
+    "coveredApproach": false,
+    "seat": "B",
+    "noticed": 2,
+    "clear": 4,
+    "trials": 40
+   },
+   {
+    "policy": "release5",
+    "coveredApproach": true,
+    "seat": "A",
+    "noticed": 1,
+    "clear": 26,
+    "trials": 40
+   },
+   {
+    "policy": "release5",
+    "coveredApproach": true,
+    "seat": "B",
+    "noticed": 2,
+    "clear": 3,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1386",
+    "coveredApproach": false,
+    "seat": "A",
+    "noticed": 0,
+    "clear": 5,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1386",
+    "coveredApproach": false,
+    "seat": "B",
+    "noticed": 8,
+    "clear": 11,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1386",
+    "coveredApproach": true,
+    "seat": "A",
+    "noticed": 3,
+    "clear": 16,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1386",
+    "coveredApproach": true,
+    "seat": "B",
+    "noticed": 6,
+    "clear": 8,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1560",
+    "coveredApproach": false,
+    "seat": "A",
+    "noticed": 0,
+    "clear": 1,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1560",
+    "coveredApproach": false,
+    "seat": "B",
+    "noticed": 13,
+    "clear": 14,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1560",
+    "coveredApproach": true,
+    "seat": "A",
+    "noticed": 0,
+    "clear": 2,
+    "trials": 40
+   },
+   {
+    "policy": "iteration1560",
+    "coveredApproach": true,
+    "seat": "B",
+    "noticed": 6,
+    "clear": 12,
+    "trials": 40
+   }
+  ]
  }
 }
