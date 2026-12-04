@@ -1,0 +1,1537 @@
+{
+ "official": {
+  "digest": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+  "at": 1796339937588
+ },
+ "runs": {
+  "47237283742": {
+   "session": {
+    "start": 989,
+    "end": 1073,
+    "resumed": true,
+    "rows": 2173096,
+    "minutes": 25.2,
+    "league": {
+     "sparring": 0.908,
+     "scripted-easy": 0.804,
+     "scripted-normal": 0.646,
+     "scripted-hard": 0.465,
+     "live-139b3c989302": 0.421,
+     "snapshot-925": 0.525,
+     "snapshot-950": 0.462,
+     "snapshot-975": 0.455,
+     "snapshot-1000": 0.461,
+     "snapshot-1025": 0.567,
+     "snapshot-1050": 0.588
+    }
+   },
+   "gate": {
+    "seed": 47237283742,
+    "failed": [
+     "not_better_than_live"
+    ],
+    "live": {
+     "games": 144,
+     "wins": 51,
+     "draws": 13,
+     "losses": 80,
+     "score": 0.399,
+     "margin": -0.69,
+     "kd": 0.91,
+     "acc": 0.338,
+     "oppAcc": 0.353,
+     "stuck": 0.024,
+     "perMin": {
+      "abilities": 4.46,
+      "throws": 5.14,
+      "swaps": 4.53,
+      "frags": 4.16,
+      "smokes": 0.98,
+      "fragKills": 0.9,
+      "fragDeaths": 1.04,
+      "selfHarm": 30.17
+     },
+     "1v1": 0.41,
+     "2v2": 0.389,
+     "pairWins": 21,
+     "pairLosses": 46,
+     "pairTies": 5,
+     "p": 0.9993464156571182
+    },
+    "promote": false
+   }
+  },
+  "47240688862": {
+   "session": {
+    "start": 1073,
+    "end": 1192,
+    "resumed": true,
+    "rows": 3071943,
+    "minutes": 25.3,
+    "league": {
+     "sparring": 0.903,
+     "scripted-easy": 0.781,
+     "scripted-normal": 0.681,
+     "scripted-hard": 0.336,
+     "live-139b3c989302": 0.425,
+     "snapshot-1050": 0.535,
+     "snapshot-1075": 0.513,
+     "snapshot-1100": 0.54,
+     "snapshot-1125": 0.494,
+     "snapshot-1150": 0.456,
+     "snapshot-1175": 0.5
+    }
+   },
+   "gate": {
+    "seed": 47240688862,
+    "failed": [
+     "not_better_than_live",
+     "spawnSearchProgress",
+     "closeMovingDamage"
+    ],
+    "live": {
+     "games": 144,
+     "wins": 46,
+     "draws": 15,
+     "losses": 83,
+     "score": 0.372,
+     "margin": -0.53,
+     "kd": 0.93,
+     "acc": 0.329,
+     "oppAcc": 0.349,
+     "stuck": 0.011,
+     "perMin": {
+      "abilities": 4.55,
+      "throws": 4.81,
+      "swaps": 5.05,
+      "frags": 4.35,
+      "smokes": 0.46,
+      "fragKills": 1.23,
+      "fragDeaths": 1.12,
+      "selfHarm": 27.35
+     },
+     "1v1": 0.306,
+     "2v2": 0.438,
+     "pairWins": 18,
+     "pairLosses": 45,
+     "pairTies": 9,
+     "p": 0.9998316453252669
+    },
+    "promote": false
+   }
+  },
+  "47243589226": {
+   "session": {
+    "start": 1192,
+    "end": 1290,
+    "resumed": true,
+    "rows": 2457643,
+    "minutes": 25.2,
+    "league": {
+     "sparring": 0.905,
+     "scripted-easy": 0.814,
+     "scripted-normal": 0.685,
+     "scripted-hard": 0.359,
+     "live-139b3c989302": 0.43,
+     "snapshot-1150": 0.507,
+     "snapshot-1175": 0.552,
+     "snapshot-1200": 0.562,
+     "snapshot-1225": 0.516,
+     "snapshot-1250": 0.48,
+     "snapshot-1275": 0.433
+    }
+   },
+   "gate": {
+    "seed": 47243589226,
+    "failed": [
+     "not_better_than_live",
+     "spawnSearchProgress"
+    ],
+    "live": {
+     "games": 144,
+     "wins": 72,
+     "draws": 9,
+     "losses": 63,
+     "score": 0.531,
+     "margin": 0.16,
+     "kd": 1.02,
+     "acc": 0.305,
+     "oppAcc": 0.331,
+     "stuck": 0.012,
+     "perMin": {
+      "abilities": 4.56,
+      "throws": 4.57,
+      "swaps": 5.27,
+      "frags": 4.12,
+      "smokes": 0.45,
+      "fragKills": 1.19,
+      "fragDeaths": 1.14,
+      "selfHarm": 21.98
+     },
+     "1v1": 0.507,
+     "2v2": 0.556,
+     "pairWins": 33,
+     "pairLosses": 25,
+     "pairTies": 14,
+     "p": 0.17907165090306895
+    },
+    "promote": false
+   }
+  }
+ },
+ "independent": [
+  {
+   "seed": 247908013,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 0.5702416867504082,
+    "low": [
+     11,
+     1075
+    ],
+    "postScan": [
+     3,
+     262
+    ],
+    "discovery": [
+     39,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      22,
+      32
+     ],
+     "homeward/still": [
+      5,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      6,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      18,
+      30,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2248274367502072,
+    "low": [
+     0,
+     1002
+    ],
+    "postScan": [
+     3,
+     290
+    ],
+    "discovery": [
+     54,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      14,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      8,
+      25,
+      32
+     ],
+     "homeward/still": [
+      5,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      27,
+      30,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 866103191,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 0.6539265002425577,
+    "low": [
+     3,
+     1065
+    ],
+    "postScan": [
+     2,
+     257
+    ],
+    "discovery": [
+     50,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      11,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      25,
+      32
+     ],
+     "homeward/still": [
+      7,
+      13,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      31,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.1209575349418115,
+    "low": [
+     8,
+     1023
+    ],
+    "postScan": [
+     5,
+     305
+    ],
+    "discovery": [
+     56,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      27,
+      32
+     ],
+     "homeward/still": [
+      10,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      31,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "candidate": "bea52c6de18b977b602ea94eddd47385d742c5dbf90a20e03240bdb5cf5ff96e",
+ "matchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "closeColumns": [
+  "firstDamageBy0.5Seconds",
+  "firstDamageBy2Seconds",
+  "trials"
+ ],
+ "frostcourt": {
+  "initialSeeds": [
+   66214917,
+   93014723,
+   532820003,
+   741951771
+  ],
+  "beforeReward1073": [
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 5,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 9.637585159052524
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 3,
+    "everClear": 9,
+    "everFacing": 4,
+    "facingForSixTicks": 3,
+    "meanClosest": 14.314242360189962
+   }
+  ],
+  "release5And1192": [
+   {
+    "actor": "release5",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 3,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 13.675525846943552
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "n": 40,
+    "acquired": 4,
+    "everClear": 4,
+    "everFacing": 4,
+    "facingForSixTicks": 4,
+    "meanClosest": 11.00065984118851
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 1,
+    "everClear": 16,
+    "everFacing": 1,
+    "facingForSixTicks": 1,
+    "meanClosest": 14.423524097842613
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 4,
+    "everClear": 6,
+    "everFacing": 4,
+    "facingForSixTicks": 4,
+    "meanClosest": 15.549085187128762
+   }
+  ],
+  "secondSeeds": [
+   196097311,
+   41677097,
+   790316133,
+   312496819
+  ],
+  "orderOfSecondProbe": [
+   "mixed",
+   "iteration1192",
+   "iteration1073"
+  ],
+  "secondProbe": [
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 19,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 12.652579217536193
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 5,
+    "everClear": 7,
+    "everFacing": 5,
+    "facingForSixTicks": 5,
+    "meanClosest": 15.17498382025147
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 18,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 11.902995890431534
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 2,
+    "everFacing": 2,
+    "facingForSixTicks": 2,
+    "meanClosest": 15.874823825530019
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 10,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 8.113810560371643
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 6,
+    "everClear": 9,
+    "everFacing": 6,
+    "facingForSixTicks": 6,
+    "meanClosest": 16.433648970321396
+   }
+  ],
+  "bearingProbe": [
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 80,
+    "acquired": 1,
+    "everClear": 34,
+    "everFacing": 1,
+    "facingForSixTicks": 1,
+    "clearAtLeastHalfSecond": 22,
+    "firstBearingDegrees": [
+     151,
+     137,
+     130,
+     151,
+     131,
+     131,
+     139,
+     136,
+     140,
+     158,
+     135,
+     137,
+     154,
+     135,
+     130,
+     147,
+     139,
+     136,
+     143,
+     120,
+     130,
+     152,
+     128,
+     160,
+     157,
+     160,
+     136,
+     130,
+     120,
+     132,
+     136,
+     128,
+     139,
+     139
+    ],
+    "meanClosest": 13.163259994137073
+   }
+  ],
+  "description": "Stationary target, 30 seconds, swaps of the two spawn seats. Bearing in degrees at the first unobstructed eye-level sightline, using atan2 in game coordinates minus the pilot yaw. Facing = within 45 horizontal degrees."
+ },
+ "closeExperiment": {
+  "method": "On iteration 1192 average the output and skip rows for yaw, pitch, fire, reload, throw and the three weapon slots with release 5. Four matched campaigns with the December equipment presets.",
+  "results": [
+   {
+    "actor": "current",
+    "seed": 247908013,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 22
+      },
+      "incumbent": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 25
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 6,
+       "byTwoSeconds": 29
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 29
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 18,
+       "byTwoSeconds": 30
+      },
+      "incumbent": {
+       "byHalfSecond": 27,
+       "byTwoSeconds": 30
+      }
+     }
+    ]
+   },
+   {
+    "actor": "mixed",
+    "seed": 247908013,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 22
+      },
+      "incumbent": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 25
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 6,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 5,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 6,
+       "byTwoSeconds": 29
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 29
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 21,
+       "byTwoSeconds": 30
+      },
+      "incumbent": {
+       "byHalfSecond": 27,
+       "byTwoSeconds": 30
+      }
+     }
+    ]
+   },
+   {
+    "actor": "current",
+    "seed": 866103191,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 25
+      },
+      "incumbent": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 13
+      },
+      "incumbent": {
+       "byHalfSecond": 10,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 25
+      },
+      "incumbent": {
+       "byHalfSecond": 10,
+       "byTwoSeconds": 25
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 25,
+       "byTwoSeconds": 31
+      },
+      "incumbent": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 31
+      }
+     }
+    ]
+   },
+   {
+    "actor": "mixed",
+    "seed": 866103191,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 25
+      },
+      "incumbent": {
+       "byHalfSecond": 12,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 6,
+       "byTwoSeconds": 13
+      },
+      "incumbent": {
+       "byHalfSecond": 10,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 26
+      },
+      "incumbent": {
+       "byHalfSecond": 10,
+       "byTwoSeconds": 25
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 25,
+       "byTwoSeconds": 31
+      },
+      "incumbent": {
+       "byHalfSecond": 28,
+       "byTwoSeconds": 31
+      }
+     }
+    ]
+   },
+   {
+    "actor": "current",
+    "seed": 75934707,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 10,
+       "byTwoSeconds": 26
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 26
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 4,
+       "byTwoSeconds": 14
+      },
+      "incumbent": {
+       "byHalfSecond": 4,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 2,
+       "byTwoSeconds": 25
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 13,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 17,
+       "byTwoSeconds": 27
+      },
+      "incumbent": {
+       "byHalfSecond": 21,
+       "byTwoSeconds": 29
+      }
+     }
+    ]
+   },
+   {
+    "actor": "mixed",
+    "seed": 75934707,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 26
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 26
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 2,
+       "byTwoSeconds": 14
+      },
+      "incumbent": {
+       "byHalfSecond": 4,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 1,
+       "byTwoSeconds": 24
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 13,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 19,
+       "byTwoSeconds": 27
+      },
+      "incumbent": {
+       "byHalfSecond": 21,
+       "byTwoSeconds": 29
+      }
+     }
+    ]
+   },
+   {
+    "actor": "current",
+    "seed": 351097023,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 13,
+       "byTwoSeconds": 14
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 23
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 22
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 26,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 29,
+       "byTwoSeconds": 32
+      }
+     }
+    ]
+   },
+   {
+    "actor": "mixed",
+    "seed": 351097023,
+    "results": [
+     {
+      "map": "frostcourt",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 13,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 15
+      }
+     },
+     {
+      "map": "frostcourt",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 11,
+       "byTwoSeconds": 23
+      },
+      "incumbent": {
+       "byHalfSecond": 15,
+       "byTwoSeconds": 22
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 8,
+       "byTwoSeconds": 15
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 14
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      },
+      "incumbent": {
+       "byHalfSecond": 7,
+       "byTwoSeconds": 27
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": false,
+      "trials": 16,
+      "candidate": {
+       "byHalfSecond": 14,
+       "byTwoSeconds": 16
+      },
+      "incumbent": {
+       "byHalfSecond": 16,
+       "byTwoSeconds": 16
+      }
+     },
+     {
+      "map": "blackflag",
+      "moving": true,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 26,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 29,
+       "byTwoSeconds": 32
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "headingExperiment": {
+  "method": "Fit a regularized additive yaw output on top of iteration 1192 using only ordinary policy observation inputs. Simulator labels used the rival bearing only on clear-but-unnoticed decisions in training. Other sampled decisions anchor the output at its existing value. Ridge penalty .015, positive mass .2, gain .65.",
+  "trainingSeeds": [
+   23719557,
+   7413389,
+   642991443,
+   52871917
+  ],
+  "counts": "positive and anchor rows 3156 10698",
+  "validationSeeds": [
+   170517311,
+   681992109,
+   53098213,
+   253370133
+  ],
+  "results": [
+   {
+    "file": "fit.json",
+    "side": "A",
+    "total": 40,
+    "clear": 0,
+    "noticed": 0,
+    "longFacing": 0
+   },
+   {
+    "file": "fit.json",
+    "side": "B",
+    "total": 40,
+    "clear": 3,
+    "noticed": 0,
+    "longFacing": 0
+   },
+   {
+    "file": "47240688862/out/candidate.json",
+    "side": "A",
+    "total": 40,
+    "clear": 17,
+    "noticed": 0,
+    "longFacing": 0
+   },
+   {
+    "file": "47240688862/out/candidate.json",
+    "side": "B",
+    "total": 40,
+    "clear": 1,
+    "noticed": 1,
+    "longFacing": 1
+   },
+   {
+    "file": "../audit1816/model",
+    "side": "A",
+    "total": 40,
+    "clear": 9,
+    "noticed": 0,
+    "longFacing": 0
+   },
+   {
+    "file": "../audit1816/model",
+    "side": "B",
+    "total": 40,
+    "clear": 6,
+    "noticed": 4,
+    "longFacing": 4
+   }
+  ]
+ },
+ "human": {
+  "dataset": {
+   "batches": 1549,
+   "matches": 53,
+   "revision": 1549
+  },
+  "reference": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "directCandidateHoldoutScored": false,
+  "newFinishedMatchesAfter1796331200940": 0
+ },
+ "iteration1290": {
+  "independent": [
+   {
+    "seed": 560256173,
+    "gates": {
+     "spawnSearchProgress": false,
+     "closeMovingDamage": true,
+     "closeStationaryDamage": true
+    },
+    "candidate": {
+     "meanMapSeatForwardMps": 0.9554469540212602,
+     "low": [
+      8,
+      1060
+     ],
+     "postScan": [
+      8,
+      291
+     ],
+     "discovery": [
+      45,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       15,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       25,
+       32
+      ],
+      "homeward/still": [
+       4,
+       14,
+       16
+      ],
+      "homeward/strafe": [
+       8,
+       22,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       24,
+       31,
+       32
+      ]
+     }
+    },
+    "incumbent": {
+     "meanMapSeatForwardMps": 1.2925692436742993,
+     "low": [
+      0,
+      1007
+     ],
+     "postScan": [
+      8,
+      307
+     ],
+     "discovery": [
+      58,
+      90
+     ],
+     "close": {
+      "frostcourt/still": [
+       16,
+       16,
+       16
+      ],
+      "frostcourt/strafe": [
+       14,
+       25,
+       32
+      ],
+      "homeward/still": [
+       4,
+       13,
+       16
+      ],
+      "homeward/strafe": [
+       8,
+       20,
+       32
+      ],
+      "blackflag/still": [
+       16,
+       16,
+       16
+      ],
+      "blackflag/strafe": [
+       29,
+       32,
+       32
+      ]
+     }
+    }
+   }
+  ],
+  "frostcourtSecondProbe": [
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 4,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 18.644175607929963
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 3,
+    "everFacing": 2,
+    "facingForSixTicks": 2,
+    "meanClosest": 11.24139594662213
+   }
+  ],
+  "candidate": "0d5720660fc6a35978098d1597342d99b72adc5daa9edc6eafa5d352036b64bd"
+ },
+ "curriculumChange": {
+  "scope": "One quarter of the existing stationary Frostcourt spawn drill seeds. On these seeds start the trainee 4 to 24 m from the stationary target at a clear walkable point on a similar level, looking 120 to 160 degrees to either side of it. Both seats use the same seed. Other spawn drills and all evaluations keep their original openings.",
+  "verification": "16 paired drill starts in clear sight, 120\u2013160 degrees; 16 unselected training trajectories byte-identical; 16 evaluation starts and results identical.",
+  "postTrainingImprovementVerified": false
+ }
+}

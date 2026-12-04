@@ -121,11 +121,26 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
 
 function teamStats() { return { kills: 0, deaths: 0, dealt: 0, taken: 0, shots: 0, hits: 0, heads: 0 }; }
 
-// Reward-only route to a clear view of the stationary rival. The actor still sees its usual observations.
-function distanceToSightline(match: Match, target: PlayerState) {
+// Prepare the stationary Frostcourt drill. The route is used for rewards only.
+function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerState, spec: MatchSpec) {
   const nav = navFor(match);
   const chest: Vec3 = [target.x, target.y + 1.1, target.z];
   const visible = nav.nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
+  // Most trials begin at spawn. Practice the missed turn separately after the pilot reaches an opening.
+  if (!spec.ledge && !spec.encounter && spec.seed % 4 === 0) {
+    const openings = visible.filter(n => {
+      const range = Math.hypot(n.x - target.x, n.z - target.z);
+      return range >= 4 && range <= 24 && n.links.length >= 4 && Math.abs(n.y - target.y) < 1;
+    });
+    if (openings.length) {
+      const random = seededRandom(spec.seed);
+      const opening = openings[Math.floor(random() * openings.length)];
+      const bearing = Math.atan2(opening.x - target.x, opening.z - target.z);
+      const turn = (random() < .5 ? -1 : 1) * (120 + 40 * random()) * Math.PI / 180;
+      Object.assign(pilot, { x: opening.x, y: opening.y, z: opening.z, yaw: wrapAngle(bearing - turn),
+        pitch: 0, vx: 0, vy: 0, vz: 0, grounded: true });
+    }
+  }
   const field = distanceField(nav, visible);
   return (me: PlayerState) => {
     const node = nav.nearest(me.x, me.y, me.z);
@@ -159,7 +174,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     ? m.slots.get(ids[other][0]) : undefined;
   const pilot = seats.get(ids[spec.team][0]);
   const rivalController = waiting?.controller;
-  const sightlineDistance = waiting && spec.map === 'frostcourt' ? distanceToSightline(m, waiting.state) : undefined;
+  const sightlineDistance = waiting && spec.map === 'frostcourt'
+    ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
   const start = m.tick;
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
   let stationaryOpeningTicks = 0;
