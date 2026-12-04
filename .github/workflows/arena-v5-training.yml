@@ -87,8 +87,12 @@ jobs:
             --iterations 100000000 --horizon 900 --snapshot-every 25 --eval-every 0 --save-every 5
             --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE")
           # Release 4's restored slot head never tried a replacement in the matched wrong-weapon tests.
-          if [[ "$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")" == 4 ]]; then
+          release=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")
+          if [[ "$release" == 4 ]]; then
             flags+=(--reset-slots 4 --reset-slots-once)
+          elif [[ "$release" == 5 ]]; then
+            # Continue the published policy's ledge practice and costs for stalled movement and self-damage.
+            flags+=(--ledge .1 --stuck .04 --self-harm .008)
           fi
           # A cold start continues from the live release (v5.1 is iteration 800) with a fresh critic.
           if [ "$COLD" = true ]; then flags+=(--init "$LIVE" --start-iteration 800 --critic-warmup 8); fi
