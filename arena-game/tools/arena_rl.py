@@ -652,6 +652,22 @@ def audit_regressions(candidate, live):
             if sign * (candidate[section][metric] - live[section][metric]) > limit]
 
 
+def without_lanes(path, report_path, name):
+    """The policy at `path` with opening lanes switched off (other observation options kept), or `path` itself."""
+    model = json.loads(Path(path).read_text())
+    observe = model.get("observe") or {}
+    if not observe.get("lanes"):
+        return path
+    rest = {k: v for k, v in observe.items() if k != "lanes"}
+    if rest:
+        model["observe"] = rest
+    else:
+        model.pop("observe")
+    out = Path(report_path).with_suffix(f".{name}-no-lanes.json")
+    out.write_text(json.dumps(model, separators=(",", ":")))
+    return out
+
+
 def gate(args):
     """Release gate of the cloud loop. Both policies play as they do in the game: greedy, plus any `play` mode
     their weights carry. The candidate must beat the live release head to head (one-sided sign test over
@@ -710,8 +726,13 @@ def gate(args):
         seed = args.seed % 2**31
         # Confirm potential promotions on a second campaign. Retain one diagnostic for other candidates.
         campaign_seeds = [seed] if failed else [seed, seed ^ 0x4F1BBCDD]
+        # Opening lanes take a randomly drawn route on purpose, so a rival waiting by the usual route can be missed within
+        # the 30 s spawn trials (release 7 with lanes found 66 of 90 waiting rivals against 69 without, while leaving
+        # spawn faster). Compare the search itself on the usual route: both policies run these fixtures without lanes.
+        # What the lanes cost is measured with them on, head to head and against the rule bots.
         audit = subprocess.run(["node", "--import", "tsx", "scripts/audit-spawn-contact.ts",
-                                str(candidate), str(live), *map(str, campaign_seeds), "--december-matches"],
+                                str(without_lanes(candidate, args.report, "candidate")), str(without_lanes(live, args.report, "live")),
+                                *map(str, campaign_seeds), "--december-matches"],
                                cwd=ROOT, capture_output=True, text=True)
         if audit.returncode:
             raise RuntimeError(f"spawn/contact audit failed: {audit.stderr[-2000:]}")
