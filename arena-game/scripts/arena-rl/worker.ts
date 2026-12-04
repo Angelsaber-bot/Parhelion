@@ -167,9 +167,21 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
       }
     }
   }
+  // A single clear ray at a corner can disappear before the next noticing decision.
+  // Score progress to an opening that remains visible from the neighboring walkable cells.
+  let rewardField = field;
+  if (!spec.ledge && !spec.encounter) {
+    const clear = new Set(visible.map(node => node.id));
+    const interior = visible.filter(node => node.links.length >= 4 && node.links.every(id => clear.has(id)));
+    if (interior.length) {
+      const interiorField = distanceField(nav, interior);
+      const start = nav.nearest(pilot.x, pilot.y, pilot.z);
+      if (start && Number.isFinite(interiorField[start.id])) rewardField = interiorField;
+    }
+  }
   return (me: PlayerState) => {
     const node = nav.nearest(me.x, me.y, me.z);
-    return node ? field[node.id] / 80 : Infinity;
+    return node ? rewardField[node.id] / 80 : Infinity;
   };
 }
 

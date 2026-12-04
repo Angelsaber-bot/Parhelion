@@ -1,0 +1,689 @@
+{
+ "sourceCommit": "0087b87f29f56192349c6e0261ef1e415fb7d712",
+ "run": 47264909598,
+ "checkpoint": {
+  "start": 1842,
+  "end": 1950,
+  "resumed": true,
+  "rows": 2732317,
+  "minutes": 25.2
+ },
+ "live": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+ "candidate": "1673c55b0fd290efcce9f34932d6a3b062e0fe6b83fb29f531f27a3022d4ce41",
+ "gate": {
+  "failed": [
+   "not_better_than_live",
+   "spawnSearchProgress"
+  ],
+  "promote": false,
+  "live": {
+   "games": 144,
+   "wins": 64,
+   "draws": 10,
+   "losses": 70,
+   "score": 0.479,
+   "margin": 0.08,
+   "kd": 1.01,
+   "acc": 0.349,
+   "oppAcc": 0.34,
+   "stuck": 0.01,
+   "perMin": {
+    "abilities": 4.59,
+    "throws": 4.58,
+    "swaps": 4.32,
+    "frags": 4.04,
+    "smokes": 0.54,
+    "fragKills": 1.04,
+    "fragDeaths": 0.85,
+    "selfHarm": 16.34
+   },
+   "1v1": 0.389,
+   "2v2": 0.569,
+   "pairWins": 32,
+   "pairLosses": 37,
+   "pairTies": 3,
+   "p": 0.7648157340709277
+  }
+ },
+ "independent": [
+  {
+   "seed": 235689971,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.5608829886093936,
+    "low": [
+     15,
+     1041
+    ],
+    "postScan": [
+     0,
+     132
+    ],
+    "discovery": [
+     50,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      10,
+      26,
+      32
+     ],
+     "homeward/still": [
+      5,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      5,
+      19,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      31,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     1
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.189440771489104,
+    "low": [
+     2,
+     1030
+    ],
+    "postScan": [
+     2,
+     300
+    ],
+    "discovery": [
+     55,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      10,
+      25,
+      32
+     ],
+     "homeward/still": [
+      7,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      5,
+      20,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      30,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "seed": 911574037,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.6607503915659296,
+    "low": [
+     0,
+     970
+    ],
+    "postScan": [
+     0,
+     129
+    ],
+    "discovery": [
+     56,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      20,
+      32
+     ],
+     "homeward/still": [
+      8,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      9,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      23,
+      30,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.3176974778066812,
+    "low": [
+     9,
+     1005
+    ],
+    "postScan": [
+     2,
+     294
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      14,
+      26,
+      32
+     ],
+     "homeward/still": [
+      7,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      8,
+      28,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      30,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "closeColumns": [
+  "firstDamageBy0.5s",
+  "firstDamageBy2s",
+  "trials"
+ ],
+ "historicalHumanBotFixtures": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "newFinishedHumanMatches": 0,
+ "corpus": {
+  "batches": 1549,
+  "matches": 53,
+  "revision": 1549
+ },
+ "humanReference": {
+  "revision": 1433,
+  "state": "ready",
+  "at": 1796246637879,
+  "completedRevision": 1433,
+  "trainWindows": 2062,
+  "holdoutWindows": 367,
+  "published": false
+ },
+ "directV5ReplayScoreAvailable": false,
+ "historicalReferenceActionTest": {
+  "method": "Same 12-tick archived reference, V5 noticed-contact inputs and counterfactual actions as release5-search-turn-credit-20261203.json; on iteration 1950. No raw human inputs are reconstructed.",
+  "seeds": [
+   678159217,
+   104981963
+  ],
+  "metrics": {
+   "stock": {
+    "frostcourt/still": [
+     26,
+     31,
+     32
+    ],
+    "frostcourt/strafe": [
+     24,
+     54,
+     64
+    ],
+    "homeward/still": [
+     13,
+     26,
+     32
+    ],
+    "homeward/strafe": [
+     13,
+     51,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     51,
+     62,
+     64
+    ]
+   },
+   "control": {
+    "frostcourt/still": [
+     26,
+     31,
+     32
+    ],
+    "frostcourt/strafe": [
+     24,
+     54,
+     64
+    ],
+    "homeward/still": [
+     13,
+     26,
+     32
+    ],
+    "homeward/strafe": [
+     13,
+     51,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     51,
+     62,
+     64
+    ]
+   },
+   "yaw": {
+    "frostcourt/still": [
+     24,
+     30,
+     32
+    ],
+    "frostcourt/strafe": [
+     16,
+     49,
+     64
+    ],
+    "homeward/still": [
+     10,
+     26,
+     32
+    ],
+    "homeward/strafe": [
+     9,
+     49,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     32,
+     60,
+     64
+    ]
+   },
+   "strafe": {
+    "frostcourt/still": [
+     26,
+     31,
+     32
+    ],
+    "frostcourt/strafe": [
+     23,
+     53,
+     64
+    ],
+    "homeward/still": [
+     10,
+     26,
+     32
+    ],
+    "homeward/strafe": [
+     13,
+     51,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     51,
+     62,
+     64
+    ]
+   },
+   "slot": {
+    "frostcourt/still": [
+     26,
+     31,
+     32
+    ],
+    "frostcourt/strafe": [
+     24,
+     54,
+     64
+    ],
+    "homeward/still": [
+     13,
+     26,
+     32
+    ],
+    "homeward/strafe": [
+     13,
+     51,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     51,
+     62,
+     64
+    ]
+   },
+   "mixed": {
+    "frostcourt/still": [
+     24,
+     29,
+     32
+    ],
+    "frostcourt/strafe": [
+     15,
+     51,
+     64
+    ],
+    "homeward/still": [
+     12,
+     23,
+     32
+    ],
+    "homeward/strafe": [
+     12,
+     43,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/strafe": [
+     31,
+     61,
+     64
+    ]
+   }
+  }
+ },
+ "frostcourtFrozenPolicy": [
+  {
+   "side": "A",
+   "n": 80,
+   "noticed": 0,
+   "clear": 0
+  },
+  {
+   "side": "B",
+   "n": 80,
+   "noticed": 15,
+   "clear": 19
+  }
+ ],
+ "actualPaths": {
+  "release5/A": {
+   "trials": 16,
+   "medianClosestM": 5.011270393854316,
+   "medianTravelM": 145.16327014031157,
+   "everClear": 1,
+   "found": 0
+  },
+  "release5/B": {
+   "trials": 16,
+   "medianClosestM": 3.9648525886953276,
+   "medianTravelM": 148.27014020760996,
+   "everClear": 2,
+   "found": 2
+  },
+  "iteration1842/A": {
+   "trials": 16,
+   "medianClosestM": 6.445929733530228,
+   "medianTravelM": 143.02148415291427,
+   "everClear": 0,
+   "found": 0
+  },
+  "iteration1842/B": {
+   "trials": 16,
+   "medianClosestM": 3.5667683319036136,
+   "medianTravelM": 143.56399753164789,
+   "everClear": 3,
+   "found": 2
+  },
+  "iteration1950/A": {
+   "trials": 16,
+   "medianClosestM": 7.194430338972631,
+   "medianTravelM": 142.99124745997898,
+   "everClear": 0,
+   "found": 0
+  },
+  "iteration1950/B": {
+   "trials": 16,
+   "medianClosestM": 4.164655053009143,
+   "medianTravelM": 143.44444304367576,
+   "everClear": 4,
+   "found": 4
+  }
+ },
+ "pairedDiagnostic": {
+  "primarySeeds": [
+   764399291,
+   332034493,
+   647851531,
+   109073381
+  ],
+  "confirmSeeds": [
+   580234937,
+   165870481,
+   835683209,
+   427351619
+  ],
+  "method": "30 s real spawn, stationary rival, 8 starts per seed per seat. Stock retains learned controls. In the movement intervention, within 16 m walking distance of the goal and before acquisition, use 2-cell walkable path lookahead for movement only. The fringe goal admits every node with a clear eye-to-chest ray. The interior goal additionally requires at least four walkable neighbors and a clear ray from each neighbor. These interventions use the known stationary target as an oracle; they are not playable policies.",
+  "primaryInterior": {
+   "False/A": {
+    "trials": 32,
+    "found": 0,
+    "everClear": 0
+   },
+   "False/B": {
+    "trials": 32,
+    "found": 5,
+    "everClear": 8
+   },
+   "True/A": {
+    "trials": 32,
+    "found": 18,
+    "everClear": 26
+   },
+   "True/B": {
+    "trials": 32,
+    "found": 26,
+    "everClear": 29
+   }
+  },
+  "primaryFringe": {
+   "True/A": {
+    "trials": 32,
+    "found": 2,
+    "everClear": 4
+   },
+   "True/B": {
+    "trials": 32,
+    "found": 21,
+    "everClear": 25
+   }
+  },
+  "confirmInterior": {
+   "True/A": {
+    "trials": 32,
+    "found": 23,
+    "everClear": 26
+   },
+   "True/B": {
+    "trials": 32,
+    "found": 25,
+    "everClear": 29
+   }
+  },
+  "confirmFringe": {
+   "True/A": {
+    "trials": 32,
+    "found": 3,
+    "everClear": 8
+   },
+   "True/B": {
+    "trials": 32,
+    "found": 25,
+    "everClear": 27
+   }
+  }
+ },
+ "trainingChange": {
+  "scope": "Use the interior destination for route-progress rewards only in ordinary stationary Frostcourt training. Preserve original drill starts, sensors and game controls, and fall back to the existing field if there is no reachable interior from the selected start.",
+  "verification": [
+   "beforecontrol 4376",
+   "aftercontrol 4376",
+   "control 4376 0",
+   "beforefocus 4332",
+   "afterfocus 4332",
+   "focus 4332 12"
+  ],
+  "verifiedBuffers": "All 16 focus and 16 control rollouts retained identical actions, observations, privileged observations and life flags. All control rewards identical.",
+  "learnedBenefitVerified": false
+ }
+}
