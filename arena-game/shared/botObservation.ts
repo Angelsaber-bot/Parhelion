@@ -150,7 +150,18 @@ export function enemyFront(map: ArenaMap, team: "A" | "B"): Float64Array {
 // corridors of the earlier lanes costs more, so following it takes another way where the map has one. Players know
 // a map's routes; which one a bot opens with is chosen at random, and from then on the policy decides.
 const LANE_PENALTY = 6, LANE_WIDTH = 3.5, LANE_KEEP_CLEAR = 6, LANE_DETOUR = 1.6, LANE_DISTINCT = .6;
-interface Lanes { fields: Float64Array[]; /** Per lane: whether it is a real alternative from each own spawn anchor. */ fromSpawn: boolean[][]; spawns: NavNode[] }
+interface Lanes {
+  fields: Float64Array[];
+  /** Per lane: whether it is a real alternative from each own spawn anchor (distinct and not a long detour). */
+  fromSpawn: boolean[][];
+  /** Per lane: whether it is no long detour from each own spawn anchor (a teammate may follow it). */
+  walkable: boolean[][];
+  spawns: NavNode[];
+}
+/** The opening lane each team drew in a match: teammates follow one route instead of splitting up. */
+const teamLanes = new WeakMap<Match, Partial<Record<"A" | "B", number>>>();
+/** The opening lane a team drew in this match, if any (tests and diagnostics). */
+export const teamOpeningLane = (match: Match, team: "A" | "B") => teamLanes.get(match)?.[team];
 const laneCache = new WeakMap<ArenaMap, Partial<Record<"A" | "B", Lanes>>>();
 
 function laneField(nav: NavGrid, sources: readonly NavNode[], penalty: Float64Array | null): Float64Array {
@@ -194,7 +205,7 @@ export function openingLanes(map: ArenaMap, team: "A" | "B", count: number): Lan
     .map(a => nav.nearest(a.position[0], a.position[1], a.position[2])).filter((n): n is NavNode => !!n);
   const spawns = anchorsOf(team === 'A' ? 'west' : 'east'), targets = anchorsOf(team === 'A' ? 'east' : 'west');
   const shortest = enemyFront(map, team);
-  const fields = [shortest], fromSpawn = [spawns.map(() => true)];
+  const fields = [shortest], fromSpawn = [spawns.map(() => true)], walkable = [spawns.map(() => true)];
   const paths = [spawns.map(s => lanePath(nav, shortest, s))];
   const penalty = new Float64Array(nav.nodes.length).fill(1);
   const near = (n: NavNode, list: readonly NavNode[], r: number) => list.some(s => Math.hypot(s.x - n.x, s.z - n.z) < r);
@@ -216,6 +227,7 @@ export function openingLanes(map: ArenaMap, team: "A" | "B", count: number): Lan
     const field = laneField(nav, targets, penalty);
     const lanePaths = spawns.map(s => lanePath(nav, field, s));
     // A lane counts from a spawn when it is not much longer than the shortest route and mostly avoids earlier lanes.
+    walkable.push(spawns.map((_s, i) => lanePaths[i].nodes.length > 0 && lanePaths[i].length <= LANE_DETOUR * Math.max(1, paths[0][i].length)));
     fromSpawn.push(spawns.map((s, i) => {
       const own = lanePaths[i], base = paths[0][i];
       if (!own.nodes.length || own.length > LANE_DETOUR * Math.max(1, base.length)) return false;
@@ -226,7 +238,7 @@ export function openingLanes(map: ArenaMap, team: "A" | "B", count: number): Lan
     }));
     fields.push(field); paths.push(lanePaths);
   }
-  return entry[team] = { fields, fromSpawn, spawns };
+  return entry[team] = { fields, fromSpawn, walkable, spawns };
 }
 
 /** Follow the field downhill for a few cells; returns the lookahead point and the remaining route length. */
@@ -454,11 +466,20 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     if (!opening) return shortest;
     const lanes = openingLanes(match.map, me.team, settings.openingLanes!);
     if (lane < 0) {
-      // Drawn once per match, among the lanes that are real alternatives from the spawn this bot started at.
+      // One lane per team per match: the first bot of a team draws among the real alternatives from its spawn, and
+      // teammates follow the same route unless it is a long detour from theirs (then the shortest). A lane per bot
+      // split teams up: in 2v2 a pair took different routes and met the rivals one at a time (run 15: 2v2 score .56
+      // with one route, .42 with a lane per bot, on the same seeds).
       let spawn = 0, best = Infinity;
       lanes.spawns.forEach((s, i) => { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < best) { best = d; spawn = i; } });
-      const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
-      lane = choices[Math.floor((settings.laneRandom ?? random)() * choices.length)] ?? 0;
+      let drawn = teamLanes.get(match);
+      if (!drawn) teamLanes.set(match, drawn = {});
+      const team = me.team as "A" | "B", shared = drawn[team];
+      if (shared !== undefined) lane = lanes.walkable[shared]?.[spawn] ? shared : 0;
+      else {
+        const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
+        lane = drawn[team] = choices[Math.floor((settings.laneRandom ?? random)() * choices.length)] ?? 0;
+      }
     }
     return lanes.fields[lane] ?? shortest;
   }

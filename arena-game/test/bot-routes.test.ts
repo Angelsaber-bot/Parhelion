@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
 import { seededRandom } from '../shared/botNeuralControl.ts';
-import { botObserver, enemyFront, openingLanes, V5_FEATURES } from '../shared/botObservation.ts';
+import { botObserver, enemyFront, openingLanes, teamOpeningLane, V5_FEATURES } from '../shared/botObservation.ts';
 import { bundledOpponent } from '../shared/learnedOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
@@ -50,7 +50,11 @@ describe('opening lanes and match memory', () => {
     const m = live('suntemple');
     hide(m);
     const pilot = m.player('pilot')!;
+    // A team keeps the lane its first bot drew for the whole match, so each draw gets a match of its own.
     const route = (draw: number, hurt = false) => {
+      const m = live('suntemple');
+      hide(m);
+      const pilot = m.player('pilot')!;
       const observer = botObserver(seededRandom(3), { openingLanes: 3, laneRandom: () => draw });
       observer.tick(m, pilot);
       const first = observer.observe(m, pilot)[FRONT_DISTANCE];
@@ -74,13 +78,15 @@ describe('opening lanes and match memory', () => {
     hide(m);
     const pilot = m.player('pilot')!, home = { x: pilot.x, z: pilot.z };
     const nav = navFor(m), meters = enemyFront(m.map, 'A')[nav.nearest(pilot.x, pilot.y, pilot.z)!.id];
-    const opened = (draw: number) => {
+    const opened = (draw: number, match = m, seat = pilot) => {
       const observer = botObserver(seededRandom(3), { openingLanes: 3, laneRandom: () => draw });
-      observer.tick(m, pilot);
-      return { observer, distance: observer.observe(m, pilot)[FRONT_DISTANCE] };
+      observer.tick(match, seat);
+      return { observer, distance: observer.observe(match, seat)[FRONT_DISTANCE] };
     };
-    // The shortest lane is no plan of its own.
-    expect(opened(0).observer.flanks()).toMatchObject({ active: false, plan: null, left: 0 });
+    // The shortest lane is no plan of its own. (Drawn in a match of its own: a team keeps its first draw.)
+    const shortestMatch = live('suntemple');
+    hide(shortestMatch);
+    expect(opened(0, shortestMatch, shortestMatch.player('pilot')!).observer.flanks()).toMatchObject({ active: false, plan: null, left: 0 });
     const { observer, distance } = opened(.99), start = observer.flanks();
     expect(start).toMatchObject({ active: false, plan: 'lane' });
     expect(distance).toBeCloseTo(Math.min(1, start.left / 80), 9);
@@ -186,6 +192,37 @@ describe('opening lanes and match memory', () => {
       expect(d, map).toBeLessThanOrEqual(60);
       expect(lineOfSight(m.map, [a.x, a.y + m.map.eye, a.z], [b.x, b.y + m.map.eye, b.z]), map).toBe(true);
     }
+  });
+
+  it('teammates follow the opening lane their team drew', () => {
+    const m = new Match(getMap('suntemple'), '2v2');
+    const kit = { skins: [], bot: true, loadout: ['lumen', 'longnight', 'blade'] as [string, string, string], utility: 'frag' as const };
+    m.addPlayer('a0', { name: 'a0', team: 'A', char: 2, ...kit });
+    m.addPlayer('a1', { name: 'a1', team: 'A', char: 3, ...kit });
+    m.addPlayer('b0', { name: 'b0', team: 'B', char: 2, ...kit });
+    m.addPlayer('b1', { name: 'b1', team: 'B', char: 3, ...kit });
+    m.phase = 'countdown'; m.phaseT = 1; m.step(); m.snapshot();
+    const [first, second] = [m.player('a0')!, m.player('a1')!];
+    const drawFirst = botObserver(seededRandom(1), { openingLanes: 3, laneRandom: () => .99 });
+    drawFirst.tick(m, first); drawFirst.observe(m, first);
+    const lane = teamOpeningLane(m, 'A');
+    expect(lane).toBeGreaterThan(0);
+    // Alone, a draw of 0 would open on the shortest route; as a teammate it follows the team's lane.
+    const follower = botObserver(seededRandom(2), { openingLanes: 3, laneRandom: () => 0 });
+    follower.tick(m, second);
+    const followed = follower.observe(m, second)[FRONT_DISTANCE];
+    const alone = botObserver(seededRandom(2), { openingLanes: 3, laneRandom: () => 0 });
+    const other = new Match(getMap('suntemple'), '2v2');
+    other.addPlayer('a0', { name: 'a0', team: 'A', char: 2, ...kit });
+    other.addPlayer('a1', { name: 'a1', team: 'A', char: 3, ...kit });
+    other.addPlayer('b0', { name: 'b0', team: 'B', char: 2, ...kit });
+    other.addPlayer('b1', { name: 'b1', team: 'B', char: 3, ...kit });
+    other.phase = 'countdown'; other.phaseT = 1; other.step(); other.snapshot();
+    const twin = other.player('a1')!;
+    Object.assign(twin, { x: second.x, y: second.y, z: second.z, yaw: second.yaw });
+    alone.tick(other, twin);
+    expect(alone.observe(other, twin)[FRONT_DISTANCE]).not.toBe(followed);
+    expect(teamOpeningLane(other, 'A')).toBe(0);
   });
 
   it('accepts observation options only in their known form', () => {
