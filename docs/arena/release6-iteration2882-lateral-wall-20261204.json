@@ -1,0 +1,1354 @@
+{
+ "source": "07d028eb5925c0cf018ca7ea8407c17eb5788a56",
+ "run": 47298262566,
+ "training": {
+  "start": 2786,
+  "end": 2882,
+  "rows": 2442957
+ },
+ "candidate": "91c8efd747eaf36b804bd058a82c2e18a73086488d183265c1ca53c8bd5bddf6",
+ "release6": "0136a438cf7eb896670f8c015784aaaf298ab6cc275eb08fba6b7c212ac2c583",
+ "cloudGate": {
+  "failed": [
+   "not_better_than_live",
+   "spawnSearchProgress"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 69,
+   "draws": 14,
+   "losses": 61,
+   "score": 0.528,
+   "margin": 0.03,
+   "kd": 1.0,
+   "acc": 0.35,
+   "oppAcc": 0.343,
+   "stuck": 0.011,
+   "perMin": {
+    "abilities": 4.71,
+    "throws": 3.96,
+    "swaps": 5.08,
+    "frags": 3.55,
+    "smokes": 0.41,
+    "fragKills": 0.85,
+    "fragDeaths": 0.94,
+    "selfHarm": 12.78
+   },
+   "1v1": 0.528,
+   "2v2": 0.528,
+   "pairWins": 32,
+   "pairLosses": 31,
+   "pairTies": 9,
+   "p": 0.5
+  },
+  "promote": false
+ },
+ "independentDuels": {
+  "games": 144,
+  "wins": 63,
+  "draws": 11,
+  "losses": 70,
+  "score": 0.476,
+  "margin": -0.03,
+  "kd": 1.0,
+  "acc": 0.349,
+  "oppAcc": 0.335,
+  "stuck": 0.009,
+  "perMin": {
+   "abilities": 5.03,
+   "throws": 5.34,
+   "swaps": 5.45,
+   "frags": 4.98,
+   "smokes": 0.36,
+   "fragKills": 1.17,
+   "fragDeaths": 1.25,
+   "selfHarm": 18.49
+  },
+  "1v1": 0.438,
+  "2v2": 0.514,
+  "seed": 581944337,
+  "pairWins": 30,
+  "pairLosses": 25,
+  "pairTies": 17,
+  "p": 0.29502666588831783
+ },
+ "independent": [
+  {
+   "seed": 877442593,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.4141659432855294,
+    "low": [
+     5,
+     969
+    ],
+    "postScan": [
+     1,
+     168
+    ],
+    "discovery": [
+     61,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      27,
+      32
+     ],
+     "homeward/still": [
+      8,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      26,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      32,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.9143178405241994,
+    "low": [
+     0,
+     906
+    ],
+    "postScan": [
+     3,
+     153
+    ],
+    "discovery": [
+     74,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      11,
+      22,
+      32
+     ],
+     "homeward/still": [
+      6,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      5,
+      24,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      31,
+      32,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "seed": 105722399,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.5349175829194974,
+    "low": [
+     1,
+     954
+    ],
+    "postScan": [
+     1,
+     174
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      10,
+      22,
+      32
+     ],
+     "homeward/still": [
+      11,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      29,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      20,
+      24,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.7751053901538918,
+    "low": [
+     0,
+     921
+    ],
+    "postScan": [
+     4,
+     183
+    ],
+    "discovery": [
+     69,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      10,
+      24,
+      32
+     ],
+     "homeward/still": [
+      6,
+      15,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      30,
+      32
+     ],
+     "blackflag/still": [
+      14,
+      14,
+      16
+     ],
+     "blackflag/strafe": [
+      25,
+      26,
+      32
+     ]
+    },
+    "wallRecovery": [
+     0,
+     0
+    ]
+   }
+  }
+ ],
+ "frostcourt": {
+  "seeds": [
+   23369437,
+   109739539,
+   757321399,
+   92540917,
+   792261391,
+   212720657,
+   67784533,
+   673372349
+  ],
+  "results": [
+   {
+    "f": "47298262566/out/candidate.json",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 0
+   },
+   {
+    "f": "47298262566/out/candidate.json",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 28,
+    "clear": 30
+   },
+   {
+    "f": "../audit0158/live",
+    "turn": 0,
+    "side": "A",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 0,
+    "clear": 0
+   },
+   {
+    "f": "../audit0158/live",
+    "turn": 0,
+    "side": "B",
+    "n": 80,
+    "byHalf": 0,
+    "byTwo": 0,
+    "noticed": 42,
+    "clear": 43
+   }
+  ]
+ },
+ "closeColumns": [
+  "by0.5s",
+  "by2s",
+  "trials"
+ ],
+ "references": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "homewardDec4": {
+  "observedHumanBotsScore": [
+   10,
+   4
+  ],
+  "layout": "1v2",
+  "pairedIndividualEquipmentProbes": [
+   {
+    "slot": 0,
+    "seed": 88170379,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 32
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 50,
+       "byTwoSeconds": 59
+      },
+      "incumbent": {
+       "byHalfSecond": 55,
+       "byTwoSeconds": 61
+      }
+     }
+    ]
+   },
+   {
+    "slot": 0,
+    "seed": 19073851,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 32,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 32,
+       "byTwoSeconds": 32
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 54,
+       "byTwoSeconds": 60
+      },
+      "incumbent": {
+       "byHalfSecond": 56,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   },
+   {
+    "slot": 1,
+    "seed": 88170379,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 31
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 47,
+       "byTwoSeconds": 59
+      },
+      "incumbent": {
+       "byHalfSecond": 55,
+       "byTwoSeconds": 59
+      }
+     }
+    ]
+   },
+   {
+    "slot": 1,
+    "seed": 19073851,
+    "rows": [
+     {
+      "map": "homeward",
+      "moving": false,
+      "trials": 32,
+      "candidate": {
+       "byHalfSecond": 32,
+       "byTwoSeconds": 32
+      },
+      "incumbent": {
+       "byHalfSecond": 31,
+       "byTwoSeconds": 32
+      }
+     },
+     {
+      "map": "homeward",
+      "moving": true,
+      "trials": 64,
+      "candidate": {
+       "byHalfSecond": 53,
+       "byTwoSeconds": 60
+      },
+      "incumbent": {
+       "byHalfSecond": 55,
+       "byTwoSeconds": 60
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "archivedReference": {
+  "corpus": 1607,
+  "matches": 55,
+  "holdoutWindows": 367,
+  "referenceRevision": 1433,
+  "directCandidateHoldoutAvailable": false,
+  "counterfactualActionSeeds": [
+   61239841,
+   715228799
+  ],
+  "counts": {
+   "stock": {
+    "frostcourt/still": [
+     24,
+     29,
+     32
+    ],
+    "frostcourt/moving": [
+     23,
+     48,
+     64
+    ],
+    "homeward/still": [
+     16,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     13,
+     50,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     48,
+     62,
+     64
+    ]
+   },
+   "control": {
+    "frostcourt/still": [
+     24,
+     29,
+     32
+    ],
+    "frostcourt/moving": [
+     23,
+     48,
+     64
+    ],
+    "homeward/still": [
+     16,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     13,
+     50,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     48,
+     62,
+     64
+    ]
+   },
+   "yaw": {
+    "frostcourt/still": [
+     18,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     14,
+     42,
+     64
+    ],
+    "homeward/still": [
+     19,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     13,
+     51,
+     64
+    ],
+    "blackflag/still": [
+     28,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     33,
+     61,
+     64
+    ]
+   },
+   "strafe": {
+    "frostcourt/still": [
+     22,
+     30,
+     32
+    ],
+    "frostcourt/moving": [
+     19,
+     48,
+     64
+    ],
+    "homeward/still": [
+     20,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     10,
+     48,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     45,
+     63,
+     64
+    ]
+   },
+   "slot": {
+    "frostcourt/still": [
+     24,
+     29,
+     32
+    ],
+    "frostcourt/moving": [
+     23,
+     48,
+     64
+    ],
+    "homeward/still": [
+     16,
+     29,
+     32
+    ],
+    "homeward/moving": [
+     13,
+     50,
+     64
+    ],
+    "blackflag/still": [
+     31,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     48,
+     62,
+     64
+    ]
+   },
+   "mixed": {
+    "frostcourt/still": [
+     20,
+     31,
+     32
+    ],
+    "frostcourt/moving": [
+     13,
+     46,
+     64
+    ],
+    "homeward/still": [
+     16,
+     27,
+     32
+    ],
+    "homeward/moving": [
+     17,
+     49,
+     64
+    ],
+    "blackflag/still": [
+     29,
+     32,
+     32
+    ],
+    "blackflag/moving": [
+     28,
+     60,
+     64
+    ]
+   }
+  }
+ },
+ "wallPressure": {
+  "map": "frostcourt",
+  "side": "B",
+  "policyAndOpponent": "release 6; half the target starts are stationary",
+  "windowSeconds": 3,
+  "reference": [
+   {
+    "seed": 271849591,
+    "side": "B",
+    "waiting": true,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 2,
+    "stalled": 18,
+    "windows": 152,
+    "postScanStalls": 2,
+    "postScanWindows": 23,
+    "noticed": 5
+   },
+   {
+    "seed": 271849591,
+    "side": "B",
+    "waiting": false,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 1,
+    "stalled": 2,
+    "windows": 34,
+    "postScanStalls": 0,
+    "postScanWindows": 7,
+    "noticed": 16
+   },
+   {
+    "seed": 837491827,
+    "side": "B",
+    "waiting": true,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 0,
+    "stalled": 0,
+    "windows": 146,
+    "postScanStalls": 1,
+    "postScanWindows": 24,
+    "noticed": 10
+   },
+   {
+    "seed": 837491827,
+    "side": "B",
+    "waiting": false,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 3,
+    "stalled": 7,
+    "windows": 29,
+    "postScanStalls": 1,
+    "postScanWindows": 2,
+    "noticed": 16
+   }
+  ],
+  "observedLowDisplacementWindows": [
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 359,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.61410276038222,
+    "mz": 0.16012285260880818,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 539,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6134073988952801,
+    "mz": 0.11836662951193468,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 719,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6135095341424983,
+    "mz": 0.109718833665547,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 899,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6130442400916414,
+    "mz": 0.10855867288614157,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 1079,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6126360740365082,
+    "mz": 0.10815168728774634,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 1259,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6122422697375238,
+    "mz": 0.10787337658964816,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 1439,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6118535606595503,
+    "mz": 0.1076199364292629,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 1619,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.6114678757282905,
+    "mz": 0.10737561802393125,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2997207720,
+    "waiting": true,
+    "side": "B",
+    "tick": 1799,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.611082466363202,
+    "mz": 0.10713193376059885,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 359,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5212911660594628,
+    "mz": 0.3583644093287724,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 539,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5159516907025907,
+    "mz": 0.35110957537977733,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 719,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5147725009457228,
+    "mz": 0.34475420675807383,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 899,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5140623895994615,
+    "mz": 0.3425756613525567,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 1079,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.513393465810904,
+    "mz": 0.34106017314883086,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 1259,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5127313380652514,
+    "mz": 0.3396613159779014,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 1439,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5120643364236945,
+    "mz": 0.3382546671531116,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 1619,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5113976260214277,
+    "mz": 0.33684864574618223,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2917370623,
+    "waiting": true,
+    "side": "B",
+    "tick": 1799,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5107321494112749,
+    "mz": 0.3354415231985433,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2942136417,
+    "waiting": false,
+    "side": "B",
+    "tick": 1336,
+    "range": 0,
+    "path": 0,
+    "held": 0.9,
+    "mx": 0.588422188985531,
+    "mz": 0.16732303241414134,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2942136417,
+    "waiting": false,
+    "side": "B",
+    "tick": 1516,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.5902154135494644,
+    "mz": 0.12363210273019012,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2424630756,
+    "waiting": false,
+    "side": "B",
+    "tick": 1798,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7408291349174966,
+    "mz": 0.4486791361010087,
+    "blocked": 0.8,
+    "sidePress": 1
+   },
+   {
+    "seed": 2460340834,
+    "waiting": false,
+    "side": "B",
+    "tick": 359,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7150680888350875,
+    "mz": 0.2426330082078432,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2460340834,
+    "waiting": false,
+    "side": "B",
+    "tick": 539,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7220559652224187,
+    "mz": 0.23406115251441012,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2460340834,
+    "waiting": false,
+    "side": "B",
+    "tick": 719,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7139260372086537,
+    "mz": 0.23774633125146766,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2460340834,
+    "waiting": false,
+    "side": "B",
+    "tick": 899,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7219207034739573,
+    "mz": 0.23082932292228114,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 2460340834,
+    "waiting": false,
+    "side": "B",
+    "tick": 1079,
+    "range": 0,
+    "path": 0,
+    "held": 1,
+    "mx": 0.7139851699234837,
+    "mz": 0.23765887600521773,
+    "blocked": 1,
+    "sidePress": 1
+   },
+   {
+    "seed": 3046388132,
+    "waiting": false,
+    "side": "B",
+    "tick": 814,
+    "range": 0.00048828125,
+    "path": 0.000732421875,
+    "held": 1,
+    "mx": 0.5135157357994594,
+    "mz": 0.3870269293549192,
+    "blocked": 1,
+    "sidePress": 0.9666666666666667
+   }
+  ],
+  "diagnosticOnly": "Same starts, controls and equipment. In the intervention, after 24 blocked ticks without contact (<0.005 m/tick, requested sector has zero clearance, lateral magnitude >0.5 and greater than forward magnitude), reverse lateral input for 24 ticks. No game-side override was shipped.",
+  "diagnosticIntervention": [
+   {
+    "seed": 271849591,
+    "side": "B",
+    "waiting": true,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 0,
+    "stalled": 0,
+    "windows": 149,
+    "postScanStalls": 1,
+    "postScanWindows": 24,
+    "noticed": 7
+   },
+   {
+    "seed": 271849591,
+    "side": "B",
+    "waiting": false,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 0,
+    "stalled": 0,
+    "windows": 32,
+    "postScanStalls": 0,
+    "postScanWindows": 7,
+    "noticed": 16
+   },
+   {
+    "seed": 837491827,
+    "side": "B",
+    "waiting": true,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 0,
+    "stalled": 0,
+    "windows": 146,
+    "postScanStalls": 1,
+    "postScanWindows": 24,
+    "noticed": 10
+   },
+   {
+    "seed": 837491827,
+    "side": "B",
+    "waiting": false,
+    "release": 6,
+    "trials": 16,
+    "everStalled": 0,
+    "stalled": 0,
+    "windows": 23,
+    "postScanStalls": 0,
+    "postScanWindows": 2,
+    "noticed": 16
+   }
+  ],
+  "confirmation": {
+   "seeds": [
+    418581773,
+    841226171
+   ],
+   "reference": [
+    {
+     "seed": 418581773,
+     "side": "B",
+     "waiting": true,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 1,
+     "stalled": 9,
+     "windows": 149,
+     "postScanStalls": 0,
+     "postScanWindows": 24,
+     "noticed": 7
+    },
+    {
+     "seed": 418581773,
+     "side": "B",
+     "waiting": false,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 1,
+     "stalled": 5,
+     "windows": 31,
+     "postScanStalls": 2,
+     "postScanWindows": 4,
+     "noticed": 16
+    },
+    {
+     "seed": 841226171,
+     "side": "B",
+     "waiting": true,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 0,
+     "stalled": 0,
+     "windows": 152,
+     "postScanStalls": 0,
+     "postScanWindows": 30,
+     "noticed": 6
+    },
+    {
+     "seed": 841226171,
+     "side": "B",
+     "waiting": false,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 2,
+     "stalled": 7,
+     "windows": 24,
+     "postScanStalls": 0,
+     "postScanWindows": 3,
+     "noticed": 16
+    }
+   ],
+   "diagnosticIntervention": [
+    {
+     "seed": 418581773,
+     "side": "B",
+     "waiting": true,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 0,
+     "stalled": 0,
+     "windows": 149,
+     "postScanStalls": 0,
+     "postScanWindows": 26,
+     "noticed": 7
+    },
+    {
+     "seed": 418581773,
+     "side": "B",
+     "waiting": false,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 0,
+     "stalled": 0,
+     "windows": 26,
+     "postScanStalls": 1,
+     "postScanWindows": 4,
+     "noticed": 16
+    },
+    {
+     "seed": 841226171,
+     "side": "B",
+     "waiting": true,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 0,
+     "stalled": 0,
+     "windows": 152,
+     "postScanStalls": 0,
+     "postScanWindows": 30,
+     "noticed": 6
+    },
+    {
+     "seed": 841226171,
+     "side": "B",
+     "waiting": false,
+     "release": 6,
+     "trials": 16,
+     "everStalled": 1,
+     "stalled": 5,
+     "windows": 23,
+     "postScanStalls": 0,
+     "postScanWindows": 3,
+     "noticed": 16
+    }
+   ]
+  }
+ },
+ "trainingChange": {
+  "method": "After one second without contact, debit wall pressure only when the previous movement request exceeds 0.5, displacement is under 0.15 m, and the current walkability ring reports zero clearance in its requested sector. Retain the previous contact rule.",
+  "validation": "Two campaigns of 18 training rollouts each with identical observation, privileged observation, action and reset buffers; all reward changes checked per decision with independent projection onto all 16 directions.",
+  "rowsNewPenaltiesRemovedPenalties": [
+   [
+    7633,
+    38,
+    6
+   ],
+   [
+    7434,
+    19,
+    16
+   ]
+  ],
+  "seeds": [
+   96653717,
+   777710773
+  ],
+  "learnedBenefitVerified": false
+ }
+}

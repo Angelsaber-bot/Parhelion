@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { greedyAction, neuralBotControl, seededRandom } from '../../shared/botNeuralControl.ts';
-import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES } from '../../shared/botObservation.ts';
+import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
 import { wrapAngle } from '../../shared/humanCombat.ts';
 
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
@@ -76,9 +76,17 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       if (seat.potential !== null) seat.rew[k] += GAMMA * phi - seat.potential;
       if (correction !== undefined && previousRouteCorrection !== undefined)
         seat.rew[k] += GAMMA * correction - previousRouteCorrection;
-      if (seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15) seat.rew[k] -= rewards.stuck;
+      const stalled = seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15;
+      if (stalled) seat.rew[k] -= rewards.stuck;
       // Searching behaviour: no enemy noticed for a second.
       if (match.tick - seat.contactAt > TICK) {
+        // A search can stall while strafing into cover with a clear forward ray.
+        if (stalled) {
+          const lateral = Math.tanh(seat.act[k][2]);
+          const angle = Math.atan2(-lateral, seat.lastForward);
+          const sector = (Math.round(angle * V5_RING / (2 * Math.PI)) + V5_RING) % V5_RING;
+          if (obsRow[V5_PREFIX + sector] === 0) seat.rew[k] -= rewards.wall;
+        }
         // The path/net loop metric misses a search that never gets moving. Charge once
         // per three seconds confined within the same 1.5 m radius, including wall rubbing.
         const origin = seat.searchOrigin;
@@ -106,9 +114,9 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
           if (path >= 4 && net < .35 * path) seat.rew[k] -= rewards.loop;
         }
         if (match.tick - seat.contactAt > 5 * TICK) seat.rew[k] -= rewards.idle;
+      } else if (seat.lastForward > .5 && raycastMap(match.map, [me.x, me.y + .5, me.z], aimDir(me.yaw, 0), 1) < .5) {
+        seat.rew[k] -= rewards.wall;
       }
-      // Walking into a wall: forward held and the body ray is blocked within half a metre.
-      if (seat.lastForward > .5 && raycastMap(match.map, [me.x, me.y + .5, me.z], aimDir(me.yaw, 0), 1) < .5) seat.rew[k] -= rewards.wall;
     }
     seat.trail.push([me.x, me.z]);
     if (seat.trail.length > 30) seat.trail.shift();
