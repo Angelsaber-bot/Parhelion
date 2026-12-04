@@ -518,10 +518,13 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     // Map knowledge: the route toward the enemy side, then toward the remembered enemy.
     const nav = navFor(match);
     const start = nav.nearest(me.x, me.y, me.z);
-    const front = start && descend(nav, routeField(match, me), start);
+    const field = routeField(match, me);
+    const front = start && descend(nav, field, start);
     if (front) {
       const rel = wrapAngle(Math.atan2(-(front.x - me.x), -(front.z - me.z)) - me.yaw);
-      features.push(Math.sin(rel), Math.cos(rel), clamp(front.distance / 80, 0, 1));
+      // A lane's field also counts the extra cost of the corridors it avoids; report walking metres, as for the shortest route.
+      const metres = field === enemyFront(map, me.team) ? front.distance : lanePath(nav, field, start).length;
+      features.push(Math.sin(rel), Math.cos(rel), clamp(metres / 80, 0, 1));
     } else features.push(0, 0, 0);
     features.push(...routeTo(match, me, nav, start));
     // Hearing and tracers decay over half a second.

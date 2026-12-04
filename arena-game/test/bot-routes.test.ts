@@ -60,7 +60,10 @@ describe('opening lanes and match memory', () => {
     plain.tick(m, pilot);
     const shortest = plain.observe(m, pilot)[FRONT_DISTANCE];
     expect(route(0)[0]).toBe(shortest);
-    expect(route(.99)[0]).not.toBe(shortest);
+    // Another lane is a longer walk, reported in metres like the shortest route (not the field's penalised cost).
+    const lane = route(.99)[0];
+    expect(lane).toBeGreaterThan(shortest);
+    expect(lane).toBeLessThanOrEqual(Math.min(1, shortest * 1.6 + .02));
     // A hit ends the opening for the rest of the match.
     expect(route(.99, true)[1]).toBe(shortest);
   });
