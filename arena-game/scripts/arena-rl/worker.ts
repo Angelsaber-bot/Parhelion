@@ -18,7 +18,7 @@ import { aimDir, playerEye, type Input, type PlayerState } from '../../shared/si
 import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import {
-  createMatch, DEFAULT_REWARDS, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
+  createMatch, DEFAULT_REWARDS, retreatController, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
 import { readFileSync } from 'node:fs';
@@ -42,11 +42,26 @@ interface Seat {
   /** Meters left on the followed route plan at the previous decision of this life (null when none), and which plan
    * that was: progress pays only while one plan lasts, never across a hand-over from one to the other. */
   routeLeft: number | null; routePlan: 'flank' | 'lane' | null;
+  /** Re-finding a lost enemy: when the last contact ended (null while in contact or before any), the nearest enemy's
+   * position at the last contact, and how many re-finds this life has been paid for. */
+  lostSince: number | null; lostEnemy: [number, number] | null; refinds: number;
+}
+
+/** The nearest living enemy's position (training-side bookkeeping; never an input). */
+function nearestEnemy(match: Match, me: PlayerState): { x: number; z: number } | null {
+  let best: PlayerState | null = null, bestD = Infinity;
+  for (const { state: p } of match.slots.values()) {
+    if (!p.alive || p.team === me.team) continue;
+    const d = Math.hypot(p.x - me.x, p.z - me.z);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best ? { x: best.x, z: best.z } : null;
 }
 
 function newSeat(id: string, team: Team): Seat {
   return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, searchOrigin: null,
-    pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0, flanksPlanned: 0, flanksReached: 0, routeLeft: null, routePlan: null };
+    pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0, flanksPlanned: 0, flanksReached: 0, routeLeft: null, routePlan: null,
+    lostSince: null, lostEnemy: null, refinds: 0 };
 }
 
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards,
@@ -61,8 +76,14 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     if (seat.life !== me.lifeId) {
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
       seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
-      seat.routeLeft = null; seat.routePlan = null;
+      seat.routeLeft = null; seat.routePlan = null; seat.lostSince = null; seat.lostEnemy = null; seat.refinds = 0;
     }
+    const enemy = nearestEnemy(match, me);
+    // A full second with no contact at all, and the enemy has moved since it was last seen: finding it again pays.
+    const refound = !!rewards.refind && obsRow[0] > 0 && seat.lostSince !== null && match.tick - seat.lostSince >= TICK &&
+      seat.refinds < 2 && !!enemy && !!seat.lostEnemy && Math.hypot(enemy.x - seat.lostEnemy[0], enemy.z - seat.lostEnemy[1]) >= 2;
+    if (obsRow[0] > 0) { seat.lostSince = null; seat.lostEnemy = enemy ? [enemy.x, enemy.z] : null; }
+    else if (seat.lostEnemy && seat.lostSince === null) seat.lostSince = match.tick;
     if (obsRow[0] > 0) {
       seat.contactAt = match.tick;
       seat.pendingTurns.length = 0;
@@ -106,6 +127,8 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       // the shortest route.
       if (following && seat.routePlan === following && seat.routeLeft !== null)
         seat.rew[k] += rewards.route! * (seat.routeLeft - plan!.left) / 80;
+      // The decision that brought a lost enemy back into view.
+      if (refound) { seat.rew[k] += rewards.refind!; seat.refinds++; }
       const stalled = seat.lastPos && seat.lastMove > .5 && Math.hypot(me.x - seat.lastPos[0], me.z - seat.lastPos[1]) < .15;
       if (stalled) seat.rew[k] -= rewards.stuck;
       // Searching behaviour: no enemy noticed for a second.
@@ -271,7 +294,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
   // Filled once the match is placed: the learners' controllers read it when they score climbing.
   const drill: { ledgeTop: number | null } = { ledgeTop: null };
-  const { match: m, ids, ledgeTop } = createMatch(spec, (id, team, seed) => {
+  const { match: m, ids, ledgeTop, retreat } = createMatch(spec, (id, team, seed) => {
     const mine = team === spec.team;
     if (learner.kind === 'eval' && mine) {
       const model = loadModel(learner.path);
@@ -309,6 +332,12 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
       me.yaw = wrapAngle(me.yaw + offset);
     }
   }
+  // Lost-contact drill: the rival shows itself for 0.6-1.2 s, walks out of the learner's sight and waits there until it
+  // is found again, hit or killed, or 12 s have passed; then its own controller takes over.
+  const hiding = learner.kind === 'train' && retreat && spec.opponent.kind !== 'self' ? m.slots.get(ids[other][0]) : undefined;
+  const hidingController = hiding?.controller;
+  let hidden = false;
+  if (hiding) hiding.controller = retreatController(retreat!, Math.round((.6 + .6 * seededRandom(spec.seed ^ 0x5bd1e995)()) * TICK));
   const sightline = waiting && spec.map === 'frostcourt'
     ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
   const sightlineDistance = sightline?.distance;
@@ -409,6 +438,12 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         if (pilot) pilot.openingDistance = undefined;
         waiting.controller = rivalController;
       }
+    }
+    if (hiding && hiding.controller !== hidingController) {
+      const noticed = (pilot?.obs.at(-1)?.[0] ?? 0) > 0;
+      if (!noticed && m.tick - start > TICK) hidden = true;
+      if ((hidden && noticed) || stats[other].taken > 0 || !hiding.state.alive || m.tick - start >= 12 * TICK)
+        hiding.controller = hidingController;
     }
     if (m.score.A !== lastScore.A || m.score.B !== lastScore.B) {
       for (const seat of seats.values()) {

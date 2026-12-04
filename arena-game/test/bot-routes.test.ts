@@ -7,6 +7,7 @@ import { bundledOpponent } from '../shared/learnedOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
+import { createMatch, retreatController } from '../scripts/arena-rl/env.ts';
 
 const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
@@ -145,6 +146,30 @@ describe('opening lanes and match memory', () => {
     });
     expect(views[1]).toEqual(views[0]);
     expect(views[2]).toEqual(views[0]);
+  });
+
+  it('lost-contact drill: the rival starts in sight, then walks out of the learner\'s view and waits', () => {
+    let drills = 0, hidden = 0;
+    for (const [map, seed] of [['aster', 11], ['camlann', 12], ['orleans', 13], ['sakura', 14], ['blackflag', 15], ['lishan', 16]] as const) {
+      const idle = { think(m: Match, id: string) {
+        const p = m.player(id)!;
+        return { seq: 0, view: m.tick, yaw: p.yaw, pitch: p.pitch, mx: 0, mz: 0, buttons: 0, weapon: p.weaponSlot };
+      } };
+      const { match: m, ids, retreat } = createMatch({ map, layout: '1v1', team: 'A', seconds: 20, clockStart: 18000, seed,
+        opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'rule', encounter: true, lostContact: true }, () => idle);
+      if (!retreat) continue;
+      drills++;
+      const pilot = m.player(ids.A[0])!, rival = m.player(ids.B[0])!;
+      const eye = (p: typeof pilot): Vec3 => [p.x, p.y + m.map.eye, p.z];
+      expect(lineOfSight(m.map, eye(pilot), eye(rival))).toBe(true);
+      m.slots.get(ids.B[0])!.controller = retreatController(retreat, 30);
+      for (let t = 0; t < 5 * 60; t++) m.step();
+      const goal = retreat.at(-1)!;
+      expect(Math.hypot(rival.x - goal.x, rival.z - goal.z)).toBeLessThan(1);
+      if (!lineOfSight(m.map, eye(pilot), [rival.x, rival.y + 1.1, rival.z])) hidden++;
+    }
+    expect(drills).toBeGreaterThanOrEqual(5);
+    expect(hidden).toBeGreaterThanOrEqual(drills - 1);
   });
 
   it('accepts observation options only in their known form', () => {

@@ -12,6 +12,7 @@ import { navFor } from '../../shared/botLocomotion.ts';
 import { settleSmoke } from '../../shared/grenade.ts';
 import { blockedAt, groundAt, lineOfSight, type Vec3 } from '../../shared/map.ts';
 import { Match, type Controller } from '../../shared/match.ts';
+import type { NavNode } from '../../shared/nav.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { forward, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
 
@@ -43,6 +44,9 @@ export interface MatchSpec {
   /** Curriculum: the learner's team starts just below a ledge a jump would climb (0.3-1.07 m), facing it, and the
    * rival stands on the higher level 4-14 m beyond it. Bots that never jump get stuck at such height changes. */
   ledge?: boolean;
+  /** Curriculum (1v1): the teams start in sight; the rival then walks out of the learner's sight to a spot 3-10 m
+   * away and waits there, so the learner has to go where it was last seen (see retreatController). */
+  lostContact?: boolean;
   /** Distillation only: the acting policy samples its controls the way training rollouts do. */
   noisy?: boolean;
 }
@@ -146,6 +150,10 @@ export interface Rewards {
   /** Potential-based shaping toward where the enemy was last seen, while it is out of sight: -pursuit times the
    * route length along the memory input. Losing sight costs, closing in and finding the enemy again pay. */
   pursuit?: number;
+  /** Paid for finding an enemy again after losing it: once per loss and at most twice a life, only after a full
+   * second without any contact, and only if the enemy moved 2 m or more meanwhile (peeking or turning away does not
+   * pay). Unlike pursuit shaping it is not handed back, so going after a lost enemy can beat waiting. */
+  refind?: number;
 }
 export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01, keyBonus: 0,
   slotBonus: 0, spin: 0, loop: 0, wall: 0, idle: 0 };
@@ -354,7 +362,51 @@ export function createMatch(spec: MatchSpec, controllers: (id: string, team: Tea
   if (ledgeTop === null && (spec.encounter || spec.smoke || spec.loadout))
     placeEncounter(m, ids[spec.team], other, random, spec.smoke, spec.loadout);
   if (spec.loadout) for (const id of ids[spec.team]) giveLoadout(m, id, spec.loadout, random);
-  return { match: m, ids, random, ledgeTop };
+  const retreat = spec.lostContact && spec.layout === '1v1' && ledgeTop === null ? hidePath(m, ids[spec.team][0], other[0], random) : null;
+  return { match: m, ids, random, ledgeTop, retreat };
+}
+
+/** Lost-contact drill: a walk for the rival to a spot 3-10 m away (at most 14 m of route) that the learner cannot see. */
+export function hidePath(m: Match, pilotId: string, rivalId: string, random: () => number): NavNode[] | null {
+  const nav = navFor(m), pilot = m.player(pilotId)!, rival = m.player(rivalId)!;
+  const eye: Vec3 = [pilot.x, pilot.y + m.map.eye, pilot.z];
+  const from = nav.nearest(rival.x, rival.y, rival.z);
+  if (!from) return null;
+  const hidden = nav.nodes.filter(n => {
+    const d = Math.hypot(n.x - rival.x, n.z - rival.z);
+    return d >= 3 && d <= 10 && Math.abs(n.y - rival.y) < 1.5 && n.links.length >= 3 &&
+      !lineOfSight(m.map, eye, [n.x, n.y + 1.1, n.z]) && !lineOfSight(m.map, eye, [n.x, n.y + 1.6, n.z]);
+  });
+  for (let attempt = 0; attempt < 12 && hidden.length; attempt++) {
+    const path = nav.path(from, hidden[Math.floor(random() * hidden.length)], 4000);
+    if (!path || path.length < 2) continue;
+    let length = 0;
+    for (let i = 1; i < path.length; i++) length += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
+    if (length <= 14) return path;
+  }
+  return null;
+}
+
+/** Lost-contact drill rival: stands still for `showTicks` so it is noticed, walks `path` out of sight, then waits
+ * facing back the way it came. It never fires; the match hands the seat back to its own controller later. */
+export function retreatController(path: readonly NavNode[], showTicks: number): Controller {
+  let index = 0, seq = 0, started = -1;
+  return { think(match, id) {
+    const me = match.player(id)!;
+    if (started < 0) started = match.tick;
+    const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: 0, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+    if (!me.alive || match.tick - started < showTicks) return input;
+    while (index < path.length - 1 && Math.hypot(path[index].x - me.x, path[index].z - me.z) < .6) index++;
+    const node = path[index];
+    if (index === path.length - 1 && Math.hypot(node.x - me.x, node.z - me.z) < .5) {
+      const back = path[Math.max(0, path.length - 3)];
+      input.yaw = Math.atan2(-(back.x - me.x), -(back.z - me.z));
+      return input;
+    }
+    input.yaw = Math.atan2(-(node.x - me.x), -(node.z - me.z));
+    input.mz = 1;
+    return input;
+  } };
 }
 
 /** Put the two teams within sight of each other at a random spot. Facing is only roughly toward the rival. */

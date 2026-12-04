@@ -475,7 +475,7 @@ class League:
         return {n: round(self.win_rate(n), 3) for n in self.entries}
 
 
-def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0., ledge=0.):
+def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0., ledge=0., lost=0.):
     specs = []
     for _ in range(count):
         name, opponent = league.pick(rng)
@@ -486,13 +486,16 @@ def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0.,
         smoked = rng.random() < smoke
         kit = not smoked and rng.random() < loadout
         climb = not smoked and not kit and rng.random() < ledge
-        close = smoked or kit or climb or rng.random() < encounter
+        # Lost contact (1v1): start in sight; the rival then slips out of view and waits nearby.
+        hide = layout == "1v1" and not smoked and not kit and not climb and rng.random() < lost
+        close = smoked or kit or climb or hide or rng.random() < encounter
         # Encounter starts are short: the first engagement is what they are for.
         specs.append({"map": rng.choice(MAPS), "layout": layout, "team": team, "seconds": max(20, seconds // 3) if close else seconds,
                       "clockStart": clock, "seed": rng.randrange(2**31), "opponent": opponent, "opponentName": name,
                       "encounter": close, **({"smoke": rng.choice(["edge", "edge", "between"])} if smoked else {}),
                       **({"loadout": rng.choice(["sniper", "shotgun", "spareShotgun", "empty"])} if kit else {}),
-                      **({"ledge": True, "stationaryOpening": True} if climb else {})})
+                      **({"ledge": True, "stationaryOpening": True} if climb else {}),
+                      **({"lostContact": True} if hide else {})})
     return specs
 
 
@@ -867,10 +870,10 @@ def train(args):
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
                    **({"selfHarm": args.self_harm} if args.self_harm is not None else {}), "climb": args.climb,
                    "route": args.route, "flank": args.flank_bonus,
-                   "pursuit": args.pursuit, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
+                   "pursuit": args.pursuit, "refind": args.refind, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
-                            args.loadout, args.ledge)
+                            args.loadout, args.ledge, args.lost_contact)
         if args.loop > 0:
             practice_spawn_pair(specs, iteration)
             # On Blackflag the enemy crossing the deck can hide a missed route out of spawn.
@@ -1321,6 +1324,10 @@ def main():
     t.add_argument("--loop", type=float, default=0., help="cost per decision after 3 s of travel that went nowhere")
     t.add_argument("--wall", type=float, default=0., help="cost per decision walking forward into a wall")
     t.add_argument("--idle", type=float, default=0., help="cost per decision after 5 s without noticing an enemy")
+    t.add_argument("--refind", type=float, default=0., help="reward for finding a lost enemy again (after 1 s without contact, "
+                   "the enemy having moved 2 m; at most twice a life)")
+    t.add_argument("--lost-contact", type=float, default=0., help="share of 1v1 matches that start in sight, the rival then "
+                   "walking out of view and waiting nearby")
     t.add_argument("--pursuit", type=float, default=0., help="potential shaping toward where the enemy was last seen while "
                    "it is out of sight (route length along the memory input)")
     t.add_argument("--observe-lanes", type=int, default=0, help="opening lanes: a match's first approach follows one of "
