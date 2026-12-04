@@ -843,6 +843,8 @@ def train(args):
         job["thread"].start()
         return job
 
+    # Counts cover the rollouts consumed during this session, separately for each spawn side.
+    sightline_practice = {}
     iteration = start
     retired = []
     pending = launch(start)
@@ -971,6 +973,12 @@ def train(args):
                     record["evalGreedy"] = evaluate(workers, policy_path, actor.log_std.exp().tolist(),
                                                     {"scripted-normal": opponents["scripted-normal"]}, random.Random(iteration),
                                                     args.eval_matches, args.eval_seconds, False)
+            for result in results:
+                if "sightlineStart" in result:
+                    by_start = sightline_practice.setdefault(result["team"], {})
+                    counts = by_start.setdefault(result["sightlineStart"], {"trials": 0, "noticed": 0})
+                    counts["trials"] += 1
+                    counts["noticed"] += int(result["noticedWhileWaiting"])
             if args.snapshot_every and (iteration + 1) % args.snapshot_every == 0:
                 snap = run / "policies" / f"snapshot-{iteration + 1}.json"
                 snap.write_text(policy_path.read_text())
@@ -1002,7 +1010,8 @@ def train(args):
             leftover.unlink(missing_ok=True)
         (run / "session.json").write_text(json.dumps({
             "start": start, "end": iteration + 1, "resumed": state is not None, "rows": total_rows,
-            "minutes": round((time.time() - t_start) / 60, 1), "league": league.summary()}))
+            "minutes": round((time.time() - t_start) / 60, 1), "league": league.summary(),
+            "frostcourtStationaryPractice": sightline_practice}))
 
 
 def restore_league(league, saved, run):

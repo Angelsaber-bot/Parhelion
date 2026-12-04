@@ -156,6 +156,7 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
   const visible = nav.nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
   // Bit zero selects the initial yaw. Use other bits to select the drill independently.
   const drill = (spec.seed >>> 1) % 8;
+  let startKind = 'spawn';
   // Most trials begin at spawn. Practice the missed turn separately after the pilot reaches an opening.
   if (!spec.ledge && !spec.encounter && drill % 4 === 0) {
     const openings = visible.filter(n => {
@@ -165,6 +166,7 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
     if (openings.length) {
       const random = seededRandom(spec.seed);
       const opening = openings[Math.floor(random() * openings.length)];
+      startKind = 'visible-turn';
       const bearing = Math.atan2(opening.x - target.x, opening.z - target.z);
       const turn = (random() < .5 ? -1 : 1) * (120 + 40 * random()) * Math.PI / 180;
       Object.assign(pilot, { x: opening.x, y: opening.y, z: opening.z, yaw: wrapAngle(bearing - turn),
@@ -201,19 +203,22 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
         // Routes with no transition retain their usual sampled start.
         if (practiceEdge && rewardField[node.id] <= 5 && !clear.has(node.id) && clear.has(next)) {
           start = (spec.seed & 32) === 0 ? node : nav.nodes[next];
+          startKind = clear.has(start.id) ? 'edge-visible' : 'edge-occluded';
           break;
         }
         node = nav.nodes[next];
       }
       if (start) {
+        if (startKind === 'spawn') startKind = 'short-approach';
         Object.assign(pilot, { x: start.x, y: start.y, z: start.z, vx: 0, vy: 0, vz: 0, grounded: true });
       }
     }
   }
-  return (me: PlayerState) => {
+  const distance = (me: PlayerState) => {
     const node = nav.nearest(me.x, me.y, me.z);
     return node ? rewardField[node.id] / 80 : Infinity;
   };
+  return { distance, startKind };
 }
 
 function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | null, rewards: Rewards,
@@ -258,8 +263,10 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
       me.yaw = wrapAngle(me.yaw + offset);
     }
   }
-  const sightlineDistance = waiting && spec.map === 'frostcourt'
+  const sightline = waiting && spec.map === 'frostcourt'
     ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
+  const sightlineDistance = sightline?.distance;
+  let noticedWhileWaiting = false;
   if (pilot && !spec.ledge && !spec.encounter) pilot.openingDistance = sightlineDistance;
   const end = m.tick + spec.seconds * TICK;
   let lastScore = { ...m.score };
@@ -339,6 +346,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         }
       }
       const noticed = (pilot?.obs.at(-1)?.[0] ?? 0) > 0;
+      noticedWhileWaiting ||= noticed;
       if (noticed && pilot && stationaryOpeningTicks >= TICK && pilot.rew.length >= 2 && !(pilot.flags.at(-1)! & 1)) {
         // Credit the decision that brought the waiting opponent into view, once per opening.
         pilot.rew[pilot.rew.length - 2] += .15 * rewards.kill;
@@ -385,7 +393,9 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     } else seat.flags[k] |= 4;
   }
   return { seats: [...seats.values()], result: { map: spec.map, layout: spec.layout, team: spec.team, opponent: spec.opponentName,
-    ...(waiting ? { stationaryOpeningTicks } : {}), margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
+    ...(waiting ? { stationaryOpeningTicks } : {}),
+    ...(sightline && !spec.encounter && !spec.ledge ? { sightlineStart: sightline.startKind, noticedWhileWaiting } : {}),
+    margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
     frags, smokes, fragKills, fragDeaths, selfHarm, mine: stats[spec.team], theirs: stats[other] } };
 }
 
