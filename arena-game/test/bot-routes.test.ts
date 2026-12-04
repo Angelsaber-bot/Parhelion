@@ -195,13 +195,14 @@ describe('opening lanes and match memory', () => {
   });
 
   it('teammates follow the opening lane their team drew', () => {
-    const m = new Match(getMap('suntemple'), '2v2');
-    const kit = { skins: [], bot: true, loadout: ['lumen', 'longnight', 'blade'] as [string, string, string], utility: 'frag' as const };
-    m.addPlayer('a0', { name: 'a0', team: 'A', char: 2, ...kit });
-    m.addPlayer('a1', { name: 'a1', team: 'A', char: 3, ...kit });
-    m.addPlayer('b0', { name: 'b0', team: 'B', char: 2, ...kit });
-    m.addPlayer('b1', { name: 'b1', team: 'B', char: 3, ...kit });
-    m.phase = 'countdown'; m.phaseT = 1; m.step(); m.snapshot();
+    const pair = () => {
+      const match = new Match(getMap('suntemple'), '2v2');
+      for (const [id, team, char] of [['a0', 'A', 2], ['a1', 'A', 3], ['b0', 'B', 2], ['b1', 'B', 3]] as const)
+        match.addPlayer(id, { name: id, team, char, skins: [], bot: true, loadout: ['lumen', 'longnight', 'blade'], utility: 'frag' });
+      match.phase = 'countdown'; match.phaseT = 1; match.step(); match.snapshot();
+      return match;
+    };
+    const m = pair();
     const [first, second] = [m.player('a0')!, m.player('a1')!];
     const drawFirst = botObserver(seededRandom(1), { openingLanes: 3, laneRandom: () => .99 });
     drawFirst.tick(m, first); drawFirst.observe(m, first);
@@ -212,12 +213,7 @@ describe('opening lanes and match memory', () => {
     follower.tick(m, second);
     const followed = follower.observe(m, second)[FRONT_DISTANCE];
     const alone = botObserver(seededRandom(2), { openingLanes: 3, laneRandom: () => 0 });
-    const other = new Match(getMap('suntemple'), '2v2');
-    other.addPlayer('a0', { name: 'a0', team: 'A', char: 2, ...kit });
-    other.addPlayer('a1', { name: 'a1', team: 'A', char: 3, ...kit });
-    other.addPlayer('b0', { name: 'b0', team: 'B', char: 2, ...kit });
-    other.addPlayer('b1', { name: 'b1', team: 'B', char: 3, ...kit });
-    other.phase = 'countdown'; other.phaseT = 1; other.step(); other.snapshot();
+    const other = pair();
     const twin = other.player('a1')!;
     Object.assign(twin, { x: second.x, y: second.y, z: second.z, yaw: second.yaw });
     alone.tick(other, twin);
