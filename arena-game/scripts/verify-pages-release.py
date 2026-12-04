@@ -46,6 +46,11 @@ def verify(commit):
                 raise ValueError("Public Arena bundle mismatch: " + path)
         if json.loads(get(BASE + "neural-runtime.json?build=" + commit)) != runtime:
             raise ValueError("Public model format differs from deployed build")
+        home_script = "site/home-language.js"
+        home_url = BASE.removesuffix("arena/") + home_script + "?build=" + commit
+        if get(home_url) != (ROOT.parent / home_script).read_bytes():
+            raise ValueError("Public homepage invite handler differs from deployed build")
+        print("Verified public homepage invite handler", flush=True)
         print("Verified public Arena bundle hashes", expected, flush=True)
     except urllib.error.HTTPError as error:
         if error.code != 403:

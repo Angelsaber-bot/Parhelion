@@ -2,7 +2,7 @@
 // npx tsx test/worker-smoke.ts wss://parhelion-arena.lejiazhang-us.workers.dev/arena
 import { WebSocket } from 'ws';
 import { RULES_VERSION, newRoomCode, type JoinOptions } from '../shared/protocol.ts';
-import { createPeerInvite, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION } from '../shared/peerInvite.ts';
+import { createPeerInvite, peerSignalUrl } from '../shared/peerInvite.ts';
 import { CONTENT_MANIFEST } from '../shared/manifest.ts';
 import { BTN } from '../shared/sim.ts';
 import type { ImmediateDamage, Snapshot } from '../shared/match.ts';
@@ -112,15 +112,13 @@ async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<
   throw new Error('server accepted invalid rules/loadout');
 }
 async function verifyDirectSignaling() {
-  const base = new URL(PEER_SIGNAL_PATH, url);
-  base.searchParams.set('v', PEER_SIGNAL_VERSION);
-  base.searchParams.set('invite', createPeerInvite());
-  const inbox = (seat: 'host' | 'guest') => {
-    const endpoint = new URL(base);
-    endpoint.searchParams.set('seat', seat);
+  const invite = createPeerInvite();
+  const inbox = (seat: 'host' | 'guest', key = invite) => {
+    const signal = peerSignalUrl(key, seat === 'host', 3);
+    const endpoint = new URL(signal.pathname + signal.search, url);
     const socket = new WebSocket(endpoint, { origin: 'https://parheliongame.xyz' });
     sockets.push(socket);
-    const packets: { kind: string; id: string; host: string; from: string; data: string | { sdp: string } }[] = [];
+    const packets: { kind: string; id: string; host: string; from: string; code?: string; message?: string; data: string | { sdp: string } }[] = [];
     socket.on('message', raw => packets.push(JSON.parse(raw.toString())));
     socket.on('error', () => {}); // report failure via timed assertions without leaking invitation data
     return { socket, packets };
@@ -134,13 +132,16 @@ async function verifyDirectSignaling() {
     }
     throw new Error('P2P signaling missing ' + kind);
   }
-  const guest = inbox('guest');
-  await packet(guest.packets, 'waiting');
+  const legacyGuest = inbox('guest');
+  await packet(legacyGuest.packets, 'waiting');
   const host = inbox('host');
   const hostReady = await packet(host.packets, 'ready');
+  if (typeof hostReady.code !== 'string' || !/^\d{6}$/.test(hostReady.code)) throw new Error('P2P host did not receive a six-digit room code');
+  const earlyReady = await packet(legacyGuest.packets, 'ready');
+  if (earlyReady.host !== hostReady.id) throw new Error('Legacy P2P invitation did not reach its host');
+  const guest = inbox('guest', hostReady.code);
   const guestReady = await packet(guest.packets, 'ready');
-  if (guestReady.host !== hostReady.id) throw new Error('P2P guest assigned another authority');
-  await packet(host.packets, 'guest');
+  if (guestReady.host !== hostReady.id || guestReady.id === earlyReady.id) throw new Error('Six-digit code did not seat a new guest with its host');
   host.socket.send(JSON.stringify({ to: guestReady.id, kind: 'description', data: { type: 'offer', sdp: 'smoke only' } }));
   const offer = await packet(guest.packets, 'description');
   if (offer.from !== hostReady.id || typeof offer.data !== 'object' || offer.data?.sdp !== 'smoke only') throw new Error('P2P offer did not reach intended guest');
@@ -159,7 +160,12 @@ async function verifyDirectSignaling() {
   const closed = new Promise<void>(resolve => guest.socket.once('close', () => resolve()));
   host.socket.close();
   await Promise.race([closed, wait(5000).then(() => { if (guest.socket.readyState !== WebSocket.CLOSED) throw new Error('P2P room did not close after the host left'); })]);
-  console.log('Custom-domain private room passed: WebRTC signaling, same-seat relay round trip, and host disconnect.');
+  const stale = inbox('guest', hostReady.code);
+  const rejection = await packet(stale.packets, 'error');
+  if (!rejection.message || stale.packets.some(msg => msg.kind === 'waiting' || msg.kind === 'ready')) {
+    throw new Error('Closed P2P room code should immediately explain why the guest cannot join');
+  }
+  console.log('Custom-domain private room passed: legacy invitation, six-digit join, same-seat relay round trip, and closed-code rejection.');
 }
 
 try {

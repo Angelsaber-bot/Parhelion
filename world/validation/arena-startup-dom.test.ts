@@ -12,7 +12,7 @@ const mocks:Record<string,string>={
  'scene.ts':`export class ArenaScene { prepareLoadout(indices,skins){window.__qa.warm.push({indices,skins})} setQuality(value){window.__qa.graphics.push(value)}loadMap(id){return window.__qa.loadMap(id)}setView(){}render(){}disposeCombatEffects(){} }`,
  'game.ts':`export class Game { constructor(session){window.__qa.games++;if(window.__qa.throwGame)throw Error('view construction failed');this.session=session}stop(){this.session.close()}setPaused(){} }`,
  'session.ts':`export function startRange(){throw Error('unexpected training range start')}export function startOffline(opts){window.__qa.offline++;window.__qa.offlineInputs.push(opts);return window.__qa.session(opts)}export function joinOnline(url,opts){return window.__qa.join(url,opts)}`,
- 'peerSession.ts':`export function joinPeerRoom(opts,invite,hosting){return window.__qa.join(hosting?'peer-host':'peer-guest',opts)}`,
+ 'peerSession.ts':`export function joinPeerRoom(opts,invite,hosting,signal){window.__qa.peerAttempts.push({invite,hosting,signal});return window.__qa.join(hosting?'peer-host':'peer-guest',opts)}`,
  'audio.ts':`export const sfx={unlock(){}}`, 'armory.ts':`export function openArmory(options){window.__qa.armory=options}`,
 };
 const bundle=build({entryPoints:[resolve(root,'src/main.ts')],bundle:true,write:false,format:'iife',define:{'import.meta.url':'"http://localhost/arena-game/src/main.ts"'},platform:'browser',target:'es2022',loader:{'.webp':'dataurl','.css':'empty'},plugins:[arenaAssetStub,arenaHeroStub,{name:'startup-boundaries',setup(b){b.onResolve({filter:/^\.\/(?:(?:rendering|network|weapons)\/)?(scene|game|session|peerSession|audio|armory)\.ts$/},a=>({path:a.path.split('/').at(-1)!,namespace:'startup-boundary'}));b.onLoad({filter:/.*/,namespace:'startup-boundary'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
@@ -20,7 +20,7 @@ function deferred(){let resolve!:(value?:any)=>void,reject!:(error:Error)=>void;
 async function boot(saved:unknown={name:'Startup QA'},path='/'){
  const dom=new JSDOM(readFileSync(resolve(root,'index.html'),'utf8'),{url:new URL(path,'https://arena.test/').href,pretendToBeVisual:true,runScripts:'outside-only'}),w=dom.window,d=w.document;
  if(saved!==undefined)w.localStorage.setItem('arena-lobby',JSON.stringify(saved));
- const qa={graphics:[]as string[],warm:[]as {indices:number[];skins:number[]}[],armory:null as any,maps:[]as {id:string;task:ReturnType<typeof deferred>}[],joins:[]as {url:string;opts:any;task:ReturnType<typeof deferred>}[],games:0,offline:0,offlineInputs:[]as any[],closed:0,throwGame:false,
+ const qa={graphics:[]as string[],warm:[]as {indices:number[];skins:number[]}[],armory:null as any,maps:[]as {id:string;task:ReturnType<typeof deferred>}[],joins:[]as {url:string;opts:any;task:ReturnType<typeof deferred>}[],peerAttempts:[]as {invite:string;hosting:boolean;signal:AbortSignal}[],games:0,offline:0,offlineInputs:[]as any[],closed:0,throwGame:false,
   loadMap(id:string){const task=deferred();this.maps.push({id,task});return task.promise},join(url:string,opts:any){const task=deferred();this.joins.push({url,opts,task});return task.promise},session(opts?:any){return{opts,close:()=>{qa.closed++}}}};
  (w as any).__qa=qa;w.requestAnimationFrame=()=>1;(w as any).matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});
  (w as any).fetch=()=>{throw Error('real network forbidden')};(w as any).WebSocket=class{constructor(){throw Error('real network forbidden')}};
@@ -44,6 +44,61 @@ test('a shared room link opens Online and joins its normalized code with Enter',
     await h.flush();
     assert.equal(h.qa.joins.length, 1);
     assert.equal(h.qa.joins[0].opts.room, 'ABCDE');
+  } finally { h.dom.window.close(); }
+});
+test('a typed six-digit code on the ordinary Online tab joins as guest and stays separate from server codes', async () => {
+  const h = await boot(undefined, '/arena/?mode=online');
+  try {
+    const input = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    const transport = h.d.querySelector<HTMLSelectElement>('#peer-mode')!;
+    assert.equal(transport.value, 'server');
+    h.qa.maps[0].task.resolve();
+    input.value = '001234';
+    input.dispatchEvent(new h.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await h.flush();
+    assert.equal(transport.value, 'direct');
+    assert.equal(input.value, '001234');
+    assert.equal(h.qa.joins[0].url, 'peer-guest');
+    assert.equal(h.qa.peerAttempts[0].invite, '001234');
+    assert.equal(h.qa.joins[0].opts.room, undefined);
+    assert.equal(JSON.parse(h.w.localStorage.getItem('arena-lobby')!).room, '');
+    h.click('#cancel-start');
+    assert.equal(h.qa.peerAttempts[0].signal.aborted, true);
+    input.value = '23456';
+    h.click('#room-join');
+    assert.equal(h.qa.peerAttempts.length, 1);
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+  } finally { h.dom.window.close(); }
+});
+test('a short P2P invitation prefills the code and joins its own room', async () => {
+  const h = await boot(undefined, '/arena/#001234');
+  try {
+    assert.ok(h.d.body.classList.contains('online'));
+    assert.equal(h.d.querySelector<HTMLInputElement>('#room-code')!.value, '001234');
+    h.qa.maps[0].task.resolve();
+    h.click('#play'); await h.flush();
+    assert.deepEqual(h.qa.peerAttempts.map(({ invite, hosting }) => [invite, hosting]), [['001234', false]]);
+  } finally { h.dom.window.close(); }
+});
+test('a host can read and copy the confirmed code or share a compact playable link', async () => {
+  const h = await boot(undefined, '/arena/?mode=online');
+  try {
+    const copied: string[] = [];
+    Object.defineProperty(h.w.navigator, 'clipboard', {value: {writeText: async (text: string) => {copied.push(text);}}});
+    const transport = h.d.querySelector<HTMLSelectElement>('#peer-mode')!;
+    transport.value = 'direct'; transport.dispatchEvent(new h.w.Event('change'));
+    const early = h.d.querySelector<HTMLInputElement>('#peer-link')!.value;
+    assert.match(early, /#peer=[a-f0-9]{32}$/);
+    h.qa.maps[0].task.resolve();
+    h.click('#play'); await h.flush();
+    assert.equal(h.qa.peerAttempts[0].hosting, true);
+    assert.match(h.qa.peerAttempts[0].invite, /^[a-f0-9]{32}$/);
+    h.qa.joins[0].task.resolve({...h.qa.session(), transport:'peer-host',peerRoomCode:'001234'});
+    await h.flush();
+    const copy = h.d.getElementById('room-share-pause')!;
+    assert.ok(!copy.classList.contains('hidden')); assert.match(copy.textContent!, /001234/);
+    h.click('#room-share-pause'); h.click('#peer-share-pause'); await h.flush();
+    assert.deepEqual(copied, ['001234', 'https://parheliongame.xyz/#001234']);
   } finally { h.dom.window.close(); }
 });
 test('an invited player initially joins on auto and retains a chosen online team across mode and language changes', async () => {

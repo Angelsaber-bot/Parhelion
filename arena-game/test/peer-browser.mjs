@@ -111,7 +111,9 @@ async function match(signalOrigin, blocked) {
   try {
     const invite = randomUUID().replaceAll('-', '');
     const hostId = await join(host, invite, true);
-    const guestId = await join(guest, invite, false);
+    const code = await host.evaluate(() => session.peerRoomCode);
+    assert.match(code, /^\d{6}$/, 'The host must receive a six-digit code it can share');
+    const guestId = await join(guest, code, false);
     assert.notEqual(hostId, guestId);
     assert.equal(await guest.evaluate(() => session.transport), blocked ? 'peer-relay' : 'peer');
     for (const page of [host, guest]) {
@@ -123,11 +125,11 @@ async function match(signalOrigin, blocked) {
     if (blocked) {
       assert.equal(await host.evaluate(() => dataFramesSent), 0);
       assert.ok(await guest.evaluate(() => gameFramesSent > 0));
-      console.log('Blocked ICE: two-player snapshots, input acknowledgement and RTT over the private relay.');
+      console.log('Six-digit join with blocked ICE: two-player snapshots, input acknowledgement and RTT over the private relay.');
     } else {
       assert.ok(await host.evaluate(() => dataFramesSent > 0));
       assert.equal(await guest.evaluate(() => gameFramesSent), 0);
-      console.log('Direct WebRTC: two-player snapshots, input acknowledgement and RTT over the data channel.');
+      console.log('Six-digit join over direct WebRTC: two-player snapshots, input acknowledgement and RTT over the data channel.');
       await host.evaluate(() => hostChannel.close());
       await guest.waitForFunction(() => session.transport === 'peer-relay', null, { timeout: 12000 });
       await sendAndVerify(host, guest, guestId, 2);

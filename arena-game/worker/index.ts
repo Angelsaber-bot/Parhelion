@@ -14,7 +14,8 @@ import { TEAM_CAPACITY, TICK_HZ, validateLoadout, validateUtility } from '../sha
 import { LAYOUTS, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
-import { PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
+import { normalizePeerCode, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
+import { INACTIVE_PEER_CODE, PEER_ROOM_LIFETIME_MS, PeerCodeDirectory } from './peerCodes.ts';
 import { PeerSignaling } from './peerSignaling.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
 import { sanitizeRecord, type MatchRecord } from '../shared/weaponStats.ts';
@@ -31,6 +32,14 @@ export interface Env {
 }
 
 const statsStore = (env: Env) => env.STATS.get(env.STATS.idFromName('stats'));
+const peerDirectory = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName('arena-p2p-code-directory'));
+function rejectedPeerSocket(message: string): Response {
+  const sockets = new WebSocketPair();
+  sockets[1].accept();
+  sockets[1].send(JSON.stringify({ kind: 'error', message }));
+  sockets[1].close(1000, 'private room unavailable');
+  return new Response(null, { status: 101, webSocket: sockets[0] });
+}
 const MAX_STATS_BODY = 64 * 1024;
 
 const CORS = { 'access-control-allow-origin': '*' };
@@ -135,6 +144,14 @@ export default {
       const invite = url.searchParams.get('invite'), seat = url.searchParams.get('seat'), version = url.searchParams.get('v');
       if (!validPeerInvite(invite) || (version !== '1' && version !== PEER_SIGNAL_VERSION) ||
           (seat !== 'host' && seat !== 'guest')) return new Response('invalid direct room', { status: 400 });
+      const code = normalizePeerCode(invite);
+      if (code) {
+        if (seat !== 'guest' || version !== PEER_SIGNAL_VERSION) return rejectedPeerSocket(INACTIVE_PEER_CODE);
+        const target = await peerDirectory(env).resolvePeerCode(code);
+        if (!target) return rejectedPeerSocket(INACTIVE_PEER_CODE);
+        url.searchParams.set('expectedHost', target.host);
+        return env.WORLD.get(env.WORLD.idFromName('arena-p2p:' + target.invite)).fetch(new Request(url, req));
+      }
       // Reuse the in-memory relay binding with an isolated ID space. No Arena match runs in this object.
       return env.WORLD.get(env.WORLD.idFromName('arena-p2p:' + invite)).fetch(req);
     }
@@ -201,6 +218,15 @@ export default {
  * eviction. Matchmaking shares no storage reads or writes with training. */
 export class Lobby extends DurableObject<Env> {
   private readonly rooms: Record<string, OpenRoom> = {};
+  private codes?: PeerCodeDirectory;
+
+  async reservePeerCode(invite: string, host: string) {
+    return (this.codes ??= new PeerCodeDirectory(this.ctx.storage.sql)).reserve(invite, host);
+  }
+
+  async resolvePeerCode(code: string) {
+    return (this.codes ??= new PeerCodeDirectory(this.ctx.storage.sql)).resolve(code);
+  }
 
   async assign(key: string, cap: number, preferred: RoomPlacement = 'auto'): Promise<string> {
     return assignRoom(this.rooms, key, cap, Date.now(), () => crypto.randomUUID().slice(0, 8), preferred);
@@ -358,6 +384,7 @@ export class WorldRoomDO extends DurableObject<Env> {
   private core = new WorldRelayCore();
   private seq = 0;
   private signaling?: PeerSignaling;
+  private peerHost?: string;
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === PEER_SIGNAL_PATH) return this.directSocket(url);
@@ -378,23 +405,43 @@ export class WorldRoomDO extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  private directSocket(url: URL) {
+  private async directSocket(url: URL) {
     const signaling = this.signaling ??= new PeerSignaling();
+    const id = crypto.randomUUID();
+    const host = url.searchParams.get('seat') === 'host';
+    const invite = url.searchParams.get('invite')!;
+    const supportsRelay = url.searchParams.get('v') !== '1';
+    if (!host && normalizePeerCode(invite) && this.peerHost !== url.searchParams.get('expectedHost')) {
+      return rejectedPeerSocket(INACTIVE_PEER_CODE);
+    }
+    let code: string | undefined;
+    if (host) {
+      if (this.peerHost) return rejectedPeerSocket('host already connected');
+      this.peerHost = id;
+      try { if (supportsRelay && url.searchParams.get('short') === '1') code = await peerDirectory(this.env).reservePeerCode(invite, id); }
+      catch {
+        this.peerHost = undefined;
+        return rejectedPeerSocket('无法生成房间码，请重新开房。 / Could not reserve a room code. Please try again.');
+      }
+    }
     const pair = new WebSocketPair(), socket = pair[1];
     socket.accept();
-    const id = crypto.randomUUID();
     const close = () => { try { socket.close(1000, 'direct room closed'); } catch { /* already closed */ } };
-    const host = url.searchParams.get('seat') === 'host';
     const requested = Number(url.searchParams.get('capacity'));
     const capacity = requested === 3 || requested === 4 ? requested : 2;
-    try { signaling.add(id, host, capacity, data => socket.send(data), close, url.searchParams.get('v') !== '1'); }
+    try { signaling.add(id, host, capacity, data => socket.send(data), close, supportsRelay, code); }
     catch (error) {
+      if (this.peerHost === id) this.peerHost = undefined;
       socket.send(JSON.stringify({ kind: 'error', message: (error as Error).message }));
       close();
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
-    const gone = () => { clearTimeout(expiry); signaling.remove(id); };
-    const expiry = setTimeout(() => { gone(); close(); }, 2 * 60 * 60 * 1000);
+    const gone = () => {
+      clearTimeout(expiry);
+      if (this.peerHost === id) this.peerHost = undefined;
+      signaling.remove(id);
+    };
+    const expiry = setTimeout(() => { gone(); close(); }, PEER_ROOM_LIFETIME_MS);
     socket.addEventListener('message', event => { signaling.relay(id, event.data); });
     socket.addEventListener('close', gone);
     socket.addEventListener('error', gone);

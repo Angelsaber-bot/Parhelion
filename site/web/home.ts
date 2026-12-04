@@ -1,12 +1,22 @@
-/** Non-destructive translation layer for the existing homepage; no asset or layout replacement. */
 import { createLanguageToggle, localizeDom, onLanguageChange } from '../../shared-client/i18n';
-const nav = document.querySelector<HTMLElement>('.topbar-links') ?? document.querySelector<HTMLElement>('nav') ?? document.body;
-createLanguageToggle(nav);
-function refresh() {
-  localizeDom(document);
-  // The source DOM, images, CSS, links and input state remain owned by the installed site.
-}
-refresh(); onLanguageChange(refresh);
-
 import { mountStarterDownload } from './starter';
-mountStarterDownload();
+
+function openPeerInvite() {
+  if (!/^#\d{6}$/.test(location.hash)) return false;
+  const arena = new URL('/arena/', location.href);
+  const map = new URLSearchParams(location.search).get('map');
+  if (map) arena.searchParams.set('map', map);
+  arena.hash = location.hash;
+  location.replace(arena.href);
+  return true;
+}
+
+window.addEventListener('hashchange', openPeerInvite);
+if (!openPeerInvite()) {
+  const nav = document.querySelector<HTMLElement>('.topbar-links') ?? document.querySelector<HTMLElement>('nav') ?? document.body;
+  createLanguageToggle(nav);
+  const refresh = () => localizeDom(document);
+  refresh();
+  onLanguageChange(refresh);
+  mountStarterDownload();
+}

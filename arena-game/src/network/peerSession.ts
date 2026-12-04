@@ -2,7 +2,7 @@ import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
 import { DT, TEAM_CAPACITY, TICK_HZ } from '../../shared/content.ts';
 import { assertContentManifest, CONTENT_MANIFEST } from '../../shared/manifest.ts';
 import type { ImmediateDamage, Snapshot } from '../../shared/match.ts';
-import { MAX_SIGNAL_BYTES, PEER_GAME_BYTES, peerSignalUrl, validPeerInvite } from '../../shared/peerInvite.ts';
+import { MAX_SIGNAL_BYTES, PEER_GAME_BYTES, normalizePeerCode, peerSignalUrl, validPeerInvite } from '../../shared/peerInvite.ts';
 import { assertRulesVersion, RULES_VERSION, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
 import { RoomCore } from '../../shared/room.ts';
 import { sendInputBatches, startRoomRtt, type Session } from './session.ts';
@@ -15,7 +15,7 @@ const JOIN_WAIT_MS = 25_000;
 type Message = { t: string; d?: unknown };
 type SignalMessage =
   | { kind: 'waiting' }
-  | { kind: 'ready'; id: string; host: string; directOnly?: boolean }
+  | { kind: 'ready'; id: string; host: string; directOnly?: boolean; code?: string }
   | { kind: 'guest' | 'left'; id: string; directOnly?: boolean }
   | { kind: 'description'; from: string; data: RTCSessionDescriptionInit }
   | { kind: 'candidate'; from: string; data: RTCIceCandidateInit }
@@ -45,14 +45,16 @@ function parseMessage(raw: unknown): Message | undefined {
 
 export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean, signal: AbortSignal, onWaitingForHost?: (waiting: boolean) => void): Promise<Session> {
   signal.throwIfAborted();
-  if (!validPeerInvite(invite)) return Promise.reject(new Error('Invalid direct invitation.'));
+  const typedCode = normalizePeerCode(invite);
+  if (!validPeerInvite(typedCode ?? invite) || (hosting && typedCode)) return Promise.reject(new Error('Invalid direct invitation.'));
   const joinOptions = { ...opts, room: undefined, rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST, fastFeedback: true, immediateDamage: true };
   // Host authority reuses the same fixed-step simulation and input validation as a public room.
   const core = hosting ? new RoomCore(joinOptions) : undefined;
   const cap = TEAM_CAPACITY[opts.layout];
-  const ws = new WebSocket(peerSignalUrl(invite, hosting, cap.A + cap.B));
+  const ws = new WebSocket(peerSignalUrl(typedCode ?? invite, hosting, cap.A + cap.B));
   const peers = new Map<string, Peer>();
   let localId = '', hostId = '';
+  let roomCode = typedCode ?? undefined;
   let waitingForHost = false, signalingClosed = false;
   let session: Session | undefined, closed = false, closeReason: string | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
@@ -184,6 +186,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       session = {
         id: welcome.id,
         online: true,
+        peerRoomCode: roomCode,
         get transport() { return host ? 'peer-host' : peers.get(hostId)?.route === 'relay' ? 'peer-relay' : 'peer'; },
         hasInputQueueDepth: welcome.inputQueueDepth === true,
         map: getMap(welcome.map),
@@ -310,6 +313,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
         onWaitingForHost?.(true);
       } else if (msg.kind === 'ready' && !localId) {
         localId = msg.id; hostId = msg.host;
+        roomCode = normalizePeerCode(msg.code) ?? roomCode;
         if (waitingForHost) {
           waitingForHost = false;
           clearTimeout(timeout);

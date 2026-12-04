@@ -127,11 +127,11 @@
             <section class="onlineOnly room-field" aria-labelledby="room-label" data-no-i18n>
               <label for="room-code" id="room-label" data-ui-zh="输入好友的房间码" data-ui-en="Enter your friend’s room code">输入好友的房间码</label>
               <div class="room-row">
-                <input id="room-code" maxlength="7" placeholder="5 位房间码" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="room-help room-error" />
+                <input id="room-code" maxlength="12" placeholder="6 位 P2P 码 / 5 位服务器码" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="room-help room-error" />
                 <button type="button" id="room-join" data-ui-zh="加入房间" data-ui-en="Join room">加入房间</button>
               </div>
               <p id="room-error" role="alert" hidden></p>
-              <div class="room-actions">
+              <div id="server-room-actions" class="room-actions">
                 <button type="button" id="room-new" data-ui-zh="创建房间" data-ui-en="Create room">创建房间</button>
                 <button type="button" id="room-quick" data-ui-zh="快速匹配" data-ui-en="Quick match">快速匹配</button>
               </div>
@@ -139,10 +139,12 @@
             </section>
             <div id="peer-room" class="onlineOnly hidden" data-no-i18n>
               <p id="peer-instructions" class="muted"></p>
-              <div id="peer-share-row" class="room-row"><input id="peer-link" type="url" readonly aria-label="直连邀请链接" /><button id="peer-share" type="button">复制邀请</button></div>
-              <p id="peer-status" class="muted" role="status"></p>
+              <details id="peer-share-row"><summary data-ui-zh="提前分享邀请链接" data-ui-en="Share a link before starting">提前分享邀请链接</summary>
+                <div class="room-row"><input id="peer-link" type="url" readonly aria-label="直连邀请链接" /><button id="peer-share" type="button">复制邀请</button></div>
+                <p id="peer-status" class="muted" role="status"></p>
+              </details>
               <details><summary data-ui-zh="改用服务器房间" data-ui-en="Switch to a server room">改用服务器房间</summary>
-                <p class="muted" data-ui-zh="请两人都切换后，用同一个房间码加入。" data-ui-en="Both players must switch and join with the same code.">请两人都切换后，用同一个房间码加入。</p>
+                <p class="muted" data-ui-zh="让一人开服务器房，然后分享 5 位房间码。" data-ui-en="Have one player open a server room and share its 5-character code.">让一人开服务器房，然后分享 5 位房间码。</p>
                 <button id="peer-fallback" type="button">切换房间</button>
               </details>
             </div>

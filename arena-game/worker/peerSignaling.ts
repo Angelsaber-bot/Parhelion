@@ -32,7 +32,7 @@ export class PeerSignaling {
   private readonly members = new Map<string, Connection>();
   private readonly waiting = new Map<string, Pick<Connection, 'send' | 'close'> & { timer: ReturnType<typeof setTimeout> }>();
 
-  add(id: string, host: boolean, capacity: number, send: Connection['send'], close: Connection['close'], supportsRelay = false) {
+  add(id: string, host: boolean, capacity: number, send: Connection['send'], close: Connection['close'], supportsRelay = false, code?: string) {
     if (host && this.host) throw new Error('host already connected');
     if (!host && !this.host) {
       if (!supportsRelay) throw new Error('host is not available');
@@ -46,7 +46,7 @@ export class PeerSignaling {
     if (host) { this.host = id; this.capacity = capacity; }
     this.members.set(id, { send, close, supportsRelay, relaying: false, frames: 0, signals: 0, gameBytes: 0, since: Date.now() });
     const hostSupportsRelay = this.members.get(this.host!)!.supportsRelay;
-    this.send(id, { kind: 'ready', id, host: this.host, ...(supportsRelay && !hostSupportsRelay ? { directOnly: true } : {}) });
+    this.send(id, { kind: 'ready', id, host: this.host, ...(host && code ? { code } : {}), ...(supportsRelay && !hostSupportsRelay ? { directOnly: true } : {}) });
     if (!host) this.send(this.host!, { kind: 'guest', id, ...(hostSupportsRelay && !supportsRelay ? { directOnly: true } : {}) });
     else for (const [guestId, guest] of this.waiting) {
       if (this.members.size >= this.capacity) { this.rejectWaiting(guestId, 'room full'); continue; }

@@ -25,6 +25,8 @@ export interface Session {
   readonly mapId?: string;
   /** Private room code, shown in the HUD so friends can join. */
   readonly roomCode?: string;
+  /** Digits friends can enter to join this live P2P room. */
+  readonly peerRoomCode?: string;
   /** Terminal peer failure, including one received before the game attaches its listener. */
   readonly closeReason?: string;
   /** An empty queue is omitted from receipts. Older rooms may send receipts without measuring depth. */

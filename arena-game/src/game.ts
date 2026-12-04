@@ -682,7 +682,8 @@ export class Game {
   }
 
   private networkLabel() {
-    const room = this.session.roomCode ? bilingual(`房间 ${this.session.roomCode} · `, `Room ${this.session.roomCode} · `) : '';
+    const code = this.session.peerRoomCode ?? this.session.roomCode;
+    const room = code ? bilingual(`房间 ${code} · `, `Room ${code} · `) : '';
     const rtt = this.roomRttMs === null ? '—' : Math.round(this.roomRttMs);
     const ack = this.inputConfirmationMs === null ? '—' : Math.round(this.inputConfirmationMs);
     const gap = Math.round(this.interpolation.arrivalGapMs);

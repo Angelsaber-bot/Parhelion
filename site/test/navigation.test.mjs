@@ -1,11 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const site = new URL('../web/', import.meta.url);
 const source = readFileSync(new URL('nav.js', site), 'utf8');
+
+test('a six-digit homepage invite opens Arena and preserves leading zeroes', () => {
+  const require = createRequire(new URL('../../arena-game/package.json', import.meta.url));
+  const bundle = require('esbuild').buildSync({
+    entryPoints: [fileURLToPath(new URL('home.ts', site))], bundle: true, write: false, format: 'iife',
+  }).outputFiles[0].text;
+  const location = new URL('https://parheliongame.xyz/?map=sakura&other=1#042619');
+  const redirects = [], handlers = {};
+  location.replace = value => redirects.push(value);
+  vm.runInNewContext(bundle, { URL, URLSearchParams, location, window: {
+    addEventListener: (event, listener) => { handlers[event] = listener; },
+  } });
+  assert.deepEqual(redirects, ['https://parheliongame.xyz/arena/?map=sakura#042619']);
+  location.hash = 'world';
+  handlers.hashchange();
+  assert.equal(redirects.length, 1);
+  location.hash = '000123';
+  handlers.hashchange();
+  assert.match(redirects.at(-1), /#000123$/);
+});
 
 function boot({ search = '', readyState = 'loading', origin = 'http://127.0.0.1:43110' } = {}) {
   class Input { value = 'ws://old:2567'; }

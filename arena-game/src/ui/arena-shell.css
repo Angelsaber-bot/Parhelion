@@ -60,6 +60,11 @@ body:has(#hud:not(.hidden)) #parhelion-home-nav{display:none!important}
 #room-help { display: block; color: #a9bbb2; }
 #room-error { margin: 6px 0; color: #ffc3ad; }
 #peer-instructions { margin: 0 0 8px; }
+#peer-share-row[open] .room-row { margin-top: 6px; }
+#room-share-pause.peer-code-share {
+  border-color: #d8bb80; color: #ffe4ae; font: 650 16px ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
 #peer-status:empty { display: none; }
 #peer-room details { margin-top: 10px; }
 .server-field summary, #peer-room summary { cursor: pointer; color: #aec1b6; }
