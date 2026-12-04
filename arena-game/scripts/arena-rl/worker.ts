@@ -12,7 +12,7 @@ const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 const CROSSHAIR = V5_FEATURES.indexOf('crosshair');
 import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
-import { aimDir, type Input, type PlayerState } from '../../shared/sim.ts';
+import { aimDir, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
 import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import {
@@ -164,6 +164,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const waitLimit = Math.min(30, spec.seconds / 2) * TICK;
   let stationaryOpeningTicks = 0;
   let bestRouteDistance: number | undefined;
+  let bestClearAlignment = 0;
   let scoredDecisions = 0;
   if (waiting) {
     waiting.controller = undefined;
@@ -221,8 +222,28 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
       if (pilot && pilot.obs.length > scoredDecisions) {
         scoredDecisions = pilot.obs.length;
         const row = pilot.obs[scoredDecisions - 1];
-        if (pilot.flags[scoredDecisions - 1] & 1) bestRouteDistance = undefined;
-        const distance = sightlineDistance ? sightlineDistance(m.player(ids[spec.team][0])!)
+        const me = m.player(ids[spec.team][0])!;
+        if (pilot.flags[scoredDecisions - 1] & 1) {
+          bestRouteDistance = undefined;
+          bestClearAlignment = 0;
+        }
+        // On the Frostcourt spawn drill, reaching a sightline often leaves the camera facing the wall.
+        // Credit only new best headings toward the unobstructed target, once per life.
+        if (sightlineDistance && !spec.ledge) {
+          const target = waiting.state;
+          const eye: Vec3 = [me.x, me.y + playerEye(m.map, me), me.z];
+          if (m.heroes.visible(eye, [target.x, target.y + 1.1, target.z])) {
+            const direction = Math.atan2(me.x - target.x, me.z - target.z);
+            const alignment = 1 - Math.abs(wrapAngle(direction - me.yaw)) / Math.PI;
+            if (alignment > bestClearAlignment) {
+              if (!(pilot.flags[scoredDecisions - 1] & 1) && scoredDecisions >= 2) {
+                pilot.rew[scoredDecisions - 2] += .15 * rewards.kill * (alignment - bestClearAlignment);
+              }
+              bestClearAlignment = alignment;
+            }
+          }
+        }
+        const distance = sightlineDistance ? sightlineDistance(me)
           : (row[FRONT_SIN] || row[FRONT_COS]) ? row[FRONT_DISTANCE] : Infinity;
         if (Number.isFinite(distance)) {
           if (bestRouteDistance === undefined) bestRouteDistance = distance;

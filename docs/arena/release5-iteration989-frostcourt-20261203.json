@@ -1,0 +1,403 @@
+{
+ "sourceRun": 47233087528,
+ "session": {
+  "start": 895,
+  "end": 989,
+  "resumed": true,
+  "rows": 2591241,
+  "minutes": 25.4,
+  "league": {
+   "sparring": 0.902,
+   "scripted-easy": 0.826,
+   "scripted-normal": 0.679,
+   "scripted-hard": 0.461,
+   "live-139b3c989302": 0.471,
+   "snapshot-850": 0.513,
+   "snapshot-875": 0.559,
+   "snapshot-900": 0.584,
+   "snapshot-925": 0.527,
+   "snapshot-950": 0.387,
+   "snapshot-975": 0.421
+  }
+ },
+ "gate": {
+  "seed": 47233087528,
+  "failed": [
+   "not_better_than_live",
+   "spawnSearchProgress"
+  ],
+  "live": {
+   "games": 144,
+   "wins": 65,
+   "draws": 16,
+   "losses": 63,
+   "score": 0.507,
+   "margin": 0.12,
+   "kd": 1.02,
+   "acc": 0.28,
+   "oppAcc": 0.301,
+   "stuck": 0.013,
+   "perMin": {
+    "abilities": 4.77,
+    "throws": 5.78,
+    "swaps": 4.76,
+    "frags": 4.7,
+    "smokes": 1.08,
+    "fragKills": 1.06,
+    "fragDeaths": 1.06,
+    "selfHarm": 36.34
+   },
+   "1v1": 0.556,
+   "2v2": 0.458,
+   "pairWins": 36,
+   "pairLosses": 25,
+   "pairTies": 11,
+   "p": 0.10001568425655158
+  },
+  "promote": false
+ },
+ "candidate": "0e22f4673bc51ef6b4bfa539c8ef8c83442105784b3eed88bfa0244e677bda07",
+ "official": {
+  "digest": "139b3c989302453de4e8aab7e7b9f1876209e31ad23820faa75230fc69f8e8a9",
+  "at": 1796339937588
+ },
+ "campaigns": [
+  {
+   "seed": 31759027,
+   "gates": {
+    "spawnSearchProgress": true,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.2666625194940961,
+    "low": [
+     1,
+     1003
+    ],
+    "postScan": [
+     3,
+     293
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      15,
+      15,
+      16
+     ],
+     "frostcourt/strafe": [
+      16,
+      31,
+      32
+     ],
+     "homeward/still": [
+      7,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      7,
+      26,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      27,
+      32,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.357174080026215,
+    "low": [
+     1,
+     971
+    ],
+    "postScan": [
+     5,
+     262
+    ],
+    "discovery": [
+     59,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      16,
+      16,
+      16
+     ],
+     "frostcourt/strafe": [
+      18,
+      29,
+      32
+     ],
+     "homeward/still": [
+      7,
+      14,
+      16
+     ],
+     "homeward/strafe": [
+      10,
+      25,
+      32
+     ],
+     "blackflag/still": [
+      16,
+      16,
+      16
+     ],
+     "blackflag/strafe": [
+      28,
+      32,
+      32
+     ]
+    }
+   }
+  },
+  {
+   "seed": 905816123,
+   "gates": {
+    "spawnSearchProgress": false,
+    "closeMovingDamage": true,
+    "closeStationaryDamage": true
+   },
+   "candidate": {
+    "meanMapSeatForwardMps": 1.1220312095310365,
+    "low": [
+     11,
+     1021
+    ],
+    "postScan": [
+     6,
+     327
+    ],
+    "discovery": [
+     53,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      12,
+      13,
+      16
+     ],
+     "frostcourt/strafe": [
+      13,
+      28,
+      32
+     ],
+     "homeward/still": [
+      5,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      3,
+      20,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      29,
+      32
+     ]
+    }
+   },
+   "incumbent": {
+    "meanMapSeatForwardMps": 1.2195919022732185,
+    "low": [
+     0,
+     1022
+    ],
+    "postScan": [
+     4,
+     302
+    ],
+    "discovery": [
+     58,
+     90
+    ],
+    "close": {
+     "frostcourt/still": [
+      13,
+      14,
+      16
+     ],
+     "frostcourt/strafe": [
+      12,
+      29,
+      32
+     ],
+     "homeward/still": [
+      6,
+      12,
+      16
+     ],
+     "homeward/strafe": [
+      8,
+      20,
+      32
+     ],
+     "blackflag/still": [
+      15,
+      15,
+      16
+     ],
+     "blackflag/strafe": [
+      24,
+      29,
+      32
+     ]
+    }
+   }
+  }
+ ],
+ "closeColumns": [
+  "firstEffectiveDamageBy0.5Seconds",
+  "firstEffectiveDamageBy2Seconds",
+  "trials"
+ ],
+ "matchReferences": [
+  {
+   "map": "frostcourt",
+   "at": 1796272881449,
+   "humanScore": 4,
+   "botScore": 7,
+   "pilotLoadout": [
+    "longnight",
+    "firefly",
+    "polearm"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "lumen",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  },
+  {
+   "map": "homeward",
+   "at": 1795744710489,
+   "humanScore": 4,
+   "botScore": 1,
+   "pilotLoadout": [
+    "halo",
+    "firefly",
+    "blade"
+   ],
+   "targetLoadout": [
+    "corona",
+    "longnight",
+    "hammer"
+   ],
+   "targetUtility": "frag"
+  },
+  {
+   "map": "blackflag",
+   "at": 1795381709043,
+   "humanScore": 7,
+   "botScore": 1,
+   "pilotLoadout": [
+    "corona",
+    "firefly",
+    "hammer"
+   ],
+   "targetLoadout": [
+    "longnight",
+    "corona",
+    "polearm"
+   ],
+   "targetUtility": "smoke"
+  }
+ ],
+ "frostcourt": {
+  "seconds": 30,
+  "seeds": [
+   41812351,
+   94136013,
+   583419657,
+   833451131
+  ],
+  "everFacingDefinition": "At least one tick within 45 horizontal degrees with a clear 1.4 m sightline. Diagnostic, separate from policy acquisition.",
+  "results": [
+   {
+    "actor": "release5",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 6,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 12.406830725039502
+   },
+   {
+    "actor": "release5",
+    "side": "B",
+    "n": 40,
+    "acquired": 3,
+    "everClear": 5,
+    "everFacing": 3,
+    "facingForSixTicks": 3,
+    "meanClosest": 9.384886369940919
+   },
+   {
+    "actor": "candidate",
+    "side": "A",
+    "n": 40,
+    "acquired": 0,
+    "everClear": 6,
+    "everFacing": 0,
+    "facingForSixTicks": 0,
+    "meanClosest": 13.844612856226812
+   },
+   {
+    "actor": "candidate",
+    "side": "B",
+    "n": 40,
+    "acquired": 2,
+    "everClear": 6,
+    "everFacing": 2,
+    "facingForSixTicks": 2,
+    "meanClosest": 12.848864672829919
+   }
+  ]
+ },
+ "human": {
+  "dataset": {
+   "batches": 1549,
+   "matches": 53,
+   "revision": 1549
+  },
+  "reference": {
+   "revision": 1433,
+   "state": "ready",
+   "at": 1796246637879,
+   "completedRevision": 1433,
+   "trainWindows": 2062,
+   "holdoutWindows": 367,
+   "published": false
+  },
+  "directCandidateHoldoutScored": false,
+  "newFinishedMatchesAfter1796331200940": 0
+ },
+ "trainingExperiment": {
+  "scope": "Frostcourt stationary spawn drill; ordinary starts only (excludes ledge practice). Up to 0.15 times the kill reward per life for a new best heading with clear sight to the target chest.",
+  "verification": "48 matched starts, both sides, 26477 decisions; 15 rewards increased, no decreases. Same observations, actions, privileged data and flags byte for byte.",
+  "trainedWeightImprovementVerified": false
+ }
+}
