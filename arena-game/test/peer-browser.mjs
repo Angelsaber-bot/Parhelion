@@ -20,7 +20,19 @@ let worker;
 
 async function openClient(signalOrigin, blocked) {
   const page = await browser.newPage();
-  await page.addInitScript(({ signalOrigin, blocked }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.enable');
+  cdp.on('Network.webSocketHandshakeResponseReceived', ({ response }) => {
+    console.log('Arena WebSocket upgrade:', response.status, response.statusText);
+  });
+  cdp.on('Network.webSocketFrameError', ({ errorMessage }) => console.error('Arena WebSocket:', errorMessage));
+  const health = new URL('/health', signalOrigin);
+  health.protocol = health.protocol === 'wss:' ? 'https:' : 'http:';
+  const response = await page.goto(health.href);
+  assert.equal(response?.status(), 200, 'Could not reach the Arena Worker over HTTP');
+  assert.equal(await response.text(), 'Parhelion Arena server OK');
+  await page.setContent('<!doctype html><title>Arena private room test</title>');
+  await page.evaluate(({ signalOrigin, blocked }) => {
     const Socket = WebSocket, PeerConnection = RTCPeerConnection;
     window.gameFramesSent = 0;
     window.dataFramesSent = 0;
@@ -28,7 +40,8 @@ async function openClient(signalOrigin, blocked) {
       constructor(value, protocols) {
         const url = new URL(value);
         if (url.pathname !== '/arena/p2p') throw new Error('Unexpected game socket ' + url.pathname);
-        super(signalOrigin + url.pathname + url.search, protocols);
+        super(signalOrigin + url.pathname + url.search, protocols ?? []);
+        this.addEventListener('close', event => console.debug('Arena socket closed', event.code, event.reason));
       }
       send(raw) {
         if (JSON.parse(raw).kind === 'game') window.gameFramesSent++;
@@ -49,13 +62,9 @@ async function openClient(signalOrigin, blocked) {
       }
     };
   }, { signalOrigin, blocked });
-  // Fulfill the harness document in the browser. The Worker WebSocket and RTC channels are real.
-  const documentUrl = new URL('/peer-browser', signalOrigin);
-  documentUrl.protocol = documentUrl.protocol === 'wss:' ? 'https:' : 'http:';
-  await page.route(documentUrl.href, route => route.fulfill({
-    contentType: 'text/html', body: '<!doctype html><title>Arena private room test</title>',
-  }));
-  await page.goto(documentUrl.href);
+  page.on('console', message => {
+    if (message.text().startsWith('Arena socket closed')) console.log(message.text());
+  });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   return page;
 }
@@ -138,7 +147,7 @@ try {
       config: arena + 'worker/wrangler.toml', ip: '127.0.0.1', port: 0, inspectorPort: 0, local: true, persist: false,
       experimental: { disableExperimentalWarning: true, watch: false },
     });
-    signalOrigin = 'ws://127.0.0.1:' + worker.port;
+    signalOrigin = 'ws://' + worker.address + ':' + worker.port;
   }
   await match(signalOrigin, false);
   await match(signalOrigin, true);
