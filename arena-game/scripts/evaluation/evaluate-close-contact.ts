@@ -4,7 +4,7 @@ import { getMap } from '../../shared/arenaMap.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import { TICK_HZ, type Loadout, type UtilityId } from '../../shared/content.ts';
 import { humanObservation } from '../../shared/humanCombat.ts';
-import { learnedOpponent } from '../../shared/learnedOpponent.ts';
+import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
 import { Match, type Controller } from '../../shared/match.ts';
 import type { NavNode } from '../../shared/nav.ts';
 import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
@@ -35,7 +35,7 @@ export const decemberContactReferences: MatchReference[] = [
   ...references.filter(reference => reference.map === 'blackflag'),
 ];
 interface Fixture {
-  reference: MatchReference; a: Start; b: Start; angle: number;
+  reference: MatchReference; a: Start; b: Start; angle: number; laneSeed: number;
 }
 
 function encounter(f: Fixture, reverse: boolean, mx: number, model?: NeuralPolicyModel) {
@@ -47,7 +47,7 @@ function encounter(f: Fixture, reverse: boolean, mx: number, model?: NeuralPolic
     return { seq: match.tick, view: match.tick, yaw: me.yaw, pitch: 0, mx,
       mz: 0, buttons: 0, weapon: me.weaponSlot };
   } };
-  game.addPlayer('pilot', { ...info, team: side, char: f.reference.bot, loadout: f.reference.kit }, model && learnedOpponent(model));
+  game.addPlayer('pilot', { ...info, team: side, char: f.reference.bot, loadout: f.reference.kit }, model && opponentWithLaneRandom(model, rng(f.laneSeed)));
   game.addPlayer('target', { ...info, team: other, char: f.reference.human, loadout: f.reference.targetKit,
     utility: f.reference.targetUtility }, targetDriver);
   const a = reverse ? f.b : f.a, b = reverse ? f.a : f.b;
@@ -81,7 +81,7 @@ export function closeContact(candidate: NeuralPolicyModel, incumbent: NeuralPoli
       const a = nodes[Math.floor(draw() * nodes.length)], b = nodes[Math.floor(draw() * nodes.length)];
       const d = Math.hypot(a.x - b.x, a.z - b.z);
       if (d < 3 || d > 12) continue;
-      const f = { reference, a, b, angle: (draw() - .5) * .7 };
+      const f = { reference, a, b, angle: (draw() - .5) * .7, laneSeed: trialSeed(seed, 'close-lane', map, starts.length) };
       if ([-1, 1].every(mx => clearStart(f, false, mx) && clearStart(f, true, mx))) starts.push(f);
     }
     if (starts.length !== pairs) throw Error('Insufficient paired close-contact starts on ' + map);

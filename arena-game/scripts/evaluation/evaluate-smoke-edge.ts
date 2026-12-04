@@ -2,12 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { seededRandom } from '../../shared/botNeuralControl.ts';
+import { trialSeed } from '../self-play-seeds.ts';
 import { getMap } from '../../shared/arenaMap.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import { SMOKE, TICK_HZ } from '../../shared/content.ts';
 import { settleSmoke } from '../../shared/grenade.ts';
 import { humanObservation } from '../../shared/humanCombat.ts';
-import { bundledOpponent, directPolicy, learnedOpponent } from '../../shared/learnedOpponent.ts';
+import { bundledOpponent, directPolicy, opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 
@@ -20,7 +22,7 @@ export function evaluateSmokeEdge(policy: NeuralPolicyModel, seed: number, maps 
     const map = getMap(id), nav = navFor({ map });
     for (let trial = 0; trial < trialsPerMap; trial++) {
       const match = new Match(map, '1v1');
-      match.addPlayer('pilot', { char: 2, team: 'A', skins: [], name: 'Pilot', bot: true }, learnedOpponent(policy));
+      match.addPlayer('pilot', { char: 2, team: 'A', skins: [], name: 'Pilot', bot: true }, opponentWithLaneRandom(policy, seededRandom(trialSeed(seed, 'smoke-lane', id, trial))));
       match.addPlayer('player', { char: 2, team: 'B', skins: [], name: 'Player', bot: false });
       const pilot = match.player('pilot')!, target = match.player('player')!;
       const contact = () => humanObservation(map, pilot,

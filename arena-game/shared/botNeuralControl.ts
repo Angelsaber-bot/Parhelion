@@ -107,15 +107,15 @@ function seatSeed(id: string) {
 
 /** The observation options a release was trained with. A live seat (no seeded random) draws its opening lane with
  * Math.random, so the first approach differs from match to match; rollouts and evaluations stay repeatable. */
-function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined): ObservationSettings {
+function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined, laneRandom?: () => number): ObservationSettings {
   const options = model.observe;
   if (!options) return {};
   return { ...(options.lanes ? { openingLanes: options.lanes } : {}), ...(options.memory === 'match' ? { matchMemory: true } : {}),
-    ...(seeded ? {} : { laneRandom: Math.random }) };
+    laneRandom: laneRandom ?? (seeded ? undefined : Math.random) };
 }
 
 /** Version 5: the body, route, hearing and HUD observer, at the model's own decision interval. */
-function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | undefined, seeded: (() => number) | undefined) {
+function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | undefined, seeded: (() => number) | undefined, laneRandom?: () => number) {
   const policy = createNeuralPolicy(model);
   const recoil = botGunRecoil();
   const interval = decisionTicks(model);
@@ -136,7 +136,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       if (!observer) {
         random ??= seededRandom(seatSeed(me.id));
         choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
-        observer = botObserver(random, observeSettings(model, seeded));
+        observer = botObserver(random, observeSettings(model, seeded, laneRandom));
       }
       if (life !== me.lifeId) { reset(); life = me.lifeId; }
       observer.tick(match, me);
@@ -156,8 +156,8 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
 }
 
 /** Use the same observations, actuator limits and decision interval in the live game and RL rollouts. */
-export function neuralBotControl(model: NeuralPolicyModel, selectAction?: SelectAction, random?: () => number) {
-  if (model.version === 5) return directControlV5(model, selectAction, random);
+export function neuralBotControl(model: NeuralPolicyModel, selectAction?: SelectAction, random?: () => number, laneRandom?: () => number) {
+  if (model.version === 5) return directControlV5(model, selectAction, random, laneRandom);
   const select = selectAction ?? greedyAction;
   const policy = createNeuralPolicy(model);
   const recoil = model.version === 4 ? botGunRecoil() : undefined;

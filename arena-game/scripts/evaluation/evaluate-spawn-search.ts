@@ -3,7 +3,7 @@ import { getMap } from '../../shared/arenaMap.ts';
 import { greedyAction, neuralBotControl, playAction } from '../../shared/botNeuralControl.ts';
 import { randomBotHero, randomBotLoadout, randomBotUtility, TICK_HZ } from '../../shared/content.ts';
 import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
-import { learnedOpponent } from '../../shared/learnedOpponent.ts';
+import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
 import { decisionTicks, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
@@ -46,7 +46,7 @@ export function playSpawnTrial(model: NeuralPolicyModel, opponent: NeuralPolicyM
     const action = select(obs, logits, reset);
     decisions.push({ obs, reset, axes: action.axes.slice(0, 4), reward: 0 });
     return action;
-  }, samplingRandom);
+  }, samplingRandom, samplingRandom ? undefined : rng(trial.seed));
   const other = trial.side === 'A' ? 'B' : 'A';
   const kit = (team: 'A' | 'B') => ({ skins: [], bot: true, team,
     char: randomBotHero([...game.slots.values()].map(slot => slot.info), team, random),
@@ -64,7 +64,7 @@ export function playSpawnTrial(model: NeuralPolicyModel, opponent: NeuralPolicyM
     },
   });
   game.addPlayer('rival', { ...kit(other), name: 'rival' },
-    trial.waiting ? undefined : learnedOpponent(opponent));
+    trial.waiting ? undefined : opponentWithLaneRandom(opponent, rng(trial.seed)));
   game.phase = 'countdown'; game.phaseT = 1; game.step(); game.snapshot();
   const isLive = () => game.phase === 'live';
   // Include the actual lobby spawn heading alongside randomized starts.

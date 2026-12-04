@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { bundledOpponent as directOpponent } from '../shared/learnedOpponent.ts';
 import { closeContact } from '../scripts/evaluation/evaluate-close-contact.ts';
 import { legacyOpponent as bundledOpponent } from '../shared/legacyOpponent.ts';
 
@@ -62,4 +63,18 @@ it('checks stationary first damage at both deadlines with mirrored seats in one 
   expect(passes(ties, slower)).toBe(false);
   expect(passes(slower.map(v => -v), ties)).toBe(true);
   expect(passesCloseStationaryDamage([])).toBe(false);
+});
+
+it('replays the same opening lanes when scoring both actors against a moving or stationary target', () => {
+  const policy = { ...directOpponent, observe: { lanes: 3, memory: 'match' as const } };
+  const random = vi.spyOn(Math, 'random');
+  try {
+    random.mockReturnValue(.01);
+    const first = closeContact(policy, policy, 680753117, 4);
+    random.mockReturnValue(.99);
+    expect(closeContact(policy, policy, 680753117, 4)).toEqual(first);
+    for (const row of first) expect(row.candidate).toEqual(row.incumbent);
+  } finally {
+    random.mockRestore();
+  }
 });

@@ -26,7 +26,12 @@ export function currentRelease(model?: NeuralPolicyModel | null): model is Neura
 /** One policy context per seat. Outside play, send only the current pose. An explicit
  * direct policy of any version is honoured, so paired research tools can still run older actors. */
 export function learnedOpponent(model?: NeuralPolicyModel | null): Controller {
-  const actor = neuralBotControl(directPolicy(model) ? model : bundledOpponent);
+  return opponentWithLaneRandom(model);
+}
+
+/** Give paired fixtures a repeatable opening without changing action or perception sampling. */
+export function opponentWithLaneRandom(model?: NeuralPolicyModel | null, laneRandom?: () => number): Controller {
+  const actor = neuralBotControl(directPolicy(model) ? model : bundledOpponent, undefined, undefined, laneRandom);
   let seq = 0;
   return { think(match, id) {
     const me = match.player(id)!;

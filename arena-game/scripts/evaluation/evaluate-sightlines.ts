@@ -1,11 +1,12 @@
 // Paired sightlines in the actual match simulation. A shot only counts when its target is still visible and in band.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { seededRandom } from '../../shared/botNeuralControl.ts';
 import { getMap } from '../../shared/arenaMap.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import { TICK_HZ } from '../../shared/content.ts';
 import { humanObservation } from '../../shared/humanCombat.ts';
-import { directPolicy, learnedOpponent } from '../../shared/learnedOpponent.ts';
+import { directPolicy, opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
 import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
@@ -22,7 +23,7 @@ export function sightlines(model: NeuralPolicyModel, seed: number, maps: string[
       const map = getMap(id), mesh = navFor({ map });
       for (let repeat = 0; repeat < repeats; repeat++) {
         const game = new Match(map, '1v1');
-        game.addPlayer('pilot', { name: 'Pilot', team: 'A', char: 2, bot: true, skins: [] }, learnedOpponent(model));
+        game.addPlayer('pilot', { name: 'Pilot', team: 'A', char: 2, bot: true, skins: [] }, opponentWithLaneRandom(model, seededRandom(trialSeed(seed, 'sightline-lane-' + low, id, repeat))));
         game.addPlayer('target', { name: 'Target', team: 'B', char: 2, bot: false, skins: [] });
         const pilot = game.player('pilot')!, target = game.player('target')!;
         const seen = () => humanObservation(map, pilot, [{ team: 'B', crouched: target.crouched, feet: [target.x, target.y, target.z] }],
