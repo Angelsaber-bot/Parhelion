@@ -224,7 +224,8 @@ def record(args):
         routes = report.get("routes")
         if routes:
             c, l = routes["candidate"], routes["live"]
-            lines.append(f"- Route audit, candidate / live: opening spread at 6 s {c['openingSpread6s']} / {l['openingSpread6s']} m, "
+            lines.append(f"- Route audit, candidate / live: same start, own randomness only: spread at 8 s {c.get('laneSpread8s')} / "
+                         f"{l.get('laneSpread8s')} m; across matches: opening spread at 6 s {c['openingSpread6s']} / {l['openingSpread6s']} m, "
                          f"same opening route {c['sameRouteAt6s']} / {l['sameRouteAt6s']}, "
                          f"closing on a lost enemy {c['lostSightApproachMps']} / {l['lostSightApproachMps']} m/s, "
                          f"far enemy on screen: faced in 1.5 s {c.get('farFaced')} / {l.get('farFaced')}, "

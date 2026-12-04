@@ -624,7 +624,7 @@ def run_audits(paths, matches, smoke, seed):
 
 ROUTE_AUDIT = ROOT / "scripts/arena-rl/route-audit.ts"
 # Route audit limits: (metric, +1 when higher is worse / -1 when lower is worse, largest allowed change).
-ROUTE_LIMITS = (("openingSpread6s", -1, 1.), ("lostSightApproachMps", -1, .3))
+ROUTE_LIMITS = (("laneSpread8s", -1, 1.), ("lostSightApproachMps", -1, .3))
 
 
 def run_route_audits(paths, runs, seed):

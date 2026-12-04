@@ -1,4 +1,7 @@
 // Route audit for Arena bot policies, in real 1v1 matches against the normal rule bot on every map and side:
+// - lane spread: the same match (map, spawn, kit) replayed with six seeds of the bot's own randomness, the rival
+//   standing still: how far apart the bot is 8 s after spawning. A deterministic route gives exactly 0, so any spread
+//   is the policy taking different routes (the opening lane is drawn from that randomness);
 // - opening spread: how far apart the bot is, across matches with the same start, 4/6/8 s after spawning (before it
 //   first sees the enemy). A bot that runs the same route every match stays within a few metres of itself;
 // - pursuit: after losing sight of the enemy for a second, how fast it closes on the spot where it last saw it, and
@@ -28,6 +31,30 @@ function sight(m: Match, id: string) {
     .map(({ state: o }) => ({ team: o.team, crouched: o.crouched, feet: [o.x, o.y, o.z] as Vec3 }));
   return humanObservation(m.map, me, contacts, (a, b) => m.heroes.visible(a, b), [0, 0], undefined, undefined,
     (a, b) => m.heroes.visible(a, b, true))[0];
+}
+
+/** Lane spread: one fixed match per map and side, six seeds of the bot's own randomness, the rival standing still. */
+function laneSpread(model: ReturnType<typeof parseNeuralPolicy> | null, seed: number) {
+  const distances: number[] = [];
+  const still = { think(m: Match, id: string) {
+    const p = m.player(id)!;
+    return { seq: 0, view: m.tick, yaw: p.yaw, pitch: p.pitch, mx: 0, mz: 0, buttons: 0, weapon: p.weaponSlot };
+  } };
+  for (const map of MAPS) for (const team of ['A', 'B'] as const) {
+    const ends: [number, number][] = [];
+    for (let k = 0; k < 6; k++) {
+      const { match: m, ids } = createMatch({ map, layout: '1v1', team, seconds: 8, clockStart: 18000, seed: seed + (team === 'A' ? 0 : 104729),
+        opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'still' },
+      (_id, t) => t === team ? (model ? frozenController(model, seed * 31 + 7919 * k + 1) : scriptedController('normal', seed * 31 + 7919 * k + 1)) : still);
+      const me = ids[team][0];
+      for (let t = 0; t < 8 * TICK_HZ && m.phase === 'live'; t++) { m.step(); m.snapshot(); }
+      const p = m.player(me)!;
+      if (p.alive) ends.push([p.x, p.z]);
+    }
+    for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++)
+      distances.push(Math.hypot(ends[i][0] - ends[j][0], ends[i][1] - ends[j][1]));
+  }
+  return distances;
 }
 
 export function routeAudit(policy: string, runs: number, seed: number) {
@@ -110,7 +137,9 @@ export function routeAudit(policy: string, runs: number, seed: number) {
   }
   const mean = (v: number[]) => v.length ? +(v.reduce((x, y) => x + y, 0) / v.length).toFixed(2) : null;
   const share = (v: number[], f: (x: number) => boolean) => v.length ? +(v.filter(f).length / v.length).toFixed(2) : null;
+  const lanes = laneSpread(model, seed);
   return {
+    laneSpread8s: mean(lanes), laneSameRoute8s: share(lanes, d => d < 4),
     openingSpread4s: mean(spread[0]), openingSpread6s: mean(spread[1]), openingSpread8s: mean(spread[2]),
     sameRouteAt6s: share(spread[1], d => d < 4),
     lostSightCases: lostApproach.length, lostSightApproachMps: mean(lostApproach), lostSightToward: share(lostApproach, v => v > .5),
