@@ -23,6 +23,7 @@ import { readFileSync } from 'node:fs';
 
 const ACT = 12;
 const GAMMA = .995;
+const SIGHTLINE_DISTANCE_SCALE = 80;
 
 interface Seat {
   id: string; team: Team;
@@ -225,7 +226,7 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
   }
   const distance = (me: PlayerState) => {
     const node = nav.nearest(me.x, me.y, me.z);
-    return node ? rewardField[node.id] / 80 : Infinity;
+    return node ? rewardField[node.id] / SIGHTLINE_DISTANCE_SCALE : Infinity;
   };
   return { distance, startKind };
 }
@@ -350,6 +351,14 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
           if (bestRouteDistance === undefined) bestRouteDistance = distance;
           else if (distance < bestRouteDistance) {
             pilot.rew[scoredDecisions - 2] += rewards.approach * (bestRouteDistance - distance);
+            // Full-spawn searches often cover the route but stop just outside the opening.
+            // Pay for each of the last five walkable meters once per life, up to one third
+            // of the approach reward. Crossing the same corner twice earns no extra credit.
+            if (pilot.openingDistance) {
+              const finalStretch = 5 / SIGHTLINE_DISTANCE_SCALE;
+              const advance = Math.min(bestRouteDistance, finalStretch) - distance;
+              if (advance > 0) pilot.rew[scoredDecisions - 2] += rewards.approach * advance / (3 * finalStretch);
+            }
             bestRouteDistance = distance;
           }
         }
