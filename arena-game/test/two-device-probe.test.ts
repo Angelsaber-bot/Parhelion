@@ -66,7 +66,8 @@ it('can cancel a host waiting for a peer and refuses to create an unpaired guest
 });
 
 it('shares a public guest link from a local build and preserves deployed previews', () => {
-  const publicLink = 'https://parhelion-game.pages.dev/arena/net-test/?room=AZDEF';
+  const publicLink = 'https://parheliongame.xyz/arena/net-test/?room=AZDEF';
+  expect(guestInviteUrl('AZDEF', 'https://parheliongame.xyz/arena/net-test/#old')).toBe(publicLink);
   expect(guestInviteUrl('AZDEF', 'http://127.0.0.1:8787/arena/net-test/')).toBe(publicLink);
   expect(guestInviteUrl('AZDEF', 'http://192.168.10.4/arena/net-test/')).toBe(publicLink);
   expect(guestInviteUrl('AZDEF', 'file:///local/net-test/index.html')).toBe(publicLink);

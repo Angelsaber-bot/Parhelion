@@ -688,7 +688,8 @@ export class Game {
     const gap = Math.round(this.interpolation.arrivalGapMs);
     const depth = this.inputPacer.depth ?? '—';
     const direct = this.session.transport === 'peer-host' ? bilingual('P2P 房主 · ', 'P2P host · ')
-      : this.session.transport === 'peer' ? bilingual('P2P 直连 · ', 'P2P direct · ') : '';
+      : this.session.transport === 'peer' ? bilingual('P2P 直连 · ', 'P2P direct · ')
+      : this.session.transport === 'peer-relay' ? bilingual('好友房中继 · ', 'Private room relay · ') : '';
     return room + direct + (this.session.online
       ? bilingual(`房间 RTT ${rtt} ms · 输入确认 ${ack} ms · 输入队列 ${depth} · 快照间隔 ${gap} ms`, `Room RTT ${rtt} ms · Input ACK ${ack} ms · Queued inputs ${depth} · Snapshot gap ${gap} ms`)
       : bilingual('单机', 'Offline'));

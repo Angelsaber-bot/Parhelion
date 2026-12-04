@@ -1,6 +1,7 @@
 import { TICK_HZ, type Team } from '../../shared/content.ts';
 import type { Snapshot } from '../../shared/match.ts';
 import { isWorkerUrl, newRoomCode, type JoinOptions } from '../../shared/protocol.ts';
+import { arenaShareOrigin } from '../../shared/peerInvite.ts';
 import type { Input } from '../../shared/sim.ts';
 import { joinOnline, type Session } from './session.ts';
 import { measureEdgeEcho, inspectRoomRoutes, type RoomRouteResult } from './roomPlacement.ts';
@@ -143,12 +144,9 @@ function joinProbeSeat(url: string, opts: JoinOptions, signal?: AbortSignal): Pr
   });
 }
 
-export function guestInviteUrl(room: string, pageUrl = 'https://parhelion-game.pages.dev/arena/net-test/') {
-  const page = new URL(pageUrl);
-  // Only the hosted Pages build and its deployment previews are guaranteed reachable from a second subnet.
-  const hosted = page.protocol === 'https:' && (page.hostname === 'parhelion-game.pages.dev' || page.hostname.endsWith('.parhelion-game.pages.dev'));
-  const invite = new URL(hosted ? page.href : 'https://parhelion-game.pages.dev/arena/net-test/');
-  invite.search = ''; invite.hash = ''; invite.searchParams.set('room', room);
+export function guestInviteUrl(room: string, pageUrl?: string) {
+  const invite = new URL('/arena/net-test/', arenaShareOrigin(pageUrl ? new URL(pageUrl) : undefined));
+  invite.searchParams.set('room', room);
   return invite.href;
 }
 

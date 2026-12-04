@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 training = importlib.import_module("self-play-cycle")
-BASE = "https://parhelion-game.pages.dev/arena/"
+BASE = "https://parheliongame.xyz/arena/"
 ROOT = Path(__file__).resolve().parents[2] / "site/dist/public/arena"
 http = urllib.request.build_opener(training.NoRedirect())
 

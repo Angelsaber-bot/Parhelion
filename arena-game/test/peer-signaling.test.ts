@@ -6,9 +6,13 @@ describe('private Arena signaling', () => {
   it('keeps a random invitation in the URL fragment and points LAN invites at the public game', () => {
     const invite = createPeerInvite();
     expect(validPeerInvite(invite)).toBe(true);
-    const link = new URL(peerInviteUrl(invite, new URL('http://localhost:4173/arena/?other=123')));
-    expect(link.href).toBe('https://parhelion-game.pages.dev/arena/#peer=' + invite);
-    expect(link.search).toBe('');
+    for (const origin of ['https://parheliongame.xyz', 'https://parhelion-game.pages.dev', 'http://localhost:4173']) {
+      const link = new URL(peerInviteUrl(invite, new URL('/arena/?other=123', origin)));
+      expect(link.href).toBe('https://parheliongame.xyz/arena/#peer=' + invite);
+    }
+    const warmup = new URL(peerInviteUrl(invite, new URL('https://parheliongame.xyz'), 'sakura'));
+    expect(warmup.search).toBe('?map=sakura');
+    expect(warmup.hash).toBe('#peer=' + invite);
   });
 
   it('requires a host and forwards only roles, SDP and ICE between the host and a chosen guest', () => {

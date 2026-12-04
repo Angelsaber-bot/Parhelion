@@ -19,7 +19,7 @@ import type { MatchRecord } from '../../shared/weaponStats.ts';
 export interface Session {
   readonly id: string;
   readonly online: boolean;
-  readonly transport?: 'peer-host' | 'peer';
+  readonly transport?: 'peer-host' | 'peer' | 'peer-relay';
   readonly map: ArenaMap;
   /** The room's map id when the server chose it (a private room keeps its first player's map). */
   readonly mapId?: string;

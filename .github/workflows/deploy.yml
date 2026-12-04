@@ -79,6 +79,15 @@ jobs:
           npm test -- --maxWorkers=2 test/server.test.ts test/worker-protocol.test.ts
           test/session-rematch.test.ts test/colyseus-session-lifecycle.test.ts
           test/spawn-protection-network.test.ts test/chapter-network-qa.test.ts
+          test/peer-signaling.test.ts test/peer-session.test.ts test/peer-relay.test.mjs
+      - name: Play a private match in two Chromium clients
+        if: steps.scope.outputs.worker == 'true'
+        working-directory: arena-game
+        timeout-minutes: 4
+        run: |
+          npm install --prefix "$RUNNER_TEMP/peer-browser" --no-save --no-audit --no-fund playwright-core@1.62.1
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
+            CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/peer-browser.mjs
       - name: Check the build points at the public Arena server
         run: grep -rqF "$ARENA_URL" site/dist/public/arena
 

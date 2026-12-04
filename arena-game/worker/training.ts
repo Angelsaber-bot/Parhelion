@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_TRAINING_BODY, newTrainingCheckpoint, parseTrainingBatch, trainArenaBatch, type TrainingBatch, type TrainingCheckpoint } from '../shared/trainingData.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
+import { ARENA_PUBLIC_ORIGIN } from '../shared/peerInvite.ts';
 import { parseExplorationModel } from '../shared/exploration.ts';
 import { NEURAL_POLICY_VERSION, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
 import type { Env } from './index.ts';
@@ -52,7 +53,7 @@ async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
 }
-const PUBLIC_ORIGIN = 'https://parhelion-game.pages.dev';
+const PUBLIC_ORIGINS = new Set([ARENA_PUBLIC_ORIGIN, 'https://parhelion-game.pages.dev']);
 const PUBLIC_TRAINER = 'parhelion-arena.lejiazhang-us.workers.dev';
 const RUN_STATES = ['training', 'evaluating', 'ready', 'error'] as const;
 type RunState = typeof RUN_STATES[number];
@@ -445,7 +446,7 @@ export function trainingStore(storage: DurableObjectNamespace<ArenaTraining>, ru
 }
 
 function allowedOrigin(origin: string): boolean {
-  if (origin === PUBLIC_ORIGIN) return true;
+  if (PUBLIC_ORIGINS.has(origin)) return true;
   try {
     const url = new URL(origin);
     return /^https?:$/.test(url.protocol) && /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(url.hostname);
@@ -550,6 +551,6 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
   let result: TrainingBatch | null = null;
   try { if (body) result = parseTrainingBatch(JSON.parse(body)); } catch { /* invalid JSON */ }
   if (!result) return new Response(null, { status: 400, headers });
-  const retain = (publicService && origin === PUBLIC_ORIGIN) || (!!corpusToken && local && localOrigin(origin));
+  const retain = (publicService && origin !== null && PUBLIC_ORIGINS.has(origin)) || (!!corpusToken && local && localOrigin(origin));
   return new Response(null, { status: await object.enqueue(result, retain) ? 202 : 429, headers });
 }

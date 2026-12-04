@@ -44,8 +44,18 @@ export class RoomCore {
     let team:Team|null=options.team==='A'||options.team==='B'?options.team:null;
     // Decide and validate the complete seat change before touching a running match.
     if(!team||(!m.hasRoom(team)&&!m.botOn(team))) {
-      team=m.autoTeam();
-      if(!team){const bot=m.botOn('A')??m.botOn('B');team=bot?m.slots.get(bot)!.info.team:null;}
+      // Bots yield their seats. Balance the humans, including when both teams already have bots.
+      const free = { ...TEAM_CAPACITY[this.layout] };
+      const heroTaken = { A: false, B: false };
+      for (const slot of m.slots.values()) {
+        if (slot.info.bot) continue;
+        free[slot.info.team]--;
+        if (this.layout === '2v2' && slot.state.char === char) heroTaken[slot.info.team] = true;
+      }
+      if (!free.A && !free.B) throw new Error('Room is full');
+      const preferred = free.A >= free.B ? 'A' : 'B';
+      const other = preferred === 'A' ? 'B' : 'A';
+      team = heroTaken[preferred] && free[other] > 0 && !heroTaken[other] ? other : preferred;
     }
     if(!team)throw new Error('Room is full');
     const duplicate=this.layout==='2v2'?[...m.slots.values()].find(s=>s.info.team===team&&s.state.char===char):undefined;

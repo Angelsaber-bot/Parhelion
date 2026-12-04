@@ -2,6 +2,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { assignRoom, reportRoom, ROOM_STALE_MS, type OpenRoom } from '../worker/lobbyRooms.ts';
 import { newRoomCode, normalizeRoomCode, RULES_VERSION } from '../shared/protocol.ts';
 import { joinOnline } from '../src/network/session.ts';
+import { RoomCore } from '../shared/room.ts';
+import { CONTENT_MANIFEST } from '../shared/manifest.ts';
+
+it.each([false, true])('seats two automatic players using the same hero on opposite teams (bots=%s)', bots => {
+  const room = new RoomCore({ layout: '2v2', bots });
+  const opts = { team: 'auto' as const, char: 0, rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST };
+  room.join('host', opts);
+  room.join('friend', opts);
+  expect(room.match.slots.get('host')?.info.team).toBe('A');
+  expect(room.match.slots.get('friend')?.info.team).toBe('B');
+  expect(() => room.join('third', opts)).toThrow(/Hero already selected/);
+  expect(room.match.slots.has('third')).toBe(false);
+});
 
 describe('quick match', () => {
   let n = 0; const id = () => `r${++n}`;

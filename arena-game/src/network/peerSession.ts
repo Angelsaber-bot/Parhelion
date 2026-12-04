@@ -2,66 +2,92 @@ import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
 import { DT, TEAM_CAPACITY, TICK_HZ } from '../../shared/content.ts';
 import { assertContentManifest, CONTENT_MANIFEST } from '../../shared/manifest.ts';
 import type { ImmediateDamage, Snapshot } from '../../shared/match.ts';
-import { MAX_SIGNAL_BYTES, peerSignalUrl, validPeerInvite } from '../../shared/peerInvite.ts';
+import { MAX_SIGNAL_BYTES, PEER_GAME_BYTES, peerSignalUrl, validPeerInvite } from '../../shared/peerInvite.ts';
 import { assertRulesVersion, RULES_VERSION, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
 import { RoomCore } from '../../shared/room.ts';
 import { sendInputBatches, startRoomRtt, type Session } from './session.ts';
 
 const CHANNEL = 'parhelion-arena';
-const MAX_GAME_BYTES = 64 * 1024;
 const MAX_BUFFERED_BYTES = 256 * 1024;
+const DIRECT_WAIT_MS = 5_000;
+const JOIN_WAIT_MS = 25_000;
 
 type Message = { t: string; d?: unknown };
 type SignalMessage =
-  | { kind: 'ready'; id: string; host: string }
-  | { kind: 'guest' | 'left'; id: string }
+  | { kind: 'waiting' }
+  | { kind: 'ready'; id: string; host: string; directOnly?: boolean }
+  | { kind: 'guest' | 'left'; id: string; directOnly?: boolean }
   | { kind: 'description'; from: string; data: RTCSessionDescriptionInit }
   | { kind: 'candidate'; from: string; data: RTCIceCandidateInit }
+  | { kind: 'use-relay'; from: string }
+  | { kind: 'game'; from: string; data: string }
   | { kind: 'error'; message: string };
 interface Peer {
-  pc: RTCPeerConnection;
+  route: 'negotiating' | 'direct' | 'requesting' | 'relay';
+  pc?: RTCPeerConnection;
   channel?: RTCDataChannel;
+  welcome?: ServerMessages['welcome'];
   candidates: RTCIceCandidateInit[];
   incoming: Promise<void>;
-  disconnect?: ReturnType<typeof setTimeout>;
+  timer?: ReturnType<typeof setTimeout>;
+  signalGone?: boolean;
+  directOnly?: boolean;
+  rematchPending?: boolean;
 }
 
 function parseMessage(raw: unknown): Message | undefined {
-  if (typeof raw !== 'string' || raw.length > MAX_GAME_BYTES) return;
+  if (typeof raw !== 'string' || raw.length > PEER_GAME_BYTES) return;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && 't' in parsed && typeof parsed.t === 'string') return parsed as Message;
   } catch { /* discard malformed data */ }
 }
 
-export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean, signal: AbortSignal): Promise<Session> {
+export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean, signal: AbortSignal, onWaitingForHost?: (waiting: boolean) => void): Promise<Session> {
   signal.throwIfAborted();
   if (!validPeerInvite(invite)) return Promise.reject(new Error('Invalid direct invitation.'));
-  if (typeof RTCPeerConnection === 'undefined') return Promise.reject(new Error('This browser does not support WebRTC.'));
   const joinOptions = { ...opts, room: undefined, rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST, fastFeedback: true, immediateDamage: true };
   // Host authority reuses the same fixed-step simulation and input validation as a public room.
   const core = hosting ? new RoomCore(joinOptions) : undefined;
   const cap = TEAM_CAPACITY[opts.layout];
   const ws = new WebSocket(peerSignalUrl(invite, hosting, cap.A + cap.B));
   const peers = new Map<string, Peer>();
-  let localId = '', hostId = '', guestSeated = false;
+  let localId = '', hostId = '';
+  let waitingForHost = false, signalingClosed = false;
   let session: Session | undefined, closed = false, closeReason: string | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
   let rtt: ReturnType<typeof startRoomRtt> | undefined;
 
   return new Promise<Session>((resolve, reject) => {
-    const timeout = setTimeout(() => finish(new Error('Direct connection timed out. Confirm the host is online, or switch to the public room.')), 25_000);
+    const joinTimeout = () => setTimeout(() => finish(new Error('The private room connection timed out. Reopen the invitation to try again.')), JOIN_WAIT_MS);
+    let timeout = joinTimeout();
     const abort = () => finish(signal.reason);
     signal.addEventListener('abort', abort, { once: true });
+
+    function stopDirect(peer: Peer) {
+      if (peer.channel) {
+        peer.channel.onopen = peer.channel.onmessage = peer.channel.onclose = peer.channel.onerror = null;
+        peer.channel.close();
+        peer.channel = undefined;
+      }
+      if (peer.pc) {
+        peer.pc.onconnectionstatechange = peer.pc.onicecandidate = peer.pc.ondatachannel = null;
+        peer.pc.close();
+        peer.pc = undefined;
+      }
+      peer.candidates.length = 0;
+    }
 
     function drop(id: string, reason: string) {
       const peer = peers.get(id);
       if (!peer) return;
       peers.delete(id);
-      clearTimeout(peer.disconnect);
-      peer.channel?.close();
-      peer.pc.close();
-      if (core) core.leave(id);
+      clearTimeout(peer.timer);
+      stopDirect(peer);
+      if (core) {
+        core.leave(id);
+        if (signalingClosed && !peers.size && !closed) finish(new Error('The private room connection closed.'));
+      }
       else if (!closed) finish(new Error(reason));
     }
 
@@ -79,16 +105,51 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       else if (closeReason) session.onClose(closeReason);
     }
 
-    function sendSignal(to: string, kind: 'description' | 'candidate', data: unknown) {
-      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ to, kind, data }));
+    function sendSignal(to: string, kind: 'description' | 'candidate' | 'use-relay' | 'game', data?: unknown) {
+      if (ws.readyState !== WebSocket.OPEN) return false;
+      try { ws.send(JSON.stringify({ to, kind, data })); return true; }
+      catch { return false; }
+    }
+
+    function requestRelay(id: string) {
+      const peer = peers.get(id);
+      if (!peer || peer.route === 'relay' || peer.route === 'requesting') return;
+      peer.route = 'requesting';
+      clearTimeout(peer.timer);
+      if (peer.directOnly || peer.signalGone || !sendSignal(id, 'use-relay')) {
+        drop(id, peer.directOnly ? 'Both players must refresh Arena to use this network route.' : 'The private room connection closed.');
+        return;
+      }
+      peer.timer = setTimeout(() => drop(id, 'The private room relay did not respond.'), DIRECT_WAIT_MS);
     }
 
     function transmit(id: string, type: string, data?: unknown) {
-      const channel = peers.get(id)?.channel;
-      if (channel?.readyState !== 'open') return;
-      if (channel.bufferedAmount > MAX_BUFFERED_BYTES) { drop(id, 'Direct connection stalled.'); return; }
-      try { channel.send(JSON.stringify({ t: type, d: data })); }
-      catch { drop(id, 'Direct connection closed.'); }
+      const peer = peers.get(id);
+      if (!peer) return;
+      const frame = JSON.stringify({ t: type, d: data });
+      if (frame.length > PEER_GAME_BYTES) return;
+      if (peer.route === 'relay') {
+        // Drop transient gameplay while a busy socket drains, reserving bounded space for control frames.
+        if (ws.bufferedAmount > MAX_BUFFERED_BYTES) {
+          if (type !== 'join' && type !== 'welcome' && type !== 'error' && type !== 'rematch') return;
+          if (ws.bufferedAmount > MAX_BUFFERED_BYTES + PEER_GAME_BYTES) {
+            finish(new Error('The private room relay stopped draining.'));
+            return;
+          }
+        }
+        if (!sendSignal(id, 'game', frame)) finish(new Error('The private room relay closed.'));
+        return;
+      }
+      if (peer.route !== 'direct') {
+        if (type === 'rematch') peer.rematchPending = true;
+        return;
+      }
+      const channel = peer.channel;
+      if (channel?.readyState === 'open' && channel.bufferedAmount <= MAX_BUFFERED_BYTES) {
+        try { channel.send(frame); return; } catch { /* try the private room relay */ }
+      }
+      if (type === 'rematch') peer.rematchPending = true;
+      requestRelay(id);
     }
 
     function startAuthority() {
@@ -123,7 +184,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       session = {
         id: welcome.id,
         online: true,
-        transport: host ? 'peer-host' : 'peer',
+        get transport() { return host ? 'peer-host' : peers.get(hostId)?.route === 'relay' ? 'peer-relay' : 'peer'; },
         hasInputQueueDepth: welcome.inputQueueDepth === true,
         map: getMap(welcome.map),
         mapId: mapIdOf(welcome.map),
@@ -138,6 +199,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
         setPaused() {},
       };
       clearTimeout(timeout);
+      if (!host) clearTimeout(peers.get(hostId)?.timer);
       if (host) startAuthority();
       else rtt = startRoomRtt(token => transmit(hostId, 'ping', token), ms => session?.onRoomRtt?.(ms));
       resolve(session);
@@ -147,12 +209,20 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       const msg = parseMessage(raw);
       if (!msg || closed) return;
       if (core) {
+        const peer = peers.get(id);
+        if (!peer) return;
+        // A route change can lose the first welcome after the host has already assigned the seat.
+        if (msg.t === 'join' && peer.welcome) { transmit(id, 'welcome', peer.welcome); return; }
         if (!core.match.slots.has(id)) {
           if (msg.t !== 'join' || typeof msg.d !== 'object' || msg.d === null) { drop(id, 'Invalid join.'); return; }
-          try { transmit(id, 'welcome', core.join(id, msg.d as JoinOptions)); }
+          try {
+            peer.welcome = core.join(id, msg.d as JoinOptions);
+            transmit(id, 'welcome', peer.welcome);
+          }
           catch (error) {
             transmit(id, 'error', (error as Error).message);
-            setTimeout(() => drop(id, 'The host could not seat this player.'), 500);
+            clearTimeout(peer.timer);
+            peer.timer = setTimeout(() => drop(id, 'The host could not seat this player.'), 500);
           }
           return;
         }
@@ -177,84 +247,124 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
     }
 
     function attach(id: string, peer: Peer, channel: RTCDataChannel) {
-      if (channel.label !== CHANNEL || peer.channel) { channel.close(); return; }
+      if (channel.label !== CHANNEL || peer.channel || peer.route !== 'negotiating') { channel.close(); return; }
       peer.channel = channel;
-      channel.onmessage = event => receive(id, event.data);
-      channel.onclose = channel.onerror = () => drop(id, 'Direct link closed. You can reconnect from the lobby or use the public room.');
+      channel.onmessage = event => { if (peer.route === 'direct') receive(id, event.data); };
+      channel.onclose = channel.onerror = () => requestRelay(id);
       const enter = () => {
-        if (!hosting && !guestSeated) { guestSeated = true; transmit(id, 'join', joinOptions); }
+        if (peer.route !== 'negotiating') return;
+        peer.route = 'direct';
+        if (hosting) clearTimeout(peer.timer);
+        else transmit(id, 'join', joinOptions);
       };
       channel.onopen = enter;
       if (channel.readyState === 'open') enter();
     }
 
-    function create(id: string) {
-      // STUN discovers public ICE candidates. No TURN server is configured.
-      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
-      const peer: Peer = { pc, candidates: [], incoming: Promise.resolve() };
+    function create(id: string, directOnly = false) {
+      const peer: Peer = { route: 'negotiating', candidates: [], incoming: Promise.resolve(), directOnly };
       peers.set(id, peer);
+      peer.timer = setTimeout(() => requestRelay(id), directOnly ? JOIN_WAIT_MS : DIRECT_WAIT_MS);
+      try {
+        peer.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
+      } catch {
+        requestRelay(id);
+        return;
+      }
+      const pc = peer.pc;
       pc.onicecandidate = ({ candidate }) => {
         if (candidate) sendSignal(id, 'candidate', candidate.toJSON());
       };
       pc.onconnectionstatechange = () => {
-        clearTimeout(peer.disconnect);
-        if (pc.connectionState === 'disconnected') peer.disconnect = setTimeout(() => drop(id, 'Direct link lost.'), 8_000);
-        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop(id, 'Direct connection unavailable on this route. Use the public room.');
+        if (peer.route === 'direct' && (hosting || session)) {
+          clearTimeout(peer.timer);
+          if (pc.connectionState === 'disconnected') peer.timer = setTimeout(() => requestRelay(id), 2_000);
+        }
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') requestRelay(id);
       };
       pc.ondatachannel = (event) => {
         if (hosting) event.channel.close();
         else attach(id, peer, event.channel);
       };
-      return peer;
+      if (hosting) {
+        try {
+          attach(id, peer, pc.createDataChannel(CHANNEL));
+          peer.incoming = (async () => {
+            await pc.setLocalDescription(await pc.createOffer());
+            if (peer.pc === pc) sendSignal(id, 'description', pc.localDescription);
+          })().catch(() => { if (peer.pc === pc) requestRelay(id); });
+        } catch { requestRelay(id); }
+      }
     }
 
     ws.onmessage = event => {
-      if (closed || typeof event.data !== 'string' || event.data.length > MAX_SIGNAL_BYTES + 512) return;
+      if (closed || typeof event.data !== 'string' || event.data.length > PEER_GAME_BYTES * 2 + 512) return;
       let msg: SignalMessage;
       try { msg = JSON.parse(event.data); } catch { return; }
+      if (!msg || (msg.kind !== 'game' && event.data.length > MAX_SIGNAL_BYTES + 512)) return;
       if (msg.kind === 'error') { finish(new Error(msg.message)); return; }
-      if (msg.kind === 'ready' && !localId) {
+      if (msg.kind === 'waiting' && !hosting && !localId && !waitingForHost) {
+        waitingForHost = true;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => finish(new Error('The host has not opened this private room. Ask them to press Start, then reopen the invitation.')), 92_000);
+        onWaitingForHost?.(true);
+      } else if (msg.kind === 'ready' && !localId) {
         localId = msg.id; hostId = msg.host;
+        if (waitingForHost) {
+          waitingForHost = false;
+          clearTimeout(timeout);
+          timeout = joinTimeout();
+          onWaitingForHost?.(false);
+        }
         try {
           if (core) connected(core.join(localId, joinOptions));
-          else create(hostId);
+          else create(hostId, msg.directOnly);
         } catch (error) { finish(error); }
       } else if (msg.kind === 'guest' && hosting && !peers.has(msg.id)) {
-        const guestId = msg.id;
-        try {
-          const peer = create(guestId);
-          attach(guestId, peer, peer.pc.createDataChannel(CHANNEL));
-          peer.incoming = (async () => {
-            await peer.pc.setLocalDescription(await peer.pc.createOffer());
-            sendSignal(guestId, 'description', peer.pc.localDescription);
-          })().catch(() => drop(guestId, 'Could not offer a direct connection.'));
-        } catch { drop(guestId, 'Could not create a direct connection.'); }
+        create(msg.id, msg.directOnly);
+      } else if (msg.kind === 'use-relay') {
+        const peer = peers.get(msg.from);
+        if (!peer || peer.route === 'relay') return;
+        peer.route = 'relay';
+        clearTimeout(peer.timer);
+        if (!hosting && !session) transmit(msg.from, 'join', joinOptions);
+        if (peer.rematchPending) { peer.rematchPending = false; transmit(msg.from, 'rematch'); }
+        stopDirect(peer);
+      } else if (msg.kind === 'game') {
+        if (peers.get(msg.from)?.route === 'relay') receive(msg.from, msg.data);
       } else if (msg.kind === 'left' && hosting) {
         const peer = peers.get(msg.id);
-        if (peer?.channel?.readyState !== 'open') drop(msg.id, 'Guest left the direct room.');
+        if (peer?.route === 'direct' && peer.channel?.readyState === 'open') peer.signalGone = true;
+        else drop(msg.id, 'Guest left the private room.');
       } else if (msg.kind === 'candidate' || msg.kind === 'description') {
         const peer = peers.get(msg.from);
         if (!peer) return;
         peer.incoming = peer.incoming.then(async () => {
           if (peers.get(msg.from) !== peer) return;
           const { pc } = peer;
+          if (!pc || peer.route === 'relay' || peer.route === 'requesting') return;
           if (msg.kind === 'candidate') {
-            if (pc.remoteDescription) await pc.addIceCandidate(msg.data);
+            if (pc.remoteDescription) await pc.addIceCandidate(msg.data).catch(() => {});
             else if (peer.candidates.length < 64) peer.candidates.push(msg.data);
             return;
           }
           if (pc.remoteDescription) return;
           await pc.setRemoteDescription(msg.data);
-          for (const candidate of peer.candidates.splice(0)) await pc.addIceCandidate(candidate);
+          for (const candidate of peer.candidates.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
           if (!hosting) {
             await pc.setLocalDescription(await pc.createAnswer());
-            sendSignal(hostId, 'description', pc.localDescription);
+            if (peer.pc === pc) sendSignal(hostId, 'description', pc.localDescription);
           }
-        }).catch(() => drop(msg.from, 'WebRTC negotiation failed. Use the public room.'));
+        }).catch(() => requestRelay(msg.from));
       }
     };
     ws.onerror = ws.onclose = () => {
-      if (!session || hosting) finish(new Error('Direct room signaling closed. Start your private room again, or use the public room.'));
+      signalingClosed = true;
+      for (const [id, peer] of peers) {
+        if (peer.route === 'direct' && peer.channel?.readyState === 'open') peer.signalGone = true;
+        else drop(id, 'The private room relay closed.');
+      }
+      if (!session || !peers.size) finish(new Error('Private room signaling closed. Reopen the invitation to try again.'));
     };
   });
 }

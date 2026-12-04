@@ -17,20 +17,26 @@ async function check(name, fn) {
   catch (error) { results.push({ name, passed: false, error: String(error), pageErrors: errors }); }
   finally { await page.close(); }
 }
-await check('gallery fetches only selected art; closes during loading and reopens safely', async (page) => {
-  const requests = []; page.on('request', (r) => { if (/weapons.*\.glb|0[1-8]_.*\.glb/.test(r.url())) requests.push(r.url()); });
-  await page.goto(arena + '?low'); await page.waitForSelector('#armory');
-  assert.equal(requests.length, 0);
-  await page.click('#armory'); await page.waitForFunction(() => document.querySelector('#art-status')?.textContent.includes('40,360'));
-  assert.equal(requests.length, 1);
+await check('lobby preloads equipped art and the gallery loads other models when selected', async (page) => {
+  const models = new Set();
+  page.on('request', request => {
+    const file = new URL(request.url()).pathname.match(/\/(0[1-8])_[^/]+\.glb$/);
+    if (file) models.add(file[1]);
+  });
+  await page.goto(arena + '?low');
+  await page.waitForSelector('#preload-status[data-stage="ready"]', { timeout: 120000 });
+  assert.deepEqual([...models].sort(), ['01', '03', '06']);
+  const galleryReady = () => page.waitForSelector('#armory-dialog[aria-busy="false"] #art-equip:enabled');
+  await page.click('#armory'); await galleryReady();
+  assert.equal(models.size, 3);
   for (const id of ['firefly', 'afterglow', 'meridian', 'longnight', 'refract', 'meteor', 'faultline']) {
     await page.click(`[data-art="${id}"]`);
-    await page.waitForFunction(() => document.querySelector('#art-status')?.textContent.includes('三角形'));
+    await galleryReady();
   }
-  assert.equal(requests.length, 8); assert.match(await page.textContent('#art-info'), /可在大厅对应配装槽装备/);
+  assert.equal(models.size, 8);
   await page.keyboard.press('Escape'); assert.equal(await page.locator('#armory-dialog').count(), 0);
   await page.click('#armory'); await page.click('[data-art="longnight"]'); await page.click('#armory-close');
-  await page.click('#armory'); await page.waitForFunction(() => document.querySelector('#art-status')?.textContent.includes('三角形'));
+  await page.click('#armory'); await galleryReady();
   await page.screenshot({ path: output + '/armory.png' });
 });
 await check('Arena equipped models, FPS ADS, scope reset and weapon-switch interruption', async (page) => {

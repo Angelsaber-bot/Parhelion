@@ -12,9 +12,10 @@ const mocks:Record<string,string>={
  'scene.ts':`export class ArenaScene { prepareLoadout(indices,skins){window.__qa.warm.push({indices,skins})} setQuality(value){window.__qa.graphics.push(value)}loadMap(id){return window.__qa.loadMap(id)}setView(){}render(){}disposeCombatEffects(){} }`,
  'game.ts':`export class Game { constructor(session){window.__qa.games++;if(window.__qa.throwGame)throw Error('view construction failed');this.session=session}stop(){this.session.close()}setPaused(){} }`,
  'session.ts':`export function startRange(){throw Error('unexpected training range start')}export function startOffline(opts){window.__qa.offline++;window.__qa.offlineInputs.push(opts);return window.__qa.session(opts)}export function joinOnline(url,opts){return window.__qa.join(url,opts)}`,
+ 'peerSession.ts':`export function joinPeerRoom(opts,invite,hosting){return window.__qa.join(hosting?'peer-host':'peer-guest',opts)}`,
  'audio.ts':`export const sfx={unlock(){}}`, 'armory.ts':`export function openArmory(options){window.__qa.armory=options}`,
 };
-const bundle=build({entryPoints:[resolve(root,'src/main.ts')],bundle:true,write:false,format:'iife',define:{'import.meta.url':'"http://localhost/arena-game/src/main.ts"'},platform:'browser',target:'es2022',loader:{'.webp':'dataurl','.css':'empty'},plugins:[arenaAssetStub,arenaHeroStub,{name:'startup-boundaries',setup(b){b.onResolve({filter:/^\.\/(?:(?:rendering|network|weapons)\/)?(scene|game|session|audio|armory)\.ts$/},a=>({path:a.path.split('/').at(-1)!,namespace:'startup-boundary'}));b.onLoad({filter:/.*/,namespace:'startup-boundary'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
+const bundle=build({entryPoints:[resolve(root,'src/main.ts')],bundle:true,write:false,format:'iife',define:{'import.meta.url':'"http://localhost/arena-game/src/main.ts"'},platform:'browser',target:'es2022',loader:{'.webp':'dataurl','.css':'empty'},plugins:[arenaAssetStub,arenaHeroStub,{name:'startup-boundaries',setup(b){b.onResolve({filter:/^\.\/(?:(?:rendering|network|weapons)\/)?(scene|game|session|peerSession|audio|armory)\.ts$/},a=>({path:a.path.split('/').at(-1)!,namespace:'startup-boundary'}));b.onLoad({filter:/.*/,namespace:'startup-boundary'},a=>({contents:mocks[a.path],loader:'js'}));}}]});
 function deferred(){let resolve!:(value?:any)=>void,reject!:(error:Error)=>void;const promise=new Promise<any>((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject};}
 async function boot(saved:unknown={name:'Startup QA'},path='/'){
  const dom=new JSDOM(readFileSync(resolve(root,'index.html'),'utf8'),{url:new URL(path,'https://arena.test/').href,pretendToBeVisual:true,runScripts:'outside-only'}),w=dom.window,d=w.document;
@@ -27,11 +28,86 @@ async function boot(saved:unknown={name:'Startup QA'},path='/'){
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  w.eval((await bundle).outputFiles[0].text);
- const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()};
+ const flush=()=>new Promise<void>(done=>setImmediate(done));
  const click=(selector:string)=>{const el=d.querySelector<HTMLButtonElement>(selector);assert.ok(el,`missing ${selector}`);el.click()};
  const language=d.querySelector<HTMLSelectElement>('.parhelion-language select')!;language.value='en';language.dispatchEvent(new w.Event('change',{bubbles:true}));
  return{dom,w,d,qa,flush,click};
 }
+test('a shared room link opens Online and joins its normalized code with Enter', async () => {
+  const h = await boot(undefined, '/arena/?room=ab-cde');
+  try {
+    const input = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    assert.ok(h.d.body.classList.contains('online'));
+    assert.equal(input.value, 'ABCDE');
+    h.qa.maps[0].task.resolve();
+    input.dispatchEvent(new h.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await h.flush();
+    assert.equal(h.qa.joins.length, 1);
+    assert.equal(h.qa.joins[0].opts.room, 'ABCDE');
+  } finally { h.dom.window.close(); }
+});
+test('an invited player initially joins on auto and retains a chosen online team across mode and language changes', async () => {
+  const invite = 'a'.repeat(32);
+  const h = await boot(undefined, '/arena/#peer=' + invite);
+  try {
+    const team = h.d.querySelector<HTMLSelectElement>('#team')!;
+    assert.equal(team.value, 'auto');
+    h.qa.maps[0].task.resolve();
+    h.click('#play');
+    await h.flush();
+    assert.equal(h.qa.joins[0].url, 'peer-guest');
+    assert.equal(h.qa.joins[0].opts.team, 'auto');
+    h.click('#cancel-start');
+    team.value = 'B';
+    team.dispatchEvent(new h.w.Event('change'));
+    h.click('[data-mode="offline"]');
+    assert.equal(team.value, 'A');
+    h.click('[data-mode="online"]');
+    const locale = h.d.querySelector<HTMLSelectElement>('.parhelion-language select')!;
+    locale.value = 'zh';
+    locale.dispatchEvent(new h.w.Event('change'));
+    assert.equal(team.value, 'B');
+  } finally { h.dom.window.close(); }
+});
+test('Join requires a code, Create generates one and Quick match discards any previous code', async () => {
+  const h = await boot(undefined, '/arena/?mode=online');
+  try {
+    const input = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    h.qa.maps[0].task.resolve();
+    for (const value of ['', '00000']) {
+      input.value = value;
+      h.click('#room-join');
+      await h.flush();
+      assert.equal(h.d.activeElement, input);
+      assert.equal(input.getAttribute('aria-invalid'), 'true');
+      assert.equal(h.qa.joins.length, 0);
+    }
+    h.click('#room-new');
+    await h.flush();
+    assert.match(h.qa.joins[0].opts.room, /^[A-HJ-NP-Z2-9]{5}$/);
+    assert.equal(h.qa.joins[0].opts.room, input.value);
+    h.click('#cancel-start');
+    h.click('#room-quick');
+    await h.flush();
+    assert.equal(input.value, '');
+    assert.equal(h.qa.joins[1].opts.room, undefined);
+  } finally { h.dom.window.close(); }
+});
+test('opening the lobby prepares match assets before Start and entering uses the selected preparation',async()=>{
+ const h=await boot(undefined,'/arena/?map=blackflag');
+ try{
+  assert.equal(h.qa.maps[0].id,'blackflag');
+  assert.equal(h.qa.games,0);
+  h.qa.maps[0].task.resolve();await h.flush();
+  assert.equal(h.qa.warm.length,1);
+  assert.equal(h.d.getElementById('preload-status')!.textContent,'Match assets ready');
+  h.click('[data-id="camlann"]');assert.equal(h.qa.maps[1].id,'camlann');
+  h.qa.maps[1].task.resolve();await h.flush();
+  assert.equal(h.qa.warm.length,2);
+  h.click('#play');await h.flush();
+  assert.equal(h.qa.games,1);assert.equal(h.qa.maps.length,2);assert.equal(h.qa.warm.length,2);
+ }finally{h.dom.window.close()}
+});
 test('Arena offers the regional same-tab return after switching maps, while a standalone visit omits it',async()=>{
  const h=await boot(undefined,'/arena/?mode=offline&map=frostcourt&from=world&station=arena_echo_winter');
  try{
@@ -127,8 +203,8 @@ for(const mode of['offline','online'])test(`production ${mode} startup snapshots
  const change=(selector:string,value:string)=>{const el=h.d.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);el.value=value;el.dispatchEvent(new h.w.Event('change',{bubbles:true}));};
  assert.equal(h.d.querySelectorAll('#wslots .wslot').length,3);assert.ok(h.d.getElementById('loadout')!.getAttribute('aria-label'));
  change('[data-slot="0"]','firefly');change('[data-slot="1"]','halo');change('[data-slot="2"]','hammer');
- change('#layout','1v2');change('#team','B');(h.d.getElementById('name')as HTMLInputElement).value='Selected fighter';
- h.click('[data-i="3"]');h.click('[data-id="blackflag"]');h.click(`[data-mode="${mode}"]`);
+ change('#layout','1v2');(h.d.getElementById('name')as HTMLInputElement).value='Selected fighter';
+ h.click('[data-i="3"]');h.click('[data-id="blackflag"]');h.click(`[data-mode="${mode}"]`);change('#team','B');
  const server=h.d.getElementById('server')as HTMLInputElement;server.value='ws://192.168.1.44:2567';(h.d.getElementById('bots')as HTMLInputElement).checked=true;
  const skinSnapshot:Record<number,number>={};for(const i of[3,2,7]){const select=h.d.querySelector<HTMLSelectElement>(`[data-w="${i}"]`)!;skinSnapshot[i]=Number(select.options[select.options.length-1].value);change(`[data-w="${i}"]`,String(skinSnapshot[i]));}
  const settings=(h.w as any).arena.controls.settings;assert.equal(settings.bind('weapon1','KeyI',true),null);assert.equal(h.d.querySelector('#wslots kbd')!.textContent,'I');

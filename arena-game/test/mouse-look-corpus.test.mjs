@@ -21,7 +21,7 @@ it('preserves measured, stationary and unavailable turns alongside executed angl
     const ns = { idFromName: name => name, get: () => object };
     const training = 'https://parhelion-arena.lejiazhang-us.workers.dev/training';
     const post = batch => trainingRequest(new Request(training, { method: 'POST', headers: {
-      origin: 'https://parhelion-game.pages.dev', 'content-type': 'application/json',
+      origin: 'https://parheliongame.xyz', 'content-type': 'application/json',
     }, body: JSON.stringify(batch) }), ns, secret);
     const batches = [], demo = new HumanDemo('aster', batch => batches.push(batch));
     const me = newPlayer('player', 'A', 0);

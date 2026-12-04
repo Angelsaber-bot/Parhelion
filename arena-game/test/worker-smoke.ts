@@ -118,9 +118,9 @@ async function verifyDirectSignaling() {
   const inbox = (seat: 'host' | 'guest') => {
     const endpoint = new URL(base);
     endpoint.searchParams.set('seat', seat);
-    const socket = new WebSocket(endpoint);
+    const socket = new WebSocket(endpoint, { origin: 'https://parheliongame.xyz' });
     sockets.push(socket);
-    const packets: { kind: string; id: string; host: string; from: string; data: { sdp: string } }[] = [];
+    const packets: { kind: string; id: string; host: string; from: string; data: string | { sdp: string } }[] = [];
     socket.on('message', raw => packets.push(JSON.parse(raw.toString())));
     socket.on('error', () => {}); // report failure via timed assertions without leaking invitation data
     return { socket, packets };
@@ -134,21 +134,32 @@ async function verifyDirectSignaling() {
     }
     throw new Error('P2P signaling missing ' + kind);
   }
-  const early = inbox('guest');
-  await packet(early.packets, 'error');
+  const guest = inbox('guest');
+  await packet(guest.packets, 'waiting');
   const host = inbox('host');
   const hostReady = await packet(host.packets, 'ready');
-  const guest = inbox('guest');
   const guestReady = await packet(guest.packets, 'ready');
   if (guestReady.host !== hostReady.id) throw new Error('P2P guest assigned another authority');
   await packet(host.packets, 'guest');
   host.socket.send(JSON.stringify({ to: guestReady.id, kind: 'description', data: { type: 'offer', sdp: 'smoke only' } }));
   const offer = await packet(guest.packets, 'description');
-  if (offer.from !== hostReady.id || offer.data.sdp !== 'smoke only') throw new Error('P2P offer did not reach intended guest');
+  if (offer.from !== hostReady.id || typeof offer.data !== 'object' || offer.data?.sdp !== 'smoke only') throw new Error('P2P offer did not reach intended guest');
+  guest.socket.send(JSON.stringify({ kind: 'use-relay', to: hostReady.id }));
+  const [atHost, atGuest] = await Promise.all([packet(host.packets, 'use-relay'), packet(guest.packets, 'use-relay')]);
+  if (atHost.from !== guestReady.id || atGuest.from !== hostReady.id) throw new Error('P2P relay selected the wrong seats');
+  const token = Math.floor(Math.random() * 0x7fffffff);
+  const ping = JSON.stringify({ t: 'ping', d: token });
+  guest.socket.send(JSON.stringify({ kind: 'game', to: hostReady.id, data: ping }));
+  const request = await packet(host.packets, 'game');
+  if (request.from !== guestReady.id || request.data !== ping) throw new Error('Guest packet did not reach its host over relay');
+  const pong = JSON.stringify({ t: 'pong', d: token });
+  host.socket.send(JSON.stringify({ kind: 'game', to: guestReady.id, data: pong }));
+  const response = await packet(guest.packets, 'game');
+  if (response.from !== hostReady.id || response.data !== pong) throw new Error('Host packet did not reach its guest over relay');
   const closed = new Promise<void>(resolve => guest.socket.once('close', () => resolve()));
   host.socket.close();
   await Promise.race([closed, wait(5000).then(() => { if (guest.socket.readyState !== WebSocket.CLOSED) throw new Error('P2P room did not close after the host left'); })]);
-  console.log('Public P2P signaling rendezvous, host identity, and disconnect passed.');
+  console.log('Custom-domain private room passed: WebRTC signaling, same-seat relay round trip, and host disconnect.');
 }
 
 try {

@@ -132,8 +132,8 @@ export default {
     }
     if (url.pathname === PEER_SIGNAL_PATH) {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
-      const invite = url.searchParams.get('invite'), seat = url.searchParams.get('seat');
-      if (!validPeerInvite(invite) || url.searchParams.get('v') !== PEER_SIGNAL_VERSION ||
+      const invite = url.searchParams.get('invite'), seat = url.searchParams.get('seat'), version = url.searchParams.get('v');
+      if (!validPeerInvite(invite) || (version !== '1' && version !== PEER_SIGNAL_VERSION) ||
           (seat !== 'host' && seat !== 'guest')) return new Response('invalid direct room', { status: 400 });
       // Reuse the in-memory relay binding with an isolated ID space. No Arena match runs in this object.
       return env.WORLD.get(env.WORLD.idFromName('arena-p2p:' + invite)).fetch(req);
@@ -387,8 +387,12 @@ export class WorldRoomDO extends DurableObject<Env> {
     const host = url.searchParams.get('seat') === 'host';
     const requested = Number(url.searchParams.get('capacity'));
     const capacity = requested === 3 || requested === 4 ? requested : 2;
-    try { signaling.add(id, host, capacity, data => socket.send(data), close); }
-    catch (error) { socket.send(JSON.stringify({ kind: 'error', message: (error as Error).message })); close(); }
+    try { signaling.add(id, host, capacity, data => socket.send(data), close, url.searchParams.get('v') !== '1'); }
+    catch (error) {
+      socket.send(JSON.stringify({ kind: 'error', message: (error as Error).message }));
+      close();
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
     const gone = () => { clearTimeout(expiry); signaling.remove(id); };
     const expiry = setTimeout(() => { gone(); close(); }, 2 * 60 * 60 * 1000);
     socket.addEventListener('message', event => { signaling.relay(id, event.data); });
