@@ -20,7 +20,7 @@ import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
 import { navFor } from '../../shared/botLocomotion.ts';
 import {
   createMatch, DEFAULT_REWARDS, retreatController, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
-  scriptedController, TICK, wrongWeapon, type MatchSpec, type Rewards,
+  scriptedController, spawnReviewModel, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
 import { readFileSync } from 'node:fs';
 
@@ -66,8 +66,8 @@ function newSeat(id: string, team: Team): Seat {
 }
 
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards,
-  drill: { ledgeTop: number | null } = { ledgeTop: null }): Controller {
-  const model = loadModel(path);
+  drill: { ledgeTop: number | null } = { ledgeTop: null }, spawnReview = false): Controller {
+  const model = spawnReviewModel(loadModel(path), spawnReview);
   const random = seededRandom(seed);
   let previousRouteCorrection: number | undefined;
   let current: { match: Match; me: PlayerState } | null = null;
@@ -304,7 +304,10 @@ function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerS
 function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | null, rewards: Rewards,
   learner: { kind: 'train' } | { kind: 'eval'; path: string; sample: boolean }) {
   const seats = new Map<string, Seat>();
-  const opponentModel = spec.opponent.kind === 'model' ? loadModel(spec.opponent.path) : null;
+  // A bounded slice of training rehearses the ordinary spawn observation used by the spawn audit. All other
+  // rollouts retain the candidate's lanes; evaluation always uses the supplied release unchanged.
+  const spawnReview = learner.kind === 'train' && spec.spawnReview === true;
+  const opponentModel = spec.opponent.kind === 'model' ? spawnReviewModel(loadModel(spec.opponent.path), spawnReview) : null;
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
   // Filled once the match is placed: the learners' controllers read it when they score climbing.
   const drill: { ledgeTop: number | null } = { ledgeTop: null };
@@ -317,7 +320,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     if (mine || spec.opponent.kind === 'self') {
       const seat = newSeat(id, team);
       seats.set(id, seat);
-      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards, drill);
+      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards, drill, spawnReview);
     }
     if (spec.opponent.kind === 'scripted') return scriptedController(spec.opponent.skill, seed);
     return frozenController(opponentModel!, seed, !!opponentStd, opponentStd);
@@ -519,6 +522,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     } else seat.flags[k] |= 4;
   }
   return { seats: [...seats.values()], result: { map: spec.map, layout: spec.layout, team: spec.team, opponent: spec.opponentName,
+    ...(spawnReview ? { spawnReview: true } : {}),
     ...(waiting ? { stationaryOpeningTicks } : {}),
     ...(sightline && !spec.encounter && !spec.ledge ? { sightlineStart: sightline.startKind, noticedWhileWaiting } : {}),
     margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,

@@ -95,6 +95,9 @@ jobs:
           # Long-range starts (30-60 m in sight): the in-sight curriculum otherwise stops at 28 m, so far sightings never
           # got practice (playtest: a far player is not looked at or shot at).
           flags+=(--observe-lanes 3 --match-memory --pursuit .3 --route 1 --lost-contact .12 --refind .15 --far-encounter .06)
+          # Keep ordinary spawn search in the curriculum while learning new routes. Each 21-match batch reserves
+          # six full spawn starts with shortest-route observations; other matches retain the released lane options.
+          flags+=(--spawn-review .25)
           # Release 4's restored slot head never tried a replacement in the matched wrong-weapon tests.
           release=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")
           if [[ "$release" == 4 ]]; then

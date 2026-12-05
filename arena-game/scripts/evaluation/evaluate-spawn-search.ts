@@ -169,12 +169,39 @@ export function summarizeSpawnTrials(trials: Trial[], rows: ReturnType<typeof pl
   return { score, ...stats, openingPairs: pairs, openingOverlap: pairs ? shared / pairs : null };
 }
 
-export function passesSpawnSearch(pilot: ReturnType<typeof assess>, rival: ReturnType<typeof assess>) {
+type SpawnSearchStats = Pick<ReturnType<typeof assess>,
+  'windows' | 'waitingTrials' | 'forwardMetersPerSecond' | 'reach' | 'stalled' | 'waitingAcquired'>;
+
+/** The exact release checks, with the values and boundaries needed to diagnose a rejected candidate.
+ * Per-map comparisons are diagnostic only; the release gate uses the pooled campaign statistics. */
+export function compareSpawnSearch(pilot: SpawnSearchStats, rival: SpawnSearchStats) {
   // The tolerance is one discovery in identical fixtures. Compare whole trials at the boundary.
-  const found = (stats: ReturnType<typeof assess>) => Math.round(stats.waitingAcquired * stats.waitingTrials);
-  return pilot.windows > 0 && rival.windows > 0 && pilot.waitingTrials > 0 && pilot.waitingTrials === rival.waitingTrials &&
-    pilot.forwardMetersPerSecond >= Math.max(0, rival.forwardMetersPerSecond - .1 * Math.abs(rival.forwardMetersPerSecond)) &&
-    pilot.reach >= .9 * rival.reach &&
-    pilot.stalled / pilot.windows <= rival.stalled / rival.windows + .05 &&
-    pilot.waitingAcquired > 0 && found(pilot) + 1 >= found(rival);
+  const found = (stats: SpawnSearchStats) => Math.round(stats.waitingAcquired * stats.waitingTrials);
+  const forwardMinimum = Math.max(0, rival.forwardMetersPerSecond - .1 * Math.abs(rival.forwardMetersPerSecond));
+  const reachMinimum = .9 * rival.reach;
+  const candidateStalls = pilot.stalled / pilot.windows, incumbentStalls = rival.stalled / rival.windows;
+  const stallMaximum = incumbentStalls + .05;
+  // Missing eligible windows remain failed checks; use null in the JSON instead of non-finite numbers.
+  const finite = (value: number) => Number.isFinite(value) ? value : null;
+  const checks = {
+    searchWindows: { candidate: pilot.windows, incumbent: rival.windows, minimumExclusive: 0,
+      passed: pilot.windows > 0 && rival.windows > 0 },
+    waitingTrials: { candidate: pilot.waitingTrials, incumbent: rival.waitingTrials, minimumExclusive: 0, mustMatch: true,
+      passed: pilot.waitingTrials > 0 && pilot.waitingTrials === rival.waitingTrials },
+    forwardMetersPerSecond: { candidate: pilot.forwardMetersPerSecond, incumbent: rival.forwardMetersPerSecond,
+      minimum: forwardMinimum, passed: pilot.forwardMetersPerSecond >= forwardMinimum },
+    reachMeters: { candidate: pilot.reach, incumbent: rival.reach,
+      minimum: reachMinimum, passed: pilot.reach >= reachMinimum },
+    lowDisplacementFraction: { candidate: finite(candidateStalls), incumbent: finite(incumbentStalls),
+      maximum: finite(stallMaximum), passed: candidateStalls <= stallMaximum },
+    stationaryFound: { candidate: found(pilot), incumbent: found(rival), minimum: found(rival) - 1,
+      candidateRate: pilot.waitingAcquired, requiresPositiveRate: true,
+      passed: pilot.waitingAcquired > 0 && found(pilot) + 1 >= found(rival) },
+  };
+  const failed = Object.entries(checks).filter(([, check]) => !check.passed).map(([name]) => name);
+  return { passed: failed.length === 0, failed, checks };
+}
+
+export function passesSpawnSearch(pilot: SpawnSearchStats, rival: SpawnSearchStats) {
+  return compareSpawnSearch(pilot, rival).passed;
 }

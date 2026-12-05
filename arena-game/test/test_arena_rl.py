@@ -28,6 +28,93 @@ class FakeWorker:
 
 
 class ArenaRlTest(unittest.TestCase):
+    def test_spawn_review_reserves_ordinary_starts_without_changing_the_drawn_matches(self):
+        league = rl.League({}, 0.)
+        league.add("normal", {"kind": "scripted", "skill": "normal"})
+        for curriculum in ({"smoke": 1.}, {"loadout": 1.}, {"ledge": 1.}, {"lost": 1., "far": 1.}):
+            base = rl.match_specs(random.Random(19), league, 21, 90, **curriculum)
+            specs = rl.match_specs(random.Random(19), league, 21, 90, spawn_review=.25, **curriculum)
+            self.assertEqual(sum(bool(s.get("spawnReview")) for s in specs), 6)
+            for before, after in zip(base, specs):
+                for key in ("map", "layout", "team", "clockStart", "seed", "opponent", "opponentName"):
+                    self.assertEqual(after[key], before[key])
+                if not after.get("spawnReview"):
+                    self.assertEqual(after, before)
+                    continue
+                self.assertFalse(after["encounter"])
+                self.assertEqual(after["seconds"], 90)
+                self.assertFalse(set(after) & {"smoke", "loadout", "ledge", "stationaryOpening", "sightlineEdge", "lostContact", "far"})
+
+    def test_spawn_review_is_bounded_and_repeatable(self):
+        league = rl.League({}, 1.)
+        for share in (0., .25, 1.):
+            first = rl.match_specs(random.Random(21), league, 21, 90, encounter=1., spawn_review=share)
+            again = rl.match_specs(random.Random(21), league, 21, 90, encounter=1., spawn_review=share)
+            self.assertEqual(first, again)
+            self.assertEqual(sum(bool(s.get("spawnReview")) for s in first), {0.: 0, .25: 6, 1.: 21}[share])
+        for invalid in (-.1, 1.1, float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                rl.match_specs(random.Random(1), league, 21, 90, spawn_review=invalid)
+
+    def test_mirrored_spawn_drills_review_the_same_shortest_route_observation(self):
+        specs = [{"map": "aster", "layout": "1v1", "team": "A", "seconds": 90, "encounter": False,
+                  "seed": i, "opponent": {"kind": "scripted", "skill": "normal"}} for i in range(21)]
+        for iteration in range(6):
+            batch = [dict(s) for s in specs]
+            rl.practice_spawn_pair(batch, iteration)
+            self.assertTrue(batch[0]["spawnReview"])
+            self.assertTrue(batch[1]["spawnReview"])
+            self.assertEqual(batch[0]["team"], "A")
+            self.assertEqual(batch[1]["team"], "B")
+            self.assertEqual({k: v for k, v in batch[0].items() if k != "team"},
+                             {k: v for k, v in batch[1].items() if k != "team"})
+            self.assertEqual(batch[2:], specs[2:])
+
+    def test_reserved_waiting_pairs_cover_every_map_and_side_even_with_all_self_play(self):
+        league = rl.League({}, 1.)
+        league.add("normal", {"kind": "scripted", "skill": "normal"})
+        covered = []
+        frostcourt = []
+        edges = []
+        for iteration in range(48):
+            rng = random.Random(100 + iteration)
+            specs = rl.match_specs(rng, league, 21, 90, smoke=1., spawn_review=.25)
+            before = [dict(s) for s in specs]
+            self.assertTrue(all(s["opponent"]["kind"] == "self" for s in specs))
+            rl.practice_spawn_pair(specs, iteration, review_league=league, rng=rng)
+            pair = [s for s in specs if s.get("spawnReview") and s.get("stationaryOpening")]
+            self.assertEqual(len(pair), 2)
+            self.assertEqual({s["team"] for s in pair}, {"A", "B"})
+            self.assertEqual({s["layout"] for s in pair}, {"1v1"})
+            self.assertEqual({s["opponent"]["kind"] for s in pair}, {"scripted"})
+            self.assertEqual({s["opponentName"] for s in pair}, {"normal"})
+            self.assertEqual({k: v for k, v in pair[0].items() if k != "team"},
+                             {k: v for k, v in pair[1].items() if k != "team"})
+            self.assertEqual(sum(bool(s.get("spawnReview")) for s in specs), 6)
+            self.assertEqual(sum(s["encounter"] for s in specs), 15)
+            self.assertEqual(sum(a != b for a, b in zip(before, specs)), 2)
+            for old, new in zip(before, specs):
+                if not old.get("spawnReview"):
+                    self.assertEqual(new, old)
+            covered.append(pair[0]["map"])
+            if pair[0]["map"] == "frostcourt":
+                frostcourt.append(iteration)
+                if "sightlineEdge" in pair[0]:
+                    edges.append((iteration, pair[0]["sightlineEdge"]))
+        for start in range(len(covered) - 9):
+            self.assertEqual(set(covered[start:start + 10]), set(rl.MAPS))
+        self.assertEqual(frostcourt, list(range(2, 48, 6)))
+        self.assertEqual(edges, [(14, "occluded"), (38, "visible")])
+
+    def test_small_positive_review_share_still_reserves_a_pair_when_the_batch_has_room(self):
+        league = rl.League({}, 1.)
+        league.add("normal", {"kind": "scripted", "skill": "normal"})
+        rng = random.Random(23)
+        specs = rl.match_specs(rng, league, 2, 90, smoke=1., spawn_review=.01)
+        rl.practice_spawn_pair(specs, 0, review_league=league, rng=rng)
+        self.assertTrue(all(s.get("spawnReview") and s.get("stationaryOpening") for s in specs))
+        self.assertEqual({s["team"] for s in specs}, {"A", "B"})
+
     def test_exported_weights_load_back_exactly(self):
         actor, model = rl.load_export(BUNDLED)
         again = actor.export(model["rulesVersion"], model["interval"], model.get("play"), digits=6, release=model.get("release"))

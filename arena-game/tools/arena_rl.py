@@ -456,7 +456,13 @@ class League:
     def pick(self, rng):
         if rng.random() < self.self_play:
             return "self", {"kind": "self"}
-        names = list(self.entries)
+        return self.pick_nonself(rng)
+
+    def pick_nonself(self, rng):
+        """Use the same PFSP distribution when a curriculum needs a distinct, controllable rival."""
+        names = [name for name, entry in self.entries.items() if entry["spec"]["kind"] != "self"]
+        if not names:
+            raise ValueError("the league has no non-self opponent for spawn review")
         weights = [(1. - self.win_rate(n) + .05) ** 2 * self.entries[n].get("weight", 1.) for n in names]
         name = rng.choices(names, weights)[0]
         return name, self.entries[name]["spec"]
@@ -475,7 +481,9 @@ class League:
         return {n: round(self.win_rate(n), 3) for n in self.entries}
 
 
-def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0., ledge=0., lost=0., far=0.):
+def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0., ledge=0., lost=0., far=0., spawn_review=0.):
+    if not 0 <= spawn_review <= 1:
+        raise ValueError("spawn_review must be between 0 and 1")
     specs = []
     for _ in range(count):
         name, opponent = league.pick(rng)
@@ -498,11 +506,45 @@ def match_specs(rng, league, count, seconds, encounter=0., smoke=0., loadout=0.,
                       **({"loadout": rng.choice(["sniper", "shotgun", "spareShotgun", "empty"])} if kit else {}),
                       **({"ledge": True, "stationaryOpening": True} if climb else {}),
                       **({"lostContact": True} if hide else {}), **({"far": True} if distant else {})})
+    # Reserve whole ordinary starts, rather than adding another chance after the encounter curricula. Keeping the
+    # drawn map, layout, equipment seed and opponent avoids turning review into a fixed-map script. These matches
+    # use the normal shortest-route observation; the other matches still learn the release's opening lanes.
+    review_count = min(count, max(2, math.ceil(count * spawn_review))) if spawn_review else 0
+    for index in rng.sample(range(count), review_count) if review_count else []:
+        spec = specs[index]
+        for key in ("smoke", "loadout", "ledge", "stationaryOpening", "sightlineEdge", "lostContact", "far"):
+            spec.pop(key, None)
+        spec.update(encounter=False, seconds=seconds, spawnReview=True)
     return specs
 
 
-def practice_spawn_pair(specs, iteration):
-    """Use at most one eighth of an existing rollout batch for mirrored starts on recurrent stall maps."""
+def practice_spawn_pair(specs, iteration, *, review_league=None, rng=None):
+    """Use two reserved review slots for a guaranteed waiting pair, or retain the older optional stall practice."""
+    if review_league is not None:
+        starts = [i for i, spec in enumerate(specs) if spec.get("spawnReview")]
+        if len(specs) < 2:
+            return
+        if len(starts) < 2 or rng is None:
+            raise ValueError("spawn review needs two reserved starts and a random generator")
+        first, second = starts[:2]
+        name, opponent = review_league.pick_nonself(rng)
+        # Preserve the existing Frostcourt stationary cadence (iteration 2 mod 6), including its two edge drills.
+        # Rotate the other five slots over every other map. Any ten consecutive iterations cover all nine maps.
+        if iteration % 6 == 2:
+            name_map = "frostcourt"
+        else:
+            maps = [m for m in MAPS if m != "frostcourt"]
+            name_map = maps[(iteration - (iteration + 3) // 6) % len(maps)]
+        shared = {**specs[first], "map": name_map, "layout": "1v1", "encounter": False,
+                  "stationaryOpening": True, "opponent": opponent, "opponentName": name}
+        shared.pop("sightlineEdge", None)
+        if name_map == "frostcourt":
+            cycle = iteration // 6 % 8
+            if cycle in (2, 6):
+                shared["sightlineEdge"] = "occluded" if cycle == 2 else "visible"
+        specs[first] = {**shared, "team": "A"}
+        specs[second] = {**shared, "team": "B"}
+        return
     if len(specs) < 16:
         return
     starts = [i for i, spec in enumerate(specs)
@@ -512,7 +554,7 @@ def practice_spawn_pair(specs, iteration):
     first, second = starts[:2]
     # Keep equipment, clock, league opponent and training seed identical across the two legs.
     maps = ("orleans", "suntemple", "frostcourt")
-    shared = {**specs[first], "map": maps[iteration % len(maps)]}
+    shared = {**specs[first], "map": maps[iteration % len(maps)], "spawnReview": True}
     if (iteration // len(maps)) % 2 == 0:
         shared["stationaryOpening"] = True
         # Reserve one occluded and one visible edge pair per eight stationary Frostcourt turns.
@@ -896,15 +938,23 @@ def train(args):
                    "pursuit": args.pursuit, "refind": args.refind, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
-                            args.loadout, args.ledge, args.lost_contact, args.far_encounter)
-        if args.loop > 0:
+                            args.loadout, args.ledge, args.lost_contact, args.far_encounter, args.spawn_review)
+        if args.spawn_review > 0:
+            practice_spawn_pair(specs, iteration, review_league=league, rng=rng)
+        elif args.loop > 0:
             practice_spawn_pair(specs, iteration)
+        if args.loop > 0:
             # On Blackflag the enemy crossing the deck can hide a missed route out of spawn.
             # Reuse half the ordinary, non-self duels drawn on this map. Keep bit zero for the heading.
             for spec in specs:
                 if (spec["map"] == "blackflag" and spec["layout"] == "1v1" and not spec["encounter"]
-                        and spec["opponent"]["kind"] != "self" and spec["seed"] & 256):
+                        and spec["opponent"]["kind"] != "self" and spec["seed"] & 256
+                        and (not args.spawn_review or spec.get("spawnReview"))):
                     spec["stationaryOpening"] = True
+                    spec["spawnReview"] = True
+        job["curriculum"] = {"matches": len(specs), "spawn": sum(not s["encounter"] for s in specs),
+                             "spawnReview": sum(bool(s.get("spawnReview")) for s in specs),
+                             "waitingSpawn": sum(bool(s.get("stationaryOpening")) and not s["encounter"] for s in specs)}
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
                      "out": str(run / "rollouts" / f"i{iteration % 2}w{w}"), "rewards": rewards} for w in range(args.workers)]
         job["t0"] = time.time()
@@ -1035,6 +1085,7 @@ def train(args):
                 "vsWin": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in versus) / max(1, len(versus)), 3),
                 "use": per_minute(results), "bonus": [round(job[k], 3) for k in ("bonus", "throw_bonus", "slot_bonus", "jump_bonus")],
                 "league": league.summary(),
+                "curriculum": job["curriculum"],
             }
             policy_path = run / "policies" / f"policy-{iteration + 1}.json"
             policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
@@ -1357,6 +1408,8 @@ def main():
                    "it is out of sight (route length along the memory input)")
     t.add_argument("--observe-lanes", type=int, default=0, help="opening lanes: a match's first approach follows one of "
                    "this many map routes, drawn at random (exported as observe.lanes)")
+    t.add_argument("--spawn-review", type=float, default=0., help="minimum share of rollout matches reserved for ordinary "
+                   "spawn starts without opening lanes (training only; the exported observation options are unchanged)")
     t.add_argument("--match-memory", action="store_true", help="remember the last enemy sighting across deaths "
                    "(exported as observe.memory)")
     t.add_argument("--weapon", type=float, default=0., help="potential shaping: cost while an enemy is noticed and the held weapon is wrong for the range")

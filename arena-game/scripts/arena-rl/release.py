@@ -165,6 +165,35 @@ def trim(path, keep):
         path.write_text("".join(lines[-keep:]))
 
 
+def spawn_search_summary(details):
+    """Describe the pooled campaign checks; per-map diagnostics do not decide promotion."""
+    def value(number):
+        return "unavailable" if number is None else f"{number:.6g}"
+
+    lines = []
+    for campaign in (details or {}).get("campaigns", []):
+        comparison = campaign.get("spawnSummary", {}).get("comparison")
+        # Older artifacts contain only the overall gates. Keep them readable without fabricating diagnostics.
+        if not comparison:
+            continue
+        failures = []
+        for name, check in comparison.get("checks", {}).items():
+            if check.get("passed") is not False:
+                continue
+            requirements = []
+            for key, sign in (("minimum", ">="), ("maximum", "<="), ("minimumExclusive", ">")):
+                if key in check:
+                    requirements.append(f"{sign} {value(check[key])}")
+            if check.get("mustMatch"):
+                requirements.append("equal to live")
+            if check.get("requiresPositiveRate"):
+                requirements.append("discovery rate > 0")
+            failures.append(f"{name}: candidate {value(check.get('candidate'))}, required "
+                            f"{' and '.join(requirements)}, live {value(check.get('incumbent'))}")
+        lines.append(f"- Spawn search campaign {campaign['seed']}: " + ("; ".join(failures) or "all checks passed"))
+    return lines
+
+
 def record(args):
     state = Path(args.state)
     run, out = state / "run", state / "out"
@@ -231,6 +260,8 @@ def record(args):
                          f"far enemy on screen: faced in 1.5 s {c.get('farFaced')} / {l.get('farFaced')}, "
                          f"fired in 2 s {c.get('farFired2s')} / {l.get('farFired2s')}"
                          + (f"; worse: {', '.join(routes['worse'])}" if routes["worse"] else ""))
+    if report and report.get("spawnContactReport"):
+        lines.extend(spawn_search_summary(read_json(out / Path(report["spawnContactReport"]).name)))
     if release.get("published"):
         number = (read_json(out / "candidate.json", {}) or {}).get("release")
         lines.append(f"- **Published** release {number} `{release['digest'][:12]}` (replaced `{release['previous'][:12]}`)")

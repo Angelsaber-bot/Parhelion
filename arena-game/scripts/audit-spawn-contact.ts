@@ -7,7 +7,7 @@ import { MAPS } from '../shared/arenaMap.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
 import { passesCloseMovingDamage, passesCloseStationaryDamage } from './evaluation/evaluate-self-play.ts';
 import { closeContact, decemberContactReferences } from './evaluation/evaluate-close-contact.ts';
-import { fixtures, passesSpawnSearch, playSpawnTrial, summarizeSpawnTrials } from './evaluation/evaluate-spawn-search.ts';
+import { compareSpawnSearch, fixtures, playSpawnTrial, summarizeSpawnTrials } from './evaluation/evaluate-spawn-search.ts';
 import { evaluateWallEscape } from './evaluation/evaluate-wall-escape.ts';
 
 function loadActor(path: string) {
@@ -26,6 +26,7 @@ function summarizeSpawn(result: ReturnType<typeof summarizeSpawnTrials>, trials:
   const stationaryFound = Math.round(result.waitingAcquired * stationaryTrials);
   return {
     netForwardMetersPerSecond: result.forwardMetersPerSecond,
+    meanMaxReachMeters: result.reach,
     lowDisplacementWindows, windows, lowDisplacementFraction: windows ? lowDisplacementWindows / windows : null,
     postScanStalls: result.postScanStalls, postScanWindows: result.postScanWindows,
     postScanStallFraction: result.postScanWindows ? result.postScanStalls / result.postScanWindows : null,
@@ -64,15 +65,25 @@ const campaigns = seeds.map(seed => {
   const trials = fixtures(MAPS.map(map => map.id), seed, repeats);
   const measure = (model: typeof incumbent.model) => trials.map(t => playSpawnTrial(model, incumbent.model, t, seconds));
   const mine = measure(candidate.model), theirs = measure(incumbent.model);
+  // Pool the raw trials before comparison. Averaging per-map speeds would weight unequal unseen durations incorrectly.
+  const candidateStats = summarizeSpawnTrials(trials, mine), incumbentStats = summarizeSpawnTrials(trials, theirs);
+  const spawnSummary = {
+    trials: trials.length,
+    candidate: summarizeSpawn(candidateStats, trials.length), incumbent: summarizeSpawn(incumbentStats, trials.length),
+    comparison: compareSpawnSearch(candidateStats, incumbentStats),
+  };
   const spawn = MAPS.flatMap(({ id: map }) => (['A', 'B'] as const).map(side => {
     const indices = trials.flatMap((t, i) => t.map === map && t.side === side ? [i] : []);
     const group = indices.map(i => trials[i]);
-    const summarize = (rows: typeof mine) => summarizeSpawn(summarizeSpawnTrials(group, indices.map(i => rows[i])), group.length);
-    return { map, side, trials: group.length, candidate: summarize(mine), incumbent: summarize(theirs) };
+    const summarize = (rows: typeof mine) => summarizeSpawnTrials(group, indices.map(i => rows[i]));
+    const candidate = summarize(mine), incumbent = summarize(theirs);
+    return { map, side, trials: group.length,
+      candidate: summarizeSpawn(candidate, group.length), incumbent: summarizeSpawn(incumbent, group.length),
+      comparison: compareSpawnSearch(candidate, incumbent) };
   }));
   const encounters = closeContact(candidate.model, incumbent.model, seed, 8, recent ? decemberContactReferences : undefined);
   const gates = {
-    spawnSearchProgress: passesSpawnSearch(summarizeSpawnTrials(trials, mine), summarizeSpawnTrials(trials, theirs)),
+    spawnSearchProgress: spawnSummary.comparison.passed,
     closeMovingDamage: passesCloseMovingDamage(encounters),
     closeStationaryDamage: passesCloseStationaryDamage(encounters),
   };
@@ -91,6 +102,6 @@ const campaigns = seeds.map(seed => {
   });
   const wallEscape = MAPS.flatMap(({ id }) => (['A', 'B'] as const).map(side =>
     evaluateWallEscape(id, side, seed, repeats, candidate.model, incumbent.model)));
-  return { seed, spawn, close, wallEscape, gates };
+  return { seed, spawnSummary, spawn, close, wallEscape, gates };
 });
 console.log(JSON.stringify({ candidate: candidate.sha256, incumbent: incumbent.sha256, seconds, repeats, campaigns, matchReferences: [...matchReferences.values()] }));

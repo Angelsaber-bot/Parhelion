@@ -33,6 +33,8 @@ export interface MatchSpec {
   encounter?: boolean;
   /** Training-only spawn drill: rival waits until noticed, hit, or the opening expires. */
   stationaryOpening?: boolean;
+  /** Training-only ordinary-spawn review. Both neural teams use shortest-route observations, preserving memory. */
+  spawnReview?: boolean;
   sightlineEdge?: 'occluded' | 'visible';
   /** Curriculum: a fresh smoke at the start, with the rival just inside its near rim ('edge') or the cloud
    * across the line between the teams ('between'). Implies an encounter start. */
@@ -174,6 +176,14 @@ export function loadModel(path: string): NeuralPolicyModel {
     modelCache.set(path, model = parsed);
   }
   return model;
+}
+
+/** A per-match training view of the model. Never mutate the cached model: following matches and the exported
+ * release must keep their opening lanes. Only the route observation changes; the weights and actions do not. */
+export function spawnReviewModel(model: NeuralPolicyModel, review: boolean): NeuralPolicyModel {
+  if (!review || !model.observe?.lanes) return model;
+  const { lanes: _lanes, ...observe } = model.observe;
+  return { ...model, observe: Object.keys(observe).length ? observe : undefined };
 }
 
 /** Training-time transform of the logits before sampling (tools/arena_rl.py mirrors it). An additive,
