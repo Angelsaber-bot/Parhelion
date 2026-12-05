@@ -8,6 +8,7 @@ import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
 import { passesCloseMovingDamage, passesCloseStationaryDamage } from './evaluation/evaluate-self-play.ts';
 import { closeContact, decemberContactReferences } from './evaluation/evaluate-close-contact.ts';
 import { fixtures, passesSpawnSearch, playSpawnTrial, summarizeSpawnTrials } from './evaluation/evaluate-spawn-search.ts';
+import { evaluateWallEscape } from './evaluation/evaluate-wall-escape.ts';
 
 function loadActor(path: string) {
   const raw = readFileSync(path);
@@ -88,6 +89,8 @@ const campaigns = seeds.map(seed => {
       })),
     };
   });
-  return { seed, spawn, close, gates };
+  const wallEscape = MAPS.flatMap(({ id }) => (['A', 'B'] as const).map(side =>
+    evaluateWallEscape(id, side, seed, repeats, candidate.model, incumbent.model)));
+  return { seed, spawn, close, wallEscape, gates };
 });
 console.log(JSON.stringify({ candidate: candidate.sha256, incumbent: incumbent.sha256, seconds, repeats, campaigns, matchReferences: [...matchReferences.values()] }));

@@ -441,7 +441,18 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         if (Number.isFinite(distance)) {
           if (bestRouteDistance === undefined) bestRouteDistance = distance;
           else if (distance < bestRouteDistance) {
-            pilot.rew[scoredDecisions - 2] += rewards.approach * (bestRouteDistance - distance);
+            const gain = bestRouteDistance - distance;
+            pilot.rew[scoredDecisions - 2] += rewards.approach * gain;
+            // While searching from spawn, distinguish advancing along the route from
+            // strafing the same distance with the camera facing away. Credit only
+            // new route progress backed by measured forward travel in this life.
+            const previous = pilot.trail.at(-2), current = pilot.trail.at(-1);
+            if (!row[0] && !spec.encounter && !spec.ledge && (!sightline || sightline.startKind === 'spawn') && previous && current && pilot.lastYaw !== null) {
+              const forward = -(current[0] - previous[0]) * Math.sin(pilot.lastYaw) -
+                (current[1] - previous[1]) * Math.cos(pilot.lastYaw);
+              const forwardGain = Math.min(gain, Math.max(0, forward) / SIGHTLINE_DISTANCE_SCALE);
+              pilot.rew[scoredDecisions - 2] += .5 * rewards.approach * forwardGain;
+            }
             // Full-spawn searches often cover the route but stop just outside the opening.
             // Pay for each of the last five walkable meters once per life, up to one third
             // of the approach reward. Crossing the same corner twice earns no extra credit.
