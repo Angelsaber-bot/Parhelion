@@ -644,9 +644,13 @@ def exchange_meter_samples(points):
 def exchange_summary(results):
     legs = sorted((r["liveExchange"] for r in results if "liveExchange" in r), key=lambda leg: leg["leg"])
     report = {"paired": int(len(legs) == 2), "met": 0, "rivalMovedDifferently": 0, "differentSeenCue": 0,
-              "changedMovementIntent": 0, "learnerMovedDifferently": 0, "damageMarginDifference": 0}
+              "changedMovementIntent": 0, "learnerMovedDifferently": 0, "damageMarginDifference": 0,
+              "twoMetresAfterCue": 0, "otherTargetAfterCue": 0}
     if len(legs) != 2:
         return report
+    layout = next((r.get("layout") for r in results if "liveExchange" in r), None)
+    if layout is not None:
+        report["layout"] = layout
     a, b = legs
     if (a["start"] < 0 or a["start"] != b["start"] or a.get("rivalId") != b.get("rivalId")
             or not a["pilot"] or not b["pilot"]):
@@ -688,6 +692,9 @@ def exchange_summary(results):
         # impact or different pace alone can separate physical tracks with identical movement intent.
         # An intervening sighting of the other opponent/decoy ends attribution to the sampled rival.
         end = next((i for i, (x, y) in enumerate(views[cue + 1:], cue + 1) if x[0] < 0 or y[0] < 0), len(views))
+        # Two consecutive metre marks are the minimum distance on which distinct() can score.
+        report["twoMetresAfterCue"] = int(all(len(exchange_meter_samples(leg["pilot"][cue:end])) >= 2 for leg in legs))
+        report["otherTargetAfterCue"] = int(end < len(views))
         changed = [math.dist(x, y) >= .1 for x, y in zip(a["intent"][cue:end], b["intent"][cue:end])]
         report["changedMovementIntent"] = int(any(x and y for x, y in zip(changed, changed[1:])))
         if report["rivalMovedDifferently"] and report["changedMovementIntent"]:
