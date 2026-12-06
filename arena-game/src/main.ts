@@ -94,7 +94,7 @@ let cameraSession: AbortController | undefined;
 const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, mode) => {
   if (!enabled) { stopGestureCamera(); return; }
   void openGestureCamera(mode);
-}, profile => controls.setPinchThresholds(profile));
+}, profile => controls.setFingerGunThresholds(profile));
 function stopGestureCamera() {
   const previous = cameraSession;
   cameraSession = undefined;

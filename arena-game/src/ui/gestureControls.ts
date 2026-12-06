@@ -1,4 +1,4 @@
-import { DEFAULT_PINCH, loadPinch, PinchCalibration, pinchRatio, savePinch, type PinchThresholds, type HandPoint } from '../player/gesturePinch.ts';
+import { DEFAULT_FINGER_GUN, loadFingerGun, FingerGunCalibration, measureFingerGun, saveFingerGun, type FingerGunThresholds, type HandPoint } from '../player/gestureFingerGun.ts';
 import { GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../player/gestureAim.ts';
 import { GestureAbility } from '../player/gestureAbility.ts';
 import { bilingual, onLanguageChange } from '../../../shared-client/i18n.ts';
@@ -6,7 +6,7 @@ import './gestureControls.css';
 
 export type GestureStatus = 'off' | 'starting' | 'searching' | 'tracking' | 'error';
 export type GestureMode = 'aim' | 'ability';
-type PracticeResult = 'ready' | 'pinched' | 'released' | 'cast' | 'delayed';
+type PracticeResult = 'ready' | 'firing' | 'released' | 'cast' | 'delayed';
 
 const modeKey = 'arena-camera-mode-v1';
 
@@ -30,7 +30,7 @@ function cameraProblem(reason: string) {
   }
 }
 
-export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, mode: GestureMode) => void, onCalibrated: (profile: PinchThresholds) => void) {
+export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, mode: GestureMode) => void, onCalibrated: (profile: FingerGunThresholds) => void) {
   const panel = document.createElement('section');
   panel.className = 'gesture-settings';
   panel.dataset.noI18n = '';
@@ -71,11 +71,11 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const clearHand = () => pen?.clearRect(0, 0, skeleton.width, skeleton.height);
   const caption = document.createElement('p');
   caption.setAttribute('role', 'status');
-  const calibration = new PinchCalibration();
+  const calibration = new FingerGunCalibration();
   const practiceAim = new GestureAim();
-  practiceAim.thresholds = loadPinch();
+  practiceAim.thresholds = loadFingerGun();
   const practiceAbility = new GestureAbility();
-  let calibrated = practiceAim.thresholds.close !== DEFAULT_PINCH.close || practiceAim.thresholds.release !== DEFAULT_PINCH.release;
+  let calibrated = practiceAim.thresholds.close !== DEFAULT_FINGER_GUN.close || practiceAim.thresholds.release !== DEFAULT_FINGER_GUN.release;
   let result: PracticeResult = 'ready';
   let lastCast = -Infinity;
   const calibrate = document.createElement('button');
@@ -115,11 +115,11 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const renderPractice = () => {
     practiceLabel.textContent = bilingual('试做手势', 'Try a gesture');
     practice.hidden = calibration.phase !== 'idle' || status !== 'tracking';
-    const text = result === 'pinched' ? bilingual('已识别开火。松开拇指和食指。', 'Fire recognized. Release your thumb and index finger.')
-      : result === 'released' ? bilingual('已识别停火。再次捏合可重试。', 'Release recognized. Pinch again to repeat.')
+    const text = result === 'firing' ? bilingual('已识别开火。分开食指和中指即可停火。', 'Fire recognized. Spread your index and middle fingers to stop.')
+      : result === 'released' ? bilingual('已停火。再次并拢双指可重试。', 'Fire stopped. Bring the two fingers together to try again.')
       : result === 'cast' ? bilingual('已识别技能。收拢手指可重试。', 'Ability recognized. Relax your fingers to repeat.')
       : result === 'delayed' ? bilingual('识别画面有延迟，请等画面跟上再试。', 'Tracking is delayed. Try again when the preview catches up.')
-      : selected() === 'aim' ? bilingual('先张开拇指和食指，再捏合试开火。', 'Spread your thumb and index finger, then pinch to test fire.')
+      : selected() === 'aim' ? bilingual('先张开右手，再收起无名指和小指，伸直并拢食指和中指试开火。', 'Start with an open right hand. Curl your ring and little fingers, then point with your index and middle fingers together.')
       : bilingual('先收拢左手手指，再摊掌停留片刻。', 'Relax your left fingers, then open your palm and hold briefly.');
     practice.dataset.result = result;
     if (practice.textContent !== text) practice.textContent = text;
@@ -137,8 +137,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     aimOption.textContent = bilingual('右手瞄准与开火', 'Right hand · aim and fire');
     abilityOption.textContent = bilingual('左手释放角色技能', 'Left hand · hero ability');
     instructions.textContent = aim ? bilingual(
-      '左手用移动键走位。张开右手移动掌心来瞄准，停在识别区域边缘可持续转向。拇指和食指捏合开火，松开停火。',
-      'Move with your keyboard. Open your right hand and move your palm to aim. Hold at the edge to keep turning. Pinch thumb and index finger to fire, then release to stop.',
+      '左手用移动键走位。先张开右手，掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再放回。收起无名指和小指，伸直并拢食指和中指开火。分开双指停火。',
+      'Move with your keyboard. Start with an open right hand. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in to set a new starting point. Curl your ring and little fingers, then point with your index and middle fingers together to fire. Spread them to stop.',
     ) : bilingual(
       '鼠标瞄准和开火。先让摄像头看到放松的左手，再摊开手掌稍作停留，朝准星方向施放角色技能。下一次施放前先收拢手指。',
       'Aim and fire with your mouse. Show your relaxed left hand, then open your palm and hold briefly to use your hero ability. Relax your fingers before the next cast.',
@@ -153,7 +153,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     const messages: Record<GestureStatus, string> = {
       off: '',
       starting: bilingual('正在启动手势识别。若浏览器询问，请允许使用摄像头。', 'Starting hand tracking. Allow camera access if prompted.'),
-      searching: aim ? bilingual('请将右手放入画面中央，张开拇指与食指。', 'Show your right hand in the center of the frame, with thumb and index finger apart.')
+      searching: aim ? bilingual('请张开右手，在想作为瞄准起点的位置入镜。', 'Show your open right hand where you want to start aiming.')
         : bilingual('请将收拢手指的左手放入画面。', 'Show your left hand with your fingers relaxed.'),
       tracking: bilingual('已跟踪操作手。', 'Control hand tracked.'),
       error: cameraProblem(detail),
@@ -164,17 +164,17 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     if (status !== 'tracking') clearHand();
     calibrate.hidden = !aim;
     calibrate.disabled = status !== 'tracking' && calibration.phase === 'idle';
-    calibrate.textContent = calibration.phase === 'idle' ? bilingual('校准捏合', 'Calibrate pinch') : bilingual('取消校准', 'Cancel calibration');
-    caption.textContent = calibration.phase === 'open' ? bilingual('校准 1/2 · 张开拇指和食指，保持半秒。', 'Calibration 1/2 · Spread your thumb and index finger. Hold for half a second.')
-      : calibration.phase === 'pinch' ? bilingual('校准 2/2 · 轻捏拇指和食指，保持半秒。', 'Calibration 2/2 · Touch thumb to index finger. Hold for half a second.')
-      : aim && calibrated ? bilingual('正在使用你的捏合校准。', 'Your pinch calibration is active.') : '';
+    calibrate.textContent = calibration.phase === 'idle' ? bilingual('校准双指开火', 'Calibrate two-finger fire') : bilingual('取消校准', 'Cancel calibration');
+    caption.textContent = calibration.phase === 'spread' ? bilingual('校准 1/2 · 收起无名指和小指，食指和中指伸成 V 字，保持半秒。', 'Calibration 1/2 · Curl your ring and little fingers. Make a V with your index and middle fingers and hold for half a second.')
+      : calibration.phase === 'joined' ? bilingual('校准 2/2 · 保持手指伸直，把 V 字合拢，保持半秒。', 'Calibration 2/2 · Bring the V together. Keep both fingers straight and hold for half a second.')
+      : aim && calibrated ? bilingual('双指开火已校准。', 'Two-finger fire is calibrated.') : '';
     caption.hidden = !caption.textContent;
     practiceLabel.hidden = status !== 'tracking' || calibration.phase !== 'idle';
     renderPractice();
     indicator.hidden = status === 'off';
     indicator.dataset.state = status;
     indicator.textContent = status === 'error' ? bilingual('手势已停止 · Esc 打开菜单', 'Gestures stopped · Esc for menu')
-      : status === 'searching' ? aim ? bilingual('请张开右手并放入画面中央', 'Center your open right hand') : bilingual('请将放松的左手放入画面', 'Show your relaxed left hand')
+      : status === 'searching' ? aim ? bilingual('张开右手入镜，设置瞄准起点', 'Show your open right hand to set the aim origin') : bilingual('请将放松的左手放入画面', 'Show your relaxed left hand')
       : status === 'tracking' ? aim ? bilingual('手势瞄准中', 'Hand aiming') : bilingual('左手技能手势', 'Left-hand ability')
       : status === 'starting' ? bilingual('手势识别启动中…', 'Starting hand tracking…') : '';
   };
@@ -214,8 +214,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       if (guide.hidden || !dialog.hasAttribute('open')) return;
       if (calibration.phase !== 'idle') {
         const phase = calibration.phase;
-        const profile = calibration.sample(points ? pinchRatio(points, aspect, world) : NaN, timestamp);
-        if (profile) { calibrated = true; practiceAim.thresholds = profile; onCalibrated(profile); savePinch(profile); }
+        const profile = calibration.sample(points ? measureFingerGun(points, aspect, world) : undefined, timestamp);
+        if (profile) { calibrated = true; practiceAim.thresholds = profile; onCalibrated(profile); saveFingerGun(profile); }
         if (phase !== calibration.phase) render();
       } else if (points && status === 'tracking') {
         const now = performance.now(), latency = now - timestamp;
@@ -228,9 +228,9 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
           if (selected() === 'aim') {
             practiceAim.update(points, now, aspect, world, timeout, timestamp);
             const hand = practiceAim.sample(now, timeout);
-            if (hand.fireHeld) result = 'pinched';
+            if (hand.fireHeld) result = 'firing';
             else if (!hand.tracking || previous === 'delayed') result = 'ready';
-            else if (previous === 'pinched') result = pinchRatio(points, aspect, world) >= practiceAim.thresholds.release ? 'released' : 'ready';
+            else if (previous === 'firing') result = 'released';
           } else {
             if (practiceAbility.update(points, timestamp, aspect, world, timeout)) lastCast = timestamp;
             result = timestamp - lastCast < 1000 ? 'cast' : 'ready';

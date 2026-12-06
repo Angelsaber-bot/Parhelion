@@ -5,11 +5,18 @@ import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
 import type { mountGestureControls } from '../../arena-game/src/ui/gestureControls';
 
-function landmarks(folded = false) {
+function landmarks(pose: 'open' | 'relaxed' | 'spread' | 'joined' = 'open') {
   const points = [[0, 0], [.32, .3], [.52, .5], [.7, .62], [.87, .66]];
+  const gun = pose === 'spread' || pose === 'joined';
+  const shift = pose === 'spread' ? .2 : -.095;
   for (const [index, x] of [.4, .12, -.16, -.44].entries()) {
     const base = index === 3 ? .77 : 1;
-    points.push([x, base], [x, base + .27], [x, base + (folded ? .21 : .46)], [x, base + (folded ? .08 : .67)]);
+    const folded = pose === 'relaxed' || (gun && index >= 2);
+    const tipShift = gun ? [shift, -shift, 0, 0][index] : 0;
+    points.push(
+      [x, base], [x + tipShift * .4, base + .27],
+      [x + tipShift * .7, base + (folded ? .21 : .46)], [x + tipShift, base + (folded ? .08 : .67)],
+    );
   }
   return points.map(([x, y]) => ({x: .5 + x * .1, y: .5 + y * .1 * 4 / 3}));
 }
@@ -29,28 +36,36 @@ test('camera settings rehearse combat gestures, enforce freshness and retain the
     let cameraRequests = 0, calibrations = 0;
     const create = () => mount(dialog, d.querySelector('#hud')!, () => { cameraRequests++; }, () => { calibrations++; });
     const ui = create();
+    const aimGuide = d.getElementById('gesture-instructions')!.textContent!;
+    assert.match(aimGuide, /move your palm farther to turn farther/i);
+    assert.match(aimGuide, /hold still to stop turning/i);
+    assert.match(aimGuide, /out of view and back in to set a new starting point/i);
     const mode = d.querySelector<HTMLSelectElement>('#gesture-mode')!;
     const practice = d.querySelector<HTMLOutputElement>('.gesture-practice')!;
     const calibrate = dialog.querySelector<HTMLButtonElement>('figcaption button')!;
-    const open = landmarks(), relaxed = landmarks(true), pinch = landmarks();
-    pinch[4] = pinch[8];
+    const open = landmarks(), relaxed = landmarks('relaxed'), spread = landmarks('spread'), joined = landmarks('joined');
+    const thumbPinch = landmarks();
+    thumbPinch[4] = thumbPinch[8];
     function frame(points: typeof open, capture: number, age = 12) {
       now = capture + age;
       ui.setHand(points, 4 / 3, capture);
       return practice.dataset.result;
     }
     ui.setStatus('tracking');
-    assert.equal(frame(pinch, 100), 'ready');
+    assert.equal(frame(joined, 100), 'ready');
     frame(open, 150);
-    assert.equal(frame(pinch, 200), 'pinched');
+    assert.equal(frame(thumbPinch, 175), 'ready');
+    assert.equal(frame(spread, 185), 'ready');
+    assert.equal(frame(joined, 200), 'firing');
+    assert.match(practice.textContent!, /fire recognized/i);
     assert.equal(frame(open, 250), 'released');
-    assert.equal(frame(pinch, 300, 500), 'delayed');
-    assert.equal(frame(pinch, 900), 'ready');
+    assert.equal(frame(joined, 300, 500), 'delayed');
+    assert.equal(frame(joined, 900), 'ready');
     calibrate.click();
     assert.ok(practice.hidden);
-    for (const t of [950, 1080, 1210, 1340]) frame(open, t);
+    for (const t of [950, 1080, 1210, 1340]) frame(spread, t);
     assert.match(dialog.querySelector('figcaption p')!.textContent!, /2\/2/);
-    for (const t of [1420, 1550, 1680, 1810]) frame(pinch, t);
+    for (const t of [1420, 1550, 1680, 1810]) frame(joined, t);
     assert.equal(calibrations, 1);
     assert.equal(practice.hidden, false);
     ui.setStatus('off');

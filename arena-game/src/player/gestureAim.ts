@@ -1,4 +1,4 @@
-import { DEFAULT_PINCH, pinchRatio, type HandPoint, type PinchThresholds } from './gesturePinch.ts';
+import { DEFAULT_FINGER_GUN, measureFingerGun, type HandPoint, type FingerGunThresholds } from './gestureFingerGun.ts';
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 export const MAX_HAND_CAPTURE_AGE_MS = 350;
@@ -28,20 +28,13 @@ function settledPosition(previous: number, next: number) {
   return previous + Math.sign(next - previous) * Math.max(0, Math.abs(next - previous) - JITTER_BAND);
 }
 
-function turnRate(displacement: number, start: number, ramp: number, maximum: number) {
-  const strength = Math.min(1, Math.max(0, (Math.abs(displacement) - start) / ramp));
-  return Math.sign(displacement) * maximum * strength * strength;
-}
-
-/** Palm movement controls the view, while independent fingertip separation controls fire. */
+/** Palm movement controls the view, while the joined two-finger pose controls fire. */
 export class GestureAim {
-  thresholds: PinchThresholds = DEFAULT_PINCH;
+  thresholds: FingerGunThresholds = DEFAULT_FINGER_GUN;
   private lastFrame = -Infinity;
-  private lastIntegrated = -Infinity;
   private palm?: AimPalm;
   private reference?: AimPalm;
   private trackedDuringGap = false;
-  private origin = { x: 0, y: 0 };
   private yaw = 0;
   private pitch = 0;
   private armed = false;
@@ -51,12 +44,12 @@ export class GestureAim {
   reset() {
     this.palm = this.reference = undefined;
     this.trackedDuringGap = false;
-    this.lastFrame = this.lastIntegrated = -Infinity;
+    this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
     this.armed = this.held = this.pressed = false;
   }
 
-  /** Expire rate integration and all pinch state. Only a fresh observation can use this reference. */
+  /** Clear pending motion and fire. A later fresh observation may recover a bounded delta. */
   suspend(tracked: boolean) {
     const palm = this.palm ?? this.reference;
     const continuous = tracked || this.trackedDuringGap;
@@ -72,19 +65,22 @@ export class GestureAim {
     this.reference = undefined;
     this.trackedDuringGap = false;
     if (receivedAtMs - this.lastFrame > maxGap) this.reset();
-    this.integrate(receivedAtMs);
     this.lastFrame = receivedAtMs;
     const measured = points && measureAimPalm(points, imageAspect);
     if (!measured || !points) { this.loseTracking(receivedAtMs); return; }
     const { x, y, size: palmSize, facing, aspect } = measured;
     const palm = { ...measured, capturedAt: capture };
+    if (this.palm && Math.hypot(x - this.palm.x, (y - this.palm.y) / aspect) > Math.max(.5, 3 * this.palm.size)) {
+      // The tracker can reacquire elsewhere without reporting an empty frame.
+      this.loseTracking(receivedAtMs);
+    }
     if (!this.palm) {
       if (reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
           facing !== 0 && facing === reference.facing && palmSize >= reference.size * .67 && palmSize <= reference.size * 1.5) {
         const dx = settledPosition(reference.x, x) - reference.x, dy = settledPosition(reference.y, y) - reference.y;
         const travel = Math.hypot(dx, dy / aspect);
         if (travel <= Math.min(.2, Math.max(.12, 2 * Math.min(palmSize, reference.size)))) {
-          // A single bounded relative turn. Recenter the edge-turn origin at the fresh hand below.
+          // A single bounded relative turn between two fresh observations.
           const shift = Math.hypot(dx, dy);
           const fraction = shift > .04 ? .04 / shift : 1;
           this.yaw += dx * fraction * 3;
@@ -92,8 +88,6 @@ export class GestureAim {
         }
       }
       this.palm = palm;
-      this.origin = { x, y };
-      this.lastIntegrated = receivedAtMs;
     } else {
       const nextX = settledPosition(this.palm.x, x);
       const nextY = settledPosition(this.palm.y, y);
@@ -103,11 +97,13 @@ export class GestureAim {
       this.palm = { ...palm, x: nextX, y: nextY };
     }
 
-    const pinch = pinchRatio(points, aspect, world);
-    if (pinch >= this.thresholds.release) {
+    const pose = measureFingerGun(points, aspect, world);
+    if (!pose) {
+      this.armed = this.held = this.pressed = false;
+    } else if (!pose.fingersReady || pose.gap >= this.thresholds.release) {
       this.armed = true;
       this.held = false;
-    } else if (pinch <= this.thresholds.close && this.armed && !this.held) {
+    } else if (pose.gap <= this.thresholds.close && this.armed && !this.held) {
       this.held = this.pressed = true;
     }
   }
@@ -117,18 +113,9 @@ export class GestureAim {
     this.lastFrame = atMs;
   }
 
-  private integrate(nowMs: number) {
-    if (!this.palm || nowMs <= this.lastIntegrated) return;
-    const seconds = Math.min(50, nowMs - this.lastIntegrated) / 1000;
-    this.lastIntegrated = nowMs;
-    this.yaw += seconds * turnRate(this.palm.x - this.origin.x, .17, .16, 2.8);
-    this.pitch -= seconds * turnRate(this.palm.y - this.origin.y, .17, .16, 1.7);
-  }
-
-  /** Deltas are radians in Arena convention. A short pinch is reported once, even between ticks. */
+  /** Deltas are radians in Arena convention. A short firing pose is reported once, even between ticks. */
   sample(nowMs: number, maxGap = HAND_FRAME_TIMEOUT_MS) {
     if (this.palm && nowMs - this.lastFrame > maxGap) this.loseTracking(nowMs);
-    this.integrate(nowMs);
     const sample = {
       yaw: this.yaw, pitch: this.pitch,
       tracking: !!this.palm, fireHeld: this.held, firePressed: this.pressed,

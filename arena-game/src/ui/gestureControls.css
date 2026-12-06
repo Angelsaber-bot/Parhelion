@@ -79,7 +79,7 @@
   padding-inline-start: 8px;
 }
 
-.gesture-practice:is([data-result=pinched], [data-result=released], [data-result=cast]) {
+.gesture-practice:is([data-result=firing], [data-result=released], [data-result=cast]) {
   color: #b5f2df;
   border-color: #80dbb9;
 }

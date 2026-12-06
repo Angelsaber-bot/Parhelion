@@ -204,7 +204,7 @@ try {
     console.log(entry.mode + ': ' + usable + '/10 frames within the combat input age limit');
     assert.ok(usable >= 8, 'Most tracked frames must arrive in time to control the game');
     if (entry.mode === 'aim') {
-      await panel.getByRole('button', { name: 'Calibrate pinch' }).click();
+      await panel.getByRole('button', { name: 'Calibrate two-finger fire' }).click();
       await panel.getByRole('button', { name: 'Cancel calibration' }).click();
     }
     await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });
