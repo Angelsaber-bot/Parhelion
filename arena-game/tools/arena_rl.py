@@ -603,7 +603,7 @@ def practice_midfight_smoke(specs, rate, rng):
             spec["midfightSmoke"] = rng.randrange(2)
 
 
-def practice_live_exchange(specs, path, iteration=0, league=None):
+def practice_live_exchange(specs, path, iteration=0, league=None, *, play_to_clock=False):
     """Replay a drawn ordinary 1v1 or 2v2 from the same side, map, and seed with two rival movement samples."""
     eligible = [i for i, s in enumerate(specs) if not s["encounter"] and not s.get("stationaryOpening")
                 and not s.get("spawnReview") and not s.get("incumbentPractice") and s["layout"] in ("1v1", "2v2")
@@ -622,6 +622,9 @@ def practice_live_exchange(specs, path, iteration=0, league=None):
             name, opponent = league.pick_among(random.Random(specs[first]["seed"] ^ 0x5F5750), snapshots)
             source = "snapshot"
     shared = {**specs[first], "opponent": opponent, "opponentName": name}
+    if play_to_clock:
+        # Let the ordinary match resolve inside the rollout and earn its existing win reward.
+        shared["clockStart"] = min(shared["clockStart"], shared["seconds"] * 60)
     specs[first] = {**shared, "liveExchangeLeg": 0}
     specs[second] = {**shared, "liveExchangeLeg": 1}
     return source
@@ -648,7 +651,10 @@ def exchange_summary(results):
               "twoMetresAfterCue": 0, "otherTargetAfterCue": 0}
     if len(legs) != 2:
         return report
-    layout = next((r.get("layout") for r in results if "liveExchange" in r), None)
+    paired_results = [r for r in results if "liveExchange" in r]
+    report["terminalLegs"] = sum(bool(r.get("ended")) for r in paired_results)
+    report["decisiveTerminalLegs"] = sum(bool(r.get("ended") and r.get("margin")) for r in paired_results)
+    layout = paired_results[0].get("layout")
     if layout is not None:
         report["layout"] = layout
     a, b = legs
@@ -1160,7 +1166,10 @@ def train(args):
                     spec["stationaryOpening"] = True
                     spec["spawnReview"] = True
         practice_legs = practice_incumbent_pair(specs, iteration, practice_opponent) if practice_opponent else 0
-        exchange_source = practice_live_exchange(specs, practice_opponent, iteration, league) if args.live_exchange else None
+        # Two of eight paired exchanges reach the final whistle, one per opponent source when available.
+        exchange_source = practice_live_exchange(
+            specs, practice_opponent, iteration, league, play_to_clock=iteration % 8 in (2, 5)
+        ) if args.live_exchange else None
         practice_midfight_smoke(specs, args.midfight_smoke, rng)
         job["curriculum"] = {"matches": len(specs), "spawn": sum(not s["encounter"] for s in specs),
                              "incumbentPracticeLegs": practice_legs, "midfightSmokeStarts": sum("midfightSmoke" in s for s in specs),
