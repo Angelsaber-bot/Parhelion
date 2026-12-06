@@ -6,7 +6,7 @@ import { exchangeDecision, LiveExchange, type ExchangeDecision } from './live-ex
 import { WaitingSearchTurn } from './waiting-search-turn.ts';
 import { createInterface } from 'node:readline';
 import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
-import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
+import { cameraObservation, distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
 import { createNeuralPolicy, featureCount } from '../../shared/neuralPolicy.ts';
 import { wrapAngle } from '../../shared/humanCombat.ts';
 
@@ -52,20 +52,19 @@ interface Seat {
   /** Meters left on the followed route plan at the previous decision of this life (null when none), and which plan
    * that was: progress pays only while one plan lasts, never across a hand-over from one to the other. */
   routeLeft: number | null; routePlan: 'flank' | 'lane' | null;
-  /** Re-finding a lost enemy: when the last contact ended (null while in contact or before any), the nearest enemy's
-   * position at the last contact, and how many re-finds this life has been paid for. */
-  lostSince: number | null; lostEnemy: [number, number] | null; refinds: number;
+  /** Re-finding a lost enemy: when the last contact ended (null while in contact or before any), the last clearly seen player's
+   * identity, life and position, and how many re-finds this life has been paid for. */
+  lostSince: number | null; lostEnemy: Pick<PlayerState, 'id' | 'lifeId' | 'x' | 'z'> | null; refinds: number;
 }
 
-/** The nearest living enemy's position (training-side bookkeeping; never an input). */
-function nearestEnemy(match: Match, me: PlayerState): { x: number; z: number } | null {
-  let best: PlayerState | null = null, bestD = Infinity;
-  for (const { state: p } of match.slots.values()) {
-    if (!p.alive || p.team === me.team) continue;
-    const d = Math.hypot(p.x - me.x, p.z - me.z);
-    if (d < bestD) { bestD = d; best = p; }
-  }
-  return best ? { x: best.x, z: best.z } : null;
+/** Snapshot the player selected by the camera. A decoy has no player identity. */
+function seenEnemy(match: Match, me: PlayerState): Seat['lostEnemy'] {
+  let seen: Seat['lostEnemy'] = null;
+  cameraObservation(match, me, [0, 0], contact => {
+    const player = contact.id === undefined ? undefined : match.player(contact.id);
+    if (player) seen = { id: player.id, lifeId: player.lifeId, x: player.x, z: player.z };
+  });
+  return seen;
 }
 
 function newSeat(id: string, team: Team): Seat {
@@ -100,11 +99,12 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       const gain = seat.recall.step(match.tick, me, obsRow, obsRow[MEMORY_RECENCY] > 0);
       if (gain && !seat.lifeStart && seat.rew.length) seat.rew[seat.rew.length - 1] += gain;
     }
-    const enemy = nearestEnemy(match, me);
+    const enemy = obsRow[0] === 1 ? seenEnemy(match, me) : null;
     // A full second with no contact at all, and the enemy has moved since it was last seen: finding it again pays.
     const refound = !!rewards.refind && obsRow[0] > 0 && seat.lostSince !== null && match.tick - seat.lostSince >= TICK &&
-      seat.refinds < 2 && !!enemy && !!seat.lostEnemy && Math.hypot(enemy.x - seat.lostEnemy[0], enemy.z - seat.lostEnemy[1]) >= 2;
-    if (obsRow[0] > 0) { seat.lostSince = null; seat.lostEnemy = enemy ? [enemy.x, enemy.z] : null; }
+      seat.refinds < 2 && !!enemy && !!seat.lostEnemy && enemy.id === seat.lostEnemy.id &&
+      enemy.lifeId === seat.lostEnemy.lifeId && Math.hypot(enemy.x - seat.lostEnemy.x, enemy.z - seat.lostEnemy.z) >= 2;
+    if (obsRow[0] > 0) { seat.lostSince = null; seat.lostEnemy = enemy; }
     else if (seat.lostEnemy && seat.lostSince === null) seat.lostSince = match.tick;
     if (obsRow[0] > 0) {
       seat.contactAt = match.tick;
