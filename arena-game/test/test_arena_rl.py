@@ -54,6 +54,23 @@ class ArenaRlTest(unittest.TestCase):
         league.entries.pop("snapshot-4")
         self.assertEqual(rl.practice_live_exchange([ordinary, ordinary], BUNDLED, 3, league), "published")
 
+    def test_midroute_keeps_drawn_roster_map_and_seed_independent_of_opponent(self):
+        league = rl.League({}, .4)
+        league.add("snapshot-7", {"kind": "model", "path": str(BUNDLED), "sample": True})
+        for iteration, source in enumerate(["published", "snapshot"]):
+            for layout in ("1v1", "2v2"):
+                for map_name in rl.MAPS:
+                    with self.subTest(iteration=iteration, layout=layout, map=map_name):
+                        drawn = {"encounter": False, "layout": layout, "map": map_name, "team": "B", "seed": 772}
+                        reserved = [{**drawn, **extra} for extra in ({"midfightSmoke": 0}, {"liveExchangeLeg": 1}, {"layout": "1v2"})]
+                        specs = [*reserved, drawn, {**drawn, "seed": 773}]
+                        self.assertEqual(rl.practice_live_exchange(specs, BUNDLED, iteration, league), source)
+                        self.assertEqual(specs[:3], reserved)
+                        left, right = specs[3:]
+                        self.assertEqual({**left, "liveExchangeLeg": 1}, right)
+                        for key in ("layout", "map", "team", "seed"):
+                            self.assertEqual(left[key], drawn[key])
+
     def test_midroute_same_corridor_pace_or_unseen_change_does_not_count(self):
         def leg(index, horizontal, cue):
             rival = [[i, 0, 0] if horizontal else [0, 0, i] for i in range(5)]
@@ -65,6 +82,33 @@ class ArenaRlTest(unittest.TestCase):
         self.assertEqual(rl.exchange_summary([a, b])["damageMarginDifference"], 10)
         b["liveExchange"]["rival"] = [[i * 2, 0, 0] for i in range(5)]
         self.assertEqual(rl.exchange_summary([a, b])["rivalMovedDifferently"], 0)
+
+    def test_midroute_counts_only_new_travel_after_a_visible_difference(self):
+        def leg(index, pilot):
+            return {"liveExchange": {"start": 25, "leg": index, "pilot": pilot,
+                    "rival": [[0, 0, i] if index else [i, 0, 0] for i in range(9)],
+                    "seen": [[1, .2 * index if i >= 4 else 0, 0, .2] for i in range(9)],
+                    "intent": [[index if i >= 4 else 0, 0] for i in range(9)],
+                    "dealt": 0, "taken": 0}}
+        straight = leg(0, [[i, 0, 0] for i in range(9)])
+        # The pilot arrives at the cue from a different direction but then walks parallel.
+        offset = leg(1, [[max(0, i - 4), 0, min(i, 4)] for i in range(9)])
+        same = rl.exchange_summary([straight, offset])
+        self.assertEqual((same["differentSeenCue"], same["changedMovementIntent"]), (1, 1))
+        self.assertEqual(same["learnerMovedDifferently"], 0)
+        # Starting at the same offset, a new sustained difference after the cue does count.
+        turning = leg(1, [[0, 0, i] for i in range(9)])
+        self.assertEqual(rl.exchange_summary([straight, turning])["learnerMovedDifferently"], 1)
+        straight["liveExchange"]["rivalId"] = "opponent-1"
+        turning["liveExchange"]["rivalId"] = "opponent-2"
+        self.assertEqual(rl.exchange_summary([straight, turning])["met"], 0)
+        turning["liveExchange"]["rivalId"] = "opponent-1"
+        # Another player draws attention one decision after the cue, before the response holds.
+        turning["liveExchange"]["seen"][5] = [-1, 0, 0, 0]
+        switched = rl.exchange_summary([straight, turning])
+        self.assertEqual((switched["differentSeenCue"], switched["changedMovementIntent"]), (1, 0))
+        turning["liveExchange"]["seen"][4:] = [[-1, 0, 0, 0]] * 5
+        self.assertEqual(rl.exchange_summary([straight, turning])["differentSeenCue"], 0)
 
     def test_opening_confirmation_cannot_pool_away_one_bad_campaign_or_spawn_side(self):
         seeds = [17, 101]

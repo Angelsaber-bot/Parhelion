@@ -12,13 +12,13 @@ export const HUMAN_FEATURES = [
 export const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const bounded = (x: number, scale: number) => Math.max(-1, Math.min(1, x / scale));
 
-export interface CombatContact { team: PlayerState['team']; crouched: boolean; feet: Vec3 }
+export interface CombatContact { id?: string; team: PlayerState['team']; crouched: boolean; feet: Vec3 }
 
 /** Only include contacts inside the player's view and unobstructed by the round's visibility rules. */
 export function humanObservation(
   map: ArenaMap, me: PlayerState, contacts: readonly CombatContact[], canSee: (from: Vec3, to: Vec3) => boolean,
   priorTurn: readonly [number, number], verticalFov = 78 * Math.PI / 180, aspect = 16 / 9,
-  thinGlimpse?: (from: Vec3, to: Vec3) => boolean,
+  thinGlimpse?: (from: Vec3, to: Vec3) => boolean, selected?: (contact: CombatContact) => void,
 ): number[] {
   const eye: Vec3 = [me.x, me.y + playerEye(map, me), me.z];
   const hfov = Math.atan(Math.tan(verticalFov / 2) * aspect);
@@ -46,6 +46,7 @@ export function humanObservation(
     pitch = clear ? dpitch : Math.round(dpitch / .15) * .15;
     distance = clear ? horizontal : Math.round(horizontal / 3) * 3;
   }
+  if (found) selected?.(found);
   const [fx, fz] = forward(me.yaw);
   const weapon = WEAPONS[me.weapon];
   return [

@@ -302,6 +302,18 @@ function pickFlank(nav: NavGrid, front: Float64Array, start: NavNode, random: ()
 
 const MATCH_MEMORY_TICKS = 30 * 60;
 
+/** Select the camera contact with exactly the same visibility, ranking and decoy rules as the actor.
+ * An optional training observer can inspect its identity without adding an input or drawing randomness. */
+export function cameraObservation(match: Match, me: PlayerState, prior: readonly [number, number], selected?: (contact: CombatContact) => void) {
+  const contacts: CombatContact[] = [];
+  for (const { state } of match.slots.values()) {
+    if (state.alive && state.team !== me.team) contacts.push({ id: state.id, team: state.team, crouched: state.crouched, feet: [state.x, state.y, state.z] });
+  }
+  for (const decoy of match.heroes.decoys()) contacts.push({ team: decoy.team, crouched: decoy.crouched, feet: [decoy.x, decoy.y, decoy.z] });
+  return humanObservation(match.map, me, contacts, (from, to) => match.heroes.visible(from, to), prior,
+    undefined, undefined, (from, to) => match.heroes.visible(from, to, true), selected);
+}
+
 /** Stateful per-seat observer. Call tick() every simulation tick and observe() on decision ticks. */
 export function botObserver(random: () => number, settings: ObservationSettings = {}) {
   const slow = settings.slowNotice ?? .5, aimNoise = settings.aimError ?? true, flankChance = settings.routes ?? 0;
@@ -417,15 +429,6 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     return [1, Math.sin(rel), Math.cos(rel), clamp(bestD / FRAG_SCALE, 0, 1), clamp(1 - (match.tick - best.at) / FRAG.fuse, 0, 1), Number(best.mine)];
   }
 
-  function contacts(match: Match, me: PlayerState): CombatContact[] {
-    const list: CombatContact[] = [];
-    for (const { state } of match.slots.values()) {
-      if (state.alive && state.team !== me.team) list.push({ team: state.team, crouched: state.crouched, feet: [state.x, state.y, state.z] });
-    }
-    for (const decoy of match.heroes.decoys()) list.push({ team: decoy.team, crouched: decoy.crouched, feet: [decoy.x, decoy.y, decoy.z] });
-    return list;
-  }
-
   /** Runs every tick: tracks sounds, tracers and damage, which are brief events. */
   function tick(match: Match, me: PlayerState) {
     if (round !== match.roundKey) {
@@ -526,9 +529,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   /** Builds the full feature vector. Call once per decision, after tick(). */
   function observe(match: Match, me: PlayerState): number[] {
     const map = match.map;
-    const visible = contacts(match, me);
-    const obs = humanObservation(map, me, visible, (from, to) => match.heroes.visible(from, to), prior,
-      undefined, undefined, (from, to) => match.heroes.visible(from, to, true));
+    const obs = cameraObservation(match, me, prior);
     // Noticing time: hide a new contact for one decision (sometimes two). A contact lost under a
     // second ago is re-acquired at once, since attention is already on it.
     if (obs[0]) {

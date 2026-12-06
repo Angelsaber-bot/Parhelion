@@ -604,9 +604,10 @@ def practice_midfight_smoke(specs, rate, rng):
 
 
 def practice_live_exchange(specs, path, iteration=0, league=None):
-    """Use two other ordinary starts to replay one real, naturally encountered duel with two rival movement samples."""
+    """Replay a drawn ordinary 1v1 or 2v2 from the same side, map, and seed with two rival movement samples."""
     eligible = [i for i, s in enumerate(specs) if not s["encounter"] and not s.get("stationaryOpening")
-                and not s.get("spawnReview") and not s.get("incumbentPractice")]
+                and not s.get("spawnReview") and not s.get("incumbentPractice") and s["layout"] in ("1v1", "2v2")
+                and "midfightSmoke" not in s and "liveExchangeLeg" not in s]
     if len(eligible) < 2:
         return
     first, second = eligible[:2]
@@ -620,7 +621,7 @@ def practice_live_exchange(specs, path, iteration=0, league=None):
         if snapshots:
             name, opponent = league.pick_among(random.Random(specs[first]["seed"] ^ 0x5F5750), snapshots)
             source = "snapshot"
-    shared = {**specs[first], "layout": "1v1", "opponent": opponent, "opponentName": name}
+    shared = {**specs[first], "opponent": opponent, "opponentName": name}
     specs[first] = {**shared, "liveExchangeLeg": 0}
     specs[second] = {**shared, "liveExchangeLeg": 1}
     return source
@@ -647,31 +648,50 @@ def exchange_summary(results):
     if len(legs) != 2:
         return report
     a, b = legs
-    if a["start"] < 0 or a["start"] != b["start"] or not a["pilot"] or not b["pilot"]:
+    if (a["start"] < 0 or a["start"] != b["start"] or a.get("rivalId") != b.get("rivalId")
+            or not a["pilot"] or not b["pilot"]):
         return report
     if a["pilot"][0] != b["pilot"][0] or a["rival"][0] != b["rival"][0]:
         return report
     report["met"] = 1
     common = min(len(a["pilot"]), len(b["pilot"]))
 
-    def distinct(role):
-        left, right = (exchange_meter_samples(leg[role][:common]) for leg in (a, b))
-        gaps = [math.dist(x, y) >= 1.5 for x, y in zip(left, right)]
+    def distinct(role, start=0, end=common):
+        # Score travel from each body's own position at the cue. An offset acquired before the
+        # learner could see the difference is not evidence of a response to that difference.
+        paths = []
+        for leg in (a, b):
+            points = leg[role][start:end]
+            if not points:
+                return 0
+            x0, _, z0 = points[0]
+            paths.append([(x - x0, z - z0) for x, z in exchange_meter_samples(points)])
+        gaps = [math.dist(x, y) >= 1.5 for x, y in zip(*paths)]
         return int(any(x and y for x, y in zip(gaps, gaps[1:])))
 
     report["rivalMovedDifferently"] = distinct("rival")
     # A mere different RNG draw or different hidden rival position does not demonstrate a visible cue.
-    cue = next((i for i, (x, y) in enumerate(zip(a["seen"], b["seen"])) if
-                (x[0] == 1) != (y[0] == 1) or
-                (x[0] == y[0] == 1 and (abs(x[1]-y[1]) >= .03 or abs(x[2]-y[2]) >= .03 or abs(x[3]-y[3]) >= .05))), None)
+    views = list(zip(a["seen"][:common], b["seen"][:common]))
+    cue = None
+    for i, (x, y) in enumerate(views):
+        if x[0] < 0 or y[0] < 0:
+            continue
+        visible_in_one = (x[0] == 1) != (y[0] == 1)
+        moved_in_view = x[0] == y[0] == 1 and (
+            abs(x[1] - y[1]) >= .03 or abs(x[2] - y[2]) >= .03 or abs(x[3] - y[3]) >= .05)
+        if visible_in_one or moved_in_view:
+            cue = i
+            break
     report["differentSeenCue"] = int(cue is not None)
     if cue is not None:
         # The underlying movement predictions must change for two decisions after the cue. A dash,
         # impact or different pace alone can separate physical tracks with identical movement intent.
-        changed = [math.dist(x, y) >= .1 for x, y in zip(a["intent"][cue:], b["intent"][cue:])]
+        # An intervening sighting of the other opponent/decoy ends attribution to the sampled rival.
+        end = next((i for i, (x, y) in enumerate(views[cue + 1:], cue + 1) if x[0] < 0 or y[0] < 0), len(views))
+        changed = [math.dist(x, y) >= .1 for x, y in zip(a["intent"][cue:end], b["intent"][cue:end])]
         report["changedMovementIntent"] = int(any(x and y for x, y in zip(changed, changed[1:])))
-    if report["rivalMovedDifferently"] and report["changedMovementIntent"]:
-        report["learnerMovedDifferently"] = distinct("pilot")
+        if report["rivalMovedDifferently"] and report["changedMovementIntent"]:
+            report["learnerMovedDifferently"] = distinct("pilot", cue, end)
     if report["learnerMovedDifferently"]:
         report["damageMarginDifference"] = abs((a["dealt"] - a["taken"]) - (b["dealt"] - b["taken"]))
     return report

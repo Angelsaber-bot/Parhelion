@@ -269,17 +269,17 @@ export function scriptedController(skill: 'sparring' | 'easy' | 'normal' | 'hard
 export function frozenController(model: NeuralPolicyModel, seed: number, sample = false, axisStd?: number[], exchange?: LiveExchange): Controller {
   const random = seededRandom(seed);
   const choose = sample && axisStd ? sampler(axisStd, random) : model.play ? playAction(model.play, random) : greedyAction;
-  let tick = 0;
+  let tick = 0, seatId = '';
   const actor = neuralBotControl(model, exchange && axisStd ? (obs, logits, reset) => {
     const action = choose(obs, logits, reset);
-    const movement = exchange.movement(tick, logits, axisStd);
+    const movement = exchange.movement(seatId, tick, logits, axisStd);
     return movement ? { ...action, axes: [action.axes[0], action.axes[1], ...movement] } : action;
   } : sample && axisStd ? choose : undefined, random);
   let seq = 0;
   return { think(match, id) {
     const me = match.player(id)!;
     const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
-    tick = match.tick;
+    tick = match.tick; seatId = id;
     if (me.alive && match.phase === 'live') return actor.apply(match, me, input);
     actor.reset();
     return input;

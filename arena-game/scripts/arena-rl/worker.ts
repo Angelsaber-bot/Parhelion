@@ -2,7 +2,7 @@
 // answers with one JSON line. Trajectories are written as raw little-endian arrays next to `out`.
 import { writeFileSync } from 'node:fs';
 import { midfightSmokePractice } from './midfight-smoke.ts';
-import { LiveExchange } from './live-exchange.ts';
+import { exchangeDecision, LiveExchange, type ExchangeDecision } from './live-exchange.ts';
 import { WaitingSearchTurn } from './waiting-search-turn.ts';
 import { createInterface } from 'node:readline';
 import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
@@ -35,7 +35,7 @@ const GAMMA = .995;
 const SIGHTLINE_DISTANCE_SCALE = 80;
 
 interface Seat {
-  exchangeMove?: [number, number];
+  exchangeDecision?: ExchangeDecision;
   id: string; team: Team;
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
@@ -75,7 +75,7 @@ function newSeat(id: string, team: Team): Seat {
 }
 
 function learningController(path: string, axisStd: number[], seat: Seat, seed: number, rewards: Rewards,
-  drill: { ledgeTop: number | null } = { ledgeTop: null }, spawnReview = false): Controller {
+  drill: { ledgeTop: number | null } = { ledgeTop: null }, spawnReview = false, watchExchange = false): Controller {
   const model = spawnReviewModel(loadModel(path), spawnReview);
   const random = seededRandom(seed);
   if (rewards.respawnRefind && model.observe?.memory === 'match') seat.recall = respawnMemoryCredit(rewards.respawnRefind);
@@ -83,12 +83,9 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
   let previousRouteCorrection: number | undefined;
   let current: { match: Match; me: PlayerState } | null = null;
   const select = sampler(axisStd, random, (logits, _action, raw) => {
-    if (seat.exchangeMove) {
-      seat.exchangeMove[0] = Math.tanh(logits[2]);
-      seat.exchangeMove[1] = Math.tanh(logits[3]);
-    }
     const { match, me } = current!;
     const obsRow = lastObs!;
+    if (watchExchange) seat.exchangeDecision = exchangeDecision(match, me, obsRow, logits);
     if (seat.life !== me.lifeId) {
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
       seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
@@ -374,8 +371,9 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
   // Filled once the match is placed: the learners' controllers read it when they score climbing.
   const drill: { ledgeTop: number | null } = { ledgeTop: null };
-  const exchange = learner.kind === 'train' && spec.liveExchangeLeg !== undefined && spec.layout === '1v1' && spec.opponent.kind === 'model'
-    ? new LiveExchange(spec.liveExchangeLeg, spec.seed) : undefined;
+  const pilotId = spec.team + '0';
+  const exchange = learner.kind === 'train' && spec.liveExchangeLeg !== undefined && (spec.layout === '1v1' || spec.layout === '2v2') && spec.opponent.kind === 'model'
+    ? new LiveExchange(spec.liveExchangeLeg, spec.seed, pilotId) : undefined;
   const { match: m, ids, ledgeTop, retreat } = createMatch(spec, (id, team, seed) => {
     const mine = team === spec.team;
     if (learner.kind === 'eval' && mine) {
@@ -384,9 +382,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     }
     if (mine || spec.opponent.kind === 'self') {
       const seat = newSeat(id, team);
-      if (exchange && mine) seat.exchangeMove = [0, 0];
       seats.set(id, seat);
-      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards, drill, spawnReview);
+      return learningController(policy!.path, policy!.axisStd, seat, seed, rewards, drill, spawnReview, !!exchange && id === pilotId);
     }
     if (spec.opponent.kind === 'scripted') return scriptedController(spec.opponent.skill, seed);
     return frozenController(opponentModel!, seed, !!opponentStd, exchange ? policy!.axisStd : opponentStd, exchange);
@@ -476,6 +473,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
               pilot.rew[pilot.rew.length - 1] += .08 * rewards.kill;
             }
           }
+          exchange?.hit(e.shooter, e.victim, e.dmg);
           stats[ts].hits++; stats[ts].dealt += e.dmg; if (e.head) stats[ts].heads++; stats[tv].taken += e.dmg;
           const shooter = seats.get(e.shooter), victim = seats.get(e.victim);
           if (shooter?.rew.length) shooter.rew[shooter.rew.length - 1] += rewards.dealt * e.dmg;
@@ -493,10 +491,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         }
       }
     }
-    if (exchange && pilot) {
-      exchange.afterStep(m.tick, m.player(ids[spec.team][0])!, m.player(ids[other][0])!, pilot.obs.at(-1), pilot.exchangeMove,
-        stats[spec.team].dealt, stats[spec.team].taken);
-    }
+    if (exchange && pilot) exchange.afterStep(m.tick, m.player(pilotId)!, id => m.player(id), pilot.exchangeDecision);
     if (waiting && !waiting.controller) {
       stationaryOpeningTicks = m.tick - start;
       // Give the learner feedback on detours around walls before the first contact.

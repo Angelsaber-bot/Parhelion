@@ -1,12 +1,30 @@
 // Trainer-only paired ordinary duels. The rival keeps its neural controller and its actual
 // view of the match. Only its two movement samples differ briefly after natural contact.
+import { cameraObservation } from '../../shared/botObservation.ts';
+import type { Match } from '../../shared/match.ts';
 import { seededRandom } from '../../shared/botNeuralControl.ts';
 import { TICK_HZ } from '../../shared/content.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 
-type Body = Pick<PlayerState, 'x' | 'y' | 'z' | 'lifeId' | 'alive'>;
+type Body = Pick<PlayerState, 'id' | 'team' | 'x' | 'y' | 'z' | 'lifeId' | 'alive'>;
 type Point = [number, number, number];
 const point = (p: Body): Point => [p.x, p.y, p.z];
+
+export interface ExchangeDecision {
+  tick: number; lifeId: number; target?: { id: string; lifeId: number };
+  seen: number[]; intent: number[];
+}
+
+/** Called inside the selected learner's decision, before applying its input. Re-read the pure camera
+ * ranking only for a noticed contact. This keeps identity out of the policy and its random stream. */
+export function exchangeDecision(match: Match, me: PlayerState, obs: number[], logits: number[]): ExchangeDecision {
+  let target: ExchangeDecision['target'];
+  if (obs[0]) cameraObservation(match, me, [0, 0], contact => {
+    const player = contact.id === undefined ? undefined : match.player(contact.id);
+    if (player) target = { id: player.id, lifeId: player.lifeId };
+  });
+  return { tick: match.tick, lifeId: me.lifeId, target, seen: obs.slice(0, 4), intent: [Math.tanh(logits[2]), Math.tanh(logits[3])] };
+}
 
 export class LiveExchange {
   private origin?: Point;
@@ -16,42 +34,49 @@ export class LiveExchange {
   private noise: [number, number] = [0, 0];
   private nextDraw = 0;
   private readonly random: () => number;
-  private damageAtStart = 0;
-  private receivedAtStart = 0;
-  readonly report = { start: -1, pilot: [] as Point[], rival: [] as Point[], seen: [] as number[][], intent: [] as number[][], dealt: 0, taken: 0 };
+  readonly report = { start: -1, rivalId: null as string | null, pilot: [] as Point[], rival: [] as Point[], seen: [] as number[][], intent: [] as number[][], dealt: 0, taken: 0 };
 
-  constructor(private leg: 0 | 1, seed: number) { this.random = seededRandom(seed ^ 0x76431); }
+  constructor(private leg: 0 | 1, seed: number, private pilotId: string) { this.random = seededRandom(seed ^ 0x76431); }
 
-  afterStep(tick: number, pilot: Body, rival: Body, obs: readonly number[] | undefined, move: readonly number[] | undefined, dealt: number, taken: number) {
-    if (this.finished) return;
+  afterStep(tick: number, pilot: Body, findRival: (id: string) => Body | undefined, decision?: ExchangeDecision) {
+    if (this.finished || pilot.id !== this.pilotId) return;
+    const rivalId = this.report.rivalId ?? decision?.target?.id;
+    const rival = rivalId === undefined ? undefined : findRival(rivalId);
     if (this.report.start < 0) {
       if (this.pilotLife !== pilot.lifeId || !this.origin) {
         this.pilotLife = pilot.lifeId;
         this.origin = point(pilot);
       }
-      if (!pilot.alive || !rival.alive || obs?.[0] !== 1 || Math.hypot(pilot.x - this.origin[0], pilot.z - this.origin[2]) < 4) return;
+      if (!pilot.alive || !rival?.alive || rival.team === pilot.team || decision?.tick !== tick || decision.lifeId !== pilot.lifeId ||
+          decision.target?.id !== rival.id || decision.target.lifeId !== rival.lifeId || decision.seen[0] !== 1 ||
+          Math.hypot(pilot.x - this.origin[0], pilot.z - this.origin[2]) < 4) return;
       this.report.start = tick;
+      this.report.rivalId = rival.id;
       this.rivalLife = rival.lifeId;
-      this.damageAtStart = dealt;
-      this.receivedAtStart = taken;
     }
-    this.report.dealt = dealt - this.damageAtStart;
-    this.report.taken = taken - this.receivedAtStart;
-    if (!pilot.alive || !rival.alive || pilot.lifeId !== this.pilotLife || rival.lifeId !== this.rivalLife || tick - this.report.start >= 5 * TICK_HZ) {
+    if (!pilot.alive || !rival?.alive || rival.id !== this.report.rivalId || pilot.lifeId !== this.pilotLife || rival.lifeId !== this.rivalLife || tick - this.report.start >= 5 * TICK_HZ) {
       this.finished = true;
       return;
     }
-    // Fixed-time samples for sensor comparisons, and short polylines for equal-distance comparisons.
-    if ((tick - this.report.start) % 6 === 0 && obs && move) {
+    // Paired fresh decisions keep the two bodies, the noticed cue, and the neural intent on one clock.
+    if (decision?.tick === tick && decision.lifeId === pilot.lifeId) {
       this.report.pilot.push(point(pilot));
       this.report.rival.push(point(rival));
-      this.report.seen.push(obs.slice(0, 4));
-      this.report.intent.push([...move]);
+      // A different visible player or decoy cannot supply a cue about the selected rival.
+      const offTarget = decision.seen[0] > 0 && (decision.target?.id !== rival.id || decision.target.lifeId !== rival.lifeId);
+      this.report.seen.push(offTarget ? [-1, 0, 0, 0] : decision.seen);
+      this.report.intent.push(decision.intent);
     }
   }
 
-  movement(tick: number, means: readonly number[], std: readonly number[]): number[] | undefined {
-    if (this.report.start < 0 || this.finished) return;
+  hit(shooter: string, victim: string, damage: number) {
+    if (this.finished || this.report.rivalId === null) return;
+    if (shooter === this.pilotId && victim === this.report.rivalId) this.report.dealt += damage;
+    if (shooter === this.report.rivalId && victim === this.pilotId) this.report.taken += damage;
+  }
+
+  movement(id: string, tick: number, means: readonly number[], std: readonly number[]): number[] | undefined {
+    if (id !== this.report.rivalId || this.finished) return;
     if (tick >= this.nextDraw) {
       const scale = Math.sqrt(-2 * Math.log(1 - this.random()));
       const phase = 2 * Math.PI * this.random();
