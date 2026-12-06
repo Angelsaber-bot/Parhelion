@@ -52,9 +52,20 @@ try {
   // actual worker/model and receives a normal HTMLVideoElement + MediaStream.
   await page.addInitScript(() => {
     localStorage.setItem('parhelion-language-v1', 'en');
+    // Measure the actual model's responses in this fixture, including time spent off the UI thread.
+    const observed = [];
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(url, options) {
+        super(url, options);
+        if (String(url).endsWith('/handTracking.worker.js')) this.addEventListener('message', ({data}) => {
+          if (data.type === 'frame') observed.push({ tracked: data.points?.length === 21, age: performance.now() - data.timestamp });
+        });
+      }
+    };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -162,6 +173,17 @@ try {
     await page.evaluate(input => { window.cameraFixture.tilted = true; window.cameraFixture.input = input; }, entry.photo);
     await waitStatus('tracking');
     assert.equal(await panel.locator('.gesture-frame video').isVisible(), true);
+    const start = await page.evaluate(() => window.cameraFixture.observed.length);
+    await page.waitForFunction(n => window.cameraFixture.observed.length >= n + 10, start);
+    const observed = await page.evaluate(n => window.cameraFixture.observed.slice(n, n + 10), start);
+    const hits = observed.filter(frame => frame.tracked).length;
+    const age = observed.map(frame => frame.age).sort((a,b) => a-b);
+    console.log(entry.mode + ' tilted/dimmed photo: ' + hits + '/10 tracked, median capture-to-result ' + Math.round(age[5]) + ' ms');
+    assert.ok(hits >= 8, 'Recognition must stay on the transformed photo across frames');
+    if (entry.mode === 'aim') {
+      await panel.getByRole('button', { name: 'Calibrate pinch' }).click();
+      await panel.getByRole('button', { name: 'Cancel calibration' }).click();
+    }
     await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });
     await toggle.click();
     await waitStatus('off');

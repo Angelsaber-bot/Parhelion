@@ -1,3 +1,4 @@
+import { PinchCalibration, pinchRatio, savePinch, type PinchThresholds, type HandPoint } from '../player/gesturePinch.ts';
 import { bilingual, onLanguageChange } from '../../../shared-client/i18n.ts';
 import './gestureControls.css';
 
@@ -24,7 +25,7 @@ function cameraProblem(reason: string) {
   }
 }
 
-export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, mode: GestureMode) => void) {
+export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, mode: GestureMode) => void, onCalibrated: (profile: PinchThresholds) => void) {
   const panel = document.createElement('section');
   panel.className = 'gesture-settings';
   panel.dataset.noI18n = '';
@@ -62,8 +63,15 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const pen = skeleton.getContext('2d');
   const fingers = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
   const clearHand = () => pen?.clearRect(0, 0, skeleton.width, skeleton.height);
-  const caption = document.createElement('figcaption');
-  guide.append(frame, caption);
+  const caption = document.createElement('p');
+  caption.setAttribute('role', 'status');
+  const calibration = new PinchCalibration();
+  let calibrated = false;
+  const calibrate = document.createElement('button');
+  calibrate.type = 'button';
+  const hints = document.createElement('div');
+  hints.append(caption, calibrate);
+  guide.append(frame, hints);
   panel.append(title, mode, toggle, instructions, privacy, guide, feedback);
   const sliders = dialog.querySelector('.settings-sliders');
   if (sliders) sliders.before(panel);
@@ -122,7 +130,12 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     feedback.textContent = messages[status];
     guide.hidden = status !== 'searching' && status !== 'tracking';
     if (status !== 'tracking') clearHand();
-    caption.textContent = bilingual('先单独举起操作手，确认指尖骨架跟随你的动作。', 'Raise just your control hand. Check that the fingertips follow your movements.');
+    calibrate.hidden = !aim;
+    calibrate.textContent = calibration.phase === 'idle' ? bilingual('校准捏合', 'Calibrate pinch') : bilingual('取消校准', 'Cancel calibration');
+    caption.textContent = calibration.phase === 'open' ? bilingual('张开拇指与食指，保持半秒。', 'Spread your thumb and index finger. Hold for half a second.')
+      : calibration.phase === 'pinch' ? bilingual('轻捏拇指与食指，保持半秒。', 'Touch thumb to index finger. Hold for half a second.')
+      : aim && calibrated ? bilingual('捏合已校准。', 'Pinch calibrated.')
+      : bilingual('先单独举起操作手，确认指尖骨架跟随你的动作。', 'Raise just your control hand. Check that the fingertips follow your movements.');
     indicator.hidden = status === 'off';
     indicator.dataset.state = status;
     indicator.textContent = status === 'error' ? bilingual('手势已停止 · Esc 打开菜单', 'Gestures stopped · Esc for menu')
@@ -130,15 +143,21 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       : status === 'tracking' ? aim ? bilingual('手势瞄准中', 'Hand aiming') : bilingual('左手技能手势', 'Left-hand ability')
       : status === 'starting' ? bilingual('手势识别启动中…', 'Starting hand tracking…') : '';
   };
+  calibrate.onclick = () => {
+    if (calibration.phase === 'idle') calibration.start();
+    else calibration.cancel();
+    render();
+  };
   mode.onchange = render;
   toggle.onclick = () => onToggle(!active(), selected());
-  const clearDot = clearHand;
+  const clearDot = () => { clearHand(); calibration.cancel(); render(); };
   dialog.addEventListener('close', clearDot);
   render();
   const unsubscribe = onLanguageChange(render);
   return {
     setStatus(next: GestureStatus, reason = '') {
       if (status === next && detail === reason) return;
+      if (next === 'off' || next === 'error') calibration.cancel();
       status = next;
       detail = reason;
       render();
@@ -150,8 +169,14 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
         if (video.videoHeight) frame.style.aspectRatio = String(video.videoWidth / video.videoHeight);
       }, { once: true });
     },
-    setHand(points: readonly {x: number; y: number}[] | null, aspect: number) {
+    setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly HandPoint[]) {
       if (guide.hidden || !dialog.hasAttribute('open') || !pen) return;
+      if (calibration.phase !== 'idle') {
+        const phase = calibration.phase;
+        const profile = calibration.sample(points ? pinchRatio(points, aspect, world) : NaN, timestamp);
+        if (profile) { calibrated = true; onCalibrated(profile); savePinch(profile); }
+        if (phase !== calibration.phase) render();
+      }
       const height = Math.round(skeleton.width / aspect);
       if (height > 0 && height < 2048 && skeleton.height !== height) skeleton.height = height;
       frame.style.aspectRatio = String(skeleton.width / skeleton.height);

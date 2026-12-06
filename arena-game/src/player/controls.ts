@@ -1,3 +1,4 @@
+import { loadPinch, type PinchThresholds } from './gesturePinch.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings.ts';
@@ -35,6 +36,7 @@ export class Controls {
   private failedLockRequest = -1;
   onSettings: () => void = () => {};
   constructor(private canvas: HTMLCanvasElement, readonly settings = new SettingsStore('arena')) {
+    this.handAim.thresholds = loadPinch();
     settings.subscribe(() => this.clearAll());
     addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) { this.clearAll(); return; }
@@ -100,6 +102,7 @@ export class Controls {
   force = false;
   get locked() { return !this.blocked && (this.force || document.pointerLockElement === this.canvas); }
   get adsSensitivity() { return this.settings.value.adsSensitivity; }
+  setPinchThresholds(profile: PinchThresholds) { this.handAim.thresholds = profile; }
   get usingHandAim() { return this.handMode === 'aim'; }
   setHandMode(mode?: 'aim' | 'ability') {
     this.resetHand();

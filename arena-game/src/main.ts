@@ -93,7 +93,7 @@ let cameraSession: AbortController | undefined;
 const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, mode) => {
   if (!enabled) { stopGestureCamera(); return; }
   void openGestureCamera(mode);
-});
+}, profile => controls.setPinchThresholds(profile));
 function stopGestureCamera() {
   const previous = cameraSession;
   cameraSession = undefined;
@@ -120,7 +120,7 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
       if (cameraSession !== session) return;
       gotFrame = true;
       gestureUI.setStatus(points ? 'tracking' : 'searching');
-      if (settingsPanel.open) gestureUI.setHand(points, aspect);
+      if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);
       if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect, world);
       else controls.handFrame(null, timestamp);
     }, fail, session.signal, mode === 'aim' ? 'Right' : 'Left', gestureUI.showPreview);

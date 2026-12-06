@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PinchCalibration } from '../src/player/gesturePinch.ts';
 import { GestureAim } from '../src/player/gestureAim.ts';
 
 function hand(x = .5, y = .5, pinch = .65) {
@@ -99,4 +100,20 @@ it('distinguishes overlapping fingertips from contact using measured 3D landmark
   world[8].z = .009;
   aim.update(projected, 100, 1, world);
   expect(aim.sample(100)).toMatchObject({ firePressed: true, fireHeld: true });
+});
+
+
+it('learns separate pinch and release thresholds only from two stable, consecutive poses', () => {
+  const calibration = new PinchCalibration();
+  calibration.start();
+  for (let t = 0; t <= 400; t += 50) calibration.sample(.85, t);
+  expect(calibration.phase).toBe('pinch');
+  for (const t of [450,500,550]) calibration.sample(.19,t);
+  calibration.sample(NaN,600);
+  expect(calibration.sample(.19,800)).toBeUndefined();
+  let profile;
+  for (let t = 850; t <= 1200; t += 50) profile = calibration.sample(.19,t);
+  expect(profile?.close).toBeCloseTo(.3352);
+  expect(profile?.release).toBeCloseTo(.5332);
+  expect(calibration.phase).toBe('idle');
 });

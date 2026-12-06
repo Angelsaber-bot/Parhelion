@@ -1,5 +1,4 @@
-/** Raw, unmirrored image coordinates from the hand tracker. */
-interface HandPoint { x: number; y: number; z?: number }
+import { DEFAULT_PINCH, pinchRatio, type HandPoint, type PinchThresholds } from './gesturePinch.ts';
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 const JITTER_BAND = .0035;
@@ -15,6 +14,7 @@ function turnRate(displacement: number, start: number, ramp: number, maximum: nu
 
 /** Palm movement controls the view, while independent fingertip separation controls fire. */
 export class GestureAim {
+  thresholds: PinchThresholds = DEFAULT_PINCH;
   private lastFrame = -Infinity;
   private lastIntegrated = -Infinity;
   private palm?: { x: number; y: number };
@@ -68,17 +68,11 @@ export class GestureAim {
       this.palm = { x: nextX, y: nextY };
     }
 
-    let pinch = distance(points[4], points[8]) / palmSize;
-    if (world?.length === 21) {
-      const dist = (i: number, j: number) => Math.hypot(world[i].x - world[j].x, world[i].y - world[j].y, world[i].z - world[j].z);
-      const span = Math.max(dist(5, 17), .75 * dist(0, 9));
-      const spatial = dist(4, 8) / span;
-      if (span > .015 && Number.isFinite(spatial)) pinch = spatial;
-    }
-    if (pinch >= .47) {
+    const pinch = pinchRatio(points, aspect, world);
+    if (pinch >= this.thresholds.release) {
       this.armed = true;
       this.held = false;
-    } else if (pinch <= .26 && this.armed && !this.held) {
+    } else if (pinch <= this.thresholds.close && this.armed && !this.held) {
       this.held = this.pressed = true;
     }
   }
