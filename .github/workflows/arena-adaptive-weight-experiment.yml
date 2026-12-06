@@ -1,0 +1,136 @@
+name: Arena adaptive weight experiment
+on:
+  push:
+    branches: [training/arena-adaptive-weights-20261206]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: arena-adaptive-weights-20261206
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify and download the completed Arena candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          workflow_id=$(gh api "$repo/actions/workflows/arena-v5-training.yml" --jq .id)
+          gh api "$repo/actions/runs/47620157353" | jq -e --arg repo "$GITHUB_REPOSITORY" --argjson wf "$workflow_id" '
+            .repository.full_name == $repo and .head_repository.full_name == $repo and .head_branch == "main"
+            and .workflow_id == $wf and .event == "workflow_dispatch" and .run_number == 119 and .run_attempt == 1
+            and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "$repo/actions/runs/47620157353/artifacts" | jq -e '
+            any(.artifacts[]; .id == 15976536305 and .name == "arena-v5-47620157353-1" and .expired == false
+              and .size_in_bytes == 931867
+              and .digest == "sha256:9ec9bc58f28d3b6b2d7d528b4e8019043a2636aca5423ce8b1bf26170b2f1acb")' >/dev/null
+          gh api "$repo/actions/artifacts/15976536305/zip" > "$RUNNER_TEMP/source.zip"
+      - name: Prepare frozen experimental weights
+        run: |
+          python3 arena-game/scripts/arena-rl/challenge-weights.py prepare --archive "$RUNNER_TEMP/source.zip" \
+            --run 47620157353 --sha256 9ec9bc58f28d3b6b2d7d528b4e8019043a2636aca5423ce8b1bf26170b2f1acb --output staged
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adaptive-models
+          path: staged
+          retention-days: 5
+  screen:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arena-game/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Arena evaluation dependencies
+        run: |
+          npm ci --prefix arena-game --no-audit --no-fund
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: adaptive-models
+          path: staged
+      - name: Measure the frozen variant
+        env:
+          INDEX: ${{ matrix.index }}
+        run: |
+          python arena-game/scripts/arena-rl/challenge-weights.py measure --phase screen --index "$INDEX" \
+            --models staged --output results --screenings screenings
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: adaptive-screen-${{ matrix.index }}
+          path: |
+            results/screen-*.json
+          if-no-files-found: error
+          retention-days: 5
+  holdout:
+    needs: screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: arena-game/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Arena evaluation dependencies
+        run: |
+          npm ci --prefix arena-game --no-audit --no-fund
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: adaptive-models
+          path: staged
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: adaptive-screen-*
+          path: screenings
+          merge-multiple: true
+      - name: Measure the frozen variant
+        env:
+          INDEX: ${{ matrix.index }}
+        run: |
+          python arena-game/scripts/arena-rl/challenge-weights.py measure --phase holdout --index "$INDEX" \
+            --models staged --output results --screenings screenings
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: adaptive-holdout-${{ matrix.index }}
+          path: |
+            results/holdout-*.json
+            results/gate.json
+            results/gate.spawn-contact.json
+            results/*-openings-*.json
+            results/*-midmatch-*.json
+          if-no-files-found: error
+          retention-days: 5

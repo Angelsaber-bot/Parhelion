@@ -880,6 +880,7 @@ def gate(args):
     """Release gate of the cloud loop. Both policies play as they do in the game: greedy, plus any `play` mode
     their weights carry. The candidate must beat the live release head to head (one-sided sign test over
     mirrored pairs), and only then is it checked against the rule bots on seeds both policies play."""
+    diagnose = getattr(args, "diagnose_all", False)
     rng = random.Random(args.seed)
     candidate, live = Path(args.candidate).resolve(), Path(args.live).resolve()
     report = {"seed": args.seed, "alpha": args.alpha, "tolerance": args.ground_tolerance}
@@ -897,7 +898,7 @@ def gate(args):
             failed.append("too_few_legs")
         if p > args.alpha:
             failed.append("not_better_than_live")
-        if not failed:
+        if diagnose or not failed:
             for skill in ("normal", "hard"):
                 specs = paired_specs(rng, args.bot_pairs, args.seconds, {"kind": "scripted", "skill": skill}, f"scripted-{skill}")
                 mine = summarize(play_specs(workers, candidate, None, specs, False))
@@ -907,7 +908,7 @@ def gate(args):
                 print(f"scripted-{skill}: candidate {mine['score']}, live {theirs['score']}", flush=True)
                 if drop > args.ground_tolerance:
                     failed.append(f"lost_ground_{skill}")
-        if not failed and args.audit_matches:
+        if args.audit_matches and (diagnose or not failed):
             # Searching loops and spins, wall rubbing, time to first contact and smoke-edge duels, on shared seeds.
             mine, theirs = run_audits([candidate, live], args.audit_matches, args.audit_smoke, args.seed % 2**31)
             worse = audit_regressions(mine, theirs)
@@ -917,12 +918,12 @@ def gate(args):
         if args.route_runs:
             # Opening routes that differ from match to match, and going after an enemy that slipped out of sight.
             # Every candidate is measured, so the summaries show the trend; it decides only once all else passed.
-            runs = args.route_runs if not failed else max(1, args.route_runs // 2)
+            runs = args.route_runs if diagnose or not failed else max(1, args.route_runs // 2)
             mine, theirs = run_route_audits([candidate, live], runs, args.seed % 2**31)
             worse = route_regressions(mine, theirs)
             report["routes"] = {"candidate": mine, "live": theirs, "worse": worse, "runs": runs}
             print(f"route audit: {', '.join(worse) or 'no regressions'}", flush=True)
-            if not failed:
+            if diagnose or not failed:
                 failed += [f"route_{metric}" for metric in worse]
     finally:
         for w in workers:
@@ -933,7 +934,7 @@ def gate(args):
         search_report = Path(args.report).with_suffix(".spawn-contact.json")
         seed = args.seed % 2**31
         # Confirm potential promotions on a second campaign. Retain one diagnostic for other candidates.
-        campaign_seeds = [seed] if failed else [seed, seed ^ 0x4F1BBCDD]
+        campaign_seeds = [seed] if failed and not diagnose else [seed, seed ^ 0x4F1BBCDD]
         # Opening lanes take a randomly drawn route on purpose, so a rival waiting by the usual route can be missed within
         # the 30 s spawn trials (release 7 with lanes found 66 of 90 waiting rivals against 69 without, while leaving
         # spawn faster). Compare the search itself on the usual route: both policies run these fixtures without lanes.
@@ -955,12 +956,12 @@ def gate(args):
             for name in ("spawnSearchProgress", "closeMovingDamage", "closeStationaryDamage")
         }
         failed.extend(name for name, passed in report["spawnContactGates"].items() if not passed)
-    if not failed:
+    if diagnose or not failed:
         # Endpoint spread can come from walking the same corridor at a different speed.
         report["openingGate"] = confirm_openings(candidate, live, args.seed % 2**31, Path(args.report))
         if not report["openingGate"]["passed"]:
             failed.append("openingForkCoverage")
-    if not failed:
+    if diagnose or not failed:
         report["midmatchGate"] = confirm_midmatch(candidate, live, args.seed % 2**31, Path(args.report), MAPS)
         if not report["midmatchGate"]["passed"]:
             failed.append("midmatchRouteResponse")
@@ -1698,6 +1699,7 @@ def main():
     g.add_argument("--live", required=True)
     g.add_argument("--report", required=True)
     g.add_argument("--pairs", type=int, default=72, help="mirrored pairs against the live release (two legs each)")
+    g.add_argument("--diagnose-all", action="store_true", help="measure every check after prior rejection in the isolated weight challenge")
     g.add_argument("--min-legs", type=int, default=72)
     g.add_argument("--alpha", type=float, default=.05, help="one-sided sign-test level for beating the live release")
     g.add_argument("--bot-pairs", type=int, default=36, help="mirrored pairs against each rule bot, for both policies")
