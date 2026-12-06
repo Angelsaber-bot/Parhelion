@@ -3,6 +3,22 @@ import { DEFAULT_PINCH, pinchRatio, type HandPoint, type PinchThresholds } from 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 export const MAX_HAND_CAPTURE_AGE_MS = 350;
 const JITTER_BAND = .0035;
+const MAX_REFERENCE_GAP_MS = 1000;
+type AimPalm = { x: number; y: number; size: number; facing: number; capturedAt: number };
+
+// Only the wrist and knuckles steer. A collapsed or invalid skeleton represents a tracking loss.
+export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3) {
+  if (points.length !== 21 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) return;
+  const wrist = points[0], index = points[5], middle = points[9], ring = points[13], pinky = points[17];
+  const x = (wrist.x + index.x + middle.x + ring.x + pinky.x) / 5;
+  const y = (wrist.y + index.y + middle.y + ring.y + pinky.y) / 5;
+  const aspect = Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3;
+  const distance = (a: HandPoint, b: HandPoint) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
+  const size = Math.max(distance(index, pinky), .75 * distance(wrist, middle));
+  if (size < .025) return;
+  const facing = Math.sign((index.x - wrist.x) * (pinky.y - wrist.y) - (pinky.x - wrist.x) * (index.y - wrist.y));
+  return { x, y, size, facing, aspect };
+}
 
 function settledPosition(previous: number, next: number) {
   return previous + Math.sign(next - previous) * Math.max(0, Math.abs(next - previous) - JITTER_BAND);
@@ -18,7 +34,9 @@ export class GestureAim {
   thresholds: PinchThresholds = DEFAULT_PINCH;
   private lastFrame = -Infinity;
   private lastIntegrated = -Infinity;
-  private palm?: { x: number; y: number };
+  private palm?: AimPalm;
+  private reference?: AimPalm;
+  private trackedDuringGap = false;
   private origin = { x: 0, y: 0 };
   private yaw = 0;
   private pitch = 0;
@@ -27,46 +45,58 @@ export class GestureAim {
   private pressed = false;
 
   reset() {
-    this.palm = undefined;
+    this.palm = this.reference = undefined;
+    this.trackedDuringGap = false;
     this.lastFrame = this.lastIntegrated = -Infinity;
     this.yaw = this.pitch = 0;
     this.armed = this.held = this.pressed = false;
   }
 
-  /** Timestamps use the same monotonic clock as sample(). Each observed loss releases fire. */
-  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS) {
-    if (!Number.isFinite(capturedAtMs) || capturedAtMs < this.lastFrame) return;
-    if (capturedAtMs - this.lastFrame > maxGap) this.reset();
-    this.integrate(capturedAtMs);
-    this.lastFrame = capturedAtMs;
-    if (points?.length !== 21 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {
-      this.loseTracking(capturedAtMs);
-      return;
-    }
+  /** Expire rate integration and all pinch state. Only a fresh observation can use this reference. */
+  suspend(tracked: boolean) {
+    const palm = this.palm ?? this.reference;
+    const continuous = tracked || this.trackedDuringGap;
+    this.reset();
+    this.reference = palm;
+    this.trackedDuringGap = continuous;
+  }
 
-    // The thumb and index tips never contribute to the aim point.
-    const wrist = points[0], index = points[5], middle = points[9], ring = points[13], pinky = points[17];
-    const x = (wrist.x + index.x + middle.x + ring.x + pinky.x) / 5;
-    const y = (wrist.y + index.y + middle.y + ring.y + pinky.y) / 5;
-    const aspect = Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3;
-    const distance = (a: HandPoint, b: HandPoint) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
-    const palmSize = Math.max(distance(index, pinky), .75 * distance(wrist, middle));
-    if (palmSize < .025) {
-      this.loseTracking(capturedAtMs);
-      return;
-    }
-
+  /** Receipt time drives holds; capture time bounds the distance between two accepted observations. */
+  update(points: readonly HandPoint[] | null, receivedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS, capture = receivedAtMs) {
+    if (!Number.isFinite(receivedAtMs) || receivedAtMs < this.lastFrame) return;
+    const reference = this.trackedDuringGap ? this.reference : undefined;
+    this.reference = undefined;
+    this.trackedDuringGap = false;
+    if (receivedAtMs - this.lastFrame > maxGap) this.reset();
+    this.integrate(receivedAtMs);
+    this.lastFrame = receivedAtMs;
+    const measured = points && measureAimPalm(points, imageAspect);
+    if (!measured || !points) { this.loseTracking(receivedAtMs); return; }
+    const { x, y, size: palmSize, facing, aspect } = measured;
+    const palm = { ...measured, capturedAt: capture };
     if (!this.palm) {
-      this.palm = { x, y };
+      if (reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
+          facing !== 0 && facing === reference.facing && palmSize >= reference.size * .67 && palmSize <= reference.size * 1.5) {
+        const dx = settledPosition(reference.x, x) - reference.x, dy = settledPosition(reference.y, y) - reference.y;
+        const travel = Math.hypot(dx, dy / aspect);
+        if (travel <= Math.min(.2, Math.max(.12, 2 * Math.min(palmSize, reference.size)))) {
+          // A single bounded relative turn. Recenter the edge-turn origin at the fresh hand below.
+          const shift = Math.hypot(dx, dy);
+          const fraction = shift > .04 ? .04 / shift : 1;
+          this.yaw += dx * fraction * 3;
+          this.pitch -= dy * fraction * 2.2;
+        }
+      }
+      this.palm = palm;
       this.origin = { x, y };
-      this.lastIntegrated = capturedAtMs;
+      this.lastIntegrated = receivedAtMs;
     } else {
       const nextX = settledPosition(this.palm.x, x);
       const nextY = settledPosition(this.palm.y, y);
       // Moving the hand right decreases camera x; looking right decreases Arena yaw.
       this.yaw += (nextX - this.palm.x) * 3;
       this.pitch -= (nextY - this.palm.y) * 2.2;
-      this.palm = { x: nextX, y: nextY };
+      this.palm = { ...palm, x: nextX, y: nextY };
     }
 
     const pinch = pinchRatio(points, aspect, world);

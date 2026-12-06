@@ -2,7 +2,7 @@ import { loadPinch, type PinchThresholds } from './gesturePinch.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings.ts';
-import { GestureAim, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS } from './gestureAim.ts';
+import { GestureAim, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS, measureAimPalm } from './gestureAim.ts';
 import { GestureAbility } from './gestureAbility.ts';
 const BUTTONS: Record<string, number> = { jump: BTN.JUMP, dash: BTN.DASH, shield: BTN.SHIELD, reload: BTN.RELOAD, fire: BTN.FIRE, crouch: BTN.CROUCH, throw: BTN.THROW };
 export class Controls {
@@ -110,8 +110,9 @@ export class Controls {
     this.resetHand();
     this.handMode = mode;
   }
-  private resetHand() {
-    this.handAim.reset();
+  private resetHand(reason: 'loss' | 'timeout' | 'late' = 'loss') {
+    if (reason === 'loss') this.handAim.reset();
+    else this.handAim.suspend(reason === 'late');
     this.handAbility.reset();
     this.handFire = false;
     this.handPress = undefined;
@@ -122,8 +123,14 @@ export class Controls {
     if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
     const latency = now - capturedAt;
-    if (!Number.isFinite(latency) || latency < 0 || latency > MAX_HAND_CAPTURE_AGE_MS || capturedAt <= this.lastHandCapture) {
+    if (!Number.isFinite(latency) || latency < 0 || capturedAt <= this.lastHandCapture) {
       this.resetHand();
+      return;
+    }
+    if (latency > MAX_HAND_CAPTURE_AGE_MS) {
+      const tracked = this.handMode === 'aim' && !!measureAimPalm(points, imageAspect);
+      this.lastHandCapture = capturedAt;
+      this.resetHand(tracked ? 'late' : 'loss');
       return;
     }
     // Inference is single-flight. Its latency predicts the earliest arrival of the next result.
@@ -132,7 +139,7 @@ export class Controls {
     this.lastHandCapture = capturedAt;
     this.lastHandFrame = now;
     if (this.handMode === 'aim') {
-      this.handAim.update(points, now, imageAspect, world, this.handTimeout);
+      this.handAim.update(points, now, imageAspect, world, this.handTimeout, capturedAt);
       this.sampleHandAim(now);
     } else if (this.handAbility.update(points, capturedAt, imageAspect, world, this.handTimeout)) {
       this.pressHand('shield', BTN.SHIELD);
@@ -173,10 +180,13 @@ export class Controls {
     const down = (action: string) => this.settings.isDown(this.keys, action);
     const mz = Number(down('forward')) - Number(down('back'));
     const mx = Number(down('right')) - Number(down('left'));
-    if (this.handMode && this.lastHandFrame !== -Infinity) {
-      const now = performance.now();
-      if (!this.locked || document.hidden || !document.hasFocus() || now - this.lastHandFrame > this.handTimeout) this.resetHand();
-      else if (this.handMode === 'aim') this.sampleHandAim(now);
+    if (this.handMode) {
+      if (!this.locked || document.hidden || !document.hasFocus()) this.resetHand();
+      else if (this.lastHandFrame !== -Infinity) {
+        const now = performance.now();
+        if (now - this.lastHandFrame > this.handTimeout) this.resetHand('timeout');
+        else if (this.handMode === 'aim') this.sampleHandAim(now);
+      }
     }
     let buttons = this.latched | (this.handPress?.bit ?? 0);
     const pressed = buttons & PRESS_BUTTONS;

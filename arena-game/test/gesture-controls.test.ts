@@ -126,3 +126,61 @@ it('recognizes a single held palm cast when inference takes 200 ms per frame', (
   frame(1300, hand(.5,'open'), 1100);
   expect(controls.sample().buttons).toBe(0);
 });
+
+it('turns only on fresh observations while timely and 530 ms old poses alternate across simulation ticks', () => {
+  function replay(staleX: number) {
+    const { controls, frame, time } = browser();
+    let received = 0;
+    const freshTurns: number[] = [];
+    for (const [age, x] of [[155,.84],[530,staleX],[155,.73],[530,staleX],[155,.67],[530,staleX],[155,.78]]) {
+      const capture = received + 30, next = capture + age;
+      const yaw = controls.yaw;
+      for (let t = received + 1000 / 60; t < next; t += 1000 / 60) {
+        time(t);
+        expect(controls.sample().buttons).toBe(0);
+        expect(controls.yaw).toBe(yaw);
+      }
+      frame(next, hand(x, 'pinch'), capture);
+      expect(controls.sample().buttons).toBe(0);
+      if (age > 350) expect(controls.yaw).toBe(yaw);
+      else freshTurns.push(controls.yaw - yaw);
+      received = next;
+    }
+    return freshTurns;
+  }
+  const turns = replay(.04);
+  expect(replay(.98)).toEqual(turns);
+  expect(turns[0]).toBe(0);
+  expect(turns[1]).toBeLessThan(-.06);
+  expect(turns[2]).toBeLessThan(-.06);
+  expect(turns[3]).toBeGreaterThan(.06);
+  expect(turns.every(x => Math.abs(x) <= .120001)).toBe(true);
+});
+
+it.each(['no detections', 'explicit loss', 'collapsed late hand', 'focus loss', 'mode change', 'long gap', 'another hand', 'far hand'] as const)(
+  'reacquires without a turn or fire after %s', loss => {
+    const { controls, frame, time, doc } = browser();
+    frame(155, hand(.5,'open'), 0);
+    frame(220, hand(.5,'pinch'), 65);
+    expect(controls.sample().pressed).toBe(BTN.FIRE);
+    time(510);
+    expect(controls.sample().buttons).toBe(0);
+    if (loss !== 'no detections') frame(780, hand(.9,'pinch'),250);
+    if (loss === 'explicit loss') frame(815, null, 800);
+    if (loss === 'collapsed late hand') frame(815, Array.from({length:21}, () => ({x:.2,y:.4})), 285);
+    if (loss === 'focus loss') {
+      doc.hasFocus.mockReturnValue(false);
+      controls.sample();
+      doc.hasFocus.mockReturnValue(true);
+    }
+    if (loss === 'mode change') { controls.setHandMode('ability'); controls.setHandMode('aim'); }
+    const capture = loss === 'long gap' ? 1250 : 825;
+    const x = loss === 'far hand' ? .93 : .59;
+    const points = hand(x,'pinch');
+    if (loss === 'another hand') for (const point of points) point.x = 2 * x - point.x;
+    const previous = controls.yaw;
+    frame(capture + 155,points,capture);
+    expect(controls.yaw).toBe(previous);
+    expect(controls.sample().buttons).toBe(0);
+  },
+);
