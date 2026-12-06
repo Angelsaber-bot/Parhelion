@@ -65,7 +65,7 @@ try {
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, motion: false, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -87,6 +87,7 @@ try {
           draw.translate(canvas.width, 0);
           draw.scale(-1, 1);
         }
+        if (camera.motion) draw.translate(55 * Math.sin(performance.now() / 450), 0);
         if (camera.tilted) {
           draw.translate(canvas.width / 2, canvas.height / 2);
           draw.rotate(.22);
@@ -129,7 +130,7 @@ try {
   async function assertStopped() {
     await page.waitForFunction(() => window.cameraFixture.tracks.every(track => track.readyState === 'ended'));
   }
-  await page.goto(origin + '/arena/?low&mode=range');
+  await page.goto(origin + '/arena/?low&test&mode=range');
   await page.locator('.gesture-range-setup').click();
   await waitStatus('off');
   assert.equal(await mode.inputValue(), 'aim');
@@ -194,8 +195,23 @@ try {
     assert.equal(await panel.locator('video').count(), 0);
     console.log(`PASS: ${entry.mode} loaded local tracking, detected a photographed hand, lost it on an empty frame and released the camera`);
   }
+  await mode.selectOption('aim');
+  await page.evaluate(() => { window.cameraFixture.input = 'original'; });
+  await toggle.click();
+  await waitStatus('tracking');
+  await page.locator('#arena-settings [data-close]').click();
+  await page.locator('#name').fill('Camera range test');
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.arena?.game?.playerAlive && window.arena.controls.locked, null, { timeout: 60000 });
+  await page.waitForFunction(() => document.hasFocus() && document.querySelector('.gesture-hud')?.dataset.state === 'tracking');
+  const yaw = await page.evaluate(() => {
+    window.cameraFixture.motion = true;
+    return window.arena.controls.yaw;
+  });
+  await page.waitForFunction(start => Math.abs(window.arena.controls.yaw - start) > .06, yaw, { timeout: 30000 });
+  console.log('PASS: moving the hand photo rotated the live training-range view with no mouse movement');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
-  assert.equal(constraints.length, 4);
+  assert.equal(constraints.length, 5);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');
   assert.deepEqual(foreign.filter(url => engineRequest.test(url)), [], 'Tracking tried to fetch external model files');
   assert.deepEqual(errors, []);
