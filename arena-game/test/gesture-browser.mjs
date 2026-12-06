@@ -76,7 +76,11 @@ try {
       const canvas = document.createElement('canvas');
       canvas.width = 640; canvas.height = 480;
       const draw = canvas.getContext('2d');
-      function paint() {
+      const still = document.createElement('canvas');
+      still.width = canvas.width; still.height = canvas.height;
+      const stillDraw = still.getContext('2d');
+      let lastImage, lastInput, lastTilt;
+      function paintPhoto(draw) {
         draw.fillStyle = '#303030';
         draw.fillRect(0, 0, canvas.width, canvas.height);
         if (!image || camera.input === 'blank') return;
@@ -97,6 +101,21 @@ try {
         }
         draw.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
         draw.restore();
+      }
+      function paint() {
+        if (camera.motion) {
+          paintPhoto(draw);
+          return;
+        }
+        // A fixed pose has identical pixels. Keep emitting camera frames without
+        // filtering and rotating the photograph again on every capture tick.
+        if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt) {
+          paintPhoto(stillDraw);
+          lastImage = image;
+          lastInput = camera.input;
+          lastTilt = camera.tilted;
+        }
+        draw.drawImage(still, 0, 0);
       }
       paint();
       const video = canvas.captureStream(18);
