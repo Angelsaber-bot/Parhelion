@@ -2,7 +2,7 @@ import { loadPinch, type PinchThresholds } from './gesturePinch.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings.ts';
-import { GestureAim, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS, measureAimPalm } from './gestureAim.ts';
+import { GestureAim, handFrameTimeout, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS, measureAimPalm } from './gestureAim.ts';
 import { GestureAbility } from './gestureAbility.ts';
 const BUTTONS: Record<string, number> = { jump: BTN.JUMP, dash: BTN.DASH, shield: BTN.SHIELD, reload: BTN.RELOAD, fire: BTN.FIRE, crouch: BTN.CROUCH, throw: BTN.THROW };
 export class Controls {
@@ -133,9 +133,7 @@ export class Controls {
       this.resetHand(tracked ? 'late' : 'loss');
       return;
     }
-    // Inference is single-flight. Its latency predicts the earliest arrival of the next result.
-    // Expire holds from receipt, while separately rejecting old or duplicated captures above.
-    this.handTimeout = Math.min(400, Math.max(HAND_FRAME_TIMEOUT_MS, latency * 1.4 + 45));
+    this.handTimeout = handFrameTimeout(latency);
     this.lastHandCapture = capturedAt;
     this.lastHandFrame = now;
     if (this.handMode === 'aim') {

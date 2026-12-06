@@ -26,6 +26,27 @@ async function openSession() {
   return { session: await pending, socket };
 }
 
+it('cancel immediately closes a pending Worker join and a late welcome cannot take the next seat', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocket', Socket);
+  const options = { layout: '1v1' as const, team: 'auto' as const, name: 'Test', char: 0, skins: [], room: 'ABCDE', roomIntent: 'join' as const };
+  const controller = new AbortController();
+  const canceled = joinOnline('wss://mock.invalid/arena', options, controller.signal);
+  const socket = Socket.instances[0], lateWelcome = socket.onmessage!;
+  controller.abort();
+  await expect(canceled).rejects.toMatchObject({ name: 'AbortError' });
+  expect(socket.closes).toEqual([1000]);
+  lateWelcome({ data: JSON.stringify({ t: 'welcome', d: { id: 'stale', rulesVersion: RULES_VERSION } }) });
+  await expect(joinOnline('wss://mock.invalid/arena', options, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  expect(Socket.instances).toHaveLength(1);
+  expect(vi.getTimerCount()).toBe(0);
+  const retry = joinOnline('wss://mock.invalid/arena', options);
+  Socket.instances[1].message({ t: 'welcome', d: { id: 'retry', rulesVersion: RULES_VERSION } });
+  const session = await retry;
+  expect(session.id).toBe('retry');
+  session.close();
+});
+
 const input = (seq: number, changes: Partial<Input> = {}): Input =>
   ({ seq, mx: 0, mz: 1, yaw: seq / 10, pitch: 0, buttons: 0, weapon: 0, view: seq, ...changes });
 

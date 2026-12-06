@@ -59,6 +59,8 @@ export class Game {
   private running = true;
   private pausedFrames=new FrameGate(10);
   private roomRttMs: number | null = null;
+  private roomRttAt = -Infinity;
+  private roomRttRoute?: Session['transport'];
   private readonly inputPacer = new InputQueuePacer();
   private inputConfirmationMs: number | null = null;
   private sentAt = new Map<number, number>();
@@ -75,6 +77,7 @@ export class Game {
   ended = false;
   onEnded: (title: string) => void = () => {};
   onRestart: () => void = () => {};
+  onRoomSnapshot?: (snapshot: Snapshot) => void;
   private streak = 0;
   private lastLook = [0, 0];
   private stepDistance=0;
@@ -116,7 +119,12 @@ export class Game {
     };
     if (session.online) {
       session.onFeedback = (feedback) => this.onFeedback(feedback);
-      session.onRoomRtt = (ms) => { if (this.running && Number.isFinite(ms) && ms >= 0) this.roomRttMs = ms; };
+      session.onRoomRtt = (ms) => {
+        if (!this.running || !Number.isFinite(ms) || ms < 0) return;
+        this.roomRttMs = ms;
+        this.roomRttAt = performance.now();
+        this.roomRttRoute = session.transport;
+      };
     }
     session.onClose = (r) => this.stop(r);
     this.raf = requestAnimationFrame((t) => this.frame(t));
@@ -198,6 +206,7 @@ export class Game {
       if (!s.players.some(player => player.id === previous.id)) this.reloadAudio.cancel(previous.id);
     }
     this.latest = s;
+    this.onRoomSnapshot?.(s);
     this.interpolation.push(s, now);
     for (const p of s.players) this.names.set(p.id, p);
 
@@ -679,21 +688,31 @@ export class Game {
     }
     this.scene.telemetry?.stage('capture');
     if (this.rangeStats && performance.now() - this.rangeStatsAt > 200) { this.rangeStatsAt = performance.now(); const panel = document.getElementById('range-stats'); if (panel) panel.innerHTML = this.rangeStats.render(performance.now() / 1000); }
-    this.hud.update(dt, me, this.latest, this.session.id, this.ended ? this.controls.resultsScoreboard : this.controls.scoreboard, this.networkLabel(), this.map);
+    const showScores = this.ended ? this.controls.resultsScoreboard : this.controls.scoreboard;
+    this.hud.update(dt, me, this.latest, this.session.id, showScores, this.networkLabel(showScores), this.map);
   }
 
-  private networkLabel() {
+  private networkLabel(detailed: boolean) {
+    if (!this.session.online) return '';
+    const transport = this.session.transport;
+    const route = transport === 'peer-host' ? bilingual('P2P 房主', 'P2P host')
+      : transport === 'peer' ? bilingual('好友直连', 'Direct')
+      : transport === 'peer-relay' ? bilingual('好友房中继', 'Private relay')
+      : bilingual('服务器', 'Server');
+    // The host runs the match locally. Only guests have a round-trip path to its authority.
+    const latency = transport === 'peer-host' ? route : route + ' · ' + (this.roomRttMs === null ||
+      this.roomRttRoute !== transport || performance.now() - this.roomRttAt > 4_000
+      ? bilingual('测量延迟中…', 'Measuring ping…')
+      : bilingual(`延迟 ${Math.round(this.roomRttMs)} ms`, `Ping ${Math.round(this.roomRttMs)} ms`));
+    if (!detailed) return latency;
     const code = this.session.peerRoomCode ?? this.session.roomCode;
     const room = code ? bilingual(`房间 ${code} · `, `Room ${code} · `) : '';
-    const rtt = this.roomRttMs === null ? '—' : Math.round(this.roomRttMs);
     const ack = this.inputConfirmationMs === null ? '—' : Math.round(this.inputConfirmationMs);
     const gap = Math.round(this.interpolation.arrivalGapMs);
     const depth = this.inputPacer.depth ?? '—';
-    const direct = this.session.transport === 'peer-host' ? bilingual('P2P 房主 · ', 'P2P host · ')
-      : this.session.transport === 'peer' ? bilingual('P2P 直连 · ', 'P2P direct · ')
-      : this.session.transport === 'peer-relay' ? bilingual('好友房中继 · ', 'Private room relay · ') : '';
-    return room + direct + (this.session.online
-      ? bilingual(`房间 RTT ${rtt} ms · 输入确认 ${ack} ms · 输入队列 ${depth} · 快照间隔 ${gap} ms`, `Room RTT ${rtt} ms · Input ACK ${ack} ms · Queued inputs ${depth} · Snapshot gap ${gap} ms`)
-      : bilingual('单机', 'Offline'));
+    return room + latency + '\n' + bilingual(
+      `输入确认 ${ack} ms · 输入队列 ${depth} · 快照间隔 ${gap} ms`,
+      `Input ACK ${ack} ms · Queued inputs ${depth} · Snapshot gap ${gap} ms`,
+    );
   }
 }

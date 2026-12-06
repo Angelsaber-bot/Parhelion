@@ -8,10 +8,11 @@ import homewardThumb from './assets/maps/homeward.jpg';
 import { arenaMatchBriefing, arenaControlHints, arenaPauseLabel } from './ui/matchBriefing.ts';
 import { bilingual, getLanguage, createLanguageToggle, localizeDom, localizeText, onLanguageChange } from '../../shared-client/i18n.ts';
 import { ResultsBoard, syncResultsBoardLayers } from './ui/resultsBoard.ts';
+import { mountRoomCard, readRoomInvitation } from './ui/roomCard.ts';
 import { getMap, MAPS, mapIdOf } from '../shared/arenaMap.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, playableHero, ABILITIES, WEAPONS, weaponIndex, type TeamLayout } from '../shared/content.ts';
-import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_CODE_CHARS, newRoomCode, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
-import { createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
+import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_NOT_OPEN, ROOM_CODE_IN_USE, ROOM_NO_SEAT, newRoomCode, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { arenaShareOrigin, createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { sfx } from './rendering/audio.ts';
 import { Controls } from './player/controls.ts';
 import { mountGestureControls } from './ui/gestureControls.ts';
@@ -97,9 +98,11 @@ const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, 
 function stopGestureCamera() {
   const previous = cameraSession;
   cameraSession = undefined;
-  previous?.abort();
-  controls.setHandMode();
-  scene.resetCameraBudget();
+  if (previous) {
+    previous.abort();
+    controls.setHandMode();
+    scene.resetCameraBudget();
+  }
   gestureUI.setStatus('off');
 }
 async function openGestureCamera(mode: 'aim' | 'ability') {
@@ -205,69 +208,38 @@ const savedServer = location.protocol === 'https:' && String(saved.server ?? '')
 $<HTMLInputElement>('server').value = params.get('server') ?? savedServer ?? (localHost ? `ws://${location.hostname || 'localhost'}:${DEFAULT_PORT}` : PUBLIC_SERVER);
 const roomInput = $<HTMLInputElement>('room-code');
 roomInput.value = guestInvite ? normalizePeerCode(guestInvite) ?? '' : invitedRoom ?? normalizeRoomCode(saved.room) ?? '';
+const roomCard = mountRoomCard();
 const roomError = $('room-error');
 function renderRoomError(invalid: boolean) {
   roomInput.setAttribute('aria-invalid', String(invalid));
   roomError.hidden = !invalid;
-  roomError.textContent = !invalid ? '' : isDirect()
-    ? bilingual('请输入房主画面上的 6 位数字。', 'Enter all 6 digits from the host’s screen.')
-    : bilingual('P2P 房间请输入 6 位数字。服务器房间请输入 5 位字母或数字，不含 O、0、I、1。', 'Enter 6 digits for P2P or 5 characters for a server room (no O, 0, I or 1).');
+  roomError.textContent = !invalid ? '' : bilingual('请检查邀请链接或房间码。P2P 为 6 位数字，服务器为 5 位字母或数字，不含 O、0、I、1。', 'Check the invite link or code. P2P uses 6 digits. Server codes use 5 characters (no O, 0, I or 1).');
 }
 roomInput.addEventListener('input', () => renderRoomError(false));
 $('room-join').onclick = () => {
-  const peer = normalizePeerCode(roomInput.value);
-  const code = peer ?? (isDirect() ? null : normalizeRoomCode(roomInput.value));
-  if (!code) { renderRoomError(true); roomInput.focus(); return; }
-  roomInput.value = code;
+  const invitation = readRoomInvitation(roomInput.value, new URL(location.href));
+  if (!invitation) { renderRoomError(true); roomInput.focus(); return; }
+  const { transport, code } = invitation;
+  if (code.length <= 6) roomInput.value = code;
   renderRoomError(false);
-  const transport = peer ? 'direct' : 'server';
   if (peerMode.value !== transport) {
     peerMode.value = transport;
     peerMode.dispatchEvent(new Event('change'));
   }
-  void startMatch(peer ?? undefined);
+  void startMatch('join', transport === 'direct' ? code : undefined);
 };
 roomInput.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); $('room-join').click(); }
 });
 $('room-new').onclick = () => {
-  if (nameInput.value.trim()) roomInput.value = newRoomCode();
+  if (!isDirect() && nameInput.value.trim()) roomInput.value = newRoomCode();
   renderRoomError(false);
-  $('play').click();
+  void startMatch('create');
 };
 $('room-quick').onclick = () => {
   roomInput.value = '';
   renderRoomError(false);
-  $('play').click();
-};
-let activeRoomCode: string | undefined;
-let activePeerLink: string | undefined;
-const manualShare = $<HTMLInputElement>('manual-share');
-function selectForCopy(value: string, button: HTMLElement) {
-  manualShare.value = value;
-  const note = bilingual('已选中，请复制', 'Selected. Copy to share.');
-  manualShare.setAttribute('aria-label', note);
-  manualShare.classList.remove('hidden');
-  manualShare.focus(); manualShare.select();
-  button.textContent = note;
-}
-function renderRoomShare() {
-  const button = $('room-share-pause');
-  button.classList.toggle('hidden', !activeRoomCode);
-  button.classList.toggle('peer-code-share', !!normalizePeerCode(activeRoomCode));
-  if (activeRoomCode) button.textContent = bilingual(`复制房间码 · ${activeRoomCode}`, `Copy room code · ${activeRoomCode}`);
-  $('peer-share-pause').classList.toggle('hidden', !activePeerLink);
-  $('peer-share-pause').textContent = bilingual('复制邀请链接', 'Copy invite link');
-}
-$('room-share-pause').onclick = async () => {
-  const code = activeRoomCode;
-  if (!code) return;
-  try {
-    await navigator.clipboard.writeText(code);
-    if (code === activeRoomCode) $('room-share-pause').textContent = bilingual(`已复制 · ${code}`, `Copied · ${code}`);
-  } catch {
-    if (code === activeRoomCode) selectForCopy(code, $('room-share-pause'));
-  }
+  void startMatch('quick');
 };
 const peerMode = $<HTMLSelectElement>('peer-mode');
 const peerLink = $<HTMLInputElement>('peer-link');
@@ -277,7 +249,7 @@ const deployHome = deployAction.parentElement!;
 if (guestInvite) peerMode.value = 'direct';
 function isDirect() { return mode === 'online' && peerMode.value === 'direct'; }
 function peerCode() {
-  return guestInvite ?? (hostInvite ??= createPeerInvite());
+  return hostInvite ??= createPeerInvite();
 }
 function directLink() { return peerInviteUrl(peerCode(), new URL(location.href), mapId); }
 
@@ -285,23 +257,21 @@ function renderPeerRoom() {
   const active = isDirect();
   if (active) void loadPeerSession().catch(() => {});
   const publicRoom = mode === 'online' && !active;
-  roomInput.inputMode = active ? 'numeric' : 'text';
-  roomInput.placeholder = active ? bilingual('6 位数字', '6 digits') : bilingual('6 位 P2P 码 / 5 位服务器码', '6-digit P2P / 5-char server code');
+  roomInput.placeholder = bilingual('房间码或邀请链接', 'Room code or invite link');
   renderRoomError(!roomError.hidden);
   const play = $('play');
-  play.classList.toggle('hidden', publicRoom);
+  play.classList.toggle('hidden', publicRoom || (active && (!guestInvite || !!normalizePeerCode(guestInvite))));
   play.querySelector('span')!.textContent = active
     ? (guestInvite ? bilingual('加入好友房间', 'Join friend’s room') : bilingual('开启好友房间', 'Host private room'))
     : bilingual('开始战斗', 'Start match');
   const actionContainer = publicRoom ? document.querySelector('.room-field')! : active ? $('peer-room') : deployHome;
   if (deployAction.parentElement !== actionContainer) actionContainer.insertBefore(deployAction, active ? $('peer-share-row') : null);
-  $('peer-mode-label').textContent = bilingual('联机方式', 'Connection');
+  $('peer-mode-label').textContent = bilingual('建房方式', 'Host connection');
   peerMode.options[0].text = bilingual('公网服务器', 'Public server');
   peerMode.options[1].text = bilingual('P2P 好友直连', 'P2P private match');
   $('peer-room').classList.toggle('hidden', !active);
   document.querySelector('.server-field')?.classList.toggle('hidden', active);
-  $('server-room-actions').classList.toggle('hidden', active);
-  $('room-help').classList.toggle('hidden', active);
+  $('room-quick').classList.toggle('hidden', active);
   $('peer-share-row').classList.toggle('hidden', !!guestInvite);
   $('peer-instructions').textContent = guestInvite
     ? (normalizePeerCode(guestInvite)
@@ -314,32 +284,23 @@ function renderPeerRoom() {
   if (active && !guestInvite) peerLink.value = directLink();
 }
 
-async function copyPeerLink(inMatch: boolean) {
-  const target = inMatch ? $('peer-share-pause') : $('peer-status');
-  const link = inMatch ? activePeerLink : directLink();
-  if (!link) return;
+$('peer-share').onclick = async () => {
+  const target = $('peer-status');
   try {
-    await navigator.clipboard.writeText(link);
+    await navigator.clipboard.writeText(directLink());
     target.textContent = bilingual('邀请链接已复制', 'Invite link copied');
   } catch {
-    if (inMatch && link === activePeerLink) selectForCopy(link, target);
-    else if (inMatch) return;
-    else {
-      peerLink.focus(); peerLink.select();
-      target.textContent = bilingual('链接已选中，请复制', 'Link selected. Copy it to share.');
-    }
+    peerLink.focus(); peerLink.select();
+    target.textContent = bilingual('链接已选中，请复制', 'Link selected. Copy it to share.');
   }
-}
-$('peer-share').onclick = () => void copyPeerLink(false);
-$('peer-share-pause').onclick = () => void copyPeerLink(true);
+};
 $('peer-fallback').onclick = () => {
-  // Both devices derive the same public fallback code from their existing invitation.
-  const invite = peerCode();
-  const chunks = normalizePeerCode(invite) ? [] : invite.slice(0, 10).match(/../g)!;
-  roomInput.value = chunks.map(pair => ROOM_CODE_CHARS[parseInt(pair, 16) % ROOM_CODE_CHARS.length]).join('');
+  const joining = !!guestInvite || !!normalizePeerCode(roomInput.value);
+  roomInput.value = '';
   renderRoomError(false);
   $<HTMLInputElement>('server').value = PUBLIC_SERVER;
   peerMode.value = 'server'; peerMode.dispatchEvent(new Event('change'));
+  (joining ? roomInput : $('room-new')).focus();
 };
 peerMode.onchange = () => { showError(''); renderPeerRoom(); renderMatchBriefing(); warmRoomPlacement(); };
 
@@ -554,7 +515,7 @@ function showError(message: string | (() => string)) {
 
 type StartPhase = 'map' | 'assets' | 'join' | 'game';
 let attemptGeneration = 0;
-let activeStart: { id: number; phase: StartPhase; mode: typeof mode; closeSession: () => void; waitingForHost?: boolean; fromCode: boolean } | null = null;
+let activeStart: { id: number; phase: StartPhase; mode: typeof mode; closeSession: () => void; waitingForHost?: boolean; returnFocus: HTMLElement } | null = null;
 function renderStartupStatus() {
   const phase = activeStart?.phase;
   $('loading-status').textContent = activeStart?.waitingForHost ? bilingual('正在等房主开房，房主进入后会自动加入…', 'Waiting for the host to open the room. You’ll join automatically…')
@@ -576,7 +537,7 @@ function cancelStart() {
   ++attemptGeneration; activeStart = null;
   lobbyAssets = undefined;
   cancelled.closeSession();
-  restoreStartUi(); (cancelled.fromCode ? roomInput : $('play').classList.contains('hidden') ? $('room-join') : $('play')).focus();
+  restoreStartUi(); cancelled.returnFocus.focus();
 }
 $('cancel-start').onclick = cancelStart;
 addEventListener('keydown', event => { if (starting && event.code === 'Escape') { event.preventDefault(); cancelStart(); } });
@@ -586,7 +547,7 @@ addEventListener('pagehide', event => {
   if (!event.persisted) { pageExited = true; preload.invalidate(); game?.stop(); game = null; }
 });
 $('play').onclick = () => void startMatch();
-async function startMatch(typedPeerCode?: string) {
+async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: string) {
   if (starting || game || pageExited || settingsPanel.open || (document.getElementById('armory-dialog') as HTMLDialogElement|null)?.open) return;
   const name = nameInput.value.trim();
   if (!name) {
@@ -596,7 +557,8 @@ async function startMatch(typedPeerCode?: string) {
   }
   const roomText = roomInput.value.trim(), roomCode = normalizeRoomCode(roomText);
   const usePeer = isDirect();
-  const peerGuest = typedPeerCode ?? guestInvite;
+  const peerGuest = action === 'create' ? undefined : typedPeerCode ?? guestInvite;
+  const roomIntent = action ?? (usePeer && !peerGuest ? 'create' : 'join');
   const peerInvite = usePeer ? peerGuest ?? peerCode() : undefined;
   if (mode === 'online' && !usePeer && roomText && !roomCode) {
     renderRoomError(true);
@@ -608,7 +570,9 @@ async function startMatch(typedPeerCode?: string) {
   let ownedSession: Session | null = null;
   const peerAbort = new AbortController();
   const closeOwned = () => { peerAbort.abort(); const session = ownedSession; ownedSession = null; try { session?.close(); } catch { /* best effort for a failed/stale startup */ } };
-  const attempt = { id: ++attemptGeneration, phase: 'map' as StartPhase, mode, closeSession: closeOwned, fromCode: !!typedPeerCode };
+  const returnFocus = action === 'join' ? roomInput : action === 'create' ? $('room-new')
+    : action === 'quick' ? $('room-quick') : $('play').classList.contains('hidden') ? $('room-join') : $('play');
+  const attempt = { id: ++attemptGeneration, phase: 'map' as StartPhase, mode, closeSession: closeOwned, returnFocus };
   activeStart = attempt; starting = true; lobbyAssets = undefined; $('lobby').inert = true;
   controls.blocked = true; controls.clearAll();
   $<HTMLButtonElement>('play').disabled = true;
@@ -621,10 +585,13 @@ async function startMatch(typedPeerCode?: string) {
     bots: $<HTMLInputElement>('bots').checked || undefined,
   };
   const server = $<HTMLInputElement>('server').value.trim();
-  if (attempt.mode === 'online' && !usePeer && roomCode) opts.room = roomCode;
+  if (attempt.mode === 'online' && !usePeer && roomCode && roomIntent !== 'quick') {
+    opts.room = roomCode;
+    opts.roomIntent = roomIntent;
+  }
   const recordDemo = !usePeer && attempt.mode !== 'range' && !lessonRequested && trainingConsent.checked;
   const current = () => activeStart?.id === attempt.id && !pageExited;
-  try { localStorage.setItem('arena-lobby', JSON.stringify(withSkinSelection({ name: opts.name, layout: opts.layout, char, heroId:CHARACTERS[char].id, server, map: mapId, room: roomCode ?? '' },skins))); } catch { /* private mode */ }
+  try { localStorage.setItem('arena-lobby', JSON.stringify(withSkinSelection({ name: opts.name, layout: opts.layout, char, heroId:CHARACTERS[char].id, server, map: mapId, room: opts.room ?? '' },skins))); } catch { /* private mode */ }
   try {
     sfx.unlock();
     const release = attempt.mode === 'offline' ? prepareBotPolicy() : undefined;
@@ -651,7 +618,7 @@ async function startMatch(typedPeerCode?: string) {
         renderStartupStatus();
       });
     } else {
-      ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
+      ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts, peerAbort.signal) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
     }
     if (attempt.mode === 'offline' && !localHost) ownedSession.onStats = postStats;
     if (!current()) { closeOwned(); return; }
@@ -668,12 +635,19 @@ async function startMatch(typedPeerCode?: string) {
     }
     attempt.phase = 'game'; renderStartupStatus();
     const session = ownedSession;
-    manualShare.classList.add('hidden');
-    activeRoomCode = session.peerRoomCode ?? session.roomCode;
-    activePeerLink = session.transport === 'peer-host' && peerInvite
-      ? peerInviteUrl(session.peerRoomCode ?? peerInvite, new URL(location.href), session.peerRoomCode ? undefined : selectedBattlefield)
-      : undefined;
-    renderRoomShare();
+    const roomCodeToShare = session.peerRoomCode ?? session.roomCode;
+    const page = new URL(location.href);
+    let link: string | undefined;
+    if (usePeer && peerInvite) {
+      link = peerInviteUrl(session.peerRoomCode ?? peerInvite, page, session.peerRoomCode ? undefined : session.mapId ?? selectedBattlefield);
+    } else if (session.roomCode && server === PUBLIC_SERVER) {
+      const invitation = new URL('/arena/', arenaShareOrigin(page));
+      invitation.searchParams.set('room', session.roomCode);
+      invitation.searchParams.set('map', session.mapId ?? selectedBattlefield);
+      link = invitation.href;
+    }
+    const inviteFirst = !!(roomCodeToShare || link) && roomIntent === 'create' && !opts.bots;
+    roomCard.open(roomCodeToShare || link ? {code: roomCodeToShare, link, playerId: session.id} : undefined, inviteFirst);
     rangeSession = session.practice ? session : null;
     if (rangeSession) { rangeChoice = { loadout: selectedLoadout, utility: selectedUtility, skins: selectedSkins }; renderRangePanel(); }
     const receipt = $('training-receipt');
@@ -688,6 +662,7 @@ async function startMatch(typedPeerCode?: string) {
         receipt.classList.toggle('hidden', !trainingConsent.checked);
       });
     }) : undefined);
+    if (roomCodeToShare || link) game.onRoomSnapshot = roomCard.update;
     if(lessonRequested&&session.match){
       const opponent = [...session.match.slots.values()].find(slot => slot.info.bot);
       if (opponent) {
@@ -710,17 +685,23 @@ async function startMatch(typedPeerCode?: string) {
     (window as unknown as { game: unknown; session: unknown }).game = game;
     (window as unknown as { session: unknown }).session = session;
 
-    controls.blocked = false; controls.onLockChange(controls.locked); controls.lock();
+    controls.blocked = false; controls.onLockChange(controls.locked);
+    if (inviteFirst) roomCard.focus();
+    else controls.lock();
   } catch (e) {
     closeOwned();
     if (!current()) return;
     if (game) { game.stop(); game = null; }
+    roomCard.open(undefined);
     $('lobby').classList.remove('hidden'); hud.show(false);
     const message = String((e as Error)?.message ?? e), phase = attempt.phase;
     showError(() => phase === 'map'
       ? bilingual(`地图加载失败：${localizeText(message)}。可点击开始重试，或另选地图。`, `Map failed to load: ${localizeText(message)}. Press Start to retry, or choose another map.`)
       : phase === 'join' && usePeer
         ? bilingual(`好友房间连接失败（${localizeText(message)}）。请确认房主仍在房间内，然后重试。`, `Could not connect to the private room (${message}). Check that the host is still in the room and retry.`)
+      : phase === 'join' && message.includes(ROOM_NOT_OPEN) ? bilingual('这个房间还未开放。请向房主确认房间码。', ROOM_NOT_OPEN)
+      : phase === 'join' && message.includes(ROOM_CODE_IN_USE) ? bilingual('这个房间码已被使用，点击「创建房间」换一个新码。', ROOM_CODE_IN_USE)
+      : phase === 'join' && message.includes(ROOM_NO_SEAT) ? bilingual('没有可加入的空位，请向房主确认房间码和人数。', ROOM_NO_SEAT)
       : phase === 'join' && attempt.mode === 'online'
         ? bilingual(`连接失败：${localizeText(message)}。请检查服务器地址，或自行选择单机模式。`, `Connection failed: ${localizeText(message)}. Check the server address, or choose Offline yourself.`)
         : bilingual(`无法开始对局：${localizeText(message)}。请在大厅重试。`, `Could not start the match: ${localizeText(message)}. Retry from the lobby.`));
@@ -750,9 +731,9 @@ function renderRangePanel() {
 }
 
 function backToLobby(reason: string) {
-  activeRoomCode = undefined;
-  activePeerLink = undefined;
-  renderRoomShare();
+  roomCard.open(undefined);
+  hostInvite = undefined;
+  renderPeerRoom();
   rangeSession = null; renderRangePanel();
   pointerLockFailed = false; renderPointerLockNote();
   game = null; rematchRequested = false; resultsBoard.setEnded(false); renderResultsBoard();
@@ -774,7 +755,7 @@ controls.onLockChange = (locked) => {
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     return;
   }
-  if (locked) { pointerLockFailed = false; renderPointerLockNote(); }
+  if (locked) { roomCard.playing(); pointerLockFailed = false; renderPointerLockNote(); }
   $('pause').classList.toggle('hidden', locked);
   // offline: Esc freezes everything (bots, bullets, clock, effects); online the server keeps going
   game.setPaused(!locked && !game.online);
@@ -797,7 +778,7 @@ localizeDom(document.body);
 onLanguageChange(() => {
   lobbyShell.language(); modeShell(mode); renderNamePlaceholder();
   renderPreloadStatus();
-  renderPeerRoom(); renderRoomShare();
+  renderPeerRoom(); roomCard.render();
   renderChars(); renderMaps(); renderLoadout(); renderSkins(); renderControlHints(); renderResultsBoard(); renderMatchBriefing(); renderStartupStatus(); renderPointerLockNote();
   if (loadoutStore.notice) $('loadout-status').textContent = localizeText(loadoutStore.notice);
   $('endtitle').textContent = localizeText(endTitleSource);

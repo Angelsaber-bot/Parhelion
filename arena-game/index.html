@@ -50,10 +50,19 @@
       <div class="eyebrow">PARHELION / PAUSE</div><h2 id="pause-title" data-no-i18n>已暂停</h2>
       <p class="muted onlineOnly" id="pausenote">联机对局仍在继续。</p>
       <div id="range-panel" class="rangeOnly" data-no-i18n></div>
-      <button id="resume" class="primary">继续</button>
-      <button id="room-share-pause" type="button" class="hidden" data-no-i18n></button>
-      <button id="peer-share-pause" type="button" class="hidden" data-no-i18n>复制直连邀请</button>
-      <input id="manual-share" type="text" readonly class="hidden" data-no-i18n />
+      <section id="room-card" hidden aria-labelledby="room-card-title" data-no-i18n>
+        <h2 id="room-card-title" data-ui-zh="邀请好友" data-ui-en="Invite friends">邀请好友</h2>
+        <div id="room-card-state" role="status"></div>
+        <div class="room-ticket">
+          <span data-ui-zh="房间码" data-ui-en="ROOM CODE">房间码</span>
+          <button id="room-share-pause" type="button"></button>
+          <button id="peer-share-pause" type="button" class="hidden"></button>
+        </div>
+        <input id="manual-share" type="text" readonly class="hidden" />
+        <div id="room-roster" hidden><div class="room-team tA"><b>A</b><span></span></div><div class="room-team tB"><b>B</b><span></span></div></div>
+        <small id="room-copy-status" role="status"></small>
+      </section>
+      <button id="resume" class="primary" data-no-i18n>继续</button>
       <button id="settings-pause" type="button">操作设置</button>
       <button id="leave">退出到大厅</button>
       <button id="pause-world" type="button" class="hidden">返回世界</button>
@@ -125,17 +134,17 @@
               <select id="peer-mode"><option value="server">公网服务器</option><option value="direct">P2P 好友直连</option></select>
             </label>
             <section class="onlineOnly room-field" aria-labelledby="room-label" data-no-i18n>
-              <label for="room-code" id="room-label" data-ui-zh="输入好友的房间码" data-ui-en="Enter your friend’s room code">输入好友的房间码</label>
+              <label for="room-code" id="room-label" data-ui-zh="加入好友房间" data-ui-en="Join a friend">加入好友房间</label>
               <div class="room-row">
-                <input id="room-code" maxlength="12" placeholder="6 位 P2P 码 / 5 位服务器码" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="room-help room-error" />
+                <input id="room-code" maxlength="512" placeholder="房间码或邀请链接" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="room-help room-error" />
                 <button type="button" id="room-join" data-ui-zh="加入房间" data-ui-en="Join room">加入房间</button>
               </div>
               <p id="room-error" role="alert" hidden></p>
+              <small id="room-help" data-ui-zh="输入房主分享的 5 位服务器码、6 位 P2P 码，或粘贴邀请链接。" data-ui-en="Enter the host’s 5-character server code, 6-digit P2P code, or paste their invite link.">输入房主分享的 5 位服务器码、6 位 P2P 码，或粘贴邀请链接。</small>
               <div id="server-room-actions" class="room-actions">
                 <button type="button" id="room-new" data-ui-zh="创建房间" data-ui-en="Create room">创建房间</button>
                 <button type="button" id="room-quick" data-ui-zh="快速匹配" data-ui-en="Quick match">快速匹配</button>
               </div>
-              <small id="room-help" data-ui-zh="创建房间后，按 Esc 可复制房间码发给好友。" data-ui-en="Create a room, then press Esc to copy its code for friends.">创建房间后，按 Esc 可复制房间码发给好友。</small>
             </section>
             <div id="peer-room" class="onlineOnly hidden" data-no-i18n>
               <p id="peer-instructions" class="muted"></p>

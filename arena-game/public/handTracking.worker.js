@@ -40,7 +40,7 @@ self.onmessage = async ({ data }) => {
     }
     const result = detector.detectForVideo(input, data.timestamp);
     const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
-    const index = association.select(hands, result.handedness, trackerLabel, data.timestamp, width / height);
+    const index = association.select(hands, result.handedness, trackerLabel, data.timestamp, width / height, !!crop);
     const points = hands[index] ?? null;
     const region = handRegion(points, crop, width, height);
     self.postMessage({ type: 'frame', points, world: result.worldLandmarks[index], timestamp: data.timestamp, aspect: width / height, region });

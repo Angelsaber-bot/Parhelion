@@ -1,7 +1,7 @@
 // Actual local/production Worker smoke. Intentionally opens temporary 1v1 clients, then leaves.
 // npx tsx test/worker-smoke.ts wss://parhelion-arena.lejiazhang-us.workers.dev/arena
 import { WebSocket } from 'ws';
-import { RULES_VERSION, newRoomCode, type JoinOptions } from '../shared/protocol.ts';
+import { ROOM_CODE_IN_USE, ROOM_NOT_OPEN, RULES_VERSION, newRoomCode, type JoinOptions } from '../shared/protocol.ts';
 import { createPeerInvite, peerSignalUrl } from '../shared/peerInvite.ts';
 import { CONTENT_MANIFEST } from '../shared/manifest.ts';
 import { BTN } from '../shared/sim.ts';
@@ -103,13 +103,13 @@ async function sampleRoomFeedback(ws: WebSocket, seq: number) {
     ws.send(JSON.stringify({ t: 'input', d: [{ seq, mx: 0, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: 0 }] }));
   });
 }
-async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<JoinOptions> = {}) {
+async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<JoinOptions> = {}, expected?: string) {
   try { await join('auto', 'InvalidSmoke', choice, version, 'frag', extra); }
   catch (error) {
-    if (error instanceof JoinRejected) return;
+    if (error instanceof JoinRejected && (!expected || error.message.includes(expected))) return;
     throw error;
   }
-  throw new Error('server accepted invalid rules/loadout');
+  throw new Error('server accepted an unexpected join');
 }
 async function verifyDirectSignaling() {
   const invite = createPeerInvite();
@@ -174,7 +174,10 @@ try {
   // A fresh private room: strangers' quick-match games can never land in it. The second player picked
   // another map and must still join the first player's room and map.
   const code = newRoomCode();
-  const a = await join('A', 'SmokeA', choice, RULES_VERSION, 'frag', { room: code, immediateDamage: true, fastFeedback: true }), b = await join('auto', 'SmokeB', ['halo', 'corona', 'polearm'], RULES_VERSION, 'smoke', { room: code, map: 'sakura', fastFeedback: true });
+  await refused(choice, RULES_VERSION, { room: code, roomIntent: 'join' }, ROOM_NOT_OPEN);
+  const a = await join('A', 'SmokeA', choice, RULES_VERSION, 'frag', { room: code, roomIntent: 'create', immediateDamage: true, fastFeedback: true });
+  await refused(choice, RULES_VERSION, { room: code, roomIntent: 'create' }, ROOM_CODE_IN_USE);
+  const b = await join('auto', 'SmokeB', ['halo', 'corona', 'polearm'], RULES_VERSION, 'smoke', { room: code, roomIntent: 'join', map: 'sakura', fastFeedback: true });
   await wait(500);
   const first = a.snaps.at(-1)!;
   if (!first?.players.some((p) => p.id === b.id)) throw new Error(`private room ${code}: clients are not in the same room`);
@@ -239,6 +242,7 @@ try {
   }
   console.log(`Early damage negotiation passed; matched ${expectedReceipts.length} between-snapshot receipts.`);
   a.ws.close(); b.ws.close(); await wait(250);
+  await refused(choice, RULES_VERSION, { room: code, roomIntent: 'join' }, ROOM_NOT_OPEN);
   // Quick match: two players asking for the same game meet in one room.
   const qa = await join('A', 'QuickA', choice, RULES_VERSION, 'frag', { layout: '2v2', map: 'frostcourt' }), qb = await join('auto', 'QuickB', choice, RULES_VERSION, 'frag', { layout: '2v2', map: 'frostcourt' });
   await wait(500);

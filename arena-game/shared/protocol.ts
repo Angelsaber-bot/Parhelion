@@ -77,6 +77,8 @@ export interface JoinOptions {
   /** Private room code (see normalizeRoomCode): everyone with the same code joins one room, whose first
    *  player chose its map, layout and bots. Absent means quick match. */
   room?: string;
+  /** A typed code only joins a live room. Older clients omit this and open an empty code. */
+  roomIntent?: 'create' | 'join';
 }
 
 export interface ClientMessages {
@@ -106,6 +108,9 @@ export const LAYOUTS: TeamLayout[] = ['1v1', '1v2', '2v2'];
 /** Private rooms use the same 5-character codes as World co-op: no O/0/I/1 to misread. */
 export const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const PRIVATE_ROOM_NAME = 'arena_private';
+export const ROOM_NOT_OPEN = 'This room is not open. Check the code with the host.';
+export const ROOM_CODE_IN_USE = 'This code is already in use. Create a room with a new code.';
+export const ROOM_NO_SEAT = 'No open seat for this code. Check the code and room capacity with the host.';
 export function newRoomCode(random: () => number = Math.random) {
   let code = '';
   for (let i = 0; i < 5; i++) code += ROOM_CODE_CHARS[Math.floor(random() * ROOM_CODE_CHARS.length) % ROOM_CODE_CHARS.length];

@@ -60,6 +60,39 @@
   line-height: 1.5;
 }
 
+.gesture-guide figcaption {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+}
+
+.gesture-guide figcaption strong {
+  color: #f1f0de;
+  font-size: 13px;
+}
+
+.gesture-practice {
+  border-inline-start: 2px solid #79968e;
+  padding-inline-start: 8px;
+}
+
+.gesture-practice:is([data-result=pinched], [data-result=released], [data-result=cast]) {
+  color: #b5f2df;
+  border-color: #80dbb9;
+}
+
+.gesture-practice[data-result=delayed] {
+  color: #f1d09b;
+  border-color: #c5a46e;
+}
+
+.gesture-guide button:disabled {
+  opacity: .55;
+}
+
 .gesture-frame {
   position: relative;
   flex: 0 0 min(42%, 180px);

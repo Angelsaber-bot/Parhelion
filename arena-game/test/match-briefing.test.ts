@@ -22,7 +22,7 @@ it('team, mode and Bot policy changes produce truthful explanations without modi
   const online=arenaMatchBriefing({...opts,mode:'online',team:'auto'});
   expect(online.teams).toContain('automatic team'); expect(online.teams).toContain('full team');
   expect(online.connection).toContain('both teams have someone'); expect(online.connection).toContain('match continues');
-  expect(online.connection).toContain('server, map, layout and Bot-fill');
+  expect(online.connection).toContain('Private rooms use the host’s map, team size and Bot settings');
   expect(arenaMatchBriefing({...opts,mode:'online',bots:true}).connection).toContain('Bots fill empty seats');
   expect(arenaMatchBriefing(opts).connection).toContain('pauses the entire offline match'); expect(opts).toEqual(before);
   expect(arenaPauseLabel('online')).toBe('Menu · Match continues'); expect(arenaPauseLabel('offline')).toBe('Paused');

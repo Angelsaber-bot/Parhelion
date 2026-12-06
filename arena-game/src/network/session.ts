@@ -2,7 +2,7 @@ import {CONTENT_MANIFEST,assertContentManifest} from '../../shared/manifest.ts';
 // A Session is "the server" from the game's point of view. Online it is a Colyseus room; offline
 // it is the same shared Match running in the browser with bots. The game code is identical.
 
-import { Client } from '@colyseus/sdk';
+import { Client, ErrorCode, MatchMakeError } from '@colyseus/sdk';
 import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
 import { learnedOpponent } from '../../shared/learnedOpponent.ts';
 import type { ExplorationModel } from '../../shared/exploration.ts';
@@ -12,7 +12,7 @@ import type { ArenaMap } from '../../shared/map.ts';
 import { Match, type ImmediateDamage, type Snapshot } from '../../shared/match.ts';
 import { applyPracticeLoadout, getRangeMap, resetDummies, setupRange } from '../../shared/trainingRange.ts';
 import type { Loadout, UtilityId } from '../../shared/content.ts';
-import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
+import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, ROOM_NO_SEAT, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
 import type { Input } from '../../shared/sim.ts';
 import type { MatchRecord } from '../../shared/weaponStats.ts';
 
@@ -81,7 +81,8 @@ export function startRoomRtt(send: (token: number) => void, sample: (ms: number)
   };
 }
 
-export async function joinOnline(url: string, opts: JoinOptions): Promise<Session> {
+export async function joinOnline(url: string, opts: JoinOptions, signal?: AbortSignal): Promise<Session> {
+  signal?.throwIfAborted();
   // An absent false filter matches rooms of either bot policy; always send a boolean.
   opts = { ...opts, rulesVersion: RULES_VERSION, contentManifest:CONTENT_MANIFEST, immediateDamage: true, fastFeedback: true, bots: opts.bots === true };
   if (opts.room !== undefined) {
@@ -89,9 +90,18 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
     if (!code) throw new Error('房间号应为 5 位字母或数字（不含 O、0、I、1）');
     opts.room = code;
   }
-  if (isWorkerUrl(url)) return joinWorker(url, opts);
+  if (isWorkerUrl(url)) return joinWorker(url, opts, signal);
   const client = new Client(url);
-  const room = await client.joinOrCreate(opts.room ? PRIVATE_ROOM_NAME : ROOM_NAME, opts);
+  if (signal) client.http.options.signal = signal;
+  const matchmake = () => {
+    if (opts.room && opts.roomIntent === 'join') return client.join(PRIVATE_ROOM_NAME, opts).catch(error => {
+      if (error instanceof MatchMakeError && error.code === ErrorCode.MATCHMAKE_INVALID_CRITERIA) throw new Error(ROOM_NO_SEAT);
+      throw error;
+    });
+    if (opts.room && opts.roomIntent === 'create') return client.create(PRIVATE_ROOM_NAME, opts);
+    return client.joinOrCreate(opts.room ? PRIVATE_ROOM_NAME : ROOM_NAME, opts);
+  };
+  const room = await matchmake();
   // ArenaRoom removes disconnected players and has no allowReconnection path.
   // Do not let the SDK silently retry a session that the server cannot restore.
   room.reconnection.enabled = false;
@@ -131,10 +141,14 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
   });
   // Old servers accept unknown join fields but advertise no current rules version: fail before starting prediction.
   await new Promise<void>((resolve, reject) => {
-    const timeout = setTimeout(() => { closeRoom(); reject(new Error('服务器版本握手超时，请更新客户端与服务器到同一版本。')); }, 5000);
+    const cleanup = () => { clearTimeout(timeout); signal?.removeEventListener('abort', abort); };
+    const abort = () => { cleanup(); closeRoom(); reject(signal!.reason); };
+    const timeout = setTimeout(() => { cleanup(); closeRoom(); reject(new Error('服务器版本握手超时，请更新客户端与服务器到同一版本。')); }, 5000);
+    if (signal?.aborted) { abort(); return; }
+    signal?.addEventListener('abort', abort, { once: true });
     room.onMessage('welcome', (welcome: ServerMessages['welcome']) => {
       if (closed) return;
-      clearTimeout(timeout);
+      cleanup();
       // A private room plays its first player's map, whatever this player had selected.
       if (typeof welcome.map === 'string') Object.assign(s, { map: getMap(welcome.map), mapId: mapIdOf(welcome.map) });
       try {
@@ -146,13 +160,13 @@ export async function joinOnline(url: string, opts: JoinOptions): Promise<Sessio
       }
       catch (error) { closeRoom(); reject(error); }
     });
-    room.onLeave(() => { clearTimeout(timeout); reject(new Error('服务器在版本确认前断开连接')); });
+    room.onLeave(() => { cleanup(); reject(new Error('服务器在版本确认前断开连接')); });
   });
   return s;
 }
 
 /** Public server: plain-JSON WebSocket to the Cloudflare Durable Object room (worker/index.ts). */
-function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
+function joinWorker(url: string, opts: JoinOptions, signal?: AbortSignal): Promise<Session> {
   const ws = new WebSocket(`${url.trim().replace(/\/?(\?.*)?$/, '')}?o=${encodeURIComponent(JSON.stringify(opts))}`);
   return new Promise((resolve, reject) => {
     let s: Session | null = null, terminal = false, closeReason: string | undefined;
@@ -161,6 +175,7 @@ function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
       if (terminal) return;
       terminal = true; closeReason = notify;
       clearTimeout(timeout); roomRtt?.stop();
+      signal?.removeEventListener('abort', abort);
       ws.onmessage = null; ws.onerror = null; ws.onclose = null;
       try {
         if (closeCode !== undefined && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) ws.close(closeCode);
@@ -172,7 +187,9 @@ function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
       endSocket(undefined, peerClosed ? undefined : 1000);
       reject(error);
     };
+    const abort = () => failJoin(signal!.reason);
     const timeout = setTimeout(() => failJoin(new Error('timeout')), 10000);
+    signal?.addEventListener('abort', abort, { once: true });
     ws.onmessage = (ev) => {
       if (terminal) return;
       let msg: { t: string; d: unknown };
@@ -188,6 +205,7 @@ function joinWorker(url: string, opts: JoinOptions): Promise<Session> {
       else if (msg.t === 'feedback' && roomRtt) s?.onFeedback?.(msg.d as RoomFeedback);
       else if (msg.t === 'welcome' && !s) {
         clearTimeout(timeout);
+        signal?.removeEventListener('abort', abort);
         const welcome = msg.d as ServerMessages['welcome'];
         try { assertRulesVersion(welcome.rulesVersion); assertContentManifest(welcome.contentManifest); }
         catch (error) { failJoin(error); return; }

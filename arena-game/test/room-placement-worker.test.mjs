@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import worker, { ArenaRoomDO, Lobby } from '../worker/index.ts';
-import { RULES_VERSION } from '../shared/protocol.ts';
+import { ROOM_CODE_IN_USE, ROOM_NOT_OPEN, RULES_VERSION } from '../shared/protocol.ts';
 import { assignRoom, reportRoom } from '../worker/lobbyRooms.ts';
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {
@@ -75,8 +75,7 @@ it('prefers matching placement when multiple heartbeat-restored rooms have seats
   expect(assignRoom(rooms,key,2,4,()=>'', 'wnam')).toBe(key+'#default');
 });
 
-it('probe connections echo a capped number of valid tokens, expire promptly, and never start a match', async () => {
-  vi.useFakeTimers();
+function mockWorkerSockets() {
   class Socket extends EventTarget {
     sent = []; closed = false;
     accept() {}
@@ -92,6 +91,47 @@ it('probe connections echo a capped number of valid tokens, expire promptly, and
   vi.stubGlobal('Response', class extends OriginalResponse {
     constructor(body, options) { super(body, {...options, status: options.status === 101 ? 200 : options.status}); }
   });
+  return sockets;
+}
+
+it('only a host opens a coded Worker room, one creator wins and the code expires after its last seat leaves', async () => {
+  vi.useFakeTimers();
+  const sockets = mockWorkerSockets();
+  const room = new ArenaRoomDO({ blockConcurrencyWhile: run => run() }, {});
+  const env = { ROOM: { idFromName: name => name, get: () => room } };
+  const join = (roomIntent, map = 'aster', extras = {}) => worker.fetch(request('/arena?o=' + encodeURIComponent(JSON.stringify({
+    room: 'ABCDE', rulesVersion: RULES_VERSION, roomIntent, layout: '1v1', team: 'auto', map, ...extras,
+  }))), env);
+  await join('join');
+  expect(sockets.at(-1).sent).toEqual([{ t: 'error', d: ROOM_NOT_OPEN }]);
+  expect(room.core).toBeNull();
+  await join('create', 'sakura', { contentManifest: 'wrong' });
+  expect(sockets.at(-1).sent[0].t).toBe('error');
+  expect(room.core).toBeNull();
+  await Promise.all([join('create', 'blackflag'), join('create', 'sakura')]);
+  const [host, collision] = sockets.slice(-2);
+  expect(host.sent[0]).toMatchObject({ t: 'welcome', d: { map: 'blackflag' } });
+  expect(collision.sent).toEqual([{ t: 'error', d: ROOM_CODE_IN_USE }]);
+  await join('join', 'sakura');
+  const guest = sockets.at(-1);
+  expect(guest.sent[0]).toMatchObject({ t: 'welcome', d: { map: 'blackflag' } });
+  await join('join');
+  expect(sockets.at(-1).sent).toEqual([{ t: 'error', d: 'Room is full' }]);
+  host.dispatchEvent(new Event('close'));
+  await join('create');
+  expect(sockets.at(-1).sent[0].d).toBe(ROOM_CODE_IN_USE);
+  guest.dispatchEvent(new Event('close'));
+  await join('join');
+  expect(sockets.at(-1).sent[0].d).toBe(ROOM_NOT_OPEN);
+  await join(undefined);
+  expect(sockets.at(-1).sent[0].t).toBe('welcome');
+  sockets.at(-1).dispatchEvent(new Event('close'));
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('probe connections echo a capped number of valid tokens, expire promptly, and never start a match', async () => {
+  vi.useFakeTimers();
+  const sockets = mockWorkerSockets();
   const room = new ArenaRoomDO({},{}), req = request('/arena/route-probe?route=wnam&colo=DFW');
   await room.fetch(req);
   expect(sockets[0].sent).toEqual([{t:'ready',d:{route:'wnam',colo:'DFW'}}]);

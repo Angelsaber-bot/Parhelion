@@ -7,7 +7,7 @@ import { appendFile } from 'node:fs/promises';
 import { Room, type Client, type Server } from '@colyseus/core';
 import { TICK_HZ, validateLoadout } from '../shared/content.ts';
 import type { Match } from '../shared/match.ts';
-import { assertRulesVersion, normalizeRoomCode, PRIVATE_ROOM_NAME, ROOM_NAME, type JoinOptions } from '../shared/protocol.ts';
+import { assertRulesVersion, normalizeRoomCode, PRIVATE_ROOM_NAME, ROOM_CODE_IN_USE, ROOM_NAME, ROOM_NOT_OPEN, type JoinOptions } from '../shared/protocol.ts';
 import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
 import { RoomCore } from '../shared/room.ts';
 
@@ -73,8 +73,30 @@ export class ArenaRoom extends Room {
   }
 }
 
+/** Colyseus locks a full room. Keep its code reserved until disposal so older join-or-create
+ * clients cannot silently start a second match with the same invitation. */
+class PrivateArenaRoom extends ArenaRoom {
+  private static readonly codes = new Set<string>();
+  private code?: string;
+
+  override onCreate(options: Partial<JoinOptions>) {
+    const code = normalizeRoomCode(options.room);
+    if (!code) throw new Error('bad room code');
+    if (PrivateArenaRoom.codes.has(code)) throw new Error(options.roomIntent === 'create' ? ROOM_CODE_IN_USE : 'Room is full');
+    if (options.roomIntent === 'join') throw new Error(ROOM_NOT_OPEN);
+    PrivateArenaRoom.codes.add(code);
+    this.code = code;
+    return super.onCreate({ ...options, room: code });
+  }
+
+  override onDispose() {
+    if (this.code) PrivateArenaRoom.codes.delete(this.code);
+    if (this.core) super.onDispose();
+  }
+}
+
 /** The standalone server and the local launcher offer the same matchmaking routes. */
 export function registerArenaRooms(server: Server) {
   server.define(ROOM_NAME, ArenaRoom).filterBy(['layout', 'map', 'bots']);
-  server.define(PRIVATE_ROOM_NAME, ArenaRoom).filterBy(['room']);
+  server.define(PRIVATE_ROOM_NAME, PrivateArenaRoom).filterBy(['room']);
 }

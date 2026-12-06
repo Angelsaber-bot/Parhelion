@@ -54,17 +54,32 @@ body:has(#hud:not(.hidden)) #parhelion-home-nav{display:none!important}
 #room-code[aria-invalid=true] { outline: 2px solid #ef9f8d; }
 #room-join { background: var(--gold); border-color: var(--gold); color: #142023; font-weight: 650; }
 #room-join:hover { background: #e8cfa0; }
-.room-actions { margin: 8px 0; }
+.room-actions { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .room-actions button { flex: 1; }
 #room-help, #room-error, #peer-room p, .server-field summary, #peer-room summary { font-size: 11px; line-height: 1.5; }
-#room-help { display: block; color: #a9bbb2; }
+#room-help { display: block; margin-top: 6px; color: #a9bbb2; }
 #room-error { margin: 6px 0; color: #ffc3ad; }
 #peer-instructions { margin: 0 0 8px; }
 #peer-share-row[open] .room-row { margin-top: 6px; }
-#room-share-pause.peer-code-share {
-  border-color: #d8bb80; color: #ffe4ae; font: 650 16px ui-monospace, monospace;
-  font-variant-numeric: tabular-nums;
-}
+#pause.inviting .card > .eyebrow, #pause.inviting #pause-title, #pause.inviting #pausenote { display: none; }
+#room-card { margin: 12px 0; text-align: left; }
+#room-card h2 { margin: 0 0 4px; font-size: 20px; }
+#pause.inviting #room-card h2 { font-size: 27px; }
+#room-card-state { color: #b6cbc1; font-size: 12px; }
+.room-ticket { margin: 14px 0 10px; padding: 12px; border: 1px solid #b99f615c; border-left: 3px solid #d8bb80; border-radius: 5px; background: #d8bb800b; }
+.room-ticket > span { display: block; color: #d8bb80; font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+#room-card #room-share-pause { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px; padding: 7px 8px; border-color: #d8bb804d; color: #ffe4ae; font: 650 25px ui-monospace, monospace; letter-spacing: .10em; font-variant-numeric: tabular-nums; }
+#room-share-pause::after { content: attr(data-action); color: #c2cfc8; font: 12px system-ui, sans-serif; letter-spacing: normal; }
+#room-card #peer-share-pause { margin-top: 6px; padding: 7px; font-size: 12px; }
+#room-roster { display: grid; gap: 5px; }
+#room-roster[hidden], #room-card[hidden] { display: none; }
+.room-team { display: grid; grid-template-columns: 20px 1fr; align-items: baseline; gap: 6px; font-size: 12px; }
+.room-team b { padding-left: 5px; border-left: 2px solid currentColor; }
+.room-team span { color: #dce5e0; overflow-wrap: anywhere; }
+#room-copy-status { display: block; color: #d8bb80; font-size: 12px; }
+#room-copy-status:not(:empty) { margin-top: 8px; }
+#manual-share { width: 100%; }
+#room-card button:focus-visible, #room-join:focus-visible, .room-actions button:focus-visible { outline: 2px solid #f3dba9; outline-offset: 2px; }
 #peer-status:empty { display: none; }
 #peer-room details { margin-top: 10px; }
 .server-field summary, #peer-room summary { cursor: pointer; color: #aec1b6; }

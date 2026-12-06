@@ -11,7 +11,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { TEAM_CAPACITY, TICK_HZ, validateLoadout, validateUtility } from '../shared/content.ts';
-import { LAYOUTS, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
+import { LAYOUTS, ROOM_CODE_IN_USE, ROOM_NOT_OPEN, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
 import { normalizePeerCode, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
@@ -262,23 +262,36 @@ export class ArenaRoomDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, ws] = [pair[0], pair[1]];
     ws.accept();
-    if (!this.core) await this.ctx.blockConcurrencyWhile(async () => {
-      if (this.core) return;
-      if (!opts.bots) { this.core = new RoomCore(opts, 'online'); return; }
-      const trainer = trainingStore(this.env.TRAINING);
-      try {
-        const model = await trainer.botNeuralModel();
-        this.core = new RoomCore(opts, 'online', model ?? undefined);
-      } catch { this.core = new RoomCore(opts, 'online'); }
-    });
     const id = `p${++this.seq}-${crypto.randomUUID().slice(0, 6)}`;
-    try {
-      const welcome = this.core!.join(id, opts);
-      this.sockets.set(id, ws);
-      ws.send(JSON.stringify({ t: 'welcome', d: welcome }));
-    } catch (e) {
-      ws.send(JSON.stringify({ t: 'error', d: (e as Error).message }));
-      ws.close(4000, 'room full');
+    const admit = (): string | undefined => {
+      if (opts.room && opts.roomIntent === 'create' && this.sockets.size) return ROOM_CODE_IN_USE;
+      const core = this.core!;
+      try {
+        const welcome = core.join(id, opts);
+        ws.send(JSON.stringify({ t: 'welcome', d: welcome }));
+        this.sockets.set(id, ws);
+      } catch (error) {
+        if (core.match.slots.has(id)) core.leave(id);
+        if (!this.sockets.size) this.core = null;
+        return (error as Error).message;
+      }
+    };
+    let rejection: string | undefined;
+    if (this.core) rejection = admit();
+    else if (opts.room && opts.roomIntent === 'join') rejection = ROOM_NOT_OPEN;
+    else {
+      // Seat the creator before releasing the input gate, including during an asynchronous bot model fetch.
+      rejection = await this.ctx.blockConcurrencyWhile(async () => {
+        if (!this.core) {
+          const model = opts.bots ? await trainingStore(this.env.TRAINING).botNeuralModel().catch(() => null) : null;
+          this.core = new RoomCore(opts, 'online', model ?? undefined);
+        }
+        return admit();
+      });
+    }
+    if (rejection) {
+      ws.send(JSON.stringify({ t: 'error', d: rejection }));
+      ws.close(4000, 'could not join room');
       this.report();
       return new Response(null, { status: 101, webSocket: client });
     }

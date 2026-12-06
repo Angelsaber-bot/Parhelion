@@ -4,16 +4,18 @@ type Pose = 'open' | 'relaxed' | 'other';
 const MAX_FRAME_GAP_MS = 180;
 const RELAX_MS = 90;
 const OPEN_MS = 300;
+const MAX_TRANSITION_MS = 450;
 
 /** The tracker supplies the left hand in normalized, unmirrored image coordinates. */
-function palmPose(points: readonly HandPoint[], aspect: number): Pose {
+function palmPose(points: readonly HandPoint[], aspect: number): Pose | undefined {
   // Distances in image-width units keep angles consistent on wide and tall video.
   const distance = (a: HandPoint, b: HandPoint) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect, (a.z ?? 0) - (b.z ?? 0));
   const wrist = points[0], middle = points[9];
   const length = distance(wrist, middle), width = distance(points[5], points[17]);
-  if (length < .025 || width < .35 * length) return 'other';
+  if (length < .025 || width < .35 * length) return;
 
   let extended = 0, folded = 0;
+  let curvedPinky = false;
   for (const base of [5, 9, 13, 17]) {
     const knuckle = points[base], joint = points[base + 1], tip = points[base + 3];
     const near = distance(knuckle, joint), far = distance(joint, tip);
@@ -26,8 +28,10 @@ function palmPose(points: readonly HandPoint[], aspect: number): Pose {
     const alignment = far > .015 * length ? dot / (near * far) : 0;
     if (alignment > .65 && reach > .17) extended++;
     else if (reach < .05 || alignment < .15) folded++;
+    else if (base === 17 && reach > .09 && alignment > .3) curvedPinky = true;
   }
-  if (extended === 4 && distance(points[4], middle) > .7 * width) return 'open';
+  // A naturally curved little finger still opens outward. A tucked or unreadable tip cannot qualify.
+  if ((extended === 4 || (extended === 3 && curvedPinky)) && distance(points[4], middle) > .7 * width) return 'open';
   return folded >= 2 ? 'relaxed' : 'other';
 }
 
@@ -53,8 +57,11 @@ export class GestureAbility {
       this.pose = 'other';
       return false;
     }
-    const spatial = world?.length === 21 && world.every(p => Number.isFinite(p.x + p.y + p.z));
-    const pose = spatial ? palmPose(world, 1) : palmPose(points.map(({x, y}) => ({x, y})), Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3);
+    const spatial = world?.length === 21 && world.every(p => p && Number.isFinite(p.x + p.y + p.z));
+    const spatialPose = spatial ? palmPose(world, 1) : undefined;
+    const aspect = Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3;
+    const pose = spatialPose ?? palmPose(points.map(({x, y}) => ({x, y})), aspect) ?? 'other';
+    if (this.pose === 'other' && capturedAtMs - this.poseSince > MAX_TRANSITION_MS) this.armed = false;
     if (pose !== this.pose) {
       this.pose = pose;
       this.poseSince = capturedAtMs;

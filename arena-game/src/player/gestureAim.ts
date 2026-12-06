@@ -2,6 +2,10 @@ import { DEFAULT_PINCH, pinchRatio, type HandPoint, type PinchThresholds } from 
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 export const MAX_HAND_CAPTURE_AGE_MS = 350;
+export function handFrameTimeout(latencyMs: number) {
+  // Inference is single-flight. Its latency predicts when the next sample can arrive.
+  return Math.min(400, Math.max(HAND_FRAME_TIMEOUT_MS, latencyMs * 1.4 + 45));
+}
 const JITTER_BAND = .0035;
 const MAX_REFERENCE_GAP_MS = 1000;
 type AimPalm = { x: number; y: number; size: number; facing: number; capturedAt: number };

@@ -161,6 +161,32 @@ it('returns the same seat if the direct welcome is lost just before fallback', a
   expect(snapshots.at(-1)!.players.map(player => player.id)).toEqual([host.id, guest.id]);
 });
 
+it.each(['guest', 'host'] as const)('recovers an open but silent channel in the %s direction without reseating', async direction => {
+  const host = await join(true);
+  const pending = join(false);
+  const { guestChannel, hostChannel } = await openDirect();
+  const guest = await pending;
+  const channel = direction === 'guest' ? guestChannel : hostChannel;
+  const send = channel.send;
+  channel.send = () => {};
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(guest.transport).toBe('peer');
+  channel.send = send;
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(guest.transport).toBe('peer');
+
+  channel.send = () => {};
+  const snapshots: Snapshot[] = [];
+  guest.onSnapshot = snap => snapshots.push(snap);
+  guest.onFeedback = vi.fn();
+  await vi.advanceTimersByTimeAsync(5500);
+  expect(guest.transport).toBe('peer-relay');
+  guest.send([{ seq: 42, mx: 1, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: 0 }]);
+  await vi.advanceTimersByTimeAsync(150);
+  expect(snapshots.at(-1)?.players.map(player => player.id)).toEqual([host.id, guest.id]);
+  expect(guest.onFeedback).toHaveBeenCalledWith(expect.objectContaining({ seq: 42 }));
+});
+
 it('waits for a late host, then starts a fresh connection deadline on the original invitation', async () => {
   const waiting = vi.fn();
   const guest = join(false, undefined, waiting);

@@ -54,3 +54,32 @@ it('recognizes palm motion across camera aspect, rotation, scale, and delays a c
     expect([400, 500, 600, 700].map(t => hand(0, t))).toEqual([false, false, false, true]);
   }
 });
+
+it('accepts an outwardly curved little finger but rejects a tucked little finger', () => {
+  const curved = landmarks(0), tucked = landmarks(0);
+  const pip = curved[18];
+  curved[20] = { x: pip.x - .015, y: pip.y + .012 * 4 / 3 };
+  tucked.splice(17, 4, ...landmarks(4).slice(17));
+  for (const [pose, shouldCast] of [[curved, true], [tucked, false]] as const) {
+    const input = new GestureAbility();
+    frames(input, relaxed, 0, 100);
+    expect(frames(input, pose, 150, 250, 350, 450)).toEqual([false, false, false, shouldCast]);
+  }
+});
+
+it('disarms after an unrelated pose is held, then allows a new deliberate cast', () => {
+  const input = new GestureAbility();
+  frames(input, relaxed, 0, 100);
+  frames(input, landmarks(1), 150, 300, 450, 600);
+  expect(frames(input, open, 700, 800, 900, 1000)).not.toContain(true);
+  frames(input, relaxed, 1050, 1150);
+  expect(frames(input, open, 1200, 1350, 1500)).toEqual([false, false, true]);
+});
+
+it('uses an intact image skeleton when the world skeleton collapses', () => {
+  const input = new GestureAbility();
+  const collapsed = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+  const observe = (pose: typeof open, t: number) => input.update(pose, t, 4 / 3, collapsed);
+  observe(relaxed, 0); observe(relaxed, 100);
+  expect([150, 250, 350, 450].map(t => observe(open, t))).toEqual([false, false, false, true]);
+});

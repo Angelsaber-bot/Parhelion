@@ -11,6 +11,7 @@ const CHANNEL = 'parhelion-arena';
 const MAX_BUFFERED_BYTES = 256 * 1024;
 const DIRECT_WAIT_MS = 5_000;
 const JOIN_WAIT_MS = 25_000;
+const MISSED_DIRECT_PINGS = 4;
 
 type Message = { t: string; d?: unknown };
 type SignalMessage =
@@ -59,6 +60,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
   let session: Session | undefined, closed = false, closeReason: string | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
   let rtt: ReturnType<typeof startRoomRtt> | undefined;
+  let unansweredDirectPings = 0;
 
   return new Promise<Session>((resolve, reject) => {
     const joinTimeout = () => setTimeout(() => finish(new Error('The private room connection timed out. Reopen the invitation to try again.')), JOIN_WAIT_MS);
@@ -204,7 +206,16 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       clearTimeout(timeout);
       if (!host) clearTimeout(peers.get(hostId)?.timer);
       if (host) startAuthority();
-      else rtt = startRoomRtt(token => transmit(hostId, 'ping', token), ms => session?.onRoomRtt?.(ms));
+      else rtt = startRoomRtt(token => {
+        const peer = peers.get(hostId);
+        // ICE can stay connected while one direction silently stops. Count probes actually
+        // attempted, so returning from a suspended tab cannot trigger an immediate switch.
+        if (peer?.route === 'direct' && !peer.directOnly && !peer.signalGone) {
+          if (unansweredDirectPings >= MISSED_DIRECT_PINGS) { requestRelay(hostId); return; }
+          unansweredDirectPings++;
+        }
+        transmit(hostId, 'ping', token);
+      }, ms => session?.onRoomRtt?.(ms));
       resolve(session);
     }
 
@@ -238,7 +249,10 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       try {
         if (msg.t === 'welcome' && !session) { connected(msg.d as ServerMessages['welcome']); return; }
         if (!session) return;
-        if (msg.t === 'pong') rtt?.pong(msg.d);
+        if (msg.t === 'pong' && Number.isSafeInteger(msg.d)) {
+          unansweredDirectPings = 0;
+          rtt?.pong(msg.d);
+        }
         if (msg.t === 'feedback') session.onFeedback?.(msg.d as RoomFeedback);
         if (msg.t === 'damage' && Array.isArray(msg.d)) session.onDamage?.(msg.d as ImmediateDamage[]);
         if (msg.t === 'snap') {

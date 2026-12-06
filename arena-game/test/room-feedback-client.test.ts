@@ -77,7 +77,7 @@ it('shows early hit and hurt once, deduplicates subsequent snapshot effects, and
 
 it('shows the reported number of queued inputs on the HUD, keeping unavailable distinct from zero', () => {
   const { game, session, match } = startRoom();
-  const label = () => game['networkLabel']();
+  const label = () => game['networkLabel'](true);
   const queue = (value: string) => new RegExp(`(?:输入队列|Queued inputs) ${value}(?: ·|$)`);
   try {
     expect(label()).toMatch(queue('—'));
@@ -90,6 +90,16 @@ it('shows the reported number of queued inputs on the HUD, keeping unavailable d
     expect(label()).toMatch(queue('6'));
     session.onFeedback!({ seq: 5, tick: 106 }); // an empty queue is omitted on the fast-feedback wire
     expect(label()).toMatch(queue('0'));
-    expect(label()).toMatch(/RTT — ms/);
+    expect(label()).toMatch(/测量延迟中|Measuring ping/);
+    session.onRoomRtt!(35.7);
+    const compact = game['networkLabel'](false);
+    expect(compact).toMatch(/(?:延迟|Ping) 36 ms/);
+    expect(compact).not.toMatch(/输入队列|Queued inputs/);
+    Object.assign(session, { transport: 'peer-relay' });
+    expect(game['networkLabel'](false)).toMatch(/测量延迟中|Measuring ping/);
+    Object.assign(session, { transport: 'peer-host' });
+    expect(game['networkLabel'](false)).toMatch(/^P2P (?:房主|host)$/);
+    Object.assign(session, { online: false });
+    expect(game['networkLabel'](true)).toBe('');
   } finally { game.stop(); }
 });

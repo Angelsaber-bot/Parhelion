@@ -12,6 +12,29 @@ it('keeps the acquired hand when the detector swaps its order or handedness scor
   expect(tracker.select([hand(.67)], [label('Left')], 'Right', 125, 1)).toBe(0);
 });
 
+it('follows the moving palm through crossing hands even when labels become uncertain and ordering flips', () => {
+  const tracker = new HandAssociation();
+  const uncertain = [label('Left', .51), label('Left', .51)];
+  expect(tracker.select([hand(.20), hand(.41)], [label('Right'), label('Left')], 'Right', 0, 1)).toBe(0);
+  expect(tracker.select([hand(.365), hand(.245)], uncertain, 'Right', 40, 1)).toBe(1);
+  expect(tracker.select([hand(.29), hand(.32)], uncertain, 'Right', 80, 1)).toBe(0);
+  expect(tracker.select([hand(.275), hand(.335)], uncertain, 'Right', 120, 1)).toBe(1);
+  expect(tracker.select([hand(.38), hand(.23)], uncertain, 'Right', 160, 1)).toBe(0);
+  // Once the hand has left the frame, its old velocity must not steer a new acquisition.
+  expect(tracker.select([], [], 'Right', 200, 1)).toBe(-1);
+  expect(tracker.select([hand(.13), hand(.62)], [label('Right'), label('Left')], 'Right', 700, 1)).toBe(0);
+  expect(tracker.select([hand(.12), hand(.17)], uncertain, 'Right', 740, 1)).toBe(0);
+});
+
+it('requests both hands after a cropped detector switches to the approaching hand', () => {
+  const tracker = new HandAssociation();
+  for (const [t, x] of [[0,.20],[40,.245],[80,.29]]) {
+    expect(tracker.select([hand(x)], [label('Right')], 'Right', t, 1, t > 0)).toBe(0);
+  }
+  expect(tracker.select([hand(.275)], [label('Left', .52)], 'Right', 120, 1, true)).toBe(-1);
+  expect(tracker.select([hand(.23),hand(.38)], [label('Left'),label('Right')], 'Right', 160, 1, false)).toBe(1);
+});
+
 it('accepts one explicitly presented hand even if a virtual camera flips its label', () => {
   const tracker = new HandAssociation();
   expect(tracker.select([hand(.3)], [label('Right')], 'Left', 0, 1)).toBe(0);

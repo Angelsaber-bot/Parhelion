@@ -16,7 +16,10 @@ export function arenaMatchBriefing({ layout, team, mode, bots }: MatchBriefingOp
     : bilingual(`${seats}。偏好：${selected}；所选队伍满员时可能分到另一队。`, `${seats}. Preference: ${selected}; a full team may place you on the other side.`);
   const connection = mode === 'offline'
     ? bilingual('无需对战服务器。Esc 暂停整场单机对局，继续后才恢复。', 'No match server needed. Esc pauses the entire offline match until you resume.')
-    : bilingual(`联机/LAN：使用同一服务器、地图、对局人数和补 Bot 选项。${bots ? '空位补 Bot。' : '不补 Bot；双方有人即可开局。'}Esc 只打开菜单，对局仍继续。`, `Online/LAN: use the same server, map, layout and Bot-fill option. ${bots ? 'Bots fill empty seats.' : 'No Bots; play starts when both teams have someone.'} Esc opens the menu; the match continues.`);
+    : bilingual(
+      `好友房使用房主选定的地图、人数和补位设置。快速匹配会寻找设置相同的玩家。${bots ? '空位由 Bot 补齐。' : '关闭 Bot 时，两队各有一人即可开局。'}按 Esc 打开菜单，对局仍继续。`,
+      `Private rooms use the host’s map, team size and Bot settings. Quick match finds players with matching settings. ${bots ? 'Bots fill empty seats.' : 'No Bots means play starts when both teams have someone.'} Esc opens the menu while the match continues.`,
+    );
   return { rules, teams, connection };
 }
 export function arenaLimitLabel(layout: TeamLayout) {

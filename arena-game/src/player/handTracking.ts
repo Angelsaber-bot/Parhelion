@@ -23,7 +23,6 @@ export async function startHandTracking(
   let closed = false;
   let previousTime = -1;
   let region: {x: number; y: number; width: number; height: number} | undefined;
-  let missed = 0;
   const stop = () => {
     closed = true;
     clearTimeout(timer);
@@ -94,8 +93,8 @@ export async function startHandTracking(
       clearTimeout(watchdog);
       if (data.type === 'error') { modelError(); return; }
       if (data.type === 'frame') {
-        if (data.region) { region = data.region; missed = 0; }
-        else if (++missed >= 2) region = undefined;
+        // A lost or ambiguous crop should immediately search the full image for both hands.
+        region = data.region;
         onFrame(data.points, data.timestamp, data.aspect, data.world);
       }
       timer = window.setTimeout(capture, 0);

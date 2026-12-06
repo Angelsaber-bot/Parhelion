@@ -1,11 +1,37 @@
 /** Actual installed SDK and ArenaRoom on an ephemeral loopback port only. */
 import { createServer } from 'node:http';
-import { Server } from '@colyseus/core';
+import { matchMaker, Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { Client } from '@colyseus/sdk';
 import { expect, it } from 'vitest';
-import { ArenaRoom } from '../server/ArenaRoom.ts';
+import { ArenaRoom, registerArenaRooms } from '../server/ArenaRoom.ts';
 import { joinOnline, type Session } from '../src/network/session.ts';
+import { PRIVATE_ROOM_NAME, ROOM_CODE_IN_USE } from '../shared/protocol.ts';
+
+it('typed LAN codes only join live rooms, including races, full rooms and legacy clients', async () => {
+  const http = createServer(), server = new Server({ transport: new WebSocketTransport({ server: http }), greet: false });
+  registerArenaRooms(server);
+  const code = 'ABCDE';
+  const options = { room: code, layout: '1v1' };
+  try {
+    await matchMaker.accept();
+    await expect(matchMaker.join(PRIVATE_ROOM_NAME, { ...options, roomIntent: 'join' })).rejects.toThrow(/no rooms/);
+    const hosts = await Promise.allSettled(['aster', 'blackflag'].map(map => matchMaker.create(PRIVATE_ROOM_NAME, { ...options, map, roomIntent: 'create' })));
+    const created = hosts.filter(host => host.status === 'fulfilled').map(host => host.value);
+    expect(created).toHaveLength(1);
+    expect(hosts.find(host => host.status === 'rejected')?.reason.message).toBe(ROOM_CODE_IN_USE);
+    const guest = await matchMaker.join(PRIVATE_ROOM_NAME, { ...options, map: 'sakura', roomIntent: 'join' });
+    expect(guest.roomId).toBe(created[0].roomId);
+    await expect(matchMaker.join(PRIVATE_ROOM_NAME, { ...options, roomIntent: 'join' })).rejects.toThrow(/no rooms/);
+    await expect(matchMaker.joinOrCreate(PRIVATE_ROOM_NAME, options)).rejects.toThrow('Room is full');
+    await matchMaker.getLocalRoomById(guest.roomId).disconnect();
+    await expect(matchMaker.join(PRIVATE_ROOM_NAME, { ...options, roomIntent: 'join' })).rejects.toThrow(/no rooms/);
+    const legacy = await matchMaker.joinOrCreate(PRIVATE_ROOM_NAME, options);
+    expect((await matchMaker.join(PRIVATE_ROOM_NAME, { ...options, roomIntent: 'join' })).roomId).toBe(legacy.roomId);
+  } finally {
+    await matchMaker.gracefullyShutdown();
+  }
+});
 
 it('LAN drop is terminal and deliberate Leave cannot retain unsupported SDK retries', async () => {
   let serverClient: any, serverRoom: ArenaRoom | undefined, sdkRoom: any;

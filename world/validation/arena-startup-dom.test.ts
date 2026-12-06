@@ -44,6 +44,7 @@ test('a shared room link opens Online and joins its normalized code with Enter',
     await h.flush();
     assert.equal(h.qa.joins.length, 1);
     assert.equal(h.qa.joins[0].opts.room, 'ABCDE');
+    assert.equal(h.qa.joins[0].opts.roomIntent, 'join');
   } finally { h.dom.window.close(); }
 });
 test('a typed six-digit code on the ordinary Online tab joins as guest and stays separate from server codes', async () => {
@@ -66,8 +67,11 @@ test('a typed six-digit code on the ordinary Online tab joins as guest and stays
     assert.equal(h.qa.peerAttempts[0].signal.aborted, true);
     input.value = '23456';
     h.click('#room-join');
+    await h.flush();
     assert.equal(h.qa.peerAttempts.length, 1);
-    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.equal(transport.value, 'server');
+    assert.equal(h.qa.joins[1].opts.room, '23456');
+    assert.equal(h.qa.joins[1].opts.roomIntent, 'join');
   } finally { h.dom.window.close(); }
 });
 test('a short P2P invitation prefills the code and joins its own room', async () => {
@@ -90,15 +94,74 @@ test('a host can read and copy the confirmed code or share a compact playable li
     const early = h.d.querySelector<HTMLInputElement>('#peer-link')!.value;
     assert.match(early, /#peer=[a-f0-9]{32}$/);
     h.qa.maps[0].task.resolve();
-    h.click('#play'); await h.flush();
+    h.click('#room-new'); await h.flush();
     assert.equal(h.qa.peerAttempts[0].hosting, true);
     assert.match(h.qa.peerAttempts[0].invite, /^[a-f0-9]{32}$/);
     h.qa.joins[0].task.resolve({...h.qa.session(), transport:'peer-host',peerRoomCode:'001234'});
     await h.flush();
     const copy = h.d.getElementById('room-share-pause')!;
     assert.ok(!copy.classList.contains('hidden')); assert.match(copy.textContent!, /001234/);
+    assert.ok(h.d.getElementById('pause')!.classList.contains('inviting'));
+    assert.equal(h.d.activeElement, copy);
     h.click('#room-share-pause'); h.click('#peer-share-pause'); await h.flush();
     assert.deepEqual(copied, ['001234', 'https://parheliongame.xyz/#001234']);
+  } finally { h.dom.window.close(); }
+});
+test('server room opens an invitation card, shows live seats and gives the guest a working link', async () => {
+  const h = await boot(undefined, '/arena/?mode=online');
+  try {
+    const copied: string[] = [];
+    Object.defineProperty(h.w.navigator, 'clipboard', { value: { writeText: async (value: string) => { copied.push(value); } } });
+    h.qa.maps[0].task.resolve();
+    h.click('#room-new'); await h.flush();
+    const { opts, task } = h.qa.joins[0];
+    assert.equal(opts.roomIntent, 'create');
+    task.resolve({ ...h.qa.session(), id: 'host', roomCode: opts.room, mapId: 'aster' });
+    await h.flush();
+    assert.equal(h.d.activeElement, h.d.getElementById('room-share-pause'));
+    assert.equal(h.d.getElementById('resume')!.textContent, 'Enter battlefield');
+    const game = (h.w as any).game;
+    const snap = { phase: 'waiting', layout: '1v2', players: [{ id: 'host', name: 'Max', team: 'A', bot: false }] };
+    game.onRoomSnapshot(snap);
+    assert.match(h.d.getElementById('room-card-state')!.textContent!, /Waiting for an opponent · 1\/3/);
+    assert.match(h.d.getElementById('room-roster')!.textContent!, /Max \(you\).*Open slot · Open slot/);
+    game.onRoomSnapshot({ ...snap, phase: 'countdown', players: [...snap.players, { id: 'guest', name: '<Guest>', team: 'B', bot: false }] });
+    assert.match(h.d.getElementById('room-card-state')!.textContent!, /Starting soon · 2\/3/);
+    assert.match(h.d.getElementById('room-roster')!.textContent!, /<Guest> · Open slot/);
+    assert.equal(h.d.querySelector('#room-roster guest'), null);
+    h.click('#peer-share-pause'); await h.flush();
+    const url = new URL(copied[0]);
+    assert.equal(url.origin, 'https://parheliongame.xyz');
+    assert.equal(url.searchParams.get('room'), opts.room);
+    const guest = await boot(undefined, '/arena/?mode=online');
+    try {
+      guest.d.querySelector<HTMLInputElement>('#room-code')!.value = url.href;
+      guest.qa.maps[0].task.resolve();
+      guest.click('#room-join'); await guest.flush();
+      assert.equal(guest.qa.joins[0].opts.room, opts.room);
+      assert.equal(guest.qa.joins[0].opts.roomIntent, 'join');
+      guest.qa.joins[0].task.resolve({ ...guest.qa.session(), id: 'guest', roomCode: opts.room });
+      await guest.flush();
+      assert.ok(!guest.d.getElementById('pause')!.classList.contains('inviting'));
+    } finally { guest.dom.window.close(); }
+  } finally { h.dom.window.close(); }
+});
+test('legacy P2P links can be pasted and an invited guest can create an independent room', async () => {
+  const oldInvite = 'a'.repeat(32);
+  const h = await boot(undefined, '/arena/#peer=' + oldInvite);
+  try {
+    h.qa.maps[0].task.resolve();
+    const other = 'b'.repeat(32);
+    const field = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    field.value = 'https://parheliongame.xyz/arena/#peer=' + other;
+    h.click('#room-join'); await h.flush();
+    assert.equal(h.qa.peerAttempts[0].invite, other);
+    assert.equal(h.qa.peerAttempts[0].hosting, false);
+    h.click('#cancel-start'); await h.flush();
+    h.click('#room-new'); await h.flush();
+    assert.equal(h.qa.peerAttempts[1].hosting, true);
+    assert.notEqual(h.qa.peerAttempts[1].invite, oldInvite);
+    assert.notEqual(h.qa.peerAttempts[1].invite, other);
   } finally { h.dom.window.close(); }
 });
 test('an invited player initially joins on auto and retains a chosen online team across mode and language changes', async () => {
