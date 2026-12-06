@@ -1,0 +1,62 @@
+name: Verify respawn refind branch
+on:
+  push:
+    branches: [codex/arena-respawn-refind]
+permissions:
+  contents: read
+jobs:
+  natural-duels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: arena-game
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test -- --maxWorkers=2 test/respawn-memory-credit.test.ts test/opening-fork.test.ts test/contact-history-audit.test.ts
+      - name: Compare naturally played rollouts with and without credit
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from array import array
+          from pathlib import Path
+          import json, math, os, subprocess, tempfile
+
+          maps = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans']
+          matches = [dict(map=m, team=side, layout=layout, seconds=90, seed=seed, clockStart=18000,
+                          opponent={'kind':'scripted','skill':'hard'}, opponentName='hard')
+                     for m in maps for side in ('A','B') for seed, layout in [(81421,'1v1'),(20927,'1v1'),(31973,'2v2')]]
+          totals = {k:0 for k in ('recallRespawns','recallOpportunities','recallPaid','recallReward')}
+          with tempfile.TemporaryDirectory() as root:
+              for i, match in enumerate(matches):
+                  def collect(name, reward):
+                      out = str(Path(root)/name)
+                      cmd = dict(cmd='collect', policy='shared/directPolicyV5.json', matches=[match], out=out,
+                                 axisStd=[.025,.025,.2,.2],rewards={'respawnRefind':reward,'refind':.15})
+                      result = subprocess.run(['node','--import','tsx','scripts/arena-rl/worker.ts'],input=json.dumps(cmd)+'\n',
+                                              text=True,stdout=subprocess.PIPE,check=True)
+                      reply = json.loads(result.stdout)
+                      assert reply['ok'], reply
+                      return out, reply['results'][0]
+                  before, inactive = collect('before',0)
+                  after, active = collect('after',.15)
+                  for metric in ('obs','priv','act','flags'):
+                      assert Path(before+'.'+metric).read_bytes() == Path(after+'.'+metric).read_bytes(), (i,metric)
+                  a, b = (array('f',Path(out+'.rew').read_bytes()) for out in (before,after))
+                  credit = active['recallReward']
+                  assert len(a)==len(b) and abs(sum(b)-sum(a)-credit) < 1e-5, (i, credit, sum(b)-sum(a))
+                  assert sum(abs(x-y)>1e-7 for x,y in zip(a,b)) == active['recallPaid'], i
+                  assert all(inactive[k]==0 for k in totals)
+                  if match['layout']=='2v2': assert all(active[k]==0 for k in totals)
+                  for k in totals: totals[k]+=active[k]
+          print('Natural rollouts: '+json.dumps(dict(matches=len(matches),**totals)),flush=True)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('Natural 1v1 and 2v2 replay comparison: '+json.dumps(dict(matches=len(matches),**totals)),file=f)
+          PY
