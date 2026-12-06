@@ -1,0 +1,168 @@
+// Run after npm run build --prefix site. PLAYWRIGHT_MODULE and CHROMIUM_EXECUTABLE
+// select the installed Playwright/Chrome. GESTURE_HAND_FIXTURE can point to a cached
+// copy of MediaPipe's right_hands.jpg for an entirely offline run.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { createStaticHandler } from '../../site/scripts/http.mjs';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const source = 'https://storage.googleapis.com/mediapipe-assets/right_hands.jpg?generation=1692122016203904';
+const digest = '4b5134daa4cb60465535239535f9f74c2842aba3aa5fd30bf04ef5678f93d87f';
+async function handPhoto() {
+  if (process.env.GESTURE_HAND_FIXTURE) return readFile(process.env.GESTURE_HAND_FIXTURE);
+  const response = await fetch(source, { signal: AbortSignal.timeout(30000) });
+  assert.ok(response.ok, `Upstream test photo: ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+// Exercise the production local server's paths and MIME types, including requests
+// from workers, which are not necessarily visible in the window's Resource Timing.
+const serve = await createStaticHandler(fileURLToPath(new URL('../../site/', import.meta.url)));
+const requests = [];
+const server = createServer((req, res) => {
+  requests.push(new URL(req.url, 'http://localhost').pathname);
+  void serve(req, res);
+});
+let browser;
+try {
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE,
+    headless: true,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const foreign = [];
+  await page.context().route('**/*', route => {
+    const address = new URL(route.request().url());
+    if (!['http:', 'https:'].includes(address.protocol) || address.origin === origin) return route.continue();
+    foreign.push(address.href);
+    return route.abort();
+  });
+  // Only replace the camera device. The compiled application loads and runs the
+  // actual worker/model and receives a normal HTMLVideoElement + MediaStream.
+  await page.addInitScript(() => {
+    localStorage.setItem('parhelion-language-v1', 'en');
+    let image = null;
+    const camera = window.cameraFixture = {
+      response: 'pending', input: 'blank', requests: [], tracks: [], release: null,
+      async loadPhoto(encoded) {
+        image = new Image();
+        image.src = 'data:image/jpeg;base64,' + encoded;
+        await image.decode();
+      },
+    };
+    function stream() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640; canvas.height = 480;
+      const draw = canvas.getContext('2d');
+      function paint() {
+        draw.fillStyle = '#303030';
+        draw.fillRect(0, 0, canvas.width, canvas.height);
+        if (!image || camera.input === 'blank') return;
+        const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+        const width = image.width * scale, height = image.height * scale;
+        draw.save();
+        if (camera.input === 'mirrored') {
+          draw.translate(canvas.width, 0);
+          draw.scale(-1, 1);
+        }
+        draw.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        draw.restore();
+      }
+      paint();
+      const video = canvas.captureStream(18);
+      const track = video.getVideoTracks()[0];
+      camera.tracks.push(track);
+      const timer = setInterval(() => {
+        if (track.readyState === 'ended') clearInterval(timer);
+        else paint();
+      }, 55);
+      return video;
+    }
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async constraints => {
+      camera.requests.push(constraints);
+      if (camera.response === 'denied') throw new DOMException('Camera permission denied', 'NotAllowedError');
+      if (camera.response === 'pending') await new Promise(resolve => { camera.release = resolve; });
+      return stream();
+    } });
+  });
+  const panel = page.locator('.gesture-settings');
+  const engineRequest = /handTracking|hand[-_]landmark|vision[_-](?:bundle|wasm)|\.wasm$/i;
+  async function waitStatus(state) {
+    try {
+      await page.locator(`.gesture-settings[data-state="${state}"]`).waitFor({ timeout: 60000 });
+    } catch (cause) {
+      const feedback = await panel.locator('.gesture-feedback').textContent({ timeout: 1000 }).catch(() => '');
+      throw new Error(`Expected "${state}". Feedback: ${feedback}. Tracking assets: ${requests.filter(p => engineRequest.test(p)).join(', ')}. Browser errors: ${errors.join(', ')}`, { cause });
+    }
+  }
+  const toggle = page.locator('#gesture-camera-toggle');
+  const mode = page.locator('#gesture-mode');
+  async function assertStopped() {
+    await page.waitForFunction(() => window.cameraFixture.tracks.every(track => track.readyState === 'ended'));
+  }
+  await page.goto(origin + '/arena/?low&mode=range');
+  await page.locator('.gesture-range-setup').click();
+  await waitStatus('off');
+  assert.equal(await mode.inputValue(), 'aim');
+  assert.deepEqual(await page.evaluate(() => window.cameraFixture.requests), []);
+  assert.deepEqual(requests.filter(p => engineRequest.test(p)), [], 'The initial lobby loaded the camera engine');
+
+  await toggle.click();
+  await page.waitForFunction(() => typeof window.cameraFixture.release === 'function');
+  await waitStatus('starting');
+  await toggle.click();
+  await waitStatus('off');
+  await page.evaluate(() => window.cameraFixture.release());
+  await page.waitForFunction(() => window.cameraFixture.tracks.length === 1);
+  await assertStopped();
+  await waitStatus('off');
+  console.log('PASS: camera off by default, range shortcut and cancel during pending permission');
+
+  await page.evaluate(() => { window.cameraFixture.response = 'denied'; });
+  await toggle.click();
+  await waitStatus('error');
+  assert.match(await page.locator('.gesture-feedback').innerText(), /allow camera access/i);
+  assert.equal(await mode.isEnabled(), true);
+  console.log('PASS: denied permission gives an actionable retry');
+
+  const photo = await handPhoto();
+  assert.equal(createHash('sha256').update(photo).digest('hex'), digest, 'Unexpected test fixture contents');
+  await page.evaluate(async encoded => {
+    await window.cameraFixture.loadPhoto(encoded);
+    window.cameraFixture.response = 'granted';
+  }, photo.toString('base64'));
+
+  for (const entry of [{ mode: 'aim', photo: 'original' }, { mode: 'ability', photo: 'mirrored' }]) {
+    await mode.selectOption(entry.mode);
+    await toggle.click();
+    await waitStatus('searching');
+    assert.equal(await mode.isDisabled(), true);
+    await page.evaluate(input => { window.cameraFixture.input = input; }, entry.photo);
+    await waitStatus('tracking');
+    await page.evaluate(() => { window.cameraFixture.input = 'blank'; });
+    await waitStatus('searching');
+    await toggle.click();
+    await waitStatus('off');
+    await assertStopped();
+    console.log(`PASS: ${entry.mode} loaded local tracking, detected a photographed hand, lost it on an empty frame and released the camera`);
+  }
+  const constraints = await page.evaluate(() => window.cameraFixture.requests);
+  assert.equal(constraints.length, 4);
+  assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');
+  assert.deepEqual(foreign.filter(url => engineRequest.test(url)), [], 'Tracking tried to fetch external model files');
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  if (server.listening) await new Promise(resolve => server.close(resolve));
+}

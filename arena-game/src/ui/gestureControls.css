@@ -1,0 +1,127 @@
+.gesture-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  margin: 14px 0 8px;
+  padding: 15px;
+  background: #162b2c;
+  border: 1px solid #78978b55;
+  border-radius: 4px;
+}
+
+.gesture-settings h3,
+.gesture-settings p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.gesture-settings h3 {
+  font-size: 15px;
+}
+
+.gesture-settings select {
+  width: 100%;
+  min-width: 0;
+  border-radius: 4px;
+  color: #e4eee6;
+  background: #0e2024;
+}
+
+.gesture-settings select:focus-visible {
+  outline: 2px solid #8acbbb;
+  outline-offset: 2px;
+}
+
+.gesture-settings p {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+#gesture-privacy {
+  color: #adbbb4;
+}
+
+.gesture-feedback {
+  color: #a5ddca;
+}
+
+.gesture-settings[data-state=error] .gesture-feedback {
+  color: #f2be92;
+}
+
+.gesture-guide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 3px 0;
+  color: #cad8ce;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gesture-frame {
+  position: relative;
+  flex: 0 0 104px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  border: 1px solid #6e8e83;
+  background: #0b1d20;
+}
+
+.gesture-frame::before,
+.gesture-palm {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+
+.gesture-frame::before {
+  content: '';
+  top: 50%;
+  left: 50%;
+  width: 21px;
+  height: 21px;
+  border: 1px dashed #b4c2b8;
+}
+
+.gesture-palm {
+  width: 8px;
+  height: 8px;
+  background: #8ae8ce;
+  box-shadow: 0 0 0 2px #0b1d20;
+}
+
+.gesture-guide[hidden],
+.gesture-palm[hidden] { display: none; }
+
+.gesture-hud {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: min(320px, 88vw);
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: #0a181be8;
+  color: #d2e6db;
+  text-align: center;
+  font: 500 11px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.gesture-hud[data-state=searching],
+.gesture-hud[data-state=error] {
+  color: #f1d09b;
+}
+
+.gesture-hud[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .gesture-settings { grid-template-columns: 1fr; }
+  .gesture-hud { top: 70px; }
+}

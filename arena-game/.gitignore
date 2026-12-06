@@ -1,5 +1,6 @@
 node_modules/
 dist/
+public/gesture-model/
 *.log
 .DS_Store
 .wrangler/

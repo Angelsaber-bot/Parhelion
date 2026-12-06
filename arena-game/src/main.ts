@@ -14,6 +14,7 @@ import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_CODE_CHARS, newRoomCod
 import { createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { sfx } from './rendering/audio.ts';
 import { Controls } from './player/controls.ts';
+import { mountGestureControls } from './ui/gestureControls.ts';
 import { HumanDemo } from './player/humanDemo.ts';
 import { ACTIONS, SettingsStore, createSettingsPanel } from '../../shared-client/settings.ts';
 import '../../shared-client/settings.css';
@@ -88,6 +89,46 @@ const settingsPanel = createSettingsPanel(settings, {
   onClose() { controls.blocked = false; controls.clearAll(); },
 });
 mountGraphicsControl($('arena-settings'),graphicsQuality,quality=>{ scene.setQuality(quality); warmLobbyAssets(); },graphicsStorage);
+let cameraSession: AbortController | undefined;
+const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, mode) => {
+  if (!enabled) { stopGestureCamera(); return; }
+  void openGestureCamera(mode);
+});
+function stopGestureCamera() {
+  const previous = cameraSession;
+  cameraSession = undefined;
+  previous?.abort();
+  controls.setHandMode();
+  gestureUI.setStatus('off');
+}
+async function openGestureCamera(mode: 'aim' | 'ability') {
+  stopGestureCamera();
+  const session = new AbortController();
+  cameraSession = session;
+  gestureUI.setStatus('starting');
+  const fail = (error: unknown) => {
+    if (cameraSession !== session) return;
+    stopGestureCamera();
+    gestureUI.setStatus('error', error instanceof Error ? error.name : 'model');
+  };
+  try {
+    const { startHandTracking } = await import('./player/handTracking.ts');
+    if (session.signal.aborted) return;
+    controls.setHandMode(mode);
+    let gotFrame = false;
+    await startHandTracking((points, timestamp, aspect) => {
+      if (cameraSession !== session) return;
+      gotFrame = true;
+      gestureUI.setStatus(points ? 'tracking' : 'searching');
+      if (settingsPanel.open) gestureUI.setPalm(points ? points[9] : null);
+      if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect);
+      else controls.handFrame(null, timestamp);
+    }, fail, session.signal, mode === 'aim' ? 'Right' : 'Left');
+    if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
+  } catch (error) { fail(error); }
+}
+addEventListener('pagehide', stopGestureCamera);
+document.addEventListener('visibilitychange', () => { if (document.hidden && cameraSession) stopGestureCamera(); });
 controls.onSettings = () => { if (!starting && !pageExited) settingsPanel.show(); };
 $('settings-lobby').onclick = () => { if (!starting && !game && !pageExited) settingsPanel.show(); };
 $('settings-pause').onclick = () => { if (game && !game.ended && !starting && !pageExited && !$('pause').classList.contains('hidden')) settingsPanel.show(); };

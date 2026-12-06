@@ -395,6 +395,7 @@ export class Game {
   // ---------- loop ----------
 
   get online() { return this.session.online; }
+  get playerAlive() { return !!this.me?.alive; }
 
   setPaused(p: boolean) {
     if (this.paused === p) return;
@@ -486,7 +487,7 @@ export class Game {
     } else this.outbox.push(inp);
     if (inp.pressed && (inp.pressed & BTN.FIRE)) this.scene.telemetry?.shot({ kind: 'press', input: inp.seq, view: inp.view, life: this.me?.lifeId });
     if (this.humanDemo && active && this.me?.alive && (this.humanDemo.automatic || WEAPONS[this.me.weapon].kind === 'gun') && this.latest?.phase === 'live' && document.visibilityState === 'visible' && document.hasFocus()) {
-      this.recordHumanDemo(this.humanDemo, this.me, inp, this.latest, s.mouseLook ?? [0, 0]);
+      this.recordHumanDemo(this.humanDemo, this.me, inp, this.latest, c.usingHandAim ? undefined : s.mouseLook ?? [0, 0]);
     }
     if (this.me) {
       const me = this.me;
@@ -502,7 +503,7 @@ export class Game {
     if (this.pending.length > 240) this.pending.shift();
   }
 
-  private recordHumanDemo(demo: HumanDemo, me: PlayerState, input: Input, frame: Snapshot, mouseLook: [number, number]) {
+  private recordHumanDemo(demo: HumanDemo, me: PlayerState, input: Input, frame: Snapshot, mouseLook?: [number, number]) {
     const contacts: CombatContact[] = this.remotes.filter(r => r.snap.alive).map(r => ({ team: r.snap.team, crouched: r.snap.crouched, feet: r.pos }));
     for (const effect of frame.entities ?? []) {
       if (effect.kind === 'decoy') contacts.push({ team: effect.team, crouched: false, feet: [effect.x, effect.y, effect.z] });

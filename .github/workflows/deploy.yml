@@ -103,6 +103,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/peer-browser" --no-save --no-audit --no-fund playwright-core@1.62.1
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
             CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/peer-browser.mjs
+      - name: Verify optional Arena camera controls in Chromium
+        if: steps.scope.outputs.worker == 'true'
+        working-directory: arena-game
+        timeout-minutes: 4
+        run: |
+          npm test -- --maxWorkers=2 test/gesture-aim.test.ts test/gesture-ability.test.ts test/gesture-controls.test.ts
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
+            CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/gesture-browser.mjs
       - name: Check the build points at the public Arena server
         run: grep -rqF "$ARENA_URL" site/dist/public/arena
 

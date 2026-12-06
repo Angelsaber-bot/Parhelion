@@ -1,6 +1,8 @@
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings.ts';
+import { GestureAim, HAND_FRAME_TIMEOUT_MS } from './gestureAim.ts';
+import { GestureAbility } from './gestureAbility.ts';
 const BUTTONS: Record<string, number> = { jump: BTN.JUMP, dash: BTN.DASH, shield: BTN.SHIELD, reload: BTN.RELOAD, fire: BTN.FIRE, crouch: BTN.CROUCH, throw: BTN.THROW };
 export class Controls {
   yaw = 0;
@@ -21,6 +23,12 @@ export class Controls {
   private mouseYaw = 0;
   private mousePitch = 0;
   private pressAim?: PressAim;
+  private readonly handAim = new GestureAim();
+  private readonly handAbility = new GestureAbility();
+  private handMode?: 'aim' | 'ability';
+  private handFire = false;
+  private handPress?: { bit: number; yaw: number; pitch: number };
+  private lastHandFrame = -Infinity;
   onLockChange: (locked: boolean) => void = () => {};
   onLockError: () => void = () => {};
   private lockRequest = 0;
@@ -63,7 +71,7 @@ export class Controls {
     const action = this.settings.action(binding);
     if (!action || repeat) return;
     if (action === 'settings') { this.clearAll(); this.onSettings(); return; }
-    if (this.settings.isDown(this.keys, action)) { this.keys.add(binding); return; }
+    if (this.settings.isDown(this.keys, action) || (action === 'fire' && this.handFire)) { this.keys.add(binding); return; }
     this.keys.add(binding);
     const bit = BUTTONS[action] ?? 0;
     if (bit === BTN.FIRE && !(this.latched & bit)) {
@@ -92,8 +100,47 @@ export class Controls {
   force = false;
   get locked() { return !this.blocked && (this.force || document.pointerLockElement === this.canvas); }
   get adsSensitivity() { return this.settings.value.adsSensitivity; }
+  get usingHandAim() { return this.handMode === 'aim'; }
+  setHandMode(mode?: 'aim' | 'ability') {
+    this.resetHand();
+    this.handMode = mode;
+  }
+  private resetHand() {
+    this.handAim.reset();
+    this.handAbility.reset();
+    this.handFire = false;
+    this.handPress = undefined;
+    this.lastHandFrame = -Infinity;
+  }
+  handFrame(points: readonly { x: number; y: number }[] | null, capturedAt: number, imageAspect?: number) {
+    if (!this.handMode) return;
+    if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
+    const now = performance.now();
+    if (!Number.isFinite(capturedAt) || now - capturedAt > HAND_FRAME_TIMEOUT_MS) { this.resetHand(); return; }
+    this.lastHandFrame = capturedAt;
+    if (this.handMode === 'aim') {
+      this.handAim.update(points, capturedAt, imageAspect);
+      this.sampleHandAim(now);
+    } else if (this.handAbility.update(points, capturedAt, imageAspect)) {
+      this.pressHand('shield', BTN.SHIELD);
+    }
+  }
+  private pressHand(action: string, bit: number) {
+    if (this.settings.isDown(this.keys, action) || this.handPress || (this.latched & bit)) return;
+    this.handPress = { bit, yaw: quantAngle(this.yaw), pitch: quantAngle(this.pitch) };
+    if (bit === BTN.FIRE) this.firePressedAt = performance.now();
+  }
+  private sampleHandAim(now: number) {
+    const hand = this.handAim.sample(now);
+    if (!hand.tracking) { this.handPress = undefined; this.handFire = false; return; }
+    const scale = this.settings.value.sensitivity * this.lookScale;
+    this.yaw += hand.yaw * scale;
+    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + hand.pitch * scale * (this.settings.value.invertY ? -1 : 1)));
+    this.handFire = hand.fireHeld;
+    if (hand.firePressed) this.pressHand('fire', BTN.FIRE);
+  }
   clearAim() { for (const binding of this.settings.bindingsFor('aim')) this.keys.delete(binding); this.aimHeld = false; }
-  clearAll() { this.keys.clear(); this.latched = 0; this.firePressedAt = -Infinity; this.mouseYaw = this.mousePitch = 0; this.pressAim = undefined; this.scoreboard = false; this.inspect = false; this.clearAim(); }
+  clearAll() { this.keys.clear(); this.latched = 0; this.firePressedAt = -Infinity; this.mouseYaw = this.mousePitch = 0; this.pressAim = undefined; this.scoreboard = false; this.inspect = false; this.clearAim(); this.resetHand(); }
   private lockFailed(request: number) {
     if (request !== this.lockRequest || this.failedLockRequest === request || this.blocked || this.locked) return;
     this.failedLockRequest = request; this.clearAll(); this.onLockError();
@@ -113,8 +160,20 @@ export class Controls {
     const down = (action: string) => this.settings.isDown(this.keys, action);
     const mz = Number(down('forward')) - Number(down('back'));
     const mx = Number(down('right')) - Number(down('left'));
-    let buttons = this.latched;
-    const pressed = this.latched & PRESS_BUTTONS, pressAim = this.pressAim;
+    if (this.handMode && this.lastHandFrame !== -Infinity) {
+      const now = performance.now();
+      if (!this.locked || document.hidden || !document.hasFocus() || now - this.lastHandFrame > HAND_FRAME_TIMEOUT_MS) this.resetHand();
+      else if (this.handMode === 'aim') this.sampleHandAim(now);
+    }
+    let buttons = this.latched | (this.handPress?.bit ?? 0);
+    const pressed = buttons & PRESS_BUTTONS;
+    if (this.handPress && !this.pressAim?.[this.handPress.bit]) {
+      const { bit, yaw, pitch } = this.handPress;
+      (this.pressAim ??= {})[bit] = { yaw, pitch };
+    }
+    this.handPress = undefined;
+    const pressAim = this.pressAim;
+    if (this.handFire) buttons |= BTN.FIRE;
     const mouseLook: [number, number] | undefined = this.mouseYaw || this.mousePitch ? [this.mouseYaw, this.mousePitch] : undefined;
     this.mouseYaw = this.mousePitch = 0;
     this.latched = 0;
