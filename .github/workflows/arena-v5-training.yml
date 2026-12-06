@@ -143,29 +143,9 @@ jobs:
         env:
           LIVE: ${{ steps.live.outputs.path }}
         run: |
-          for role in live candidate; do
-            policy="$LIVE"
-            if [ "$role" = candidate ]; then policy="$STATE/out/candidate.json"; fi
-            seed=$((GITHUB_RUN_ID % 2147483648))
-            node --import tsx scripts/arena-rl/opening-path-audit.ts "$policy" --seed "$seed" > "$STATE/out/$role-openings.json"
-            node --import tsx scripts/arena-rl/contact-history-audit.ts "$policy" --seed "$seed" > "$STATE/out/$role-contact.json"
-            python - "$role" "$STATE/out" <<'PYREPORT' | tee -a "$GITHUB_STEP_SUMMARY"
-          import json, sys
-          from pathlib import Path
-          role, directory = sys.argv[1], Path(sys.argv[2])
-          opening = json.loads((directory / f"{role}-openings.json").read_text())
-          contacts = json.loads((directory / f"{role}-contact.json").read_text())
-          print(f"#### {role} release {opening['release']} on seed {opening['seed']}")
-          for at, counts in opening["totals"].items():
-              print(f"- At {at}s: {counts['fixturesWithFork']}/{counts['fixtures']} starts took paths separated by cover; "
-                    f"{counts['fixturesWithPreSightFork']} split before clear sight.")
-          for item in contacts["report"]:
-              for row in item["horizons"]:
-                  print(f"- {item['scenario']} {row['seconds']}s: {row['pairs']} paired observations, "
-                        f"matched-path separation {row['meanMatchedPathSeparationM']} m, "
-                        f"advantage toward the last sighting {row['meanOwnTargetAdvantageM']} m.")
-          PYREPORT
-          done
+          seed=$((GITHUB_RUN_ID % 2147483648))
+          python scripts/arena-rl/measure-routes.py live "$LIVE" "$STATE/out" --seed "$seed" | tee -a "$GITHUB_STEP_SUMMARY"
+          python scripts/arena-rl/measure-routes.py candidate "$STATE/out/candidate.json" "$STATE/out" --seed "$seed" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Record the outcome
         if: always() && steps.live.outcome == 'success'
         env:

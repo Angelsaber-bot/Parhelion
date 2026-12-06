@@ -72,6 +72,21 @@ jobs:
       - name: Smoke test the bundled local launcher
         if: steps.scope.outputs.backend == 'true'
         run: npm run test:backend --prefix site
+      - name: Verify Arena learned opponent and rematch behavior
+        shell: bash
+        if: steps.scope.outputs.worker == 'true'
+        working-directory: arena-game
+        run: |
+          npm test -- --maxWorkers=2 test/bot-routes.test.ts test/bot-policy-v5.test.ts test/contact-history-audit.test.ts test/opening-fork.test.ts
+          python3 scripts/arena-rl/measure-routes.py bundled shared/directPolicyV5.json "$RUNNER_TEMP/arena-routes" --seed 5000 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the bundled opponent's map results
+        if: steps.scope.outputs.worker == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: arena-bundled-routes-${{ github.run_id }}
+          path: ${{ runner.temp }}/arena-routes/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify Arena network sessions
         if: steps.scope.outputs.worker == 'true'
         working-directory: arena-game
