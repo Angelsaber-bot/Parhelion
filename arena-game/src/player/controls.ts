@@ -2,7 +2,7 @@ import { loadPinch, type PinchThresholds } from './gesturePinch.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings.ts';
-import { GestureAim, HAND_FRAME_TIMEOUT_MS } from './gestureAim.ts';
+import { GestureAim, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS } from './gestureAim.ts';
 import { GestureAbility } from './gestureAbility.ts';
 const BUTTONS: Record<string, number> = { jump: BTN.JUMP, dash: BTN.DASH, shield: BTN.SHIELD, reload: BTN.RELOAD, fire: BTN.FIRE, crouch: BTN.CROUCH, throw: BTN.THROW };
 export class Controls {
@@ -122,7 +122,7 @@ export class Controls {
     if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
     const latency = now - capturedAt;
-    if (!Number.isFinite(latency) || latency < 0 || latency > 350 || capturedAt <= this.lastHandCapture) {
+    if (!Number.isFinite(latency) || latency < 0 || latency > MAX_HAND_CAPTURE_AGE_MS || capturedAt <= this.lastHandCapture) {
       this.resetHand();
       return;
     }

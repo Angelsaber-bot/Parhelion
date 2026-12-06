@@ -73,8 +73,8 @@ export class ArenaScene {
   private cameraBudget = new CameraRenderBudget();
   private cameraFence: WebGLSync | null = null;
 
-  observeCameraLatency(age: number) {
-    if (this.cameraBudget.observe(age)) this.resize();
+  observeCameraLatency(age: number, tracked: boolean) {
+    if (this.cameraBudget.observe(age, tracked)) this.resize();
   }
 
   resetCameraBudget() {
@@ -590,7 +590,11 @@ export class ArenaScene {
     const r = this.renderer;
     const gl = this.cameraBudget.limited || this.cameraFence ? r.getContext() : null;
     if (this.cameraFence && gl && 'clientWaitSync' in gl) {
-      if (this.cameraBudget.limited && gl.clientWaitSync(this.cameraFence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      if (this.cameraBudget.limited) {
+        const status = gl.clientWaitSync(this.cameraFence, 0, 0);
+        if (status === gl.TIMEOUT_EXPIRED) return;
+        if (status === gl.ALREADY_SIGNALED || status === gl.CONDITION_SATISFIED) this.cameraBudget.drawCompleted(performance.now());
+      }
       gl.deleteSync(this.cameraFence);
       this.cameraFence = null;
     }

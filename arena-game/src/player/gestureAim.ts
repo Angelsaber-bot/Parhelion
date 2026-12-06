@@ -1,6 +1,7 @@
 import { DEFAULT_PINCH, pinchRatio, type HandPoint, type PinchThresholds } from './gesturePinch.ts';
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
+export const MAX_HAND_CAPTURE_AGE_MS = 350;
 const JITTER_BAND = .0035;
 
 function settledPosition(previous: number, next: number) {

@@ -120,7 +120,7 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
     await startHandTracking((points, timestamp, aspect, world) => {
       if (cameraSession !== session) return;
       gotFrame = true;
-      if (game && !game.ended && !settingsPanel.open) scene.observeCameraLatency(performance.now() - timestamp);
+      if (game && !game.ended && !settingsPanel.open) scene.observeCameraLatency(performance.now() - timestamp, points?.length === 21);
       else scene.resetCameraBudget();
       gestureUI.setStatus(points ? 'tracking' : 'searching');
       if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);

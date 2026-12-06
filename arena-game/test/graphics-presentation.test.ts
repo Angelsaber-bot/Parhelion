@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {graphicsPixelRatio,initialGraphics} from '../src/rendering/graphics.ts';
 import {renderHeldWeapon,lightWeaponScene} from '../src/weapons/weaponLighting.ts';
 import {ArenaScene} from '../src/rendering/scene.ts';
+import {CameraRenderBudget} from '../src/rendering/cameraRenderBudget.ts';
 import {WEAPONS} from '../shared/content.ts';
 import {refineWeaponMaterial,WEAPON_SURFACES} from '../src/weapons/weaponSurface.ts';
 
@@ -27,7 +28,7 @@ it('world exposure never washes out held weapons, and is restored even after a f
 });
 it('ordinary combat frames never silently resize the renderer',()=>{
  let resizes=0;const renderer={toneMappingExposure:1,clear(){},clearDepth(){},render(){},setPixelRatio(){resizes++;}};
- const state={renderer,scene:new THREE.Scene(),camera:new THREE.Camera(),vmScene:new THREE.Scene(),vmCamera:new THREE.Camera(),composer:null,chapterEffects:null};
+ const state={renderer,cameraBudget:new CameraRenderBudget(),scene:new THREE.Scene(),camera:new THREE.Camera(),vmScene:new THREE.Scene(),vmCamera:new THREE.Camera(),composer:null,chapterEffects:null};
  for(let i=0;i<600;i++)ArenaScene.prototype.render.call(state as unknown as ArenaScene,true);expect(resizes).toBe(0);expect(renderer.toneMappingExposure).toBe(1);
 });
 it('workshop and held weapons share directional highlight and rim lighting',()=>{
@@ -47,7 +48,7 @@ it('all sixteen identities have distinct close-up surfaces that compose with the
 it('covered and background arenas submit no GPU work; closing the modal resumes the existing scene',()=>{
  let draws=0,overlay='armory-dialog';const doc={visibilityState:'visible',getElementById:(id:string)=>id===overlay?{open:true}:null};vi.stubGlobal('document',doc);
  const renderer={toneMappingExposure:1,clear(){draws++;},clearDepth(){},render(){}};
- const state={renderer,scene:new THREE.Scene(),camera:new THREE.Camera(),vmScene:new THREE.Scene(),vmCamera:new THREE.Camera(),composer:null,chapterEffects:null};
+ const state={renderer,cameraBudget:new CameraRenderBudget(),scene:new THREE.Scene(),camera:new THREE.Camera(),vmScene:new THREE.Scene(),vmCamera:new THREE.Camera(),composer:null,chapterEffects:null};
  for(const id of ['armory-dialog','arena-settings']){overlay=id;for(let i=0;i<60;i++)ArenaScene.prototype.render.call(state as unknown as ArenaScene,true);}
  expect(draws).toBe(0);overlay='';ArenaScene.prototype.render.call(state as unknown as ArenaScene,true);expect(draws).toBe(1);doc.visibilityState='hidden';ArenaScene.prototype.render.call(state as unknown as ArenaScene,true);expect(draws).toBe(1);
 });
