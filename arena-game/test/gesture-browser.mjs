@@ -59,7 +59,7 @@ try {
       constructor(url, options) {
         super(url, options);
         if (String(url).endsWith('/handTracking.worker.js')) this.addEventListener('message', ({data}) => {
-          if (data.type === 'frame') observed.push({ tracked: data.points?.length === 21, age: performance.now() - data.timestamp });
+          if (data.type === 'frame') observed.push({ tracked: data.points?.length === 21, age: performance.now() - data.timestamp, palmX: data.points?.[9]?.x, yaw: window.arena?.controls.yaw });
         });
       }
     };
@@ -208,7 +208,15 @@ try {
     window.cameraFixture.motion = true;
     return window.arena.controls.yaw;
   });
-  await page.waitForFunction(start => Math.abs(window.arena.controls.yaw - start) > .06, yaw, { timeout: 30000 });
+  try {
+    await page.waitForFunction(start => Math.abs(window.arena.controls.yaw - start) > .06, yaw, { timeout: 30000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      alive: window.arena.game.playerAlive, locked: window.arena.controls.locked, focus: document.hasFocus(),
+      mode: window.arena.controls.usingHandAim, lastFrames: window.cameraFixture.observed.slice(-12),
+    }));
+    throw new Error('Live range aim did not move: ' + JSON.stringify(state), {cause: error});
+  }
   console.log('PASS: moving the hand photo rotated the live training-range view with no mouse movement');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
   assert.equal(constraints.length, 5);

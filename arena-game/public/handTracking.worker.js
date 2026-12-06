@@ -3,6 +3,7 @@ let detector;
 let trackerLabel;
 let association;
 let handCount = 2;
+let patch, patchContext;
 let cameraLandmark, handRegion;
 self.onmessage = async ({ data }) => {
   try {
@@ -28,7 +29,16 @@ self.onmessage = async ({ data }) => {
       await detector.setOptions({ numHands: wanted });
       handCount = wanted;
     }
-    const result = detector.detectForVideo(data.frame, data.timestamp);
+    let input = data.frame;
+    if (crop) {
+      if (!patch) {
+        patch = new OffscreenCanvas(256, 256);
+        patchContext = patch.getContext('2d', {alpha: false});
+      }
+      patchContext.drawImage(input, crop.x, crop.y, crop.width, crop.height, 0, 0, patch.width, patch.height);
+      input = patch;
+    }
+    const result = detector.detectForVideo(input, data.timestamp);
     const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
     const index = association.select(hands, result.handedness, trackerLabel, data.timestamp, width / height);
     const points = hands[index] ?? null;
