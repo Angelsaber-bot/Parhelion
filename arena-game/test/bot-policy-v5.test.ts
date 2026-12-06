@@ -5,7 +5,7 @@ import { botObserver, V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_P
 import { WEAPONS } from '../shared/content.ts';
 import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
 import { BTN } from '../shared/sim.ts';
-import { bundledOpponent, currentRelease, learnedOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent, currentRelease, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
 import { legacyOpponent } from '../shared/legacyOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
@@ -307,10 +307,10 @@ describe('version 5 bot policy', () => {
     expect(around.every(d => d >= 0 && d <= 4)).toBe(true);
   });
 
-  it('replays the same inputs for the same seat', () => {
+  it('replays the same inputs for the same seat and opening lane', () => {
     const run = () => {
       const m = live('sakura');
-      const a = learnedOpponent(bundledOpponent), b = learnedOpponent(bundledOpponent);
+      const a = opponentWithLaneRandom(bundledOpponent, () => .25), b = opponentWithLaneRandom(bundledOpponent, () => .75);
       m.slots.get('pilot')!.controller = a;
       m.slots.get('rival')!.controller = b;
       for (let i = 0; i < 240; i++) { m.step(); m.snapshot(); }

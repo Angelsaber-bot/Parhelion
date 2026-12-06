@@ -141,6 +141,8 @@ export interface Rewards {
    * when the plan ends, so walking the plan before contact is worth more than the shortest route. The approach
    * potential is suspended meanwhile. */
   route?: number;
+  /** Maximum extra reward for entering the distinct part of the drawn opening lane. */
+  openingFork?: number;
   /** Paid once when a life reaches its planned flank waypoint before noticing an enemy. */
   flank?: number;
   /** Annealed exploration bonus for a weapon slot that plausibly suits the moment better (logit units). */

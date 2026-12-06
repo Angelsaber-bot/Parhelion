@@ -150,6 +150,8 @@ export class Match {
       w: weapon, cause: 'ability', shooterLife: cast?.lifeId ?? attacker?.state.lifeId, castSeq: cast?.castSeq ?? attacker?.state.ability.castSeq,
     });
   }
+  /** Identity of the current round, shared by all seats and renewed at the start of live play. */
+  roundKey: object = {};
   phase: Phase = 'waiting';
   /** After a match ends: false (default) holds on the results until rematch(); true restarts by itself. */
   autoRestart = false;
@@ -371,6 +373,7 @@ export class Match {
   }
 
   private startLive(): void {
+    this.roundKey = {};
     this.resetRound();
     this.setPhase('live', MATCH_TICKS);
     this.stats.begin(this.tick, [...this.slots.values()].map(statsPlayer));

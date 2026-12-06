@@ -159,9 +159,9 @@ interface Lanes {
   spawns: NavNode[];
 }
 /** The opening lane each team drew in a match: teammates follow one route instead of splitting up. */
-const teamLanes = new WeakMap<Match, Partial<Record<"A" | "B", number>>>();
+const teamLanes = new WeakMap<object, Partial<Record<"A" | "B", number>>>();
 /** The opening lane a team drew in this match, if any (tests and diagnostics). */
-export const teamOpeningLane = (match: Match, team: "A" | "B") => teamLanes.get(match)?.[team];
+export const teamOpeningLane = (match: Match, team: "A" | "B") => teamLanes.get(match.roundKey)?.[team];
 const laneCache = new WeakMap<ArenaMap, Partial<Record<"A" | "B", Lanes>>>();
 
 function laneField(nav: NavGrid, sources: readonly NavNode[], penalty: Float64Array | null): Float64Array {
@@ -183,7 +183,7 @@ function laneField(nav: NavGrid, sources: readonly NavNode[], penalty: Float64Ar
 }
 
 /** The nodes walked from `start` down a field to its sources, and the walking length (unpenalised). */
-function lanePath(nav: NavGrid, field: Float64Array, start: NavNode): { nodes: NavNode[]; length: number } {
+export function lanePath(nav: NavGrid, field: Float64Array, start: NavNode): { nodes: NavNode[]; length: number } {
   const nodes = [start];
   let node = start, length = 0;
   for (let step = 0; step < 4000 && field[node.id] > 0; step++) {
@@ -312,6 +312,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   // While the route input follows a non-shortest opening lane (and no flank): its walking metres left at the last
   // decision (null when none).
   let laneLeft: number | null = null;
+  let round: object | undefined;
   let life = -1;
   // The opening lives across reset(): it belongs to the match, not to a life. lane -1 = not drawn yet.
   let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1;
@@ -424,6 +425,16 @@ export function botObserver(random: () => number, settings: ObservationSettings 
 
   /** Runs every tick: tracks sounds, tracers and damage, which are brief events. */
   function tick(match: Match, me: PlayerState) {
+    if (round !== match.roundKey) {
+      round = match.roundKey;
+      firstLife = -1;
+      opening = (settings.openingLanes ?? 0) > 1;
+      lane = -1;
+      memory = null;
+      ammo.clear();
+      flanksPlanned = flanksReached = 0;
+      life = -1;
+    }
     if (life !== me.lifeId) { reset(); life = me.lifeId; }
     if (firstLife < 0) firstLife = me.lifeId;
     else if (me.lifeId !== firstLife) opening = false;
@@ -472,8 +483,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       // with one route, .42 with a lane per bot, on the same seeds).
       let spawn = 0, best = Infinity;
       lanes.spawns.forEach((s, i) => { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < best) { best = d; spawn = i; } });
-      let drawn = teamLanes.get(match);
-      if (!drawn) teamLanes.set(match, drawn = {});
+      let drawn = teamLanes.get(match.roundKey);
+      if (!drawn) teamLanes.set(match.roundKey, drawn = {});
       const team = me.team as "A" | "B", shared = drawn[team];
       if (shared !== undefined) lane = lanes.walkable[shared]?.[spawn] ? shared : 0;
       else {

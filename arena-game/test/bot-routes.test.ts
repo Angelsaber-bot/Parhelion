@@ -3,7 +3,7 @@ import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
 import { seededRandom } from '../shared/botNeuralControl.ts';
 import { botObserver, enemyFront, openingLanes, teamOpeningLane, V5_FEATURES } from '../shared/botObservation.ts';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
@@ -131,6 +131,15 @@ describe('opening lanes and match memory', () => {
       pilot.lifeId++; observer.reset();
       observer.tick(m, pilot);
       const recency = observer.observe(m, pilot)[MEMORY];
+      if (matchMemory) {
+        m.phaseT = 1;
+        m.step();
+        m.rematch();
+        while (m.phase !== 'live') m.step();
+        hide(m);
+        observer.tick(m, pilot);
+        expect(observer.observe(m, pilot)[MEMORY]).toBe(0);
+      }
       pilot.lifeId = lifeId; Object.assign(rival, { x: spot.x, y: spot.y, z: spot.z });
       return recency;
     };
@@ -221,12 +230,36 @@ describe('opening lanes and match memory', () => {
     expect(teamOpeningLane(other, 'A')).toBe(0);
   });
 
+  it('draws a new team opening when the same room plays a rematch', () => {
+    const m = live('suntemple');
+    const draws = [0, .99];
+    let drawn = 0;
+    const model = { ...bundledOpponent, observe: { lanes: 3, memory: 'match' as const } };
+    m.slots.get('pilot')!.controller = opponentWithLaneRandom(model, () => draws[drawn++]);
+    hide(m);
+    m.step();
+    expect(teamOpeningLane(m, 'A')).toBe(0);
+    m.respawnNow('pilot');
+    hide(m);
+    m.step();
+    expect(drawn).toBe(1);
+    m.phaseT = 1;
+    m.step();
+    m.rematch();
+    while (m.phase !== 'live') m.step();
+    hide(m);
+    m.step();
+    expect(drawn).toBe(2);
+    expect(teamOpeningLane(m, 'A')).toBeGreaterThan(0);
+  });
+
   it('accepts observation options only in their known form', () => {
     const raw = JSON.parse(JSON.stringify(bundledOpponent));
     expect(parseNeuralPolicy({ ...raw, observe: { lanes: 3, memory: 'match' } })?.observe).toEqual({ lanes: 3, memory: 'match' });
     expect(parseNeuralPolicy({ ...raw, observe: { lanes: 9 } })).toBeUndefined();
     expect(parseNeuralPolicy({ ...raw, observe: { lanes: 3, extra: 1 } })).toBeUndefined();
     expect(parseNeuralPolicy({ ...raw, observe: { memory: 'forever' } })).toBeUndefined();
+    delete raw.observe;
     expect(parseNeuralPolicy(raw)?.observe).toBeUndefined();
   });
 });

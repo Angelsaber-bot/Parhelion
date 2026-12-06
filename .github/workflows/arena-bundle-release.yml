@@ -1,0 +1,153 @@
+name: Bundle published Arena policy
+
+on:
+  workflow_run:
+    workflows: ['Arena v5 training']
+    branches: [main]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/arena-bundle-release.yml']
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: arena-bundle-published-policy
+  cancel-in-progress: false
+
+env:
+  MODEL: arena-game/shared/directPolicyV5.json
+  SERVICE: https://parhelion-arena.lejiazhang-us.workers.dev/training
+
+jobs:
+  inspect:
+    if: >-
+      github.repository == 'Angelsaber-bot/Parhelion' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      base: ${{ steps.compare.outputs.base }}
+      digest: ${{ steps.compare.outputs.digest }}
+      release: ${{ steps.validate.outputs.release }}
+      update: ${{ steps.compare.outputs.update }}
+      recover: ${{ steps.compare.outputs.recover }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            arena-game/shared
+            arena-game/scripts/arena-rl
+      - name: Compare main with the registered release
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD)
+          digest=$(curl -fsS --retry 3 --max-time 30 "$SERVICE/status" | jq -er '.neural.digest')
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          if [[ "$(sha256sum "$MODEL" | cut -d' ' -f1)" != "$digest" ]]; then
+            echo "update=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # A bot-authored model push does not trigger Deploy. If dispatch failed after the push,
+          # reconcile it next time, even if main has since advanced. A deploy already requested for
+          # the model commit or its descendant counts, including one queued or still building.
+          bundle=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$base&path=$MODEL&per_page=1")
+          if ! jq -e --arg message "Bundle published Arena policy $digest" \
+            '.[0].author.login == "github-actions[bot]" and .[0].commit.message == $message' <<< "$bundle" >/dev/null; then
+            exit 0
+          fi
+          commit=$(jq -er '.[0].sha' <<< "$bundle")
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')
+          if [[ -n "$latest" ]]; then
+            relation=$(gh api "repos/$GITHUB_REPOSITORY/compare/$commit...$latest" --jq .status)
+            if [[ "$relation" == identical || "$relation" == ahead ]]; then exit 0; fi
+          fi
+          echo "recover=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v5
+        if: steps.compare.outputs.update == 'true'
+        with:
+          node-version: 22
+      - name: Validate the served weights with the game parser
+        if: steps.compare.outputs.update == 'true'
+        id: validate
+        working-directory: arena-game
+        env:
+          DIGEST: ${{ steps.compare.outputs.digest }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          curl -fsS --retry 3 --max-time 60 --max-filesize 16777216 \
+            "$SERVICE/neural?version=$DIGEST" -o "$RUNNER_TEMP/live.json"
+          echo "$DIGEST  $RUNNER_TEMP/live.json" | sha256sum -c -
+          node --import tsx --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import { parseNeuralPolicy } from './shared/neuralPolicy.ts';
+          function load(path) {
+            const model = parseNeuralPolicy(JSON.parse(fs.readFileSync(path, 'utf8')));
+            if (model?.version !== 5 || model.synthetic || !model.release) throw Error('Invalid Arena v5 release');
+            return model;
+          }
+          const live = load(process.env.RUNNER_TEMP + '/live.json');
+          const bundled = load('shared/directPolicyV5.json');
+          if (live.release <= bundled.release) throw Error('Refusing downgrade or same-release digest mismatch');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'release=' + live.release + '\n');
+          JS
+
+  bundle:
+    needs: inspect
+    if: needs.inspect.outputs.update == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.inspect.outputs.base }}
+          sparse-checkout: arena-game/shared/directPolicyV5.json
+          sparse-checkout-cone-mode: false
+      - name: Commit only the validated bytes on the inspected parent
+        env:
+          DIGEST: ${{ needs.inspect.outputs.digest }}
+          RELEASE: ${{ needs.inspect.outputs.release }}
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --max-time 60 --max-filesize 16777216 "$SERVICE/neural?version=$DIGEST" -o "$MODEL"
+          echo "$DIGEST  $MODEL" | sha256sum -c -
+          served=$(curl -fsS --retry 3 --max-time 30 "$SERVICE/status" | jq -er '.neural.digest')
+          [[ "$served" == "$DIGEST" ]]
+          git add -- "$MODEL"
+          [[ "$(git diff --cached --name-only)" == "$MODEL" ]]
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Bundle published Arena policy $DIGEST"
+          # A competing update to main rejects this push. The next training completion revalidates its new HEAD.
+          git push origin HEAD:refs/heads/main
+          echo "Bundled Arena release $RELEASE ($DIGEST)" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [inspect, bundle]
+    if: >-
+      always() && needs.inspect.result == 'success' &&
+      (needs.bundle.result == 'success' || needs.inspect.outputs.recover == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger the production deployment on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main

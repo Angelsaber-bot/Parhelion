@@ -22,6 +22,8 @@ import {
   createMatch, DEFAULT_REWARDS, retreatController, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, spawnReviewModel, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
+import { openingFork, type OpeningFork } from './opening-fork.ts';
+import { teamOpeningLane } from '../../shared/botObservation.ts';
 import { readFileSync } from 'node:fs';
 
 const ACT = 12;
@@ -32,7 +34,7 @@ interface Seat {
   id: string; team: Team;
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
-  life: number;
+  life: number; forkTrials: number; forkCredit: number;
   openingDistance?: (me: PlayerState) => number;
   searchOrigin: { x: number; z: number; tick: number } | null;
   pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
@@ -60,7 +62,7 @@ function nearestEnemy(match: Match, me: PlayerState): { x: number; z: number } |
 }
 
 function newSeat(id: string, team: Team): Seat {
-  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, searchOrigin: null,
+  return { id, team, obs: [], priv: [], act: [], rew: [], flags: [], lifeStart: true, potential: null, lastPos: null, lastMove: 0, life: -1, forkTrials: 0, forkCredit: 0, searchOrigin: null,
     pendingTurns: [], trail: [], contactAt: -1e9, lastYaw: null, lastForward: 0, flanksPlanned: 0, flanksReached: 0, routeLeft: null, routePlan: null,
     lostSince: null, lostEnemy: null, refinds: 0 };
 }
@@ -69,6 +71,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
   drill: { ledgeTop: number | null } = { ledgeTop: null }, spawnReview = false): Controller {
   const model = spawnReviewModel(loadModel(path), spawnReview);
   const random = seededRandom(seed);
+  let fork: OpeningFork | null = null;
   let previousRouteCorrection: number | undefined;
   let current: { match: Match; me: PlayerState } | null = null;
   const select = sampler(axisStd, random, (_logits, _action, raw) => {
@@ -101,6 +104,18 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
     // The route plan the route input follows now (a flank, or a non-shortest opening lane), when progress on it pays.
     // The approach potential is suspended meanwhile: the straight line to the nearest enemy would pull back toward the
     // shortest route. Progress along the plan is paid below instead.
+    // The old length-difference reward can pay for cutting a detour off the route. A separate bounded credit
+    // is earned only inside the drawn branch. The seat never receives its location as an observation or action.
+    if (rewards.openingFork && plan?.plan === 'lane') {
+      if (seat.lifeStart) {
+        fork = openingFork(match.map, me.team, me, model.observe?.lanes ?? 0, teamOpeningLane(match, me.team) ?? 0);
+        if (fork) seat.forkTrials++;
+      } else if (fork && seat.rew.length) {
+        const gain = fork.advance(me);
+        seat.forkCredit += gain;
+        seat.rew[seat.rew.length - 1] += rewards.openingFork * gain;
+      }
+    } else fork = null;
     const following = rewards.route ? plan?.plan ?? null : null;
     const approach = following ? 0 : -rewards.approach * Math.min(nearest, 50) / 50;
     // Pursuit: while the enemy is out of sight and remembered, the route length to where it was last seen.
@@ -307,6 +322,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   // A bounded slice of training rehearses the ordinary spawn observation used by the spawn audit. All other
   // rollouts retain the candidate's lanes; evaluation always uses the supplied release unchanged.
   const spawnReview = learner.kind === 'train' && spec.spawnReview === true;
+  // Only ordinary, lane-enabled spawn starts train the fork. Encounter drills have relocated players.
+  if (spec.encounter || spawnReview) rewards = { ...rewards, openingFork: 0 };
   const opponentModel = spec.opponent.kind === 'model' ? spawnReviewModel(loadModel(spec.opponent.path), spawnReview) : null;
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
   // Filled once the match is placed: the learners' controllers read it when they score climbing.
@@ -525,6 +542,8 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     ...(spawnReview ? { spawnReview: true } : {}),
     ...(waiting ? { stationaryOpeningTicks } : {}),
     ...(sightline && !spec.encounter && !spec.ledge ? { sightlineStart: sightline.startKind, noticedWhileWaiting } : {}),
+    forkTrials: [...seats.values()].reduce((n, s) => n + s.forkTrials, 0),
+    forkCredit: [...seats.values()].reduce((n, s) => n + s.forkCredit, 0),
     margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
     frags, smokes, fragKills, fragDeaths, selfHarm,
     flanks: [...seats.values()].filter(s => teamOf(s.id) === spec.team).reduce((n, s) => n + s.flanksPlanned, 0),

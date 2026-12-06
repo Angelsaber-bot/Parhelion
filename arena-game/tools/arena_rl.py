@@ -934,7 +934,7 @@ def train(args):
                    "stuck": args.stuck, "spin": args.spin, "loop": args.loop, "wall": args.wall, "idle": args.idle,
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
                    **({"selfHarm": args.self_harm} if args.self_harm is not None else {}), "climb": args.climb,
-                   "route": args.route, "flank": args.flank_bonus,
+                   "route": args.route, "openingFork": args.opening_fork, "flank": args.flank_bonus,
                    "pursuit": args.pursuit, "refind": args.refind, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
@@ -1085,7 +1085,8 @@ def train(args):
                 "vsWin": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in versus) / max(1, len(versus)), 3),
                 "use": per_minute(results), "bonus": [round(job[k], 3) for k in ("bonus", "throw_bonus", "slot_bonus", "jump_bonus")],
                 "league": league.summary(),
-                "curriculum": job["curriculum"],
+                "curriculum": {**job["curriculum"], "forkTrials": sum(r["forkTrials"] for r in results),
+                               "forkCredit": round(sum(r["forkCredit"] for r in results), 3)},
             }
             policy_path = run / "policies" / f"policy-{iteration + 1}.json"
             policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
@@ -1416,6 +1417,7 @@ def main():
     t.add_argument("--self-harm", type=float, help="cost per point of damage from one's own frag (defaults to --taken)")
     t.add_argument("--climb", type=float, default=0., help="ledge drill: potential for standing on the ledge's upper level")
     t.add_argument("--play-routes", type=float, default=0., help="chance per life of a flank route at play time (and in training)")
+    t.add_argument("--opening-fork", type=float, default=0., help="maximum reward per normal opening for entering the drawn alternative branch; 0 disables")
     t.add_argument("--route", type=float, default=0., help="reward per 80 m of progress along the route plan the route input follows (a flank through its waypoint, or a non-shortest opening lane)")
     t.add_argument("--flank-bonus", type=float, default=0., help="reward for reaching a planned flank waypoint before noticing an enemy")
     t.add_argument("--kill", type=float, default=1.)
