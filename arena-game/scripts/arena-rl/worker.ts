@@ -226,11 +226,35 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
 
 function teamStats() { return { kills: 0, deaths: 0, dealt: 0, taken: 0, shots: 0, hits: 0, heads: 0 }; }
 
+function visibleFromNav(match: Match, target: PlayerState) {
+  const chest: Vec3 = [target.x, target.y + 1.1, target.z];
+  return navFor(match).nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
+}
+
+const waitingFields = new WeakMap<ReturnType<typeof navFor>, Map<string, Float64Array>>();
+
+// On ordinary stationary starts the route points toward the opposing spawns. Check whether a
+// step toward them moves away from every sightline to the actual waiting rival.
+function waitingSightlineField(match: Match, target: PlayerState) {
+  const nav = navFor(match);
+  let fields = waitingFields.get(nav);
+  if (!fields) waitingFields.set(nav, fields = new Map());
+  const key = [target.x, target.y, target.z].join(',');
+  let field = fields.get(key);
+  if (!field) {
+    field = distanceField(nav, visibleFromNav(match, target));
+    fields.set(key, field);
+  }
+  return (me: PlayerState) => {
+    const node = nav.nearest(me.x, me.y, me.z);
+    return node ? field[node.id] : Infinity;
+  };
+}
+
 // Prepare the stationary Frostcourt drill. The walkable route is available only to the trainer.
 function prepareSightlineDrill(match: Match, target: PlayerState, pilot: PlayerState, spec: MatchSpec) {
   const nav = navFor(match);
-  const chest: Vec3 = [target.x, target.y + 1.1, target.z];
-  const visible = nav.nodes.filter(n => lineOfSight(match.map, [n.x, n.y + match.map.eye, n.z], chest));
+  const visible = visibleFromNav(match, target);
   // Bit zero selects the initial yaw. Use other bits to select the drill independently.
   const drill = spec.sightlineEdge ? 2 : (spec.seed >>> 1) % 8;
   let startKind = 'spawn';
@@ -385,6 +409,9 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const sightline = waiting && spec.map === 'frostcourt'
     ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
   const sightlineDistance = sightline?.distance;
+  const waitingDistance = waiting && !sightline && !spec.ledge && !spec.encounter && !spec.smoke && !spec.loadout
+    ? waitingSightlineField(m, waiting.state) : undefined;
+  let lastWaitingDistance: number | undefined;
   let noticedWhileWaiting = false;
   if (pilot && !spec.ledge && !spec.encounter) pilot.openingDistance = sightlineDistance;
   const end = m.tick + spec.seconds * TICK;
@@ -446,6 +473,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         const me = m.player(ids[spec.team][0])!;
         if (pilot.flags[scoredDecisions - 1] & 1) {
           bestRouteDistance = undefined;
+          lastWaitingDistance = undefined;
           bestClearAlignment = 0;
         }
         // On the Frostcourt spawn drill, reaching a sightline often leaves the camera facing the wall.
@@ -466,10 +494,15 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         }
         const distance = sightlineDistance ? sightlineDistance(me)
           : (row[FRONT_SIN] || row[FRONT_COS]) ? row[FRONT_DISTANCE] : Infinity;
+        const toSight = waitingDistance?.(me);
+        const movedAway = toSight !== undefined && Number.isFinite(toSight) &&
+          lastWaitingDistance !== undefined && toSight > lastWaitingDistance + 1e-6;
+        lastWaitingDistance = toSight;
         if (Number.isFinite(distance)) {
           if (bestRouteDistance === undefined) bestRouteDistance = distance;
           else if (distance < bestRouteDistance) {
-            const gain = bestRouteDistance - distance;
+            // Consume the route record even when its progress cannot earn search credit.
+            const gain = movedAway ? 0 : bestRouteDistance - distance;
             pilot.rew[scoredDecisions - 2] += rewards.approach * gain;
             // While searching from spawn, distinguish advancing along the route from
             // strafing the same distance with the camera facing away. Credit only
