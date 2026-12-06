@@ -18,6 +18,21 @@ async function fixture(t){
  return {arena,site,dist};
 }
 test('intact Arena install is current; changed source invalidates it',async t=>{const f=await fixture(t);assert.equal(await localInstallCurrent(f.arena,f.site),true);await fs.writeFile(path.join(f.arena,'src/main.ts'),'changed');assert.equal(await localInstallCurrent(f.arena,f.site),false);});
+test('a pinned release keeps its own source fingerprint and expires on a local source edit',async t=>{
+ const f=await fixture(t),rel='public/arena/arena-version.json',file=path.join(f.dist,'build.json');
+ const manifest=JSON.parse(await fs.readFile(file)),workspace=manifest.arenaLocal.sourceFingerprint;
+ const version={sourceFingerprint:hash('verified release inputs'),rulesVersion:32,
+   pinnedRelease:{commit:'a'.repeat(40),workspaceFingerprint:workspace}};
+ assert.notEqual(version.sourceFingerprint,workspace);
+ const body=JSON.stringify(version);await fs.writeFile(path.join(f.dist,rel),body);
+ manifest.files[rel]=hash(body);manifest.arenaLocal=version;await fs.writeFile(file,JSON.stringify(manifest));
+ assert.equal(await localInstallCurrent(f.arena,f.site),true);
+ manifest.arenaLocal={...version,pinnedRelease:{...version.pinnedRelease,commit:'b'.repeat(40)}};
+ await fs.writeFile(file,JSON.stringify(manifest));assert.equal(await localInstallCurrent(f.arena,f.site),false);
+ manifest.arenaLocal=version;await fs.writeFile(file,JSON.stringify(manifest));
+ await fs.writeFile(path.join(f.arena,'src/main.ts'),'new local work');
+ assert.equal(await localInstallCurrent(f.arena,f.site),false);
+});
 test('overwritten client or missing version cannot silently launch',async t=>{const f=await fixture(t);await fs.writeFile(path.join(f.dist,'public/arena/index.html'),'old Aster/Vega');assert.equal(await localInstallCurrent(f.arena,f.site),false);await fs.rm(path.join(f.dist,'public/arena/arena-version.json'));assert.equal(await localInstallCurrent(f.arena,f.site),false);});
 test('missing model and changed server invalidate installation',async t=>{const f=await fixture(t);await fs.writeFile(path.join(f.dist,'server.cjs'),'old rules');assert.equal(await localInstallCurrent(f.arena,f.site),false);await fs.writeFile(path.join(f.dist,'server.cjs'),'new server');await fs.rm(path.join(f.dist,'public/arena/model.bin'));assert.equal(await localInstallCurrent(f.arena,f.site),false);});
 test('local handler serves binary models without caching or directory access',async t=>{const f=await fixture(t),handler=await createStaticHandler(f.site);const headers={};let status,body;const res={setHeader(k,v){headers[k]=v;},writeHead(s,h){status=s;Object.assign(headers,h);},end(b){body=b;}};await handler({headers:{host:'127.0.0.1:4173'},method:'GET',url:'/arena/model.bin'},res);assert.equal(status,200);assert.equal(headers['Content-Type'],'application/octet-stream');assert.equal(headers['Cache-Control'],'no-store');assert.equal(body.toString(),'model');await handler({headers:{host:'127.0.0.1:4173'},method:'GET',url:'/arena/../server.cjs'},res);assert.equal(status,400);});

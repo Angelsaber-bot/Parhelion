@@ -23,7 +23,15 @@ export async function sourceFingerprint(arena){
 export async function localInstallCurrent(arena,site){
   try{
     const root=path.join(site,'dist'),build=JSON.parse(await fs.readFile(path.join(root,'build.json'),'utf8')),version=JSON.parse(await fs.readFile(path.join(root,'public/arena/arena-version.json'),'utf8'));
-    if(version.sourceFingerprint!==await sourceFingerprint(arena)||version.rulesVersion!==build.arenaLocal?.rulesVersion)return false;
+    // A verified release can be installed beside a different editable checkout.
+    // Keep its build origin separate from the snapshot which invalidates this local installation.
+    const pin=version.pinnedRelease;
+    if(pin!==undefined){
+      if(!pin||!/^[0-9a-f]{40}$/.test(pin.commit)||!/^[0-9a-f]{64}$/.test(version.sourceFingerprint)||
+         pin.commit!==build.arenaLocal?.pinnedRelease?.commit||pin.workspaceFingerprint!==build.arenaLocal?.pinnedRelease?.workspaceFingerprint||
+         version.sourceFingerprint!==build.arenaLocal?.sourceFingerprint||!build.files?.['public/arena/arena-version.json'])return false;
+    }
+    if((pin?pin.workspaceFingerprint:version.sourceFingerprint)!==await sourceFingerprint(arena)||version.rulesVersion!==build.arenaLocal?.rulesVersion)return false;
     const shell=['public/index.html','public/site/home-language.js','public/site/starter-assets.json','public/starter-worker.js'];
     const files=Object.entries(build.files??{}).filter(([name])=>name.startsWith('public/arena/')||name==='server.cjs'||(version.homepageStarter&&shell.includes(name)));
     if(version.homepageStarter&&shell.some(name=>!build.files?.[name]))return false;
