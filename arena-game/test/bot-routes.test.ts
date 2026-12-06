@@ -130,7 +130,10 @@ describe('opening lanes and match memory', () => {
       const lifeId = pilot.lifeId;
       pilot.lifeId++; observer.reset();
       observer.tick(m, pilot);
-      const recency = observer.observe(m, pilot)[MEMORY];
+      const after = observer.observe(m, pilot), recency = after[MEMORY];
+      const previous = V5_FEATURES.indexOf('priorLife.sin');
+      expect(Math.hypot(after[previous], after[previous + 1])).toBeCloseTo(matchMemory ? 1 : 0);
+      expect(after.slice(previous - 2, previous)).toEqual([0, 0]);
       if (matchMemory) {
         m.phaseT = 1;
         m.step();
@@ -138,7 +141,9 @@ describe('opening lanes and match memory', () => {
         while (m.phase !== 'live') m.step();
         hide(m);
         observer.tick(m, pilot);
-        expect(observer.observe(m, pilot)[MEMORY]).toBe(0);
+        const rematch = observer.observe(m, pilot);
+        expect(rematch[MEMORY]).toBe(0);
+        expect(rematch.slice(previous - 2, previous + 2)).toEqual([0, 0, 0, 0]);
       }
       pilot.lifeId = lifeId; Object.assign(rival, { x: spot.x, y: spot.y, z: spot.z });
       return recency;

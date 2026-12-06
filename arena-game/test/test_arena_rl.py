@@ -28,6 +28,44 @@ class FakeWorker:
 
 
 class ArenaRlTest(unittest.TestCase):
+    def test_midroute_pair_preserves_reserved_rows(self):
+        starts = [{"encounter": False, "seed": 37, "team": "A", "layout": "1v1", "opponentName": "earlier", **extra}
+                  for extra in ({"encounter": True}, {"spawnReview": True}, {"stationaryOpening": True},
+                                {"incumbentPractice": True}, {}, {})]
+        previous = starts.copy()
+        rl.practice_live_exchange(starts, BUNDLED)
+        self.assertEqual(starts[:4], previous[:4])
+        a, b = starts[4:]
+        self.assertEqual([a["liveExchangeLeg"], b["liveExchangeLeg"]], [0, 1])
+        self.assertEqual({**a, "liveExchangeLeg": 1}, b)
+        self.assertEqual(a["opponent"], {"kind": "model", "path": str(BUNDLED)})
+
+    def test_midroute_snapshot_and_release_use_the_same_learned_rival_in_both_legs(self):
+        ordinary = {"encounter": False, "layout": "1v1", "team": "B", "seed": 700}
+        league = rl.League({}, .4)
+        league.add("snapshot-4", {"kind": "model", "path": str(BUNDLED), "sample": True})
+        league.add("snapshot-7", {"kind": "model", "path": "/path/absent"})
+        league.add("snapshot-8", {"kind": "scripted", "skill": "hard"})
+        for iteration, source in enumerate(["published", "snapshot", "published", "snapshot"]):
+            batch = [ordinary, ordinary]
+            self.assertEqual(rl.practice_live_exchange(batch, BUNDLED, iteration, league), source)
+            self.assertEqual(batch[0]["opponent"], batch[1]["opponent"])
+            self.assertEqual(batch[0]["opponent"].get("sample", False), source == "snapshot")
+        league.entries.pop("snapshot-4")
+        self.assertEqual(rl.practice_live_exchange([ordinary, ordinary], BUNDLED, 3, league), "published")
+
+    def test_midroute_same_corridor_pace_or_unseen_change_does_not_count(self):
+        def leg(index, horizontal, cue):
+            rival = [[i, 0, 0] if horizontal else [0, 0, i] for i in range(5)]
+            return {"liveExchange": {"start": 25, "leg": index, "rival": rival, "pilot": rival, "dealt": 10 * index,
+                                     "taken": 0, "intent": [[index, 0]] * 5, "seen": [[1, cue, 0, .2]] * 5}}
+        a, b = leg(0, True, 0), leg(1, False, 0)
+        self.assertEqual(rl.exchange_summary([b, a])["learnerMovedDifferently"], 0)
+        b["liveExchange"]["seen"] = [[1, .2, 0, .2]] * 5
+        self.assertEqual(rl.exchange_summary([a, b])["damageMarginDifference"], 10)
+        b["liveExchange"]["rival"] = [[i * 2, 0, 0] for i in range(5)]
+        self.assertEqual(rl.exchange_summary([a, b])["rivalMovedDifferently"], 0)
+
     def test_opening_confirmation_cannot_pool_away_one_bad_campaign_or_spawn_side(self):
         seeds = [17, 101]
         def audit(seed, digest, hits):
@@ -82,6 +120,14 @@ class ArenaRlTest(unittest.TestCase):
         self.assertEqual(len(covered), len(rl.MAPS) * 2)
         too_few = [s for s in previous if s.get("spawnReview")]
         self.assertEqual(rl.practice_incumbent_pair(too_few, 1, BUNDLED), 0)
+
+    def test_midfight_smoke_leaves_matching_and_review_intact(self):
+        matches = [{"encounter": False, **extra} for extra in (
+            {"spawnReview": True}, {"incumbentPractice": True}, {"liveExchangeLeg": 0},
+            {"liveExchangeLeg": 1}, {"stationaryOpening": True}, {"encounter": True}, {})]
+        rl.practice_midfight_smoke(matches, 1., random.Random(7))
+        self.assertEqual([i for i, s in enumerate(matches) if "midfightSmoke" in s], [6])
+        self.assertIn(matches[-1]["midfightSmoke"], (0, 1))
 
     def test_spawn_review_reserves_ordinary_starts_without_changing_the_drawn_matches(self):
         league = rl.League({}, 0.)

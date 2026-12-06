@@ -134,6 +134,10 @@ def promote(args):
     if (opening.get("passed") is not True or opening.get("liveDigest") != args.expect
             or opening.get("candidateDigest") != hashlib.sha256(body).hexdigest()):
         raise SystemExit("Missing passing opening confirmation for this candidate and incumbent")
+    midmatch = report.get("midmatchGate") or {}
+    if (midmatch.get("passed") is not True or midmatch.get("liveDigest") != args.expect
+            or midmatch.get("candidateDigest") != opening["candidateDigest"]):
+        raise SystemExit("Missing passing mid-match confirmation for this candidate and incumbent")
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "If-Match": f'"{args.expect}"'}
     try:
         reply = json.loads(call("PUT", "/neural", body, headers))
@@ -284,6 +288,13 @@ def record(args):
                          f"far enemy on screen: faced in 1.5 s {c.get('farFaced')} / {l.get('farFaced')}, "
                          f"fired in 2 s {c.get('farFired2s')} / {l.get('farFired2s')}"
                          + (f"; worse: {', '.join(routes['worse'])}" if routes["worse"] else ""))
+    if report and report.get("midmatchGate"):
+        midmatch = report["midmatchGate"]
+        for c in midmatch["campaigns"]:
+            lines.append(f"- Mid-match second sighting, seed {c['seed']}, candidate/live: {c['common']} comparable starts, "
+                         f"directed routes {c['directed']} (minimum {c['minimumDirected']}), "
+                         f"directed cover splits {c['coverForks']} (minimum {c['minimumForks']}).")
+        lines.append(f"- Mid-match coverage checks: {midmatch['coverage']}")
     if report and report.get("openingGate"):
         opening = report["openingGate"]
         for campaign in opening["campaigns"]:

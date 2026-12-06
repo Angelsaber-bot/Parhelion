@@ -1,10 +1,11 @@
 // Training-side environment for the version 5 Arena policy: match setup, opponents, privileged
 // critic features and rewards. Nothing here runs in the game; the actor only ever sees
 // shared/botObservation.ts features.
+import type { LiveExchange } from './live-exchange.ts';
 import { readFileSync } from 'node:fs';
 import { getMap } from '../../shared/arenaMap.ts';
 import { Bot, BOT_SKILL } from '../../shared/bot.ts';
-import { neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
+import { greedyAction, playAction, neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
 import { learnedTactics } from '../../shared/botTactics.ts';
 import tacticsModel from '../../shared/botTacticsModel.json';
 import { CHARACTERS, DASH, FRAG, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Loadout, type Team, type TeamLayout } from '../../shared/content.ts';
@@ -35,6 +36,8 @@ export interface MatchSpec {
   stationaryOpening?: boolean;
   /** Training-only ordinary-spawn review. Both neural teams use shortest-route observations, preserving memory. */
   spawnReview?: boolean;
+  /** Training-only smoke that blooms on one side after an ordinary approach. */
+  midfightSmoke?: 0 | 1;
   sightlineEdge?: 'occluded' | 'visible';
   /** Curriculum: a fresh smoke at the start, with the rival just inside its near rim ('edge') or the cloud
    * across the line between the teams ('between'). Implies an encounter start. */
@@ -49,6 +52,7 @@ export interface MatchSpec {
   /** Curriculum (1v1): the teams start in sight; the rival then walks out of the learner's sight to a spot 3-10 m
    * away and waits there, so the learner has to go where it was last seen (see retreatController). */
   lostContact?: boolean;
+  liveExchangeLeg?: 0 | 1;
   /** Curriculum: an encounter start 30-60 m apart, roughly facing each other with a clear line, so long-range
    * sightings (noticing a far enemy, turning to it, picking a weapon that reaches, firing) get practice. */
   far?: boolean;
@@ -262,13 +266,20 @@ export function scriptedController(skill: 'sparring' | 'easy' | 'normal' | 'hard
 }
 
 /** A frozen neural opponent, as it plays in the game (greedy unless the model asks to sample). */
-export function frozenController(model: NeuralPolicyModel, seed: number, sample = false, axisStd?: number[]): Controller {
+export function frozenController(model: NeuralPolicyModel, seed: number, sample = false, axisStd?: number[], exchange?: LiveExchange): Controller {
   const random = seededRandom(seed);
-  const actor = sample && axisStd ? neuralBotControl(model, sampler(axisStd, random), random) : neuralBotControl(model, undefined, random);
+  const choose = sample && axisStd ? sampler(axisStd, random) : model.play ? playAction(model.play, random) : greedyAction;
+  let tick = 0;
+  const actor = neuralBotControl(model, exchange && axisStd ? (obs, logits, reset) => {
+    const action = choose(obs, logits, reset);
+    const movement = exchange.movement(tick, logits, axisStd);
+    return movement ? { ...action, axes: [action.axes[0], action.axes[1], ...movement] } : action;
+  } : sample && axisStd ? choose : undefined, random);
   let seq = 0;
   return { think(match, id) {
     const me = match.player(id)!;
     const input: Input = { seq: ++seq, view: match.tick, yaw: me.yaw, pitch: me.pitch, mx: 0, mz: 0, buttons: 0, weapon: me.weaponSlot };
+    tick = match.tick;
     if (me.alive && match.phase === 'live') return actor.apply(match, me, input);
     actor.reset();
     return input;

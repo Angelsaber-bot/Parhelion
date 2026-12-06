@@ -1,4 +1,4 @@
-import { V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT } from './botObservation.ts';
+import { V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT } from './botObservation.ts';
 import { EXPLORATION_SCENE_SIZE } from './exploration.ts';
 import { HUMAN_FEATURES } from './humanCombat.ts';
 import { RULES_VERSION } from './protocol.ts';
@@ -84,7 +84,7 @@ function playMode(play: unknown): PlayMode | undefined {
 function v5Features(embed: unknown): number | undefined {
   if (!object(embed) || !Array.isArray(embed.weight) || !Array.isArray(embed.weight[0])) return undefined;
   const columns = embed.weight[0].length;
-  return columns === V5_FEATURE_COUNT || columns === V5_BASE_FEATURE_COUNT ? columns : undefined;
+  return columns === V5_FEATURE_COUNT || columns === V5_CLIMB_FEATURE_COUNT || columns === V5_BASE_FEATURE_COUNT ? columns : undefined;
 }
 
 function vector(v: unknown, count: number): v is number[] {

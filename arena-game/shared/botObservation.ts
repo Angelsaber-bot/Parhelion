@@ -12,7 +12,7 @@
 // error starts larger on a new sighting (a flick), settles while the target is tracked, and grows with how fast the
 // target crosses the view. The reference point is the upper chest, so precise play lands body shots, not heads.
 import { abilityFor, CHARACTERS, DASH, FRAG, MATCH_TICKS, WEAPONS, falloff, loadoutWeapon } from './content.ts';
-import { addSmokeDepths, explorationScene, visibleSmokeDepths } from './exploration.ts';
+import { addSmokeDepths, explorationScene, visibleSmokeDepths, SCENE_DEPTH_OFFSET } from './exploration.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import { blockedAt, groundAt, insideMovementBounds, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
 import type { Match } from './match.ts';
@@ -76,7 +76,10 @@ export const V5_FEATURES = [
   // Release 5: a ledge within a metre that a jump would climb (above the automatic step, within jump reach, with
   // room above it), in eight directions around the camera heading: its height, or 0.
   ...Array.from({ length: 8 }, (_, i) => `climb.${i}`),
+  'smoke.rightDepth', 'smoke.centerDepth', 'smoke.leftDepth',
+  'lost.sin', 'lost.cos', 'priorLife.sin', 'priorLife.cos', 'lost.age',
 ] as const;
+export const V5_CLIMB_FEATURE_COUNT = V5_FEATURES.indexOf('smoke.rightDepth');
 export const V5_FEATURE_COUNT = V5_FEATURES.length;
 /** Inputs of version 5 releases 1 to 3, which end before the frag block. Such weights still run on this observer. */
 export const V5_BASE_FEATURE_COUNT = V5_FEATURES.indexOf('frag.noticed');
@@ -320,7 +323,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   let pending = 0, noticed = false, lostAt = -Infinity;
   // Last seen bearing for the v4 scene block, and a remembered position for the memory route.
   let bearing = 0, seenAt = -Infinity;
-  let memory: { x: number; y: number; z: number; at: number } | null = null;
+  let memory: { x: number; y: number; z: number; at: number; lifeId: number } | null = null;
   let memoryPath: NavNode[] | null = null, memoryPathAt = -Infinity;
   // Hearing and tracers.
   const ammo = new Map<string, { weapon: number; count: number }>();
@@ -458,14 +461,15 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       if (level >= loudness || match.tick - heardAt > 6) { loudness = level; near = Number(d < 25); }
       heardAt = match.tick;
       if (d < 25) opening = false;
-      // A muzzle flash and tracer inside the camera's view within 32 m show where it came from.
+      // The source gives a bearing only when the camera can see the firing origin.
       if (d < TRACER_RANGE) {
+        const origin: Vec3 = [p.x, p.y + playerEye(match.map, p), p.z];
         const yaw = wrapAngle(Math.atan2(-(p.x - me.x), -(p.z - me.z)) - me.yaw);
-        const pitch = Math.atan2(p.y + 1.3 - eye[1], Math.hypot(p.x - me.x, p.z - me.z)) - me.pitch;
-        if (Math.abs(yaw) <= hfov && Math.abs(pitch) <= 39 * Math.PI / 180) {
+        const pitch = Math.atan2(origin[1] - eye[1], Math.hypot(p.x - me.x, p.z - me.z)) - me.pitch;
+        if (Math.abs(yaw) <= hfov && Math.abs(pitch) <= 39 * Math.PI / 180 && match.heroes.visible(eye, origin)) {
           tracerAt = match.tick; tracerYaw = Math.round(yaw / .15) * .15; tracerPitch = Math.round(pitch / .15) * .15;
           opening = false;
-          if (!memory || match.tick - memory.at > 30) memory = { x: Math.round(p.x / 2) * 2, y: p.y, z: Math.round(p.z / 2) * 2, at: match.tick };
+          if (!memory || match.tick - memory.at > 30) memory = { lifeId: me.lifeId, x: Math.round(p.x / 2) * 2, y: p.y, z: Math.round(p.z / 2) * 2, at: match.tick };
         }
       }
     }
@@ -552,7 +556,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       if (obs[0] === 1) {
         // A clear sighting: remember roughly where the enemy stood.
         const distance = obs[3] * 45;
-        memory = { x: me.x - Math.sin(worldYaw) * distance, y: me.y, z: me.z - Math.cos(worldYaw) * distance, at: match.tick };
+        memory = { lifeId: me.lifeId, x: me.x - Math.sin(worldYaw) * distance, y: me.y, z: me.z - Math.cos(worldYaw) * distance, at: match.tick };
         memoryPath = null;
       }
     } else lastTarget = null;
@@ -599,7 +603,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       const rel = wrapAngle(Math.atan2(-(front.x - me.x), -(front.z - me.z)) - me.yaw);
       features.push(Math.sin(rel), Math.cos(rel), clamp(front.distance / 80, 0, 1));
     } else features.push(0, 0, 0);
-    features.push(...routeTo(match, me, nav, start));
+    const remembered = routeTo(match, me, nav, start);
+    features.push(...remembered);
     // Hearing and tracers decay over half a second.
     const heard = match.tick - heardAt < HEARING_TICKS;
     features.push(heard ? loudness * (1 - (match.tick - heardAt) / HEARING_TICKS) : 0, heard ? near : 0);
@@ -642,6 +647,13 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     const range = obs[0] ? obs[3] * 45 : memory ? Math.hypot(memory.x - me.x, memory.z - me.z) : TYPICAL_RANGE;
     for (let slot = 0; slot < 3; slot++) features.push(clamp(weaponDps(WEAPONS[loadoutWeapon(me.loadout, slot)], range) / DPS_SCALE, 0, 1));
     features.push(...climbFeatures(map, me));
+    // These are the same three camera rays as the scene prefix, separated from wall depth.
+    // A shield or wall in front of a cloud keeps that cloud out of the observation.
+    for (let ray = 0; ray < 3; ray++) features.push(Math.max(0, -scene[SCENE_DEPTH_OFFSET + ray]));
+    const blind = obs[0] === 0 && memory !== null && (remembered[0] !== 0 || remembered[1] !== 0);
+    const priorLife = blind && memory!.lifeId !== me.lifeId;
+    features.push(blind && !priorLife ? remembered[0] : 0, blind && !priorLife ? remembered[1] : 0,
+      priorLife ? remembered[0] : 0, priorLife ? remembered[1] : 0, blind ? 1 - remembered[3] : 0);
     return features;
   }
 

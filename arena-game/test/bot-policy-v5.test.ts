@@ -1,19 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
-import { botObserver, V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable, weaponDps } from '../shared/botObservation.ts';
+import { botObserver, V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable, weaponDps } from '../shared/botObservation.ts';
 import { WEAPONS } from '../shared/content.ts';
 import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
 import { BTN } from '../shared/sim.ts';
 import { bundledOpponent, currentRelease, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
 import { legacyOpponent } from '../shared/legacyOpponent.ts';
-import { lineOfSight, type Vec3 } from '../shared/map.ts';
+import { buildMap, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { createNeuralPolicy, decisionTicks, featureCount, parseNeuralPolicy } from '../shared/neuralPolicy.ts';
 import { PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
 
-const live = (map = 'aster') => {
-  const m = new Match(getMap(map), '1v1');
+const live = (map: string | ArenaMap = 'aster') => {
+  const m = new Match(typeof map === 'string' ? getMap(map) : map, '1v1');
   m.addPlayer('pilot', { name: 'pilot', team: 'A', char: 2, skins: [], bot: true, loadout: ['lumen', 'longnight', 'blade'], utility: 'frag' });
   m.addPlayer('rival', { name: 'rival', team: 'B', char: 3, skins: [], bot: true, loadout: ['corona', 'firefly', 'polearm'], utility: 'smoke' });
   m.phase = 'countdown'; m.phaseT = 1; m.step(); m.snapshot();
@@ -26,7 +26,7 @@ describe('version 5 bot policy', () => {
   it('ships a valid bundled policy with its own decision interval and observation size', () => {
     expect(bundledOpponent.version).toBe(5);
     expect(bundledOpponent.controller).toBe('learned-input-v2');
-    expect([V5_BASE_FEATURE_COUNT, V5_FEATURE_COUNT]).toContain(featureCount(bundledOpponent));
+    expect([V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT]).toContain(featureCount(bundledOpponent));
     expect(V5_FEATURES).toHaveLength(V5_FEATURE_COUNT);
     expect(decisionTicks(bundledOpponent)).toBeGreaterThanOrEqual(2);
     expect(bundledOpponent.embed.weight[0]).toHaveLength(featureCount(bundledOpponent));
@@ -116,6 +116,14 @@ describe('version 5 bot policy', () => {
     const cut = (columns: number) => ({ ...raw, embed: { ...raw.embed, weight: raw.embed.weight.map((row: number[]) => fit(row, columns)) },
       skip: { weight: raw.skip.weight.map((row: number[]) => fit(row, columns)) } });
     expect(featureCount(parseNeuralPolicy(cut(V5_FEATURE_COUNT))!)).toBe(V5_FEATURE_COUNT);
+    const deployed = parseNeuralPolicy(cut(V5_CLIMB_FEATURE_COUNT))!;
+    expect(featureCount(deployed)).toBe(V5_CLIMB_FEATURE_COUNT);
+    const model = createNeuralPolicy(parseNeuralPolicy(cut(V5_FEATURE_COUNT))!);
+    const unchanged = createNeuralPolicy(deployed);
+    for (let frame = 0; frame < 8; frame++) {
+      const obs = Array.from({ length: V5_FEATURE_COUNT }, (_, i) => Math.sin(i + frame));
+      expect(model.think(obs)).toEqual(unchanged.think(obs.slice(0, V5_CLIMB_FEATURE_COUNT)));
+    }
     const older = parseNeuralPolicy(cut(V5_BASE_FEATURE_COUNT))!;
     expect(older).toBeDefined();
     expect(featureCount(older)).toBe(V5_BASE_FEATURE_COUNT);
@@ -186,6 +194,47 @@ describe('version 5 bot policy', () => {
     m.tick += 6;
     observer.tick(m, pilot);
     expect(block(observer.observe(m, pilot))[0]).toBe(0);
+  });
+
+  it('hears occluded shots without acquiring a tracer bearing or a remembered enemy position', () => {
+    function shoot(screen: 'clear' | 'wall' | 'low wall' | 'smoke' | 'shield', x = 1, crouched = false) {
+      const height = screen === 'low wall' ? 1.4 : 3;
+      const wall = { id: 'cover', type: 'box' as const, position: [0, height / 2, -6] as Vec3,
+        size: [10, height, .25] as Vec3, collision: true, role: 'wall', material: 'stone' };
+      const floor = { ...wall, id: 'ground', position: [0, -.5, 0] as Vec3, size: [24, 1, 24] as Vec3, role: 'floor' };
+      const m = live(buildMap({ ...getMap('aster').data, objects: screen.includes('wall') ? [floor, wall] : [floor] }));
+      const me = m.player('pilot')!, rival = m.player('rival')!;
+      Object.assign(me, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
+      Object.assign(rival, { x, y: 0, z: -8, yaw: 0, pitch: 0, fireCd: 0, reload: 0 });
+      if (screen === 'smoke') m.smokes.push({ id: 1, owner: 'rival', x: 0, y: 0, z: -4, life: 150,
+        box: { yaw: 0, width: 6, depth: 4, height: 3 } });
+      if (screen === 'shield') m.shields.push({ id: 1, owner: 'rival', team: 'B', x: 0, y: 0, z: -4, yaw: 0, life: 100, hp: 100 });
+      const observer = botObserver(() => .99, { matchMemory: true });
+      observer.tick(m, me);
+      m.queueInputs('rival', [{ seq: 1, view: m.tick, mx: 0, mz: 0, yaw: 0, pitch: 0,
+        buttons: BTN.FIRE | (crouched ? BTN.CROUCH : 0), weapon: rival.weaponSlot }]);
+      m.step();
+      expect(m.snapshot().events.some(e => e.t === 'shot' && e.id === 'rival')).toBe(true);
+      observer.tick(m, me);
+      const obs = observer.observe(m, me);
+      const value = (key: string) => obs[V5_FEATURES.indexOf(key)];
+      return { loudness: value('shot.loudness'), near: value('shot.near'),
+        tracer: [value('tracer.recency'), value('tracer.yaw'), value('tracer.pitch')], memory: value('memory.recency') };
+    }
+
+    const clear = shoot('clear');
+    expect(clear.loudness).toBeGreaterThan(0);
+    expect(clear.near).toBe(1);
+    expect(clear.tracer[0]).toBe(1);
+    expect(clear.tracer[1]).toBeLessThan(0);
+    expect(clear.memory).toBe(1);
+    const hidden = { ...clear, tracer: [0, 0, 0], memory: 0 };
+    for (const screen of ['wall', 'smoke', 'shield'] as const) {
+      expect(shoot(screen, 1), screen).toEqual(hidden);
+      expect(shoot(screen, -1), screen).toEqual(hidden);
+    }
+    expect(shoot('low wall')).toEqual(clear);
+    expect(shoot('low wall', 1, true)).toEqual(hidden);
   });
 
   it('never lets a hidden enemy position change what the bot observes', () => {

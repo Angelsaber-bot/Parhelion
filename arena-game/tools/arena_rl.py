@@ -21,6 +21,8 @@ import threading
 import time
 from pathlib import Path
 
+from midmatch_gate import confirm_midmatch
+
 import torch
 from torch import nn
 from torch.distributions import Bernoulli, Categorical, Normal
@@ -464,6 +466,9 @@ class League:
         names = [name for name, entry in self.entries.items() if entry["spec"]["kind"] != "self"]
         if not names:
             raise ValueError("the league has no non-self opponent for spawn review")
+        return self.pick_among(rng, names)
+
+    def pick_among(self, rng, names):
         weights = [(1. - self.win_rate(n) + .05) ** 2 * self.entries[n].get("weight", 1.) for n in names]
         name = rng.choices(names, weights)[0]
         return name, self.entries[name]["spec"]
@@ -579,9 +584,97 @@ def practice_incumbent_pair(specs, iteration, path):
     shared = {**specs[first], "map": MAPS[iteration % len(MAPS)],
               "layout": ("1v1", "2v2")[(iteration // len(MAPS)) % 2],
               "opponent": {"kind": "model", "path": str(path)}, "opponentName": path.stem}
-    specs[first] = {**shared, "team": "A"}
-    specs[second] = {**shared, "team": "B"}
+    specs[first] = {**shared, "team": "A", "incumbentPractice": True}
+    specs[second] = {**shared, "team": "B", "incumbentPractice": True}
     return 2
+
+
+def practice_midfight_smoke(specs, rate, rng):
+    """Alter ordinary on-policy games after the learner moves. Keep reserved review and paired games intact."""
+    if not 0 <= rate <= 1:
+        raise ValueError("midfight smoke rate must be between 0 and 1")
+    if rate == 0:
+        return
+    for spec in specs:
+        if (spec["encounter"] or spec.get("spawnReview") or spec.get("stationaryOpening")
+                or spec.get("incumbentPractice") or "liveExchangeLeg" in spec):
+            continue
+        if rng.random() < rate:
+            spec["midfightSmoke"] = rng.randrange(2)
+
+
+def practice_live_exchange(specs, path, iteration=0, league=None):
+    """Use two other ordinary starts to replay one real, naturally encountered duel with two rival movement samples."""
+    eligible = [i for i, s in enumerate(specs) if not s["encounter"] and not s.get("stationaryOpening")
+                and not s.get("spawnReview") and not s.get("incumbentPractice")]
+    if len(eligible) < 2:
+        return
+    first, second = eligible[:2]
+    name, opponent = path.stem, {"kind": "model", "path": str(path)}
+    source = "published"
+    # Reserve every even iteration for the release. Use an archived learner on odd iterations when
+    # available; select it once for both legs. Snapshot selection uses a private training-seed draw.
+    if iteration % 2 and league:
+        snapshots = [n for n, e in league.entries.items() if n.startswith("snapshot-") and n[9:].isdigit()
+                     and e["spec"]["kind"] == "model" and e.get("weight", 1.) > 0 and Path(e["spec"]["path"]).is_file()]
+        if snapshots:
+            name, opponent = league.pick_among(random.Random(specs[first]["seed"] ^ 0x5F5750), snapshots)
+            source = "snapshot"
+    shared = {**specs[first], "layout": "1v1", "opponent": opponent, "opponentName": name}
+    specs[first] = {**shared, "liveExchangeLeg": 0}
+    specs[second] = {**shared, "liveExchangeLeg": 1}
+    return source
+
+
+def exchange_meter_samples(points):
+    """Horizontal path at one-metre intervals. Different pace along the same path compares equally."""
+    samples = []
+    travelled = 0.
+    for left, right in zip(points, points[1:]):
+        dx, dz = right[0] - left[0], right[2] - left[2]
+        length = math.hypot(dx, dz)
+        while length and len(samples) + 1 <= travelled + length:
+            fraction = (len(samples) + 1 - travelled) / length
+            samples.append((left[0] + fraction * dx, left[2] + fraction * dz))
+        travelled += length
+    return samples
+
+
+def exchange_summary(results):
+    legs = sorted((r["liveExchange"] for r in results if "liveExchange" in r), key=lambda leg: leg["leg"])
+    report = {"paired": int(len(legs) == 2), "met": 0, "rivalMovedDifferently": 0, "differentSeenCue": 0,
+              "changedMovementIntent": 0, "learnerMovedDifferently": 0, "damageMarginDifference": 0}
+    if len(legs) != 2:
+        return report
+    a, b = legs
+    if a["start"] < 0 or a["start"] != b["start"] or not a["pilot"] or not b["pilot"]:
+        return report
+    if a["pilot"][0] != b["pilot"][0] or a["rival"][0] != b["rival"][0]:
+        return report
+    report["met"] = 1
+    common = min(len(a["pilot"]), len(b["pilot"]))
+
+    def distinct(role):
+        left, right = (exchange_meter_samples(leg[role][:common]) for leg in (a, b))
+        gaps = [math.dist(x, y) >= 1.5 for x, y in zip(left, right)]
+        return int(any(x and y for x, y in zip(gaps, gaps[1:])))
+
+    report["rivalMovedDifferently"] = distinct("rival")
+    # A mere different RNG draw or different hidden rival position does not demonstrate a visible cue.
+    cue = next((i for i, (x, y) in enumerate(zip(a["seen"], b["seen"])) if
+                (x[0] == 1) != (y[0] == 1) or
+                (x[0] == y[0] == 1 and (abs(x[1]-y[1]) >= .03 or abs(x[2]-y[2]) >= .03 or abs(x[3]-y[3]) >= .05))), None)
+    report["differentSeenCue"] = int(cue is not None)
+    if cue is not None:
+        # The underlying movement predictions must change for two decisions after the cue. A dash,
+        # impact or different pace alone can separate physical tracks with identical movement intent.
+        changed = [math.dist(x, y) >= .1 for x, y in zip(a["intent"][cue:], b["intent"][cue:])]
+        report["changedMovementIntent"] = int(any(x and y for x, y in zip(changed, changed[1:])))
+    if report["rivalMovedDifferently"] and report["changedMovementIntent"]:
+        report["learnerMovedDifferently"] = distinct("pilot")
+    if report["learnerMovedDifferently"]:
+        report["damageMarginDifference"] = abs((a["dealt"] - a["taken"]) - (b["dealt"] - b["taken"]))
+    return report
 
 
 def paired_specs(rng, pairs, seconds, opponent, name):
@@ -867,6 +960,10 @@ def gate(args):
         report["openingGate"] = confirm_openings(candidate, live, args.seed % 2**31, Path(args.report))
         if not report["openingGate"]["passed"]:
             failed.append("openingForkCoverage")
+    if not failed:
+        report["midmatchGate"] = confirm_midmatch(candidate, live, args.seed % 2**31, Path(args.report), MAPS)
+        if not report["midmatchGate"]["passed"]:
+            failed.append("midmatchRouteResponse")
     report.update(failed=failed, promote=not failed)
     report["minutes"] = round((time.time() - t0) / 60, 1)
     Path(args.report).write_text(json.dumps(report, indent=1))
@@ -876,6 +973,8 @@ def gate(args):
 # ---------------------------------------------------------------- training
 def train(args):
     practice_opponent = Path(args.practice_opponent).resolve() if args.practice_opponent else None
+    if args.live_exchange and not practice_opponent:
+        raise ValueError("--live-exchange requires --practice-opponent")
     if practice_opponent is not None and not practice_opponent.is_file():
         raise ValueError(f"Practice opponent file is missing: {practice_opponent}")
     torch.manual_seed(args.seed)
@@ -1034,8 +1133,11 @@ def train(args):
                     spec["stationaryOpening"] = True
                     spec["spawnReview"] = True
         practice_legs = practice_incumbent_pair(specs, iteration, practice_opponent) if practice_opponent else 0
+        exchange_source = practice_live_exchange(specs, practice_opponent, iteration, league) if args.live_exchange else None
+        practice_midfight_smoke(specs, args.midfight_smoke, rng)
         job["curriculum"] = {"matches": len(specs), "spawn": sum(not s["encounter"] for s in specs),
-                             "incumbentPracticeLegs": practice_legs,
+                             "incumbentPracticeLegs": practice_legs, "midfightSmokeStarts": sum("midfightSmoke" in s for s in specs),
+                             **({"liveExchangeOpponent": exchange_source} if exchange_source else {}),
                              "spawnReview": sum(bool(s.get("spawnReview")) for s in specs),
                              "waitingSpawn": sum(bool(s.get("stationaryOpening")) and not s["encounter"] for s in specs)}
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
@@ -1082,7 +1184,7 @@ def train(args):
             if iteration + 1 < args.iterations and not evaluating and not out_of_time:
                 pending = launch(iteration + 1)
             for r in results:
-                if "stationaryOpeningTicks" not in r:
+                if "stationaryOpeningTicks" not in r and "liveExchange" not in r and not r.get("midfightSmokePlaced"):
                     league.observe(r["opponent"], r["margin"])
             obs = torch.cat([p[0] for p in parts])
             pr = torch.cat([p[1] for p in parts])
@@ -1168,7 +1270,9 @@ def train(args):
                 "vsWin": round(sum((r["margin"] > 0) + .5 * (r["margin"] == 0) for r in versus) / max(1, len(versus)), 3),
                 "use": per_minute(results), "bonus": [round(job[k], 3) for k in ("bonus", "throw_bonus", "slot_bonus", "jump_bonus")],
                 "league": league.summary(),
-                "curriculum": {**job["curriculum"], "forkTrials": sum(r["forkTrials"] for r in results),
+                "curriculum": {**job["curriculum"], **({"liveExchange": exchange_summary(results)} if args.live_exchange else {}),
+                               "midfightSmokePlaced": sum(bool(r.get("midfightSmokePlaced")) for r in results),
+                               "forkTrials": sum(r["forkTrials"] for r in results),
                                "forkCredit": round(sum(r["forkCredit"] for r in results), 3),
                                "recallRespawns": sum(r["recallRespawns"] for r in results),
                                "recallOpportunities": sum(r["recallOpportunities"] for r in results),
@@ -1512,6 +1616,7 @@ def main():
     t.add_argument("--death", type=float, default=1.)
     t.add_argument("--dealt", type=float, default=.003)
     t.add_argument("--taken", type=float, default=.002)
+    t.add_argument("--midfight-smoke", type=float, default=0., help="share of ordinary unreserved games to try a mid-route smoke intervention")
     t.add_argument("--smoke", type=float, default=0., help="share of matches that start beside a fresh smoke")
     t.add_argument("--loadout", type=float, default=0., help="share of matches that start in a fight with the wrong weapon held")
     t.add_argument("--ledge", type=float, default=0., help="share of matches that start below a ledge a jump would climb, rival above it")
@@ -1523,6 +1628,7 @@ def main():
     t.add_argument("--aim-std", type=float, default=.15)
     t.add_argument("--move-std", type=float, default=.4)
     t.add_argument("--opponent", action="append", default=[])
+    t.add_argument("--live-exchange", action="store_true", help="rehearse natural mid-route encounters against a neural rival sampled at contact")
     t.add_argument("--practice-opponent", help="a frozen policy for one mirrored pair of ordinary training starts per batch")
     t.add_argument("--eval-every", type=int, default=25)
     t.add_argument("--eval-matches", type=int, default=18)

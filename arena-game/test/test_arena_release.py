@@ -47,6 +47,14 @@ class SpawnSearchSummaryTest(unittest.TestCase):
                     with self.assertRaisesRegex(SystemExit, "opening confirmation"):
                         release.promote(args)
                 call.assert_not_called()
+                opening = {"passed": True, "candidateDigest": digest, "liveDigest": args.expect}
+                for midmatch in [None, {**opening, "passed": False}, {**opening, "liveDigest": "old"},
+                                 {**opening, "candidateDigest": "different candidate"}]:
+                    (state / "out/gate.json").write_text(json.dumps(
+                        {"promote": True, "openingGate": opening, "midmatchGate": midmatch}))
+                    with self.assertRaisesRegex(SystemExit, "mid-match confirmation"):
+                        release.promote(args)
+                call.assert_not_called()
 
     def test_invalid_coverage_is_described_without_formatting_null_as_number(self):
         details = {"campaigns": [{"seed": 17, "spawnSummary": {"comparison": {"checks": {
