@@ -35,3 +35,22 @@ export class HandAssociation {
     return selected.index;
   }
 }
+
+export function cameraLandmark(p, crop, width, height) {
+  return { x: (crop.x + p.x * crop.width) / width, y: (crop.y + p.y * crop.height) / height,
+    z: p.z * crop.width / width };
+}
+
+export function handRegion(points, crop, width, height) {
+  if (points) {
+    const xs = points.map(p => p.x * width), ys = points.map(p => p.y * height);
+    const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+    const size = Math.min(width, height, Math.ceil(Math.max(144, 2 * Math.max(right - left, bottom - top))));
+    const cx = (left + right) / 2, cy = (top + bottom) / 2;
+    // Keep coordinates stationary between nearby frames so the landmark tracker can reuse its previous box.
+    const inside = crop && left > crop.x + crop.width * .12 && right < crop.x + crop.width * .88
+      && top > crop.y + crop.height * .12 && bottom < crop.y + crop.height * .88 && size > crop.width * .65;
+    return inside ? crop : { x: Math.max(0, Math.min(width - size, Math.round(cx - size / 2))),
+      y: Math.max(0, Math.min(height - size, Math.round(cy - size / 2))), width: size, height: size };
+    }
+}

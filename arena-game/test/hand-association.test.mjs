@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { HandAssociation } from '../public/handAssociation.mjs';
+import { HandAssociation, cameraLandmark, handRegion } from '../public/handAssociation.mjs';
 
 const hand = x => Array.from({ length: 21 }, (_, i) => ({ x: x + i * .002, y: .5 }));
 const label = (categoryName, score = .9) => [{categoryName, score}];
@@ -22,4 +22,17 @@ it('accepts one explicitly presented hand even if a virtual camera flips its lab
 it('acquires the central palm when every visible hand has the same unexpected label', () => {
   const tracker = new HandAssociation();
   expect(tracker.select([hand(.15), hand(.52)], [label('Right'), label('Right')], 'Left', 0, 1)).toBe(1);
+});
+
+it('maps cropped landmarks back into the camera frame and keeps a stable tracking region', () => {
+  const points = [{ x: .4, y: .4 }, { x: .6, y: .6 }];
+  const region = handRegion(points, undefined, 640, 480);
+  expect(region).toMatchObject({ width: 256, height: 256 });
+  expect(handRegion(points, region, 640, 480)).toBe(region);
+  expect(cameraLandmark({x: .5, y: .5, z: .1}, region, 640, 480)).toMatchObject({x:.5,y:.5});
+  expect(cameraLandmark({x: .5, y: .5, z: .1}, region, 640, 480).z).toBeCloseTo(.04);
+  const edge = handRegion([{x:.99,y:.99}], region, 640, 480);
+  expect(edge.x + edge.width).toBe(640);
+  expect(edge.y + edge.height).toBe(480);
+  expect(handRegion(null, edge, 640, 480)).toBeUndefined();
 });

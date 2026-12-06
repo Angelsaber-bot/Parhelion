@@ -18,8 +18,8 @@ export async function startHandTracking(
   let watchdog = 0;
   let closed = false;
   let previousTime = -1;
-  let captureWidth = 640;
-  let slowFrames = 0;
+  let region: {x: number; y: number; width: number; height: number} | undefined;
+  let missed = 0;
   const stop = () => {
     closed = true;
     clearTimeout(timer);
@@ -48,12 +48,11 @@ export async function startHandTracking(
     previousTime = video.currentTime;
     const timestamp = performance.now();
     try {
-      const width = Math.min(video.videoWidth, captureWidth);
-      const frame = video.videoWidth > width
-        ? await createImageBitmap(video, { resizeWidth: width, resizeHeight: Math.round(width * video.videoHeight / video.videoWidth), resizeQuality: 'low' })
-        : await createImageBitmap(video);
+      const width = video.videoWidth, height = video.videoHeight;
+      const crop = region && region.x + region.width <= width && region.y + region.height <= height ? region : undefined;
+      const frame = crop ? await createImageBitmap(video, crop.x, crop.y, crop.width, crop.height) : await createImageBitmap(video);
       if (closed) { frame.close(); return; }
-      worker!.postMessage({ type: 'frame', timestamp, frame }, [frame]);
+      worker!.postMessage({ type: 'frame', timestamp, frame, crop, width, height }, [frame]);
       watchdog = window.setTimeout(modelError, 10000);
     } catch { modelError(); }
   };
@@ -71,12 +70,8 @@ export async function startHandTracking(
       clearTimeout(watchdog);
       if (data.type === 'error') { modelError(); return; }
       if (data.type === 'frame') {
-        const cost = performance.now() - data.timestamp;
-        slowFrames = cost > 100 ? slowFrames + 1 : 0;
-        if (slowFrames >= 3 && captureWidth > 416) {
-          captureWidth = Math.max(416, captureWidth - 112);
-          slowFrames = 0;
-        }
+        if (data.region) { region = data.region; missed = 0; }
+        else if (++missed >= 2) region = undefined;
         onFrame(data.points, data.timestamp, data.aspect, data.world);
       }
       timer = window.setTimeout(capture, 0);

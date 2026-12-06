@@ -2,13 +2,16 @@
 let detector;
 let trackerLabel;
 let association;
+let handCount = 2;
+let cameraLandmark, handRegion;
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'init') {
       const base = new URL('./gesture-model/0.10.14/', self.location.href);
       const { FilesetResolver, HandLandmarker } = await import(new URL('vision_bundle.mjs', base).href);
-      const { HandAssociation } = await import('./handAssociation.mjs');
-      association = new HandAssociation();
+      const geometry = await import('./handAssociation.mjs');
+      ({ cameraLandmark, handRegion } = geometry);
+      association = new geometry.HandAssociation();
       detector = await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(new URL('wasm', base).href), {
         baseOptions: { modelAssetPath: new URL('hand_landmarker.task', base).href },
         runningMode: 'VIDEO', numHands: 2,
@@ -18,9 +21,19 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'ready' });
       return;
     }
+    // Search the full image for both hands, then spend inference on the selected palm.
+    const { crop, width, height } = data;
+    const wanted = crop ? 1 : 2;
+    if (handCount !== wanted) {
+      await detector.setOptions({ numHands: wanted });
+      handCount = wanted;
+    }
     const result = detector.detectForVideo(data.frame, data.timestamp);
-    const index = association.select(result.landmarks, result.handedness, trackerLabel, data.timestamp, data.frame.width / data.frame.height);
-    self.postMessage({ type: 'frame', points: result.landmarks[index] ?? null, world: result.worldLandmarks[index], timestamp: data.timestamp, aspect: data.frame.width / data.frame.height });
+    const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
+    const index = association.select(hands, result.handedness, trackerLabel, data.timestamp, width / height);
+    const points = hands[index] ?? null;
+    const region = handRegion(points, crop, width, height);
+    self.postMessage({ type: 'frame', points, world: result.worldLandmarks[index], timestamp: data.timestamp, aspect: width / height, region });
   } catch {
     self.postMessage({ type: 'error' });
   } finally {
