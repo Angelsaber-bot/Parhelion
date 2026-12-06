@@ -935,7 +935,7 @@ def train(args):
                    "kill": args.kill, "death": args.death, "dealt": args.dealt, "taken": args.taken, "weapon": args.weapon,
                    **({"selfHarm": args.self_harm} if args.self_harm is not None else {}), "climb": args.climb,
                    "route": args.route, "openingFork": args.opening_fork, "flank": args.flank_bonus,
-                   "pursuit": args.pursuit, "refind": args.refind, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
+                   "pursuit": args.pursuit, "refind": args.refind, "respawnRefind": args.respawn_refind, "keyBonus": bonus, "slotBonus": slot_bonus, "throwBonus": throw_bonus, "jumpBonus": jump_bonus}
         encounter = args.encounter * max(0., 1 - frac / args.encounter_until)
         specs = match_specs(rng, league, args.workers * args.matches, args.seconds, max(encounter, args.encounter_floor), args.smoke,
                             args.loadout, args.ledge, args.lost_contact, args.far_encounter, args.spawn_review)
@@ -1086,7 +1086,11 @@ def train(args):
                 "use": per_minute(results), "bonus": [round(job[k], 3) for k in ("bonus", "throw_bonus", "slot_bonus", "jump_bonus")],
                 "league": league.summary(),
                 "curriculum": {**job["curriculum"], "forkTrials": sum(r["forkTrials"] for r in results),
-                               "forkCredit": round(sum(r["forkCredit"] for r in results), 3)},
+                               "forkCredit": round(sum(r["forkCredit"] for r in results), 3),
+                               "recallRespawns": sum(r["recallRespawns"] for r in results),
+                               "recallOpportunities": sum(r["recallOpportunities"] for r in results),
+                               "recallPaid": sum(r["recallPaid"] for r in results),
+                               "recallReward": round(sum(r["recallReward"] for r in results), 4)},
             }
             policy_path = run / "policies" / f"policy-{iteration + 1}.json"
             policy_path.write_text(json.dumps(actor.export(rules, args.interval, play_mode(args), observe=observe_mode(args))))
@@ -1399,6 +1403,7 @@ def main():
     t.add_argument("--loop", type=float, default=0., help="cost per decision after 3 s of travel that went nowhere")
     t.add_argument("--wall", type=float, default=0., help="cost per decision walking forward into a wall")
     t.add_argument("--idle", type=float, default=0., help="cost per decision after 5 s without noticing an enemy")
+    t.add_argument("--respawn-refind", type=float, default=0., help="per-seat reward for finding the same rival after a real respawn in 1v1")
     t.add_argument("--refind", type=float, default=0., help="reward for finding a lost enemy again (after 1 s without contact, "
                    "the enemy having moved 2 m; at most twice a life)")
     t.add_argument("--far-encounter", type=float, default=0., help="share of matches that start 30-60 m apart in sight "

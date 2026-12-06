@@ -97,7 +97,7 @@ jobs:
           flags+=(--observe-lanes 3 --match-memory --pursuit .3 --route 1 --lost-contact .12 --refind .15 --far-encounter .06)
           # Keep ordinary spawn search in the curriculum while learning new routes. Each 21-match batch reserves
           # six full spawn starts with shortest-route observations; other matches retain the released lane options.
-          flags+=(--spawn-review .25 --opening-fork .25)
+          flags+=(--spawn-review .25 --opening-fork .25 --respawn-refind .15)
           # Release 4's restored slot head never tried a replacement in the matched wrong-weapon tests.
           release=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["release"])' "$LIVE")
           if [[ "$release" == 4 ]]; then

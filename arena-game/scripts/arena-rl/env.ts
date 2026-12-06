@@ -161,6 +161,8 @@ export interface Rewards {
    * second without any contact, and only if the enemy moved 2 m or more meanwhile (peeking or turning away does not
    * pay). Unlike pursuit shaping it is not handed back, so going after a lost enemy can beat waiting. */
   refind?: number;
+  /** One capped 1v1 reward per learning seat for returning to a prior life's visible contact. */
+  respawnRefind?: number;
 }
 export const DEFAULT_REWARDS: Rewards = { kill: 1, death: 1, team: .3, dealt: .003, taken: .002, win: 1, approach: .3, aim: .4, onTarget: .02, stuck: .01, keyBonus: 0,
   slotBonus: 0, spin: 0, loop: 0, wall: 0, idle: 0 };

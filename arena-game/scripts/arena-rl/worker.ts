@@ -22,6 +22,7 @@ import {
   createMatch, DEFAULT_REWARDS, retreatController, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, spawnReviewModel, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
+import { respawnMemoryCredit } from './respawn-memory-credit.ts';
 import { openingFork, type OpeningFork } from './opening-fork.ts';
 import { teamOpeningLane } from '../../shared/botObservation.ts';
 import { readFileSync } from 'node:fs';
@@ -35,6 +36,7 @@ interface Seat {
   obs: number[][]; priv: number[][]; act: number[][]; rew: number[]; flags: number[];
   lifeStart: boolean; potential: number | null; lastPos: [number, number] | null; lastMove: number;
   life: number; forkTrials: number; forkCredit: number;
+  recall?: ReturnType<typeof respawnMemoryCredit>;
   openingDistance?: (me: PlayerState) => number;
   searchOrigin: { x: number; z: number; tick: number } | null;
   pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
@@ -71,6 +73,7 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
   drill: { ledgeTop: number | null } = { ledgeTop: null }, spawnReview = false): Controller {
   const model = spawnReviewModel(loadModel(path), spawnReview);
   const random = seededRandom(seed);
+  if (rewards.respawnRefind && model.observe?.memory === 'match') seat.recall = respawnMemoryCredit(rewards.respawnRefind);
   let fork: OpeningFork | null = null;
   let previousRouteCorrection: number | undefined;
   let current: { match: Match; me: PlayerState } | null = null;
@@ -81,6 +84,10 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
       seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
       seat.routeLeft = null; seat.routePlan = null; seat.lostSince = null; seat.lostEnemy = null; seat.refinds = 0;
+    }
+    if (seat.recall) {
+      const gain = seat.recall.step(match.tick, me, obsRow, obsRow[MEMORY_RECENCY] > 0);
+      if (gain && !seat.lifeStart && seat.rew.length) seat.rew[seat.rew.length - 1] += gain;
     }
     const enemy = nearestEnemy(match, me);
     // A full second with no contact at all, and the enemy has moved since it was last seen: finding it again pays.
@@ -324,6 +331,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const spawnReview = learner.kind === 'train' && spec.spawnReview === true;
   // Only ordinary, lane-enabled spawn starts train the fork. Encounter drills have relocated players.
   if (spec.encounter || spawnReview) rewards = { ...rewards, openingFork: 0 };
+  if (spec.layout !== '1v1') rewards = { ...rewards, respawnRefind: 0 };
   const opponentModel = spec.opponent.kind === 'model' ? spawnReviewModel(loadModel(spec.opponent.path), spawnReview) : null;
   const opponentStd = spec.opponent.kind === 'model' && spec.opponent.sample && policy ? policy.axisStd : undefined;
   // Filled once the match is placed: the learners' controllers read it when they score climbing.
@@ -542,6 +550,10 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     ...(spawnReview ? { spawnReview: true } : {}),
     ...(waiting ? { stationaryOpeningTicks } : {}),
     ...(sightline && !spec.encounter && !spec.ledge ? { sightlineStart: sightline.startKind, noticedWhileWaiting } : {}),
+    recallRespawns: [...seats.values()].reduce((n, s) => n + (s.recall?.stats.respawns ?? 0), 0),
+    recallOpportunities: [...seats.values()].reduce((n, s) => n + (s.recall?.stats.opportunities ?? 0), 0),
+    recallPaid: [...seats.values()].reduce((n, s) => n + (s.recall?.stats.paid ?? 0), 0),
+    recallReward: [...seats.values()].reduce((n, s) => n + (s.recall?.stats.reward ?? 0), 0),
     forkTrials: [...seats.values()].reduce((n, s) => n + s.forkTrials, 0),
     forkCredit: [...seats.values()].reduce((n, s) => n + s.forkCredit, 0),
     margin, ended, score: m.score, ticks: liveTicks, stuck, moving, abilities, throws, swaps,
