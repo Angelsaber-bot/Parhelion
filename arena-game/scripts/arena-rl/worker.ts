@@ -380,7 +380,7 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   // is found again, hit or killed, or 12 s have passed; then its own controller takes over.
   const hiding = learner.kind === 'train' && retreat && spec.opponent.kind !== 'self' ? m.slots.get(ids[other][0]) : undefined;
   const hidingController = hiding?.controller;
-  let hidden = false;
+  let lostSince: number | null = null;
   if (hiding) hiding.controller = retreatController(retreat!, Math.round((.6 + .6 * seededRandom(spec.seed ^ 0x5bd1e995)()) * TICK));
   const sightline = waiting && spec.map === 'frostcourt'
     ? prepareSightlineDrill(m, waiting.state, m.player(ids[spec.team][0])!, spec) : undefined;
@@ -506,8 +506,10 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
     }
     if (hiding && hiding.controller !== hidingController) {
       const noticed = (pilot?.obs.at(-1)?.[0] ?? 0) > 0;
-      if (!noticed && m.tick - start > TICK) hidden = true;
-      if ((hidden && noticed) || stats[other].taken > 0 || !hiding.state.alive || m.tick - start >= 12 * TICK)
+      // The seat starts this clock only after a contact in the current life. A first sighting or a brief flicker cannot end the drill.
+      const reacquired = noticed && pilot?.flags.at(-1) === 0 && lostSince !== null && m.tick - lostSince >= TICK;
+      lostSince = pilot?.lostSince ?? null;
+      if (reacquired || stats[other].taken > 0 || !hiding.state.alive || m.tick - start >= 12 * TICK)
         hiding.controller = hidingController;
     }
     if (m.score.A !== lastScore.A || m.score.B !== lastScore.B) {
