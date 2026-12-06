@@ -36,12 +36,12 @@ export class PinchCalibration {
   sample(value: number, t: number): PinchThresholds | undefined {
     if (this.phase === 'idle') return;
     const previous = this.readings.at(-1);
-    if (previous && (t <= previous.t || t - previous.t > 200)) this.readings = [];
+    if (previous && (t <= previous.t || t - previous.t > 350)) this.readings = [];
     const suitable = this.phase === 'open' ? value >= .5 : value <= Math.min(.42, this.open * .55);
     if (!Number.isFinite(value) || !suitable) { this.readings = []; return; }
     this.readings.push({ t, value });
-    this.readings = this.readings.filter(r => t - r.t <= 650);
-    if (this.readings.length < 5 || t - this.readings[0].t < 380) return;
+    this.readings = this.readings.filter(r => t - r.t <= 1300);
+    if (this.readings.length < 4 || t - this.readings[0].t < 380) return;
     const sorted = this.readings.map(r => r.value).sort((a,b) => a-b);
     const quantile = (q: number) => sorted[Math.floor((sorted.length - 1) * q)];
     if (quantile(.85) - quantile(.15) > .13) return;

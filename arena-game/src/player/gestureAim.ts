@@ -33,9 +33,9 @@ export class GestureAim {
   }
 
   /** Timestamps use the same monotonic clock as sample(). Each observed loss releases fire. */
-  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[]) {
+  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS) {
     if (!Number.isFinite(capturedAtMs) || capturedAtMs < this.lastFrame) return;
-    if (capturedAtMs - this.lastFrame > HAND_FRAME_TIMEOUT_MS) this.reset();
+    if (capturedAtMs - this.lastFrame > maxGap) this.reset();
     this.integrate(capturedAtMs);
     this.lastFrame = capturedAtMs;
     if (points?.length !== 21 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {
@@ -91,8 +91,8 @@ export class GestureAim {
   }
 
   /** Deltas are radians in Arena convention. A short pinch is reported once, even between ticks. */
-  sample(nowMs: number) {
-    if (this.palm && nowMs - this.lastFrame > HAND_FRAME_TIMEOUT_MS) this.loseTracking(nowMs);
+  sample(nowMs: number, maxGap = HAND_FRAME_TIMEOUT_MS) {
+    if (this.palm && nowMs - this.lastFrame > maxGap) this.loseTracking(nowMs);
     this.integrate(nowMs);
     const sample = {
       yaw: this.yaw, pitch: this.pitch,

@@ -18,6 +18,8 @@ export async function startHandTracking(
   let watchdog = 0;
   let closed = false;
   let previousTime = -1;
+  let captureWidth = 640;
+  let slowFrames = 0;
   const stop = () => {
     closed = true;
     clearTimeout(timer);
@@ -46,7 +48,10 @@ export async function startHandTracking(
     previousTime = video.currentTime;
     const timestamp = performance.now();
     try {
-      const frame = await createImageBitmap(video);
+      const width = Math.min(video.videoWidth, captureWidth);
+      const frame = video.videoWidth > width
+        ? await createImageBitmap(video, { resizeWidth: width, resizeHeight: Math.round(width * video.videoHeight / video.videoWidth), resizeQuality: 'low' })
+        : await createImageBitmap(video);
       if (closed) { frame.close(); return; }
       worker!.postMessage({ type: 'frame', timestamp, frame }, [frame]);
       watchdog = window.setTimeout(modelError, 10000);
@@ -65,8 +70,16 @@ export async function startHandTracking(
       if (closed) return;
       clearTimeout(watchdog);
       if (data.type === 'error') { modelError(); return; }
-      if (data.type === 'frame') onFrame(data.points, data.timestamp, data.aspect, data.world);
-      timer = window.setTimeout(capture, data.type === 'ready' ? 0 : 16);
+      if (data.type === 'frame') {
+        const cost = performance.now() - data.timestamp;
+        slowFrames = cost > 100 ? slowFrames + 1 : 0;
+        if (slowFrames >= 3 && captureWidth > 416) {
+          captureWidth = Math.max(416, captureWidth - 112);
+          slowFrames = 0;
+        }
+        onFrame(data.points, data.timestamp, data.aspect, data.world);
+      }
+      timer = window.setTimeout(capture, 0);
     };
     watchdog = window.setTimeout(modelError, 60000);
     worker.postMessage({ type: 'init', hand });

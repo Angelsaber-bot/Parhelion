@@ -30,6 +30,8 @@ export class Controls {
   private handFire = false;
   private handPress?: { bit: number; yaw: number; pitch: number };
   private lastHandFrame = -Infinity;
+  private lastHandCapture = -Infinity;
+  private handTimeout = HAND_FRAME_TIMEOUT_MS;
   onLockChange: (locked: boolean) => void = () => {};
   onLockError: () => void = () => {};
   private lockRequest = 0;
@@ -119,12 +121,20 @@ export class Controls {
     if (!this.handMode) return;
     if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
-    if (!Number.isFinite(capturedAt) || now - capturedAt > HAND_FRAME_TIMEOUT_MS) { this.resetHand(); return; }
-    this.lastHandFrame = capturedAt;
+    const latency = now - capturedAt;
+    if (!Number.isFinite(latency) || latency < 0 || latency > 350 || capturedAt <= this.lastHandCapture) {
+      this.resetHand();
+      return;
+    }
+    // Inference is single-flight. Its latency predicts the earliest arrival of the next result.
+    // Expire holds from receipt, while separately rejecting old or duplicated captures above.
+    this.handTimeout = Math.min(400, Math.max(HAND_FRAME_TIMEOUT_MS, latency * 1.4 + 45));
+    this.lastHandCapture = capturedAt;
+    this.lastHandFrame = now;
     if (this.handMode === 'aim') {
-      this.handAim.update(points, capturedAt, imageAspect, world);
+      this.handAim.update(points, now, imageAspect, world, this.handTimeout);
       this.sampleHandAim(now);
-    } else if (this.handAbility.update(points, capturedAt, imageAspect, world)) {
+    } else if (this.handAbility.update(points, capturedAt, imageAspect, world, this.handTimeout)) {
       this.pressHand('shield', BTN.SHIELD);
     }
   }
@@ -134,7 +144,7 @@ export class Controls {
     if (bit === BTN.FIRE) this.firePressedAt = performance.now();
   }
   private sampleHandAim(now: number) {
-    const hand = this.handAim.sample(now);
+    const hand = this.handAim.sample(now, this.handTimeout);
     if (!hand.tracking) { this.handPress = undefined; this.handFire = false; return; }
     const scale = this.settings.value.sensitivity * this.lookScale;
     this.yaw += hand.yaw * scale;
@@ -165,7 +175,7 @@ export class Controls {
     const mx = Number(down('right')) - Number(down('left'));
     if (this.handMode && this.lastHandFrame !== -Infinity) {
       const now = performance.now();
-      if (!this.locked || document.hidden || !document.hasFocus() || now - this.lastHandFrame > HAND_FRAME_TIMEOUT_MS) this.resetHand();
+      if (!this.locked || document.hidden || !document.hasFocus() || now - this.lastHandFrame > this.handTimeout) this.resetHand();
       else if (this.handMode === 'aim') this.sampleHandAim(now);
     }
     let buttons = this.latched | (this.handPress?.bit ?? 0);

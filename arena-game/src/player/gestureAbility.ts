@@ -44,9 +44,9 @@ export class GestureAbility {
   }
 
   /** Returns true on one cast edge. Present a relaxed hand before each open-palm cast. */
-  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly {x: number; y: number; z: number}[]): boolean {
+  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly {x: number; y: number; z: number}[], maxGap = MAX_FRAME_GAP_MS): boolean {
     if (!Number.isFinite(capturedAtMs) || capturedAtMs <= this.lastFrame) return false;
-    if (capturedAtMs - this.lastFrame > MAX_FRAME_GAP_MS) this.reset();
+    if (capturedAtMs - this.lastFrame > maxGap) this.reset();
     this.lastFrame = capturedAtMs;
     if (points?.length !== 21 || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) {
       this.armed = false;

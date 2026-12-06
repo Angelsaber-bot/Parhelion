@@ -99,3 +99,30 @@ it('casts an open-palm skill through the existing shield input, preserves its pr
   frame(490, hand(.45, 'open'));
   expect(controls.sample().buttons).toBe(0);
 });
+
+it('delivers a pinch under sustained 210 ms inference and clears fire on loss or a stall', () => {
+  const { controls, frame, time } = browser();
+  frame(210, hand(.5, 'open'), 0);
+  frame(440, hand(.46, 'pinch'), 230);
+  expect(controls.sample()).toMatchObject({ buttons: BTN.FIRE, pressed: BTN.FIRE });
+  time(650);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  frame(670, null, 460);
+  expect(controls.sample().buttons).toBe(0);
+  frame(900, hand(.5, 'open'), 690);
+  frame(1130, hand(.5, 'pinch'), 920);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  time(1531);
+  expect(controls.sample().buttons).toBe(0);
+  frame(1700, hand(.46, 'pinch'), 1200);
+  expect(controls.sample().buttons).toBe(0);
+});
+
+it('recognizes a single held palm cast when inference takes 200 ms per frame', () => {
+  const { controls, frame } = browser('ability');
+  for (const t of [200,420]) frame(t, hand(.5,'relaxed'), t - 200);
+  for (const t of [640,860,1080]) frame(t, hand(.5,'open'), t - 200);
+  expect(controls.sample().pressed).toBe(BTN.SHIELD);
+  frame(1300, hand(.5,'open'), 1100);
+  expect(controls.sample().buttons).toBe(0);
+});

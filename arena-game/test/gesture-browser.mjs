@@ -180,6 +180,9 @@ try {
     const age = observed.map(frame => frame.age).sort((a,b) => a-b);
     console.log(entry.mode + ' tilted/dimmed photo: ' + hits + '/10 tracked, median capture-to-result ' + Math.round(age[5]) + ' ms');
     assert.ok(hits >= 8, 'Recognition must stay on the transformed photo across frames');
+    const usable = observed.filter(frame => frame.tracked && frame.age <= 350).length;
+    console.log(entry.mode + ': ' + usable + '/10 frames within the combat input age limit');
+    assert.ok(usable >= 8, 'Most tracked frames must arrive in time to control the game');
     if (entry.mode === 'aim') {
       await panel.getByRole('button', { name: 'Calibrate pinch' }).click();
       await panel.getByRole('button', { name: 'Cancel calibration' }).click();
