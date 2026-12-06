@@ -49,6 +49,22 @@ describe('camera combat aim', () => {
     expect(aim.sample(150).firePressed).toBe(false);
   });
 
+  it('holds through small separation jitter, releases on a shallow V and fires again when joined', () => {
+    const aim = new GestureAim();
+    const observe = (gap: number, time: number) => {
+      aim.update(hand(.5, .5, gap), time);
+      return aim.sample(time);
+    };
+    observe(.65, 0);
+    expect(observe(.29, 30)).toMatchObject({ fireHeld: true, firePressed: true });
+    for (const [gap, time] of [[.39, 60], [.36, 90], [.42, 120]]) {
+      expect(observe(gap, time)).toMatchObject({ fireHeld: true, firePressed: false });
+    }
+    expect(observe(.455, 150)).toMatchObject({ fireHeld: false, firePressed: false });
+    expect(observe(.40, 180)).toMatchObject({ fireHeld: false, firePressed: false });
+    expect(observe(.28, 210)).toMatchObject({ fireHeld: true, firePressed: true });
+  });
+
   it('turns only while moving, even when the hand stays in a corner for many frames', () => {
     const aim = new GestureAim();
     aim.update(hand(), 0);
@@ -175,6 +191,16 @@ it('recognizes unequal finger lengths while keeping sideways separation and cros
   expect(aim.sample(120).firePressed).toBe(true);
 });
 
+it('uses metric depth to reject converging and nearly overlapped fingers in either hand orientation', () => {
+  const overlap = hand(.5, .5, -.04);
+  // The fingertips have only just passed each other; an image alone can look like joined fingers.
+  for (const sign of [-1, 1]) {
+    const world = overlap.map(p => ({ x: sign * (p.x - .5), y: (p.y - .5) / (4 / 3), z: 0 }));
+    expect(measureFingerGun(overlap, 4/3, world)?.fingersReady).toBe(false);
+  }
+  expect(measureFingerGun(overlap, 4/3)?.fingersReady).toBe(true);
+});
+
 it('supports rotated hands at different sizes and aspect ratios and falls back from a collapsed world skeleton', () => {
   const collapsed = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
   for (const [aspect, scale, angle] of [[16 / 9, .55, -.7], [.75, 1.45, 1.4]]) {
@@ -217,6 +243,27 @@ it('calibrates only stable spread and joined two-finger poses', () => {
   for (let t = 1350; t <= 1700; t += 50) profile = read(.19, t);
   expect(profile?.close).toBeCloseTo(.3352);
   expect(profile?.release).toBeCloseTo(.5332);
+  expect(calibration.phase).toBe('idle');
+});
+
+it('calibrates a shallow V only when the joined pose gives a distinct smaller gap', () => {
+  const calibration = new FingerGunCalibration();
+  calibration.start();
+  const observe = (gap: number, start: number) => {
+    let profile;
+    for (let t = start; t <= start + 400; t += 50) {
+      profile = calibration.sample({ fingersReady: true, gap }, t);
+    }
+    return profile;
+  };
+  observe(.455, 0);
+  expect(calibration.phase).toBe('joined');
+  expect(observe(.39, 450)).toBeUndefined();
+  expect(calibration.phase).toBe('joined');
+  const profile = observe(.277, 900)!;
+  expect(profile.close).toBeGreaterThan(.277);
+  expect(profile.release).toBeGreaterThan(profile.close);
+  expect(profile.release).toBeLessThan(.455);
   expect(calibration.phase).toBe('idle');
 });
 

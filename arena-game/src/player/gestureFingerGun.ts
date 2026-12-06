@@ -1,11 +1,12 @@
 export interface HandPoint { x: number; y: number; z?: number }
 export interface FingerGunThresholds { close: number; release: number }
-export const DEFAULT_FINGER_GUN: FingerGunThresholds = { close: .37, release: .53 };
+export const DEFAULT_FINGER_GUN: FingerGunThresholds = { close: .37, release: .44 };
 interface FingerGunMeasurement { fingersReady: boolean; gap: number }
 type Vector = { x: number; y: number; z: number };
 const dot = (a: Vector, b: Vector) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean): FingerGunMeasurement | undefined {
+function measureHand(hand: readonly HandPoint[], aspect: number, space: 'image' | 'imageDepth' | 'world'): FingerGunMeasurement | undefined {
+  const depth = space !== 'image';
   if (hand.length !== 21 || !hand.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) && (!depth || Number.isFinite(p.z)))) return;
   const distance = (i: number, j: number) => {
     const a = hand[i], b = hand[j];
@@ -46,16 +47,24 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean)
   const lateral = Math.sqrt(Math.max(0, dot(tips, tips) - along * along));
   const gap = Math.hypot(lateral, Math.max(0, Math.abs(along) - .17));
   const knuckleWidth = Math.sqrt(Math.max(0, dot(knuckles, knuckles) - knuckleAlong * knuckleAlong));
-  // When resolvable, the tips should keep the same left-to-right order as their knuckles.
-  const crossed = knuckleWidth > .05 && dot(knuckles, tips) - knuckleAlong * along < -.08 * knuckleWidth;
-  return { fingersReady: fingersReady && !crossed, gap };
+  if (fingersReady && knuckleWidth > .05) {
+    // Compare the order of the fingertips along the hand's own width, invariant to mirroring.
+    const side = (v: Vector) => (dot(knuckles, v) - knuckleAlong * dot(v, axis)) / knuckleWidth;
+    const tipSide = side(tips);
+    if (tipSide < -.08) fingersReady = false;
+    // Crossed fingers sometimes overlap without swapping tip order. In metric 3D, also
+    // reject converging fingers whose distal joints and tips both lie on the same lateral line.
+    if (space === 'world' && tipSide <= .04 && side(displacement(7, 11)) <= .06 &&
+        dot(index, middle) < .97 * Math.sqrt(dot(index, index) * dot(middle, middle))) fingersReady = false;
+  }
+  return { fingersReady, gap };
 }
 
 export function measureFingerGun(points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
-  const spatial = world && measureHand(world, 1, true);
+  const spatial = world && measureHand(world, 1, 'world');
   if (spatial) return spatial;
   const scale = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
-  return measureHand(points, scale, points.every(p => p && Number.isFinite(p.z)));
+  return measureHand(points, scale, points.every(p => p && Number.isFinite(p.z)) ? 'imageDepth' : 'image');
 }
 
 const key = 'arena-camera-finger-gun-v2';
@@ -84,7 +93,7 @@ export class FingerGunCalibration {
     const previous = this.readings.at(-1);
     if (previous && (t <= previous.t || t - previous.t > 350)) this.readings = [];
     if (!hand?.fingersReady || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
-        (this.phase === 'spread' ? hand.gap < .5 : hand.gap > Math.min(.44, this.spread - .16))) {
+        (this.phase === 'spread' ? hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
       this.readings = [];
       return;
     }
