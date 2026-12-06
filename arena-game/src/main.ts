@@ -99,6 +99,7 @@ function stopGestureCamera() {
   cameraSession = undefined;
   previous?.abort();
   controls.setHandMode();
+  scene.resetCameraBudget();
   gestureUI.setStatus('off');
 }
 async function openGestureCamera(mode: 'aim' | 'ability') {
@@ -119,6 +120,8 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
     await startHandTracking((points, timestamp, aspect, world) => {
       if (cameraSession !== session) return;
       gotFrame = true;
+      if (game && !game.ended && !settingsPanel.open) scene.observeCameraLatency(performance.now() - timestamp);
+      else scene.resetCameraBudget();
       gestureUI.setStatus(points ? 'tracking' : 'searching');
       if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);
       if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect, world);

@@ -1,3 +1,4 @@
+import { CameraRenderBudget } from './cameraRenderBudget.ts';
 import {PLAYABLE_HERO_INDICES,abilityAllowsGunplay} from '../../shared/content.ts';
 import type {HeroEvent} from '../../shared/heroState.ts';
 import { HeroEffects, HeroHands } from './heroEffects.ts';
@@ -69,6 +70,21 @@ export const TEAM_COLOR: Record<Team, number> = { A: 0x4fd6e0, B: 0xf09a4a };
 export class ArenaScene {
   readonly renderer: THREE.WebGLRenderer;
   private anisotropy = 1;
+  private cameraBudget = new CameraRenderBudget();
+  private cameraFence: WebGLSync | null = null;
+
+  observeCameraLatency(age: number) {
+    if (this.cameraBudget.observe(age)) this.resize();
+  }
+
+  resetCameraBudget() {
+    if (this.cameraFence) {
+      const gl = this.renderer.getContext();
+      if ('deleteSync' in gl) gl.deleteSync(this.cameraFence);
+    }
+    this.cameraFence = null;
+    if (this.cameraBudget.reset()) this.resize();
+  }
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(78, 1, 0.15, 260);
   private vmScene = new THREE.Scene();
@@ -318,7 +334,7 @@ export class ArenaScene {
 
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.renderer.setPixelRatio(graphicsPixelRatio(this.quality,devicePixelRatio,w,h));
+    this.renderer.setPixelRatio(graphicsPixelRatio(this.quality,devicePixelRatio,w,h) * this.cameraBudget.scale);
     this.renderer.setSize(w, h);
     this.viewmodel.aspect=w/h;
     this.camera.aspect = this.vmCamera.aspect = w / h;
@@ -572,12 +588,23 @@ export class ArenaScene {
   render(showViewmodel: boolean) {
     if(typeof document!=='undefined'&&!worldRenderVisible(document)){this.telemetry?.pause();return;}
     const r = this.renderer;
+    const gl = this.cameraBudget.limited || this.cameraFence ? r.getContext() : null;
+    if (this.cameraFence && gl && 'clientWaitSync' in gl) {
+      if (this.cameraBudget.limited && gl.clientWaitSync(this.cameraFence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(this.cameraFence);
+      this.cameraFence = null;
+    }
+    if (this.cameraBudget.limited && !this.cameraBudget.allowDraw(performance.now())) return;
     r.clear();
     this.chapterEffects?.sync(this.camera, r.getDrawingBufferSize(this.bufferSize).y, this.scene.fog as THREE.Fog);
     if (this.composer && (this.quality === 'high' || this.smokeVolume?.enabled)) this.composer.render();
     else r.render(this.scene, this.camera);
     if (showViewmodel) {
       renderHeldWeapon(r,this.vmScene,this.vmCamera);
+    }
+    if (this.cameraBudget.limited && gl && 'fenceSync' in gl) {
+      this.cameraFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
     }
   }
 }

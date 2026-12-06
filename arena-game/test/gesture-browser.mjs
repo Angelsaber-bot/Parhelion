@@ -213,7 +213,7 @@ try {
   } catch (error) {
     const state = await page.evaluate(() => ({
       alive: window.arena.game.playerAlive, locked: window.arena.controls.locked, focus: document.hasFocus(),
-      mode: window.arena.controls.usingHandAim, lastFrames: window.cameraFixture.observed.slice(-12),
+      mode: window.arena.controls.usingHandAim, scale: window.arena.scene.renderer.getPixelRatio(), lastFrames: window.cameraFixture.observed.slice(-12),
     }));
     throw new Error('Live range aim did not move: ' + JSON.stringify(state), {cause: error});
   }
