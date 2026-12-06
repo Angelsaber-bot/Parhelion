@@ -10,6 +10,7 @@ actor sees exactly the observations the game computes. The learner trains:
   bots and earlier released policies.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -567,6 +568,22 @@ def practice_spawn_pair(specs, iteration, *, review_league=None, rng=None):
     specs[second] = {**shared, "team": "B"}
 
 
+def practice_incumbent_pair(specs, iteration, path):
+    """Play the published opponent from both sides, using two ordinary starts already in the batch."""
+    slots = [i for i, s in enumerate(specs) if not s["encounter"] and not s.get("spawnReview")
+             and not s.get("stationaryOpening") and s["layout"] in ("1v1", "2v2")]
+    if len(slots) < 2:
+        return 0
+    first, second = slots[:2]
+    # Reuse a fresh training draw. Test seeds and test outcomes are never consulted here.
+    shared = {**specs[first], "map": MAPS[iteration % len(MAPS)],
+              "layout": ("1v1", "2v2")[(iteration // len(MAPS)) % 2],
+              "opponent": {"kind": "model", "path": str(path)}, "opponentName": path.stem}
+    specs[first] = {**shared, "team": "A"}
+    specs[second] = {**shared, "team": "B"}
+    return 2
+
+
 def paired_specs(rng, pairs, seconds, opponent, name):
     """Mirrored pairs on every map, 1v1 and 2v2: each map, layout and seed is played once from each side."""
     specs = []
@@ -688,6 +705,62 @@ def route_regressions(candidate, live):
             if candidate[metric] is not None and live[metric] is not None and sign * (candidate[metric] - live[metric]) > limit]
 
 
+def compare_openings(campaigns, seeds, digests):
+    """Before sight at 16s: count starts with at least two actual paths separated by cover at equal progress."""
+    if len(seeds) != 2 or len(set(seeds)) != 2 or len(campaigns) != 2:
+        raise ValueError("Two distinct opening campaigns are required")
+    sides = {(map_id, side): [0, 0] for map_id in MAPS for side in ("A", "B")}
+    totals = []
+    for seed, policies in zip(seeds, campaigns):
+        counts = []
+        if len(policies) != 2:
+            raise ValueError("Missing candidate or live opening audit")
+        for index, (audit, digest) in enumerate(zip(policies, digests)):
+            if (audit["seed"] != seed or audit["digest"] != digest or audit["runsPerMapSide"] != 4
+                    or set(audit["byMap"]) != set(MAPS)):
+                raise ValueError("Opening audit does not match the policy, seed or maps")
+            total = 0
+            for (map_id, side), pair in sides.items():
+                row = audit["byMap"][map_id][side]["16"]
+                hits = row["fixturesWithPreSightFork"]
+                if row["fixtures"] != 4 or type(hits) is not int or not 0 <= hits <= 4:
+                    raise ValueError("Incomplete or invalid opening fixtures")
+                pair[index] += hits
+                total += hits
+            counts.append(total)
+        candidate, live = counts
+        fixtures = 4 * len(sides)
+        # An absolute floor on each campaign and no loss against the same starts of a stronger future incumbent.
+        minimum = max(math.ceil(2 * fixtures / 3), live)
+        totals.append(dict(seed=seed, candidate=candidate, live=live, fixtures=fixtures, minimum=minimum,
+                           passed=candidate >= minimum))
+    by_side = []
+    for (map_id, side), (candidate, live) in sides.items():
+        # At least half of eight starts on every side. Allow a two-start fluctuation from a stronger incumbent.
+        minimum = max(4, live - 2)
+        by_side.append(dict(map=map_id, side=side, candidate=candidate, live=live, fixtures=8,
+                            minimum=minimum, passed=candidate >= minimum))
+    return dict(candidateDigest=digests[0], liveDigest=digests[1], campaigns=totals, bySide=by_side,
+                passed=all(row["passed"] for row in totals + by_side))
+
+
+def confirm_openings(candidate, live, seed, report_path):
+    """Run only for otherwise promotable candidates, on two held-out campaigns with both weights as shipped."""
+    digests = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (candidate, live)]
+    seeds = [seed, seed ^ 0x4F1BBCDD]
+    campaigns = []
+    for campaign_seed in seeds:
+        reports = []
+        for role, path in (("candidate", candidate), ("live", live)):
+            dest = report_path.with_suffix(f".{role}-openings-{campaign_seed}.json")
+            with dest.open("w", encoding="utf-8") as out:
+                subprocess.run(["node", "--import", "tsx", "scripts/arena-rl/opening-path-audit.ts", str(path),
+                                "--runs", "4", "--seed", str(campaign_seed)], cwd=ROOT, stdout=out, check=True)
+            reports.append(json.loads(dest.read_text()))
+        campaigns.append(reports)
+    return compare_openings(campaigns, seeds, digests)
+
+
 def audit_regressions(candidate, live):
     """Behaviour metrics on which the candidate is worse than the live release by more than the allowed change."""
     return [metric for section, metric, sign, limit in AUDIT_LIMITS
@@ -789,6 +862,11 @@ def gate(args):
             for name in ("spawnSearchProgress", "closeMovingDamage", "closeStationaryDamage")
         }
         failed.extend(name for name, passed in report["spawnContactGates"].items() if not passed)
+    if not failed:
+        # Endpoint spread can come from walking the same corridor at a different speed.
+        report["openingGate"] = confirm_openings(candidate, live, args.seed % 2**31, Path(args.report))
+        if not report["openingGate"]["passed"]:
+            failed.append("openingForkCoverage")
     report.update(failed=failed, promote=not failed)
     report["minutes"] = round((time.time() - t0) / 60, 1)
     Path(args.report).write_text(json.dumps(report, indent=1))
@@ -797,6 +875,9 @@ def gate(args):
 
 # ---------------------------------------------------------------- training
 def train(args):
+    practice_opponent = Path(args.practice_opponent).resolve() if args.practice_opponent else None
+    if practice_opponent is not None and not practice_opponent.is_file():
+        raise ValueError(f"Practice opponent file is missing: {practice_opponent}")
     torch.manual_seed(args.seed)
     rng = random.Random(args.seed)
     torch.set_num_threads(args.threads)
@@ -952,7 +1033,9 @@ def train(args):
                         and (not args.spawn_review or spec.get("spawnReview"))):
                     spec["stationaryOpening"] = True
                     spec["spawnReview"] = True
+        practice_legs = practice_incumbent_pair(specs, iteration, practice_opponent) if practice_opponent else 0
         job["curriculum"] = {"matches": len(specs), "spawn": sum(not s["encounter"] for s in specs),
+                             "incumbentPracticeLegs": practice_legs,
                              "spawnReview": sum(bool(s.get("spawnReview")) for s in specs),
                              "waitingSpawn": sum(bool(s.get("stationaryOpening")) and not s["encounter"] for s in specs)}
         commands = [{"cmd": "collect", "policy": str(policy_path), "axisStd": job["std"], "matches": specs[w::args.workers],
@@ -1440,6 +1523,7 @@ def main():
     t.add_argument("--aim-std", type=float, default=.15)
     t.add_argument("--move-std", type=float, default=.4)
     t.add_argument("--opponent", action="append", default=[])
+    t.add_argument("--practice-opponent", help="a frozen policy for one mirrored pair of ordinary training starts per batch")
     t.add_argument("--eval-every", type=int, default=25)
     t.add_argument("--eval-matches", type=int, default=18)
     t.add_argument("--eval-seconds", type=int, default=120)

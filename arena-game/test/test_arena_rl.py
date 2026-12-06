@@ -28,6 +28,61 @@ class FakeWorker:
 
 
 class ArenaRlTest(unittest.TestCase):
+    def test_opening_confirmation_cannot_pool_away_one_bad_campaign_or_spawn_side(self):
+        seeds = [17, 101]
+        def audit(seed, digest, hits):
+            return {"seed": seed, "digest": digest, "runsPerMapSide": 4,
+                    "byMap": {map_id: {side: {"16": {"fixtures": 4, "fixturesWithFork": 4,
+                                                      "fixturesWithPreSightFork": hits}} for side in ("A", "B")}
+                              for map_id in rl.MAPS}}
+        campaigns = [[audit(seed, "candidate", 3), audit(seed, "live", 2)] for seed in seeds]
+        compare = lambda: rl.compare_openings(campaigns, seeds, ["candidate", "live"])
+        self.assertTrue(compare()["passed"])
+        for candidate, live in campaigns:
+            candidate["byMap"]["aster"]["A"]["16"]["fixturesWithPreSightFork"] = 1
+            live["byMap"]["aster"]["A"]["16"]["fixturesWithPreSightFork"] = 4
+        result = compare()
+        self.assertTrue(all(c["passed"] for c in result["campaigns"]))
+        weak, = [row for row in result["bySide"] if not row["passed"]]
+        self.assertEqual((weak["map"], weak["side"], weak["candidate"], weak["minimum"]), ("aster", "A", 2, 6))
+        self.assertFalse(result["passed"])
+        campaigns[0] = [audit(seeds[0], "candidate", 2), audit(seeds[0], "live", 1)]
+        campaigns[1] = [audit(seeds[1], "candidate", 4), audit(seeds[1], "live", 1)]
+        result = compare()
+        self.assertEqual([c["passed"] for c in result["campaigns"]], [False, True])
+        self.assertTrue(all(side["passed"] for side in result["bySide"]))
+        self.assertFalse(result["passed"])
+        campaigns[0] = [audit(seeds[0], "candidate", 3), audit(seeds[0], "live", 4)]
+        self.assertFalse(compare()["passed"])
+        with self.assertRaises(ValueError):
+            rl.compare_openings(campaigns, [17, 17], ["candidate", "live"])
+        campaigns[0][0]["digest"] = "different weights"
+        with self.assertRaises(ValueError):
+            compare()
+
+
+    def test_incumbent_practice_preserves_special_starts_and_covers_both_sides(self):
+        league = rl.League({}, 1.)
+        league.add("normal", {"kind": "scripted", "skill": "normal"})
+        covered = set()
+        for iteration in range(2 * len(rl.MAPS)):
+            rng = random.Random(iteration + 60000)
+            specs = rl.match_specs(rng, league, 21, 90, encounter=.1, smoke=.15, spawn_review=.25)
+            rl.practice_spawn_pair(specs, iteration, review_league=league, rng=rng)
+            previous = list(specs)
+            self.assertEqual(rl.practice_incumbent_pair(specs, iteration, BUNDLED), 2)
+            pair = [s for i, s in enumerate(specs) if s is not previous[i]]
+            self.assertEqual([s["team"] for s in pair], ["A", "B"])
+            self.assertEqual({**pair[0], "team": "B"}, pair[1])
+            self.assertEqual(pair[0]["opponent"], {"kind": "model", "path": str(BUNDLED)})
+            self.assertFalse(any(s["encounter"] or s.get("spawnReview") for s in pair))
+            self.assertTrue(all(specs[i] is s for i, s in enumerate(previous)
+                                if s["encounter"] or s.get("spawnReview") or s["layout"] == "1v2"))
+            covered.add((pair[0]["map"], pair[0]["layout"]))
+        self.assertEqual(len(covered), len(rl.MAPS) * 2)
+        too_few = [s for s in previous if s.get("spawnReview")]
+        self.assertEqual(rl.practice_incumbent_pair(too_few, 1, BUNDLED), 0)
+
     def test_spawn_review_reserves_ordinary_starts_without_changing_the_drawn_matches(self):
         league = rl.League({}, 0.)
         league.add("normal", {"kind": "scripted", "skill": "normal"})
@@ -117,7 +172,8 @@ class ArenaRlTest(unittest.TestCase):
 
     def test_exported_weights_load_back_exactly(self):
         actor, model = rl.load_export(BUNDLED)
-        again = actor.export(model["rulesVersion"], model["interval"], model.get("play"), digits=6, release=model.get("release"))
+        again = actor.export(model["rulesVersion"], model["interval"], model.get("play"), digits=6,
+                             release=model.get("release"), observe=model.get("observe"))
         self.assertEqual(json.loads(json.dumps(again)), json.loads(BUNDLED.read_text()))
         features = len(json.loads(BUNDLED.read_text())["embed"]["weight"][0])
         self.assertEqual(actor.shape, {"features": features, "context": 6, "width": 64, "heads": 4, "layers": 2, "ff": 128})

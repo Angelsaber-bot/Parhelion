@@ -129,9 +129,14 @@ def promote(args):
     report = json.loads(report_path.read_text())
     if not report.get("promote"):
         raise SystemExit("The candidate did not pass the gate")
+    body = Path(args.candidate).read_bytes()
+    opening = report.get("openingGate") or {}
+    if (opening.get("passed") is not True or opening.get("liveDigest") != args.expect
+            or opening.get("candidateDigest") != hashlib.sha256(body).hexdigest()):
+        raise SystemExit("Missing passing opening confirmation for this candidate and incumbent")
     headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json", "If-Match": f'"{args.expect}"'}
     try:
-        reply = json.loads(call("PUT", "/neural", Path(args.candidate).read_bytes(), headers))
+        reply = json.loads(call("PUT", "/neural", body, headers))
     except urllib.error.HTTPError as error:
         if error.code != 412:
             raise
@@ -165,15 +170,34 @@ def trim(path, keep):
         path.write_text("".join(lines[-keep:]))
 
 
+def stationary_search_deficits(campaign):
+    """Report sides that found fewer waiting opponents on equal numbers of eligible starts."""
+    deficits = []
+    for row in campaign.get("spawn", []):
+        candidate, live = row["candidate"], row["incumbent"]
+        trials = candidate.get("stationaryTrials")
+        found, baseline = candidate.get("stationaryFound"), live.get("stationaryFound")
+        if not trials or trials != live.get("stationaryTrials"):
+            continue
+        if found is not None and baseline is not None and found < baseline:
+            deficits.append((found - baseline, row["map"], row["side"], found, baseline, trials))
+    return ", ".join(f"{map_id} {side} {found}/{trials} vs {baseline}/{trials}"
+                     for _, map_id, side, found, baseline, trials in sorted(deficits))
+
+
 def spawn_search_summary(details):
-    """Describe the pooled campaign checks; per-map diagnostics do not decide promotion."""
+    """Describe pooled checks and stationary discoveries by map and side."""
     def value(number):
         return "unavailable" if number is None else f"{number:.6g}"
 
     lines = []
     for campaign in (details or {}).get("campaigns", []):
         comparison = campaign.get("spawnSummary", {}).get("comparison")
-        # Older artifacts contain only the overall gates. Keep them readable without fabricating diagnostics.
+        deficits = stationary_search_deficits(campaign)
+        if deficits:
+            lines.append(f"- Fewer stationary opponents found by the candidate on seed {campaign['seed']} "
+                         f"(candidate vs live): {deficits}")
+        # Some older artifacts have side results but no pooled comparison.
         if not comparison:
             continue
         failures = []
@@ -260,6 +284,16 @@ def record(args):
                          f"far enemy on screen: faced in 1.5 s {c.get('farFaced')} / {l.get('farFaced')}, "
                          f"fired in 2 s {c.get('farFired2s')} / {l.get('farFired2s')}"
                          + (f"; worse: {', '.join(routes['worse'])}" if routes["worse"] else ""))
+    if report and report.get("openingGate"):
+        opening = report["openingGate"]
+        for campaign in opening["campaigns"]:
+            lines.append(f"- Cover-separated openings before sight at 16 s, seed {campaign['seed']}: "
+                         f"{campaign['candidate']}/{campaign['fixtures']} starts, live {campaign['live']}, "
+                         f"minimum {campaign['minimum']}")
+        for row in opening["bySide"]:
+            if not row["passed"]:
+                lines.append(f"- Opening coverage {row['map']} {row['side']}: {row['candidate']}/{row['fixtures']} "
+                             f"starts, live {row['live']}, minimum {row['minimum']}")
     if report and report.get("spawnContactReport"):
         lines.extend(spawn_search_summary(read_json(out / Path(report["spawnContactReport"]).name)))
     if release.get("published"):

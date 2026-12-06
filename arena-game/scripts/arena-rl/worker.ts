@@ -1,6 +1,7 @@
 // Rollout and evaluation worker for tools/arena_rl.py. Reads one JSON command per stdin line and
 // answers with one JSON line. Trajectories are written as raw little-endian arrays next to `out`.
 import { writeFileSync } from 'node:fs';
+import { WaitingSearchTurn } from './waiting-search-turn.ts';
 import { createInterface } from 'node:readline';
 import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
 import { distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
@@ -38,6 +39,7 @@ interface Seat {
   life: number; forkTrials: number; forkCredit: number;
   recall?: ReturnType<typeof respawnMemoryCredit>;
   openingDistance?: (me: PlayerState) => number;
+  waitingTurn?: (me: PlayerState, newLife: boolean) => number;
   searchOrigin: { x: number; z: number; tick: number } | null;
   pendingTurns: { tick: number; row: number; x: number; z: number; cost: number }[];
   /** Positions at recent decisions of this life, and the tick of the last noticed contact. */
@@ -84,6 +86,11 @@ function learningController(path: string, axisStd: number[], seat: Seat, seed: n
       seat.life = me.lifeId; seat.lifeStart = true; seat.potential = null; seat.lastPos = null;
       seat.searchOrigin = null; seat.pendingTurns.length = 0; seat.trail = []; seat.contactAt = match.tick; seat.lastYaw = null;
       seat.routeLeft = null; seat.routePlan = null; seat.lostSince = null; seat.lostEnemy = null; seat.refinds = 0;
+    }
+    if (seat.waitingTurn) {
+      // Observe before applying the new input so the earned turn belongs to the previous decision.
+      const gain = seat.waitingTurn(me, seat.lifeStart);
+      if (gain > 0) seat.rew[seat.rew.length - 1] += .15 * rewards.kill * gain;
     }
     if (seat.recall) {
       const gain = seat.recall.step(match.tick, me, obsRow, obsRow[MEMORY_RECENCY] > 0);
@@ -411,6 +418,15 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
   const sightlineDistance = sightline?.distance;
   const waitingDistance = waiting && !sightline && !spec.ledge && !spec.encounter && !spec.smoke && !spec.loadout
     ? waitingSightlineField(m, waiting.state) : undefined;
+  if (waitingDistance && waiting && pilot) {
+    let turn = new WaitingSearchTurn();
+    pilot.waitingTurn = (me, newLife) => {
+      if (newLife) turn = new WaitingSearchTurn();
+      const target = waiting.state;
+      const clear = m.heroes.visible([me.x, me.y + playerEye(m.map, me), me.z], [target.x, target.y + 1.1, target.z]);
+      return turn.step(me.yaw, clear ? Math.atan2(me.x - target.x, me.z - target.z) : undefined);
+    };
+  }
   let lastWaitingDistance: number | undefined;
   let noticedWhileWaiting = false;
   if (pilot && !spec.ledge && !spec.encounter) pilot.openingDistance = sightlineDistance;
@@ -533,7 +549,10 @@ function play(spec: MatchSpec, policy: { path: string; axisStd: number[] } | nul
         pilot.rew[pilot.rew.length - 2] += .15 * rewards.kill;
       }
       if (noticed || stats[other].taken > 0 || stationaryOpeningTicks >= waitLimit) {
-        if (pilot) pilot.openingDistance = undefined;
+        if (pilot) {
+          pilot.openingDistance = undefined;
+          pilot.waitingTurn = undefined;
+        }
         waiting.controller = rivalController;
       }
     }

@@ -85,7 +85,7 @@ jobs:
             --encounter .5 --encounter-floor .0625 --loadout .04 --weapon .4 --smoke .15 --approach-floor .3
             --spin .05 --loop .03 --wall .015 --idle .003 --kill 1 --death .6 --dealt .004 --taken .0015
             --iterations 100000000 --horizon 900 --snapshot-every 25 --eval-every 0 --save-every 5
-            --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE")
+            --budget-minutes "$MINUTES" --seed "$GITHUB_RUN_ID" --opponent "$LIVE" --practice-opponent "$LIVE")
           # Opening routes drawn per match, the last sighting remembered across deaths, and shaping toward where a lost
           # enemy was last seen (docs: 开局路线和本局记忆). Candidates carry the options in their `observe` field.
           # --route pays each metre walked along a drawn non-shortest lane and is never handed back, so following the

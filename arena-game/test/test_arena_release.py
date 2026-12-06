@@ -1,9 +1,12 @@
 import contextlib
 import importlib.util
 import io
+import hashlib
+import os
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -28,6 +31,23 @@ class SpawnSearchSummaryTest(unittest.TestCase):
         self.assertIn("stationaryFound: candidate 0, required >= 0 and discovery rate > 0, live 1", line)
         self.assertNotIn("reachMeters", line)
 
+    def test_promotion_checks_the_exact_pair_of_opening_weights_before_upload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "out").mkdir()
+            candidate = state / "out/candidate.json"
+            candidate.write_bytes(b"candidate bytes")
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            args = SimpleNamespace(state=state, candidate=candidate, expect="live digest")
+            with patch.dict(os.environ, ARENA_NEURAL_CORPUS_TOKEN="test"), patch.object(release, "call") as call:
+                for confirmation in [None, {"passed": False},
+                                     {"passed": True, "candidateDigest": "different", "liveDigest": args.expect},
+                                     {"passed": True, "candidateDigest": digest, "liveDigest": "previous"}]:
+                    (state / "out/gate.json").write_text(json.dumps({"promote": True, "openingGate": confirmation}))
+                    with self.assertRaisesRegex(SystemExit, "opening confirmation"):
+                        release.promote(args)
+                call.assert_not_called()
+
     def test_invalid_coverage_is_described_without_formatting_null_as_number(self):
         details = {"campaigns": [{"seed": 17, "spawnSummary": {"comparison": {"checks": {
             "waitingTrials": {"candidate": 0, "incumbent": 90, "minimumExclusive": 0, "mustMatch": True, "passed": False},
@@ -40,6 +60,26 @@ class SpawnSearchSummaryTest(unittest.TestCase):
     def test_old_artifacts_and_missing_details_are_compatible(self):
         self.assertEqual(release.spawn_search_summary(None), [])
         self.assertEqual(release.spawn_search_summary({"campaigns": [{"seed": 1, "gates": {"spawnSearchProgress": False}}]}), [])
+
+    def test_stationary_deficits_are_sorted_and_require_matching_coverage(self):
+        def side(map_id, team, candidate, incumbent, candidate_trials=5, live_trials=5):
+            return {"map": map_id, "side": team,
+                    "candidate": {"stationaryFound": candidate, "stationaryTrials": candidate_trials},
+                    "incumbent": {"stationaryFound": incumbent, "stationaryTrials": live_trials}}
+
+        sides = [side("sakura", "A", 4, 5), side("homeward", "B", 0, 3), side("sakura", "B", 5, 4),
+                 side("aster", "B", 3, 3), side("camlann", "B", 0, 2, 2, 5), side("orleans", "A", None, 4)]
+        legacy = {"seed": 31, "spawn": sides}
+        modern = {"seed": 32, "spawn": sides[:1], "spawnSummary": {"comparison": {"checks": {
+            "stationaryFound": {"passed": True},
+        }}}}
+        lines = release.spawn_search_summary({"campaigns": [legacy, modern]})
+        self.assertEqual(lines, [
+            "- Fewer stationary opponents found by the candidate on seed 31 (candidate vs live): "
+            "homeward B 0/5 vs 3/5, sakura A 4/5 vs 5/5",
+            "- Fewer stationary opponents found by the candidate on seed 32 (candidate vs live): sakura A 4/5 vs 5/5",
+            "- Spawn search campaign 32: all checks passed",
+        ])
 
     def test_record_reads_each_campaign_and_keeps_original_promotion_outcome(self):
         with tempfile.TemporaryDirectory() as directory:
