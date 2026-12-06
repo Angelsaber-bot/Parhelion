@@ -33,7 +33,7 @@ export class GestureAim {
   }
 
   /** Timestamps use the same monotonic clock as sample(). Each observed loss releases fire. */
-  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3) {
+  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[]) {
     if (!Number.isFinite(capturedAtMs) || capturedAtMs < this.lastFrame) return;
     if (capturedAtMs - this.lastFrame > HAND_FRAME_TIMEOUT_MS) this.reset();
     this.integrate(capturedAtMs);
@@ -68,7 +68,13 @@ export class GestureAim {
       this.palm = { x: nextX, y: nextY };
     }
 
-    const pinch = distance(points[4], points[8]) / palmSize;
+    let pinch = distance(points[4], points[8]) / palmSize;
+    if (world?.length === 21) {
+      const dist = (i: number, j: number) => Math.hypot(world[i].x - world[j].x, world[i].y - world[j].y, world[i].z - world[j].z);
+      const span = Math.max(dist(5, 17), .75 * dist(0, 9));
+      const spatial = dist(4, 8) / span;
+      if (span > .015 && Number.isFinite(spatial)) pinch = spatial;
+    }
     if (pinch >= .47) {
       this.armed = true;
       this.held = false;

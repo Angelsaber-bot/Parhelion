@@ -116,14 +116,14 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
     if (session.signal.aborted) return;
     controls.setHandMode(mode);
     let gotFrame = false;
-    await startHandTracking((points, timestamp, aspect) => {
+    await startHandTracking((points, timestamp, aspect, world) => {
       if (cameraSession !== session) return;
       gotFrame = true;
       gestureUI.setStatus(points ? 'tracking' : 'searching');
-      if (settingsPanel.open) gestureUI.setPalm(points ? points[9] : null);
-      if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect);
+      if (settingsPanel.open) gestureUI.setHand(points, aspect);
+      if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect, world);
       else controls.handFrame(null, timestamp);
-    }, fail, session.signal, mode === 'aim' ? 'Right' : 'Left');
+    }, fail, session.signal, mode === 'aim' ? 'Right' : 'Left', gestureUI.showPreview);
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }

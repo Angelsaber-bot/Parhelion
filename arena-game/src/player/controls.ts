@@ -112,16 +112,16 @@ export class Controls {
     this.handPress = undefined;
     this.lastHandFrame = -Infinity;
   }
-  handFrame(points: readonly { x: number; y: number }[] | null, capturedAt: number, imageAspect?: number) {
+  handFrame(points: readonly { x: number; y: number }[] | null, capturedAt: number, imageAspect?: number, world?: readonly {x: number; y: number; z: number}[]) {
     if (!this.handMode) return;
     if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
     if (!Number.isFinite(capturedAt) || now - capturedAt > HAND_FRAME_TIMEOUT_MS) { this.resetHand(); return; }
     this.lastHandFrame = capturedAt;
     if (this.handMode === 'aim') {
-      this.handAim.update(points, capturedAt, imageAspect);
+      this.handAim.update(points, capturedAt, imageAspect, world);
       this.sampleHandAim(now);
-    } else if (this.handAbility.update(points, capturedAt, imageAspect)) {
+    } else if (this.handAbility.update(points, capturedAt, imageAspect, world)) {
       this.pressHand('shield', BTN.SHIELD);
     }
   }

@@ -62,7 +62,7 @@
 
 .gesture-frame {
   position: relative;
-  flex: 0 0 104px;
+  flex: 0 0 min(42%, 180px);
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 3px;
@@ -70,31 +70,18 @@
   background: #0b1d20;
 }
 
-.gesture-frame::before,
-.gesture-palm {
+.gesture-frame video,
+.gesture-frame canvas {
   position: absolute;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.gesture-frame::before {
-  content: '';
-  top: 50%;
-  left: 50%;
-  width: 21px;
-  height: 21px;
-  border: 1px dashed #b4c2b8;
-}
+.gesture-frame video { transform: scaleX(-1); }
 
-.gesture-palm {
-  width: 8px;
-  height: 8px;
-  background: #8ae8ce;
-  box-shadow: 0 0 0 2px #0b1d20;
-}
-
-.gesture-guide[hidden],
-.gesture-palm[hidden] { display: none; }
+.gesture-guide[hidden] { display: none; }
 
 .gesture-hud {
   position: absolute;

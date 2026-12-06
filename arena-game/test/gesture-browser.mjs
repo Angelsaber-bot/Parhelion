@@ -54,7 +54,7 @@ try {
     localStorage.setItem('parhelion-language-v1', 'en');
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -75,6 +75,13 @@ try {
         if (camera.input === 'mirrored') {
           draw.translate(canvas.width, 0);
           draw.scale(-1, 1);
+        }
+        if (camera.tilted) {
+          draw.translate(canvas.width / 2, canvas.height / 2);
+          draw.rotate(.22);
+          draw.scale(.84, .84);
+          draw.translate(-canvas.width / 2, -canvas.height / 2);
+          draw.filter = 'brightness(78%)';
         }
         draw.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
         draw.restore();
@@ -152,9 +159,14 @@ try {
     await waitStatus('tracking');
     await page.evaluate(() => { window.cameraFixture.input = 'blank'; });
     await waitStatus('searching');
+    await page.evaluate(input => { window.cameraFixture.tilted = true; window.cameraFixture.input = input; }, entry.photo);
+    await waitStatus('tracking');
+    assert.equal(await panel.locator('.gesture-frame video').isVisible(), true);
+    await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });
     await toggle.click();
     await waitStatus('off');
     await assertStopped();
+    assert.equal(await panel.locator('video').count(), 0);
     console.log(`PASS: ${entry.mode} loaded local tracking, detected a photographed hand, lost it on an empty frame and released the camera`);
   }
   const constraints = await page.evaluate(() => window.cameraFixture.requests);

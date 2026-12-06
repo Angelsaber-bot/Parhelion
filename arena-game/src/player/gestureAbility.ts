@@ -1,4 +1,4 @@
-interface HandPoint { x: number; y: number }
+interface HandPoint { x: number; y: number; z?: number }
 type Pose = 'open' | 'relaxed' | 'other';
 
 const MAX_FRAME_GAP_MS = 180;
@@ -8,7 +8,7 @@ const OPEN_MS = 300;
 /** The tracker supplies the left hand in normalized, unmirrored image coordinates. */
 function palmPose(points: readonly HandPoint[], aspect: number): Pose {
   // Distances in image-width units keep angles consistent on wide and tall video.
-  const distance = (a: HandPoint, b: HandPoint) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect);
+  const distance = (a: HandPoint, b: HandPoint) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect, (a.z ?? 0) - (b.z ?? 0));
   const wrist = points[0], middle = points[9];
   const length = distance(wrist, middle), width = distance(points[5], points[17]);
   if (length < .025 || width < .35 * length) return 'other';
@@ -21,7 +21,8 @@ function palmPose(points: readonly HandPoint[], aspect: number): Pose {
     // A folded fingertip can project almost directly onto the middle joint.
     const reach = (distance(wrist, tip) - distance(wrist, joint)) / length;
     const dot = (joint.x - knuckle.x) * (tip.x - joint.x)
-      + (joint.y - knuckle.y) * (tip.y - joint.y) / (aspect * aspect);
+      + (joint.y - knuckle.y) * (tip.y - joint.y) / (aspect * aspect)
+      + ((joint.z ?? 0) - (knuckle.z ?? 0)) * ((tip.z ?? 0) - (joint.z ?? 0));
     const alignment = far > .015 * length ? dot / (near * far) : 0;
     if (alignment > .65 && reach > .17) extended++;
     else if (reach < .05 || alignment < .15) folded++;
@@ -43,7 +44,7 @@ export class GestureAbility {
   }
 
   /** Returns true on one cast edge. Present a relaxed hand before each open-palm cast. */
-  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3): boolean {
+  update(points: readonly HandPoint[] | null, capturedAtMs: number, imageAspect = 4 / 3, world?: readonly {x: number; y: number; z: number}[]): boolean {
     if (!Number.isFinite(capturedAtMs) || capturedAtMs <= this.lastFrame) return false;
     if (capturedAtMs - this.lastFrame > MAX_FRAME_GAP_MS) this.reset();
     this.lastFrame = capturedAtMs;
@@ -52,7 +53,8 @@ export class GestureAbility {
       this.pose = 'other';
       return false;
     }
-    const pose = palmPose(points, Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3);
+    const spatial = world?.length === 21 && world.every(p => Number.isFinite(p.x + p.y + p.z));
+    const pose = spatial ? palmPose(world, 1) : palmPose(points.map(({x, y}) => ({x, y})), Number.isFinite(imageAspect) && imageAspect > 0 ? imageAspect : 4 / 3);
     if (pose !== this.pose) {
       this.pose = pose;
       this.poseSince = capturedAtMs;

@@ -87,3 +87,16 @@ describe('camera combat aim', () => {
     expect(aim.sample(332)).toEqual(idle);
   });
 });
+
+it('distinguishes overlapping fingertips from contact using measured 3D landmarks', () => {
+  const aim = new GestureAim();
+  const projected = hand(.5, .5, .04);
+  const world = projected.map(p => ({ ...p, z: 0 }));
+  world[8].z = .065;
+  aim.update(projected, 0, 1, world);
+  aim.update(projected, 50, 1, world);
+  expect(aim.sample(50).fireHeld).toBe(false);
+  world[8].z = .009;
+  aim.update(projected, 100, 1, world);
+  expect(aim.sample(100)).toMatchObject({ firePressed: true, fireHeld: true });
+});

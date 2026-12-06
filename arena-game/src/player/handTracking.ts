@@ -1,7 +1,7 @@
-type FrameHandler = (points: {x: number; y: number}[] | null, timestamp: number, aspect: number) => void;
+type FrameHandler = (points: {x: number; y: number}[] | null, timestamp: number, aspect: number, world?: {x: number; y: number; z: number}[]) => void;
 
 export async function startHandTracking(
-  onFrame: FrameHandler, onError: (error: Error) => void, signal: AbortSignal, hand: 'Left' | 'Right',
+  onFrame: FrameHandler, onError: (error: Error) => void, signal: AbortSignal, hand: 'Left' | 'Right', showPreview: (video: HTMLVideoElement) => void,
 ) {
   if (!navigator.mediaDevices?.getUserMedia || typeof createImageBitmap !== 'function') {
     throw new DOMException('Camera tracking is unavailable', 'unsupported');
@@ -26,6 +26,7 @@ export async function startHandTracking(
     stream.getTracks().forEach(track => track.stop());
     video.pause();
     video.srcObject = null;
+    video.remove();
     signal.removeEventListener('abort', stop);
   };
   if (signal.aborted) { stop(); return; }
@@ -53,6 +54,7 @@ export async function startHandTracking(
   };
   try {
     stream.getVideoTracks()[0]?.addEventListener('ended', () => fail(new DOMException('Camera disconnected', 'NotReadableError')), { once: true });
+    showPreview(video);
     video.srcObject = stream;
     await video.play();
     if (closed) return;
@@ -63,7 +65,7 @@ export async function startHandTracking(
       if (closed) return;
       clearTimeout(watchdog);
       if (data.type === 'error') { modelError(); return; }
-      if (data.type === 'frame') onFrame(data.points, data.timestamp, data.aspect);
+      if (data.type === 'frame') onFrame(data.points, data.timestamp, data.aspect, data.world);
       timer = window.setTimeout(capture, data.type === 'ready' ? 0 : 16);
     };
     watchdog = window.setTimeout(modelError, 60000);

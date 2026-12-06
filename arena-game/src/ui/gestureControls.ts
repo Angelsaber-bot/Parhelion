@@ -55,10 +55,13 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const frame = document.createElement('div');
   frame.className = 'gesture-frame';
   frame.setAttribute('aria-hidden', 'true');
-  const dot = document.createElement('span');
-  dot.className = 'gesture-palm';
-  dot.hidden = true;
-  frame.append(dot);
+  const skeleton = document.createElement('canvas');
+  skeleton.width = 260;
+  skeleton.height = 195;
+  frame.append(skeleton);
+  const pen = skeleton.getContext('2d');
+  const fingers = [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
+  const clearHand = () => pen?.clearRect(0, 0, skeleton.width, skeleton.height);
   const caption = document.createElement('figcaption');
   guide.append(frame, caption);
   panel.append(title, mode, toggle, instructions, privacy, guide, feedback);
@@ -118,8 +121,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     feedback.hidden = status === 'off';
     feedback.textContent = messages[status];
     guide.hidden = status !== 'searching' && status !== 'tracking';
-    if (status !== 'tracking') dot.hidden = true;
-    caption.textContent = bilingual('圆点跟随掌心。试着将它移到中央圆环。', 'The dot follows your palm. Move it into the center ring.');
+    if (status !== 'tracking') clearHand();
+    caption.textContent = bilingual('先单独举起操作手，确认指尖骨架跟随你的动作。', 'Raise just your control hand. Check that the fingertips follow your movements.');
     indicator.hidden = status === 'off';
     indicator.dataset.state = status;
     indicator.textContent = status === 'error' ? bilingual('手势已停止 · Esc 打开菜单', 'Gestures stopped · Esc for menu')
@@ -129,7 +132,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   };
   mode.onchange = render;
   toggle.onclick = () => onToggle(!active(), selected());
-  const clearDot = () => { dot.hidden = true; };
+  const clearDot = clearHand;
   dialog.addEventListener('close', clearDot);
   render();
   const unsubscribe = onLanguageChange(render);
@@ -140,15 +143,34 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       detail = reason;
       render();
     },
-    setPalm(point: {x: number; y: number} | null) {
-      if (guide.hidden || !dialog.hasAttribute('open')) return;
-      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-        if (!dot.hidden) dot.hidden = true;
-        return;
+    showPreview(video: HTMLVideoElement) {
+      video.setAttribute('aria-hidden', 'true');
+      frame.prepend(video);
+      video.addEventListener('loadedmetadata', () => {
+        if (video.videoHeight) frame.style.aspectRatio = String(video.videoWidth / video.videoHeight);
+      }, { once: true });
+    },
+    setHand(points: readonly {x: number; y: number}[] | null, aspect: number) {
+      if (guide.hidden || !dialog.hasAttribute('open') || !pen) return;
+      const height = Math.round(skeleton.width / aspect);
+      if (height > 0 && height < 2048 && skeleton.height !== height) skeleton.height = height;
+      frame.style.aspectRatio = String(skeleton.width / skeleton.height);
+      clearHand();
+      if (points?.length !== 21) return;
+      const xy = points.map(p => [(1 - p.x) * skeleton.width, p.y * skeleton.height]);
+      pen.strokeStyle = '#85e5d0';
+      pen.lineWidth = 2.5;
+      for (const finger of fingers) {
+        pen.beginPath();
+        finger.forEach((i, n) => n ? pen.lineTo(xy[i][0], xy[i][1]) : pen.moveTo(xy[i][0], xy[i][1]));
+        pen.stroke();
       }
-      dot.style.left = `${100 * (1 - Math.max(0, Math.min(1, point.x)))}%`;
-      dot.style.top = `${100 * Math.max(0, Math.min(1, point.y))}%`;
-      if (dot.hidden) dot.hidden = false;
+      pen.fillStyle = '#fff4ce';
+      for (const i of [4,8,12,16,20]) {
+        pen.beginPath();
+        pen.arc(xy[i][0], xy[i][1], 3.5, 0, Math.PI * 2);
+        pen.fill();
+      }
     },
     dispose() {
       dialog.removeEventListener('close', clearDot);

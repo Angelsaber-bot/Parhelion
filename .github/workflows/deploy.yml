@@ -108,7 +108,7 @@ jobs:
         working-directory: arena-game
         timeout-minutes: 4
         run: |
-          npm test -- --maxWorkers=2 test/gesture-aim.test.ts test/gesture-ability.test.ts test/gesture-controls.test.ts
+          npm test -- --maxWorkers=2 test/gesture-aim.test.ts test/gesture-ability.test.ts test/gesture-controls.test.ts test/hand-association.test.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
             CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/gesture-browser.mjs
       - name: Check the build points at the public Arena server
