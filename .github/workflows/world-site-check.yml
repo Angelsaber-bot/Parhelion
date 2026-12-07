@@ -26,6 +26,8 @@ jobs:
         if: '!cancelled()'
         working-directory: world
         run: node --import tsx --test validation/{arena-training-panel,boot-failure,boss-replay-view,narrative-panel,quest-journal,i18n}.test.ts
+      - name: Build site and launcher
+        run: npm run build --prefix site
       - name: Site tests
         if: '!cancelled()'
         run: npm test --prefix site
