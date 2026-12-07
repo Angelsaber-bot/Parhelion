@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { normalizePeerCode, peerInviteUrl, peerSignalUrl, validPeerInvite } from '../shared/peerInvite.ts';
+import { normalizePeerCode, createPeerInvite, directPeerInvite, PEER_CODE_IN_USE, peerInviteUrl, peerSignalUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { PEER_ROOM_LIFETIME_MS, PeerCodeDirectory } from '../worker/peerCodes.ts';
 import worker, { Lobby, WorldRoomDO } from '../worker/index.ts';
 
@@ -135,4 +135,56 @@ describe('six-digit private room codes', () => {
       expect((await connect(replacement.packets[0].code, 'guest')).packets[0].kind).toBe('error');
     } finally { vi.restoreAllMocks(); db.close(); }
   });
+});
+
+it('routes v3 guest-first, long and short joins directly, isolating colliding invitations', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('WebSocketPair', class {
+    constructor() {
+      this[0] = { packets: [], close: () => this[1].dispatchEvent(new Event('close')) };
+      this[1] = Object.assign(new EventTarget(), {
+        accept() {}, send: text => this[0].packets.push(JSON.parse(text)), close() {},
+      });
+    }
+  });
+  vi.stubGlobal('Response', class { constructor(_, init) { Object.assign(this, init); } });
+  const rooms = new Map();
+  // Only the named room may participate; an attempted directory access fails this test.
+  const env = { WORLD: { idFromName: name => name, get: name => {
+    if (!rooms.has(name)) rooms.set(name, new WorldRoomDO({}, env));
+    return rooms.get(name);
+  } } };
+  const connect = async (token, host) => (await worker.fetch(
+    new Request(peerSignalUrl(token, host), { headers: { Upgrade: 'websocket' } }), env)).webSocket;
+  expect(directPeerInvite(createPeerInvite())).toBe(true);
+  const first = 'a3eac0de00000001' + 'a'.repeat(16), collision = 'a3eac0de00000001' + 'b'.repeat(16);
+  const number = '000001';
+  expect((await connect(number, false)).packets[0].kind).toBe('error');
+  expect((await connect(number, true)).packets[0].kind).toBe('error');
+  // A previously distributed browser joining the new tagged long link reaches this same room.
+  const oldGuest = peerSignalUrl(first, false);
+  oldGuest.searchParams.set('v', '2');
+  const early = (await worker.fetch(new Request(oldGuest, { headers: { Upgrade: 'websocket' } }), env)).webSocket;
+  expect(early.packets[0].kind).toBe('waiting');
+  expect((await connect(collision, true)).packets[0].message).toBe(PEER_CODE_IN_USE);
+  expect((await connect(collision, false)).packets[0].message).toBe(PEER_CODE_IN_USE);
+  const host = await connect(first, true);
+  expect(host.packets[0]).toMatchObject({ kind: 'ready', code: number });
+  const id = host.packets[0].id;
+  expect(early.packets.at(-1)).toMatchObject({ kind: 'ready', host: id });
+  early.close();
+  expect((await connect(collision, true)).packets[0].message).toBe(PEER_CODE_IN_USE);
+  expect((await connect(collision, false)).packets[0].message).toBe(PEER_CODE_IN_USE);
+  expect((await connect(number, false)).packets[0]).toMatchObject({ kind: 'ready', host: id });
+  host.close();
+  expect((await connect(number, false)).packets[0].kind).toBe('error');
+  const abandoned = await connect(first, false);
+  expect(abandoned.packets[0].kind).toBe('waiting');
+  await vi.advanceTimersByTimeAsync(90_001);
+  expect(abandoned.packets.at(-1).kind).toBe('error');
+  const next = await connect(collision, true);
+  expect(next.packets[0]).toMatchObject({ kind: 'ready', code: number });
+  expect(next.packets[0].id).not.toBe(id);
+  expect((await connect(first, false)).packets[0].message).toBe(PEER_CODE_IN_USE);
+  expect([...rooms.keys()]).toEqual(['arena-p2p-v3:' + number]);
 });

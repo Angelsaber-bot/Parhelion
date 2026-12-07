@@ -1,7 +1,6 @@
 // Run from arena-game: PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node test/peer-browser.mjs
 // CHROMIUM_EXECUTABLE can select an installed Chromium. The default Worker runs locally.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { unstable_dev } from 'wrangler';
@@ -9,7 +8,9 @@ import { unstable_dev } from 'wrangler';
 const arena = fileURLToPath(new URL('../', import.meta.url));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const bundle = await build({
-  absWorkingDir: arena, entryPoints: ['src/network/peerSession.ts'], bundle: true,
+  absWorkingDir: arena, bundle: true,
+  stdin: { resolveDir: arena, contents: `export { joinPeerRoom } from './src/network/peerSession.ts';
+    export { createPeerInvite } from './shared/peerInvite.ts';` },
   globalName: 'PeerClient', format: 'iife', platform: 'browser', write: false,
 });
 const browser = await chromium.launch({
@@ -109,7 +110,7 @@ async function match(signalOrigin, blocked) {
   const host = await openClient(signalOrigin, blocked);
   const guest = await openClient(signalOrigin, blocked);
   try {
-    const invite = randomUUID().replaceAll('-', '');
+    const invite = await host.evaluate(() => PeerClient.createPeerInvite());
     const hostId = await join(host, invite, true);
     const code = await host.evaluate(() => session.peerRoomCode);
     assert.match(code, /^\d{6}$/, 'The host must receive a six-digit code it can share');

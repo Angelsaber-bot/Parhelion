@@ -14,7 +14,7 @@ import { TEAM_CAPACITY, TICK_HZ, validateLoadout, validateUtility } from '../sha
 import { LAYOUTS, ROOM_CODE_IN_USE, ROOM_NOT_OPEN, RULES_VERSION, RULES_MISMATCH, normalizeRoomCode, type JoinOptions, type RoomPlacement } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
-import { normalizePeerCode, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
+import { normalizePeerCode, directPeerInvite, peerRoomCode, PEER_CODE_IN_USE, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
 import { INACTIVE_PEER_CODE, PEER_ROOM_LIFETIME_MS, PeerCodeDirectory, randomCode } from './peerCodes.ts';
 import { PeerSignaling } from './peerSignaling.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
@@ -145,11 +145,15 @@ export default {
     if (url.pathname === PEER_SIGNAL_PATH) {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
       const invite = url.searchParams.get('invite'), seat = url.searchParams.get('seat'), version = url.searchParams.get('v');
-      if (!validPeerInvite(invite) || (version !== '1' && version !== PEER_SIGNAL_VERSION) ||
+      if (!validPeerInvite(invite) || (version !== '1' && version !== '2' && version !== PEER_SIGNAL_VERSION) ||
           (seat !== 'host' && seat !== 'guest')) return new Response('invalid direct room', { status: 400 });
       const code = normalizePeerCode(invite);
+      if (directPeerInvite(invite) || (code && version === PEER_SIGNAL_VERSION)) {
+        if (code && seat === 'host') return rejectedPeerSocket(INACTIVE_PEER_CODE);
+        return env.WORLD.get(env.WORLD.idFromName('arena-p2p-v3:' + peerRoomCode(invite))).fetch(req);
+      }
       if (code) {
-        if (seat !== 'guest' || version !== PEER_SIGNAL_VERSION) return rejectedPeerSocket(INACTIVE_PEER_CODE);
+        if (seat !== 'guest' || version !== '2') return rejectedPeerSocket(INACTIVE_PEER_CODE);
         const target = await peerDirectory(env).resolvePeerCode(code);
         if (!target) return rejectedPeerSocket(INACTIVE_PEER_CODE);
         url.searchParams.set('expectedHost', target.host);
@@ -460,6 +464,7 @@ export class WorldRoomDO extends DurableObject<Env> {
   private seq = 0;
   private signaling?: PeerSignaling;
   private peerHost?: string;
+  private fullInvite?: string;
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === PEER_SIGNAL_PATH) return this.directSocket(url);
@@ -486,7 +491,15 @@ export class WorldRoomDO extends DurableObject<Env> {
     const host = url.searchParams.get('seat') === 'host';
     const invite = url.searchParams.get('invite')!;
     const supportsRelay = url.searchParams.get('v') !== '1';
-    if (!host && normalizePeerCode(invite) && this.peerHost !== url.searchParams.get('expectedHost')) {
+    const direct = directPeerInvite(invite) || (!!normalizePeerCode(invite) && url.searchParams.get('v') === PEER_SIGNAL_VERSION);
+    if (direct) {
+      if (normalizePeerCode(invite)) {
+        if (host || !this.peerHost) return rejectedPeerSocket(INACTIVE_PEER_CODE);
+      } else {
+        if (signaling.occupied && this.fullInvite !== invite) return rejectedPeerSocket(PEER_CODE_IN_USE);
+        this.fullInvite = invite;
+      }
+    } else if (!host && normalizePeerCode(invite) && this.peerHost !== url.searchParams.get('expectedHost')) {
       return rejectedPeerSocket(INACTIVE_PEER_CODE);
     }
     let code: string | undefined, lease: WebSocket | null = null;
@@ -494,7 +507,8 @@ export class WorldRoomDO extends DurableObject<Env> {
       if (this.peerHost) return rejectedPeerSocket('host already connected');
       this.peerHost = id;
       try {
-        if (supportsRelay && url.searchParams.get('short') === '1') {
+        if (direct) code = peerRoomCode(invite);
+        else if (supportsRelay && url.searchParams.get('short') === '1') {
           const target = new URL(CODE_LEASE_PATH, url);
           target.protocol = 'https:';
           target.search = new URLSearchParams({ invite, host: id }).toString();

@@ -98,6 +98,15 @@ try {
   console.log('Both lobby entrances are interactive and fill their viewports.');
   await host.bringToFront();
   await host.locator('#name').fill('Max');
+  await host.routeWebSocket(url => url.pathname === '/arena/p2p', socket => {
+    socket.send(JSON.stringify({kind: 'error', message: 'This room code is already in use. Please create a new invitation.'}));
+  });
+  await host.locator('#peer-mode').selectOption('direct');
+  const oldInvitation = await host.locator('#peer-link').inputValue();
+  await host.locator('#room-new').click();
+  await host.waitForFunction(() => document.getElementById('error').textContent.includes('share the new invitation'));
+  assert.notEqual(await host.locator('#peer-link').inputValue(), oldInvitation);
+  await host.locator('#peer-mode').selectOption('server');
   await host.locator('#room-new').click();
   const codeButton = host.locator('#room-share-pause');
   await codeButton.waitFor();

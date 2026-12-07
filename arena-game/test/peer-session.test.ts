@@ -21,7 +21,7 @@ class Socket {
   constructor(url: URL) {
     sockets.push(this);
     queueMicrotask(() => room.add(this.id, url.searchParams.get('seat') === 'host', Number(url.searchParams.get('capacity')),
-      data => queueMicrotask(() => this.onmessage?.({ data })), () => this.close(), url.searchParams.get('v') === '2'));
+      data => queueMicrotask(() => this.onmessage?.({ data })), () => this.close(), url.searchParams.get('v') !== '1'));
   }
   send(data: string) {
     this.sent.push(data);

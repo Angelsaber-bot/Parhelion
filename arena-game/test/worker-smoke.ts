@@ -113,8 +113,9 @@ async function refused(choice: Loadout, version = RULES_VERSION, extra: Partial<
 }
 async function verifyDirectSignaling() {
   const invite = createPeerInvite();
-  const inbox = (seat: 'host' | 'guest', key = invite) => {
+  const inbox = (seat: 'host' | 'guest', key = invite, version?: string) => {
     const signal = peerSignalUrl(key, seat === 'host', 3);
+    if (version) signal.searchParams.set('v', version);
     const endpoint = new URL(signal.pathname + signal.search, url);
     const socket = new WebSocket(endpoint, { origin: 'https://parheliongame.xyz' });
     sockets.push(socket);
@@ -155,7 +156,7 @@ async function verifyDirectSignaling() {
     }
     throw new Error(`P2P ${client.stage} timed out waiting for ${kind} (socket state ${client.socket.readyState})`);
   }
-  const legacyGuest = inbox('guest');
+  const legacyGuest = inbox('guest', invite, '2');
   await packet(legacyGuest, 'waiting');
   const host = inbox('host');
   const hostReady = await packet(host, 'ready');

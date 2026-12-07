@@ -12,7 +12,7 @@ import { mountRoomCard, readRoomInvitation } from './ui/roomCard.ts';
 import { getMap, MAPS, mapIdOf } from '../shared/arenaMap.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, playableHero, ABILITIES, WEAPONS, weaponIndex, type TeamLayout } from '../shared/content.ts';
 import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_NOT_OPEN, ROOM_CODE_IN_USE, ROOM_NO_SEAT, newRoomCode, normalizeRoomCode, type JoinOptions } from '../shared/protocol.ts';
-import { arenaShareOrigin, createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
+import { PEER_CODE_IN_USE, arenaShareOrigin, createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { sfx } from './rendering/audio.ts';
 import { Controls } from './player/controls.ts';
 import { mountGestureControls } from './ui/gestureControls.ts';
@@ -736,6 +736,18 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     roomCard.open(undefined);
     $('lobby').classList.remove('hidden'); hud.show(false);
     const message = String((e as Error)?.message ?? e), phase = attempt.phase;
+    if (phase === 'join' && usePeer && message === PEER_CODE_IN_USE) {
+      if (peerGuest) {
+        showError(() => bilingual('此邀请已失效，请向房主索取新链接。', 'This invitation is inactive. Ask the host for a new link.'));
+      } else {
+        // The old link may have already been shared. Only a fresh invitation can be retried safely.
+        hostInvite = undefined;
+        renderPeerRoom();
+        $('peer-status').textContent = '';
+        showError(() => bilingual('房间码已占用。请点击「创建房间」重试，然后把新邀请发给好友。', 'That code is in use. Choose Create room again, then share the new invitation.'));
+      }
+      return;
+    }
     showError(() => phase === 'map'
       ? bilingual(`地图加载失败：${localizeText(message)}。可点击开始重试，或另选地图。`, `Map failed to load: ${localizeText(message)}. Press Start to retry, or choose another map.`)
       : phase === 'join' && usePeer

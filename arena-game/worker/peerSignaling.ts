@@ -32,6 +32,8 @@ export class PeerSignaling {
   private readonly members = new Map<string, Connection>();
   private readonly waiting = new Map<string, Pick<Connection, 'send' | 'close'> & { timer: ReturnType<typeof setTimeout> }>();
 
+  get occupied(): boolean { return this.members.size > 0 || this.waiting.size > 0; }
+
   add(id: string, host: boolean, capacity: number, send: Connection['send'], close: Connection['close'], supportsRelay = false, code?: string) {
     if (host && this.host) throw new Error('host already connected');
     if (!host && !this.host) {

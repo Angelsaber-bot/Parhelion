@@ -155,8 +155,9 @@ describe('private-room WebSocket fallback', () => {
       'https://example.invalid/arena/p2p?seat=host&invite=' + invite + '&v=' + version,
       { headers: { Upgrade: 'websocket' } }), env);
     expect((await route('1')).status).toBe(200);
+    expect((await route('2')).status).toBe(200);
     expect((await route(PEER_SIGNAL_VERSION)).status).toBe(200);
     expect((await route('99')).status).toBe(400);
-    expect(routed).toEqual(Array(2).fill('arena-p2p:' + invite));
+    expect(routed).toEqual(Array(3).fill('arena-p2p:' + invite));
   });
 });
