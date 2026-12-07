@@ -107,6 +107,22 @@ describe('full authoritative 2.5-second spawn immunity',()=>{
       advance(m,m.tick+COUNTDOWN_TICKS); expect(m.phase).toBe('live'); expect(expiry(m)).toBe(m.tick+150);
     }
   });
+  it('retains only the victim location after a distant unseen Longnight kill, and clears it on rematch', () => {
+    const m = fixture('longnight'), victim = m.slots.get('b')!, enemy = m.player('a')!;
+    victim.info.bot = true;
+    Object.assign(victim.state, { x:0, z:-25, yaw:0 });
+    Object.assign(enemy, { x:0, z:25, yaw:0 });
+    strikeAt(m, 150);
+    expect(victim.state.alive).toBe(false);
+    const cue = { life:victim.state.lifeId, tick:150, at:[0, victim.state.y, -25] };
+    expect(victim.lastSniperLoss).toEqual(cue);
+    advance(m, m.tick + victim.respawn);
+    expect(victim.state.alive).toBe(true);
+    expect(victim.lastSniperLoss).toEqual(cue);
+    m.phase = 'ended'; m.rematch();
+    expect(victim.lastSniperLoss).toBeUndefined();
+  });
+
   it('a real bot cannot damage a fresh target but can after protection expires',()=>{
     const m=fixture('blade'), bot=new Bot(2,BOT_SKILL.hard); let protectedAttacks=0, laterHit=false;
     for(let i=0;i<450&&!laterHit;i++){

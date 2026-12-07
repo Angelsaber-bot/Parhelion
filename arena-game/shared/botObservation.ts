@@ -15,7 +15,7 @@ import { abilityFor, CHARACTERS, DASH, FRAG, MATCH_TICKS, RESPAWN_TICKS, WEAPONS
 import { addSmokeDepths, explorationScene, visibleSmokeDepths, SCENE_DEPTH_OFFSET } from './exploration.ts';
 import { playerHitbox } from './hit.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
-import { blockedAt, groundAt, insideMovementBounds, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
+import { blockedAt, groundAt, insideMovementBounds, lineOfSight, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
 import type { Match } from './match.ts';
 import type { NavGrid, NavNode } from './nav.ts';
 import { navFor } from './botLocomotion.ts';
@@ -366,6 +366,9 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   // decision (null when none).
   let laneLeft: number | null = null;
   let reverseOpeningFrame = false;
+  const footsteps: { life: number; tick: number; at: Vec3 }[] = [];
+  let danger: { tick: number; field: Float64Array; costs: Float64Array } | undefined;
+  let activeExposure: typeof danger;
   let round: object | undefined;
   let life = -1;
   // Retain the approach across controller resets within the same life. Lane -1 means undrawn.
@@ -477,6 +480,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   function tick(match: Match, me: PlayerState) {
     if (round !== match.roundKey) {
       round = match.roundKey;
+      footsteps.length = 0; danger = activeExposure = undefined;
       firstLife = approachLife = -1;
       duelKills = 0;
       previousDuelLane = undefined;
@@ -597,6 +601,35 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     return lanes.fields[lane] ?? shortest;
   }
 
+  /** Price the exposed approach from the victim's own recent footsteps. A different
+   * floor or the other side of a wall should remain available. Rebuild only on a new loss. */
+  function rememberedExposure(match: Match, me: PlayerState, nav: NavGrid, shortest: Float64Array) {
+    if (!settings.liveSearchFront) return;
+    const loss = match.slots.get(me.id)?.lastSniperLoss;
+    if (loss && loss.life < me.lifeId && match.tick - loss.tick < 45 * 60 && danger?.tick !== loss.tick) {
+      const sites = footsteps.filter(p => p.life === loss.life && loss.tick - p.tick <= 180).map(p => p.at);
+      sites.push(loss.at);
+      const costs = new Float64Array(nav.nodes.length).fill(1);
+      for (const node of nav.nodes) {
+        for (const [x, y, z] of sites) {
+          const d = Math.hypot(node.x - x, node.z - z);
+          if (d >= 7 || Math.abs(node.y - y) > 2) continue;
+          if (lineOfSight(match.map, [node.x, node.y + 1, node.z], [x, y + 1, z])) {
+            costs[node.id] = Math.max(costs[node.id], 1 + 12 * (1 - d / 7));
+          }
+        }
+      }
+      const goals = nav.nodes.filter(n => shortest[n.id] === 0);
+      danger = { tick: loss.tick, field: laneField(nav, goals, costs), costs };
+    }
+    const last = footsteps.at(-1);
+    if (!last || last.life !== me.lifeId || match.tick - last.tick >= 30) {
+      footsteps.push({ life: me.lifeId, tick: match.tick, at: [me.x, me.y, me.z] });
+      if (footsteps.length > 8) footsteps.shift();
+    }
+    return loss && danger && match.tick - loss.tick < 45 * 60 ? danger.field : undefined;
+  }
+
   function routeTo(match: Match, me: PlayerState, nav: NavGrid, start: NavNode | null): number[] {
     if (!memory || !start) return [0, 0, 0, 0];
     const age = match.tick - memory.at;
@@ -696,7 +729,10 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     const start = nav.nearest(me.x, me.y, me.z);
     const shortest = enemyFront(map, me.team);
     // The approach proposal and remembered target remain separate inputs to the policy.
-    const field = routeField(match, me);
+    const dangerField = rememberedExposure(match, me, nav, shortest);
+    const avoidingExposure = !obs[0] && !!dangerField;
+    activeExposure = avoidingExposure ? danger : undefined;
+    const field = avoidingExposure ? dangerField : routeField(match, me);
     if (flank === undefined) {
       flank = null;
       if (flankChance > 0 && start && random() < flankChance) {
@@ -713,9 +749,9 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     if (via) flankLeft = via.distance + shortest[flank!.node.id];
     // A lane's field also counts the extra cost of the corridors it avoids: while a lane leads (and no flank), its
     // route is reported in walking metres, as the shortest route and a flank are.
-    laneLeft = !flank && start && field !== shortest && Number.isFinite(field[start.id]) ? lanePath(nav, field, start).length : null;
+    laneLeft = !avoidingExposure && !flank && start && field !== shortest && Number.isFinite(field[start.id]) ? lanePath(nav, field, start).length : null;
     const ahead = via ?? (start && descend(nav, field, start));
-    const front = ahead && { ...ahead, distance: via ? flankLeft : laneLeft ?? ahead.distance };
+    const front = ahead && { ...ahead, distance: via ? flankLeft : avoidingExposure && start ? shortest[start.id] : laneLeft ?? ahead.distance };
     const remembered = routeTo(match, me, nav, start);
     // A changed, recently seen search area is the front while that same rival is out of sight.
     // As on an approach from spawn, these three inputs describe the known, walkable route.
@@ -791,6 +827,15 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   return {
     reset, tick, observe,
     reverseFrame: () => opening && reverseOpeningFrame,
+    /** Evaluate the learned proposal a few steps ahead against the victim's own risk map. */
+    exposureScore(match: Match, me: PlayerState, x: number, z: number) {
+      if (!activeExposure) return 0;
+      const nav = navFor(match), here = nav.nearest(me.x, me.y, me.z), there = nav.nearest(x, me.y, z);
+      if (!here || !there) return 0;
+      const progress = activeExposure.field[here.id] - activeExposure.field[there.id];
+      if (!Number.isFinite(progress)) return 0;
+      return clamp(progress / 4) - (activeExposure.costs[there.id] - 1) / 6;
+    },
     /** The camera turn applied since the previous tick feeds the v4 prefix, as for humans. */
     turned(yaw: number, pitch: number) { prior = [yaw, pitch]; },
     /** The route plan the route input follows now: a flank, a non-shortest opening lane, or none. `left` is the

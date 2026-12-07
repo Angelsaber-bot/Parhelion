@@ -141,7 +141,7 @@ const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 
 /** Compare the two movements proposed by the trained actor in the current view.
  * Rays, bearings and movement are all camera-relative. Only the coming decision is scored. */
-function movementScore(output: ArrayLike<number>, observed: readonly number[], match: Match, me: PlayerState, contact: Vec3 | null) {
+function movementScore(output: ArrayLike<number>, observed: readonly number[], match: Match, me: PlayerState, contact: Vec3 | null, observer: ReturnType<typeof botObserver>) {
   const side = Math.tanh(output[2]), forward = Math.tanh(output[3]);
   const speed = Math.hypot(side, forward);
   if (speed < .01) return 0;
@@ -152,13 +152,13 @@ function movementScore(output: ArrayLike<number>, observed: readonly number[], m
   const memory = observed[MEMORY_SIN + 3];
   const alignment = (offset: number) => Math.sin(angle) * observed[offset] + Math.cos(angle) * observed[offset + 1];
   let cover = 0;
+  const reach = Math.min(3, clear * 4) * Math.min(1, speed);
+  const x = me.x - Math.sin(me.yaw + angle) * reach, z = me.z - Math.cos(me.yaw + angle) * reach;
   if (contact && clear > .25) {
-    const reach = Math.min(3, clear * 4) * Math.min(1, speed);
-    const x = me.x - Math.sin(me.yaw + angle) * reach, z = me.z - Math.cos(me.yaw + angle) * reach;
     const eye = me.y + (output[9] > 0 ? 1.05 : 1.6);
     cover = Number(!lineOfSight(match.map, contact, [x, eye, z]));
   }
-  return Math.min(1, speed) * (cover + clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
+  return Math.min(1, speed) * (observer.exposureScore(match, me, x, z) + cover + clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
 }
 
 function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined, laneRandom?: () => number): ObservationSettings {
@@ -217,7 +217,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
         const contact: Vec3 | null = observed[0] === 1 ? [me.x - Math.sin(bearing) * range,
           me.y + (me.crouched ? 1.05 : 1.6) + Math.tan(me.pitch + observed[2]) * range, me.z - Math.cos(bearing) * range] : null;
         const logits = policy.think(features, liveNavigation ? (native, alternative) => {
-          const advantage = movementScore(alternative, observed, match, me, contact) - movementScore(native, observed, match, me, contact);
+          const advantage = movementScore(alternative, observed, match, me, contact, observer!) - movementScore(native, observed, match, me, contact, observer!);
           // Break a first-decision tie without oscillating between similar controls.
           if (Math.abs(advantage) > .12) rotated = advantage > 0;
           else if (first) rotated = draw() < .5;

@@ -125,6 +125,8 @@ interface Slot {
   deaths: number;
   respawn: number;
   spawnProtectedUntilTick: number;
+  /** What the victim knows from its own location and the public kill feed. */
+  lastSniperLoss?: { life: number; tick: number; at: Vec3 };
   meleeReadyTick: number;
   /** yaw/pitch track the last checked heading so the hit sweeps every turn made since. */
   melee: { weapon: number; impactTick: number; yaw: number; pitch: number; struck?: boolean } | null;
@@ -368,6 +370,7 @@ export class Match {
     for (const s of this.slots.values()) {
       s.kills = 0;
       s.deaths = 0;
+      s.lastSniperLoss = undefined;
       s.state.lastSeq = Math.max(s.state.lastSeq, s.queue.at(-1)?.seq ?? 0);
       s.queue = []; s.credits = 0;
       this.spawn(s);
@@ -709,6 +712,9 @@ export class Match {
     const receipt = { ...source, eventTick: this.tick, victimLife: v.state.lifeId };
     this.events.push({ t: 'hit', shooter: from.state.id, victim: victimId, dmg, head, ...receipt, eventId: this.nextEventId++ });
     if (v.state.hp > 0) return;
+    if (v.info.bot && source.cause === 'gun' && WEAPONS[weapon]?.id === 'longnight') {
+      v.lastSniperLoss = { life: v.state.lifeId, tick: this.tick, at: [v.state.x, v.state.y, v.state.z] };
+    }
     v.state.alive = false;
     this.heroes.clearLife(victimId);
     v.state.dashT = 0; v.state.dashQueue.length = 0; v.state.meleeWindup = 0; v.melee = null;
