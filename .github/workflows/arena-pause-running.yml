@@ -1,0 +1,43 @@
+name: Stop running Arena training
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/arena-pause-running.yml']
+permissions: {}
+jobs:
+  stop:
+    if: vars.ARENA_BACKGROUND_TRAINING_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel active and queued Arena training batches
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            active=0
+            for workflow in arena-v5-training.yml arena-training.yml; do
+              runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&per_page=100" \
+                --jq '.workflow_runs[] | select(.status != "completed") | .id')
+              for id in $runs; do
+                active=1
+                echo "Stopping $workflow $id"
+                if ! gh api --silent --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/cancel"; then
+                  status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .status)
+                  if [[ "$status" != completed && "$attempt" -ge 5 ]]; then
+                    gh api --silent --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$id/force-cancel"
+                  fi
+                fi
+              done
+            done
+            if [[ "$active" == 0 ]]; then
+              echo "No active or queued Arena training runs."
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
