@@ -6,6 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
 
 const site = fileURLToPath(new URL('../../site/', import.meta.url));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -63,6 +64,39 @@ async function joinLobby(page, hero) {
   }
 }
 
+async function checkCodeCollision(page) {
+  // Send the Worker's collision response over a real socket. The subsequent
+  // Colyseus session must use Chromium's native binary WebSocket transport.
+  const fixture = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+  await once(fixture, 'listening');
+  fixture.on('connection', socket => socket.send(JSON.stringify({
+    kind: 'error', message: 'This room code is already in use. Please create a new invitation.',
+  })));
+  const original = await page.evaluateHandle(() => window.WebSocket);
+  try {
+    await page.evaluate(endpoint => {
+      window.WebSocket = new Proxy(window.WebSocket, {
+        construct(target, args) {
+          if (new URL(args[0], location.href).pathname === '/arena/p2p') args[0] = endpoint;
+          return Reflect.construct(target, args);
+        },
+      });
+    }, 'ws://127.0.0.1:' + fixture.address().port);
+    await page.locator('#peer-mode').selectOption('direct');
+    const before = await page.locator('#peer-link').inputValue();
+    await page.locator('#room-new').click();
+    await page.locator('#error').filter({ hasText: 'share the new invitation' }).waitFor();
+    assert.notEqual(await page.locator('#peer-link').inputValue(), before);
+    await page.locator('#peer-mode').selectOption('server');
+    console.log('The host received a fresh invitation after a code collision.');
+  } finally {
+    await page.evaluate(native => { window.WebSocket = native; }, original);
+    await original.dispose();
+    for (const socket of fixture.clients) socket.terminate();
+    await new Promise(resolve => fixture.close(resolve));
+  }
+}
+
 async function verifyViewport(page, selector) {
   const bounds = await page.locator(selector).boundingBox();
   const viewport = page.viewportSize();
@@ -89,10 +123,6 @@ try {
   const host = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   for (const page of [host, guest]) page.setDefaultTimeout(45000);
-  // Playwright installs its socket interceptor when the document is created.
-  await host.routeWebSocket(url => url.pathname === '/arena/p2p', socket => {
-    socket.send(JSON.stringify({kind: 'error', message: 'This room code is already in use. Please create a new invitation.'}));
-  });
   await joinLobby(host, 'saber');
   await verifyViewport(host, '#multiplayer-lobby');
   await screenshot(host, 'desktop-lobby');
@@ -102,14 +132,12 @@ try {
   console.log('Both lobby entrances are interactive and fill their viewports.');
   await host.bringToFront();
   await host.locator('#name').fill('Max');
-  await host.locator('#peer-mode').selectOption('direct');
-  const oldInvitation = await host.locator('#peer-link').inputValue();
-  await host.locator('#room-new').click();
-  await host.waitForFunction(() => document.getElementById('error').textContent.includes('share the new invitation'));
-  assert.notEqual(await host.locator('#peer-link').inputValue(), oldInvitation);
-  await host.locator('#peer-mode').selectOption('server');
+  await checkCodeCollision(host);
   await host.locator('#room-new').click();
   const codeButton = host.locator('#room-share-pause');
+  await host.waitForFunction(() => !document.getElementById('room-share-pause').classList.contains('hidden')
+    || document.getElementById('error').textContent.trim());
+  assert.equal(await host.locator('#error').textContent(), '');
   await codeButton.waitFor();
   const code = (await codeButton.textContent()).trim();
   assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
