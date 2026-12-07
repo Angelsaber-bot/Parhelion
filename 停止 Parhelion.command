@@ -4,4 +4,7 @@ D="$(cd "$(dirname "$0")" && pwd)"
 pkill -TERM -f "$D/启动 Parhelion.command" 2>/dev/null
 sleep 2
 pkill -TERM -f "$D/site/dist/server.cjs" 2>/dev/null
-echo "Parhelion 已停止。"
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}" in
+  zh*) echo "幻日已停止。" ;;
+  *) echo "Parhelion has stopped." ;;
+esac

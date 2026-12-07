@@ -67,7 +67,7 @@ export function getFalseDawnGuide(done: ReadonlySet<string>, context: FalseDawnC
     case 'return': return at(['带着回传节拍返回幻日谷旧收讯阵，主动接通阵列，逼出复制求援声的源头。', 'Return to the Valley array with the return cadence. Deliberately energize it to expose the source copying distress calls.'], FALSE_DAWN.array);
     case 'array': return !cleared('false_dawn_array', done) && context.activeEncounter !== 'false_dawn_array'
       ? at(['在阵列台重新接通防卫战。已关闭的发射器会保留；未击败的守卫需要重新应对。', 'Restart the defense at the array console. Disabled emitters remain disabled; unfinished defenders must be faced again.'], FALSE_DAWN.array)
-      : at(state.nextAnchor === null ? ['三处发射器已关闭，击败阵列守卫后回到控制台。', 'All three emitters are disabled. Defeat the array guards, then return to the console.'] : cleared('false_dawn_array', done) ? ['阵列守卫已被击败。依次关闭剩余的 I 收讯、II 转发、III 播送发射器，再回到控制台。', 'The array guards are defeated. Disable the remaining emitters in order: I Receive, II Relay, III Transmit. Then return to the console.'] : ['迎战时依次关闭 I 收讯、II 转发、III 播送发射器。操作不会暂停战斗；先读清敌人的预警。', 'During the battle, disable I Receive, II Relay, then III Transmit. These actions do not pause combat; read the enemy tells first.'], state.nextAnchor === null ? FALSE_DAWN.array : FALSE_DAWN.emitters[state.nextAnchor]);
+      : at(state.nextAnchor === null ? ['三处发射器已关闭，击败阵列守卫后回到控制台。', 'All three emitters are disabled. Defeat the array guards, then return to the console.'] : cleared('false_dawn_array', done) ? ['阵列守卫已被击败。依次关闭剩余的 一 收讯、二 转发、三 播送发射器，再回到控制台。', 'The array guards are defeated. Disable the remaining emitters in order: I Receive, II Relay, III Transmit. Then return to the console.'] : ['迎战时依次关闭 一 收讯、二 转发、三 播送发射器。操作不会暂停战斗；先读清敌人的预警。', 'During the battle, disable I Receive, II Relay, then III Transmit. These actions do not pause combat; read the enemy tells first.'], state.nextAnchor === null ? FALSE_DAWN.array : FALSE_DAWN.emitters[state.nextAnchor]);
     case 'warden': return at(['回到阵列控制台，挑战回声守门者。关闭的发射器已不再替它遮掩；分清直线突刺与大范围重击，等恢复时再反击。', 'Return to the console to face the Echo Warden. The disabled emitters no longer conceal it. Distinguish its locked thrust from its heavy sweep, then punish the recovery.'], FALSE_DAWN.array);
     case 'ending': return at(['源头已被击败。回到阵列台，决定保留一个真正的求援频道，还是封存复制讯号的装置。', 'The source is defeated. At the array console, choose a genuine rescue channel or seal the signal-copying device.'], FALSE_DAWN.array);
     case 'complete': return null;
@@ -138,7 +138,7 @@ export function interactFalseDawn(id: string, done: Set<string>, context: FalseD
     if (done.has(FALSE_DAWN.anchors[emitter])) return response(done, { toast: ['这处发射器已经关闭。', 'This emitter is already disabled.'] });
     if (state.stage !== 'array') return response(done, { toast: ['阵列尚未接通。先追踪伪晓讯号的源头。', 'The array is dormant. Trace the False Dawn signal first.'] });
     if (context.activeEncounter !== 'false_dawn_array' && !cleared('false_dawn_array', done)) return response(done, { toast: ['先在阵列控制台重新接通防卫战。', 'Restart the defense at the array console first.'] });
-    if (state.nextAnchor !== emitter) return response(done, { toast: ['先断收讯，再断转发，最后断播送：按 I、II、III 的顺序。', 'Cut Receive, then Relay, then Transmit: follow I, II, III.'] });
+    if (state.nextAnchor !== emitter) return response(done, { toast: ['先断收讯，再断转发，最后断播送：按 一、二、三 的顺序。', 'Cut Receive, then Relay, then Transmit: follow I, II, III.'] });
     done.add(FALSE_DAWN.anchors[emitter]);
     return response(done, { changed: true, toast: [
       `发射器 ${emitter + 1}/3 已关闭${emitter === 2 ? cleared('false_dawn_array', done) ? '。返回阵列台，准备引出守门者。' : '。守住阵列，别让未击败的守卫逼近。' : '。继续沿下一处标记移动。'}`,
@@ -182,7 +182,7 @@ export function chooseFalseDawn(origin: string, choiceId: string, done: Set<stri
       return response(done, { dialogue: ['岚指出每一次一模一样的底噪：“这是复制出来的，不是有人等过回答。再听一次。”', 'Lan points out the identical background noise. “A copy. Nobody waited for an answer here. Listen once more.”'], choices: retry.choices });
     }
     done.add(state.stage === 'harbor-key' ? FALSE_DAWN.harborKey : FALSE_DAWN.winterKey);
-    return response(done, { changed: true, dialogue: ['你留下真实回传里的停顿。岚把它与谷地录音叠在一起，伪讯号错开的那一拍，暴露了旧收讯阵下面的复制回路。\n返回幻日谷。接通阵列后，依次关闭 I 收讯、II 转发、III 播送；这一次，不追声音，截断它的路。', 'You preserve the pauses in the genuine return. Lan aligns them with the Valley recording. The false signal slips by one beat, exposing the copying circuit beneath the old receiver.\nReturn to the Valley. Energize the array, then disable I Receive, II Relay, III Transmit. This time, do not chase the voice. Cut its route.'] });
+    return response(done, { changed: true, dialogue: ['你留下真实回传里的停顿。岚把它与谷地录音叠在一起，伪讯号错开的那一拍，暴露了旧收讯阵下面的复制回路。\n返回幻日谷。接通阵列后，依次关闭 一 收讯、二 转发、三 播送；这一次，不追声音，截断它的路。', 'You preserve the pauses in the genuine return. Lan aligns them with the Valley recording. The false signal slips by one beat, exposing the copying circuit beneath the old receiver.\nReturn to the Valley. Energize the array, then disable I Receive, II Relay, III Transmit. This time, do not chase the voice. Cut its route.'] });
   }
   if (state.stage === 'ending' && origin === FALSE_DAWN.array && (choiceId === 'ending_repurpose' || choiceId === 'ending_seal')) {
     done.add(FALSE_DAWN.complete); done.add(choiceId === 'ending_repurpose' ? FALSE_DAWN.rescued : FALSE_DAWN.sealed);
@@ -243,7 +243,7 @@ export function getFalseDawnCompanionReaction(id: string | null | undefined, don
   if (!id || !['saber', 'blackbeard', 'napoleon', 'musashi'].includes(id)) return null;
   const state = getFalseDawnState(done);
   if (state.stage === 'locked' || state.stage === 'equipment') return null;
-  const names: Record<string, Localized> = { saber: ['Saber', 'Saber'], blackbeard: ['黑胡子', 'Blackbeard'], napoleon: ['拿破仑', 'Napoleon'], musashi: ['宫本武藏', 'Miyamoto Musashi'] };
+  const names: Record<string, Localized> = { saber: ['阿尔托莉雅', 'Saber'], blackbeard: ['黑胡子', 'Blackbeard'], napoleon: ['拿破仑', 'Napoleon'], musashi: ['宫本武藏', 'Miyamoto Musashi'] };
   const beat = state.completed ? state.ending === 'repurpose' ? 'rescue' : 'seal'
     : ['return', 'array', 'warden', 'ending'].includes(state.stage) ? 'array' : state.route ? state.route : 'trace';
   const lines: Record<string, Record<string, Localized>> = {
@@ -288,9 +288,9 @@ const MARKER_LABELS: Readonly<Record<string, Localized>> = {
   [FALSE_DAWN.harbor]: ['操作潮汐截讯台', 'Operate the tide interceptor'],
   [FALSE_DAWN.winter]: ['操作雪原转发台', 'Operate the snowfield repeater'],
   [FALSE_DAWN.array]: ['操作回声阵列', 'Operate the echo array'],
-  [FALSE_DAWN.emitters[0]]: ['I · 收讯发射器', 'I · Receive emitter'],
-  [FALSE_DAWN.emitters[1]]: ['II · 转发发射器', 'II · Relay emitter'],
-  [FALSE_DAWN.emitters[2]]: ['III · 播送发射器', 'III · Transmit emitter'],
+  [FALSE_DAWN.emitters[0]]: ['一 · 收讯发射器', 'I · Receive emitter'],
+  [FALSE_DAWN.emitters[1]]: ['二 · 转发发射器', 'II · Relay emitter'],
+  [FALSE_DAWN.emitters[2]]: ['三 · 播送发射器', 'III · Transmit emitter'],
 };
 /** Small interaction prompt labels; never reuse a multi-paragraph guide here. */
 export function getFalseDawnMarkerLabel(id: string): Localized | null {
@@ -333,10 +333,10 @@ export function getFalseDawnObjective(done: ReadonlySet<string>, activeEncounter
       const guardsCleared = cleared('false_dawn_array', done);
       if (!guardsCleared && activeEncounter !== 'false_dawn_array') return at(['回阵列台重启守卫战；已关闭的开关保留。', 'Restart at the array console; disabled emitters remain saved.']);
       if (state.nextAnchor === null) return at(['三处发射器已关闭；击败剩余守卫。', 'All three emitters are disabled. Defeat the remaining guards.']);
-      const names: readonly Localized[] = [['I 收讯','I Receive'],['II 转发','II Relay'],['III 播送','III Transmit']];
+      const names: readonly Localized[] = [['一 收讯','I Receive'],['二 转发','II Relay'],['三 播送','III Transmit']];
       const name = names[state.nextAnchor];
       return guardsCleared ? at([`守卫已击败；下一处关闭 ${name[0]}。`, `Guards defeated. Next disable ${name[1]}.`])
-        : at([`边迎战边依次关闭 I→II→III。下一处：${name[0]}。`, `Fight and disable I → II → III in order. Next: ${name[1]}.`]);
+        : at([`边迎战边依次关闭 一→二→三。下一处：${name[0]}。`, `Fight and disable I → II → III in order. Next: ${name[1]}.`]);
     }
     case 'warden': return at(activeEncounter === 'false_dawn_warden'
       ? ['守门者：侧移躲突刺，退开重扫，抓住恢复。', 'Warden: sidestep the thrust, leave the sweep, then punish recovery.']

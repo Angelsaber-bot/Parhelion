@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSignTexture } from '../rendering/signTexture';
 import {MeshBVH} from 'three-mesh-bvh';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { REGIONS, regionToWorld } from '../map/regions';
@@ -121,9 +122,8 @@ export function createEchoHall(host: EchoHallHost) {
   const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   const ctx = canvas?.getContext?.('2d');
   if (canvas && ctx) {
-    canvas.width = 512; canvas.height = 128; ctx.fillStyle = '#28414c'; ctx.fillRect(0, 0, 512, 128); ctx.fillStyle = '#f3e5c8'; ctx.textAlign = 'center';
-    ctx.font = '40px sans-serif'; ctx.fillText('英灵演武场', 256, 58); ctx.font = '24px sans-serif'; ctx.fillText('ECHO HALL · ARENA', 256, 98);
-    const texture = new THREE.CanvasTexture(canvas); textures.push(texture);
+    canvas.width = 512; canvas.height = 128;
+    const texture = createSignTexture(canvas, ctx, '#28414c', '英灵演武场', 'Echo Hall'); textures.push(texture);
     const signGeometry = new THREE.PlaneGeometry(4.2, 1.05); geometries.push(signGeometry);
     const signMaterial = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide }); materials.push(signMaterial);
     const sign = new THREE.Mesh(signGeometry, signMaterial); sign.position.set(0, 4.25, 3.17); sign.name = 'EchoHallSign'; root.add(sign);
@@ -202,7 +202,7 @@ export function createEchoHall(host: EchoHallHost) {
     choices.push({ id:'free', label:['前往大厅选择从者','Choose a hero in the lobby'] }, { id:'later', label:['继续旅途','Continue the journey'] });
     host.prepareDialogue();
     host.dialogue.showChoices(
-      [`铜环中映出${zh}。进入 Arena 前会保存旅程。在大厅按开始即可演武；训练结束后可从 Arena 返回此处。`,
+      [`铜环中映出${zh}。进入竞技场前会保存旅程。在大厅按开始即可演武；训练结束后可从竞技场返回此处。`,
        `The bronze ring frames ${en}. Your journey will be saved before you leave. Press Start in the Arena lobby to spar, then use Return to World to come back here.`],
       [`${zh} · 演武台`, `${en} · Echo station`], choices,
       choice => { if (choice === 'servant' || choice === 'free') leave(region, choice === 'servant'); });

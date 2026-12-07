@@ -306,8 +306,19 @@ const renderLoading = () => {
       : typeof loadingSource === 'string' ? localizeText(loadingSource) : bilingual(...loadingSource);
 };
 const setLoading = (source: typeof loadingSource) => { loadingSource = source; renderLoading(); };
+const brandHeading = document.querySelector<HTMLElement>('#start h1')!;
+const brandEdition = document.querySelector<HTMLElement>('#start p:not(#loading)')!;
+function renderWorldEntryLocale() {
+  document.title = bilingual('幻日 · 大世界', 'Parhelion · World');
+  brandHeading.textContent = bilingual('幻日', 'PARHELION');
+  brandEdition.textContent = bilingual('大世界', 'WORLD');
+  $('shot-mode').textContent = bilingual('截图模式', 'Screenshot mode');
+  $('shot-mode').title = bilingual('单击画面恢复界面', 'Click to restore the interface');
+}
+renderWorldEntryLocale();
 localizeDom(document.body);
 onLanguageChange(() => {
+  renderWorldEntryLocale();
   localizeDom(document.body);
   renderLoading();
   refreshWorldLocale();
@@ -476,7 +487,6 @@ const initialVisualRegion = resumeCamp ?? startRegion;
 if(params.has('eager'))await Promise.all(REGIONS.map(r=>regionVisuals.ensure(r.id)));else if(!(await regionVisuals.ensure(initialVisualRegion)))throw Error(bilingual('起始地区画面加载失败，请重新载入。','Starting region art failed to load; reload to retry.'));
 // From here on, newly entered regions install a few milliseconds per frame instead of freezing on arrival.
 regionVisuals.sliceMs=8;
-document.title = 'Parhelion · World';
 // Every lit fragment loops over every point light, so the pool size is a direct per-pixel cost.
 const localLights = new LocalLightPool([
   { p: [182, 6, -60], color: '#7ff6ff', intensity: 60, distance: 26, decay: 1.6 },
@@ -1529,7 +1539,7 @@ function updateGuide(t: GuideTarget | null, now: number) {
   { const look = typeof guideBeamLook === 'function' ? guideBeamLook(Math.hypot(t.p[0] - player.pos.x, t.p[2] - player.pos.z), now / 1000) : { opacity: 0.16 + 0.06 * Math.sin(now / 300), width: 1, visible: true };
     (guideBeam.material as THREE.MeshBasicMaterial).opacity = look.opacity; guideBeam.scale.set(look.width, 1, look.width); guideBeam.visible = look.visible; }
   const d = Math.hypot(t.p[0] - player.pos.x, t.p[1] - player.pos.y, t.p[2] - player.pos.z);
-  (el.querySelector('.dist') as HTMLElement).textContent = `${Math.round(d)} m`;
+  (el.querySelector('.dist') as HTMLElement).textContent = `${Math.round(d)}${bilingual(' 米', ' m')}`;
   (el.querySelector('.label') as HTMLElement).textContent = localizeText(t.label);
   _gv.set(t.p[0], t.p[1] + 2.2, t.p[2]).project(camera);
   const behind = _gv.z > 1;
@@ -1565,12 +1575,12 @@ function renderMainObjective() {
   if(isExpansionRegion(region)) {
     const plan=EXPANSION_PLANS.find(p=>p.id===region)!;
     const title=document.createElement('h3'),text=document.createElement('div'),note=document.createElement('div');
-    title.textContent=region==='home'?bilingual('主角城镇 · 归处','Home Town · A place to return'):region==='orleans'?bilingual('奥尔良 · 河港与钟楼','Orleans · Quay and Belfry'):region==='qin'?bilingual('秦帝国 · 骊山上下','Qin Empire · Above and Below Mount Li'):region==='egypt'?bilingual('古埃及 · 日河与太阳神殿','Solar Egypt · Sun River and Sun Temple'):bilingual(`${plan.name} · 地图框架`,`${plan.nameEn} · Map blockout`);
+    title.textContent=region==='home'?bilingual('主角城镇 · 归处','Home Town · A place to return'):region==='orleans'?bilingual('奥尔良 · 河港与钟楼','Orleans · Quay and Belfry'):region==='qin'?bilingual('秦帝国 · 骊山上下','Qin Empire · Above and Below Mount Li'):region==='egypt'?bilingual('古埃及 · 日河与太阳神殿','Solar Egypt · Sun River and Sun Temple'):bilingual(plan.name,plan.nameEn);
     text.textContent=bilingual(plan.identity,'Explore the hub, landmarks and alternate routes.');
     const localDiscoveries=layout.markers.filter(m=>m.type==='discovery'&&m.id.startsWith(`${region}_`));
     const discovered=localDiscoveries.filter(m=>found.has(m.id)).length;
     const works=ORLEANS_WORK_ACTIONS.filter(a=>done.has(a.flag)).length;
-    note.textContent=region==='home'?bilingual(`镇务 ${homeTown?.civicCount??0}/4 · 到广场公告栏接受或回报；日志可追踪设施与日常。${homeSaberReady(done)?' Saber 已入住。':' 公馆可邀请已缔约的 Saber。'}`,`Town jobs ${homeTown?.civicCount??0}/4 · Accept or report at the square; track activities in the journal.${homeSaberReady(done)?' Saber has moved in.':' Invite your contracted Saber at the guest book.'}`):region==='orleans'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 设施 ${works}/3 · 可向当地居民问路。`,`Landmarks ${discovered}/${localDiscoveries.length} · Works ${works}/3 · Ask the residents for directions.`):region==='egypt'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 太阳神殿中庭的铜镜可以引光。`,`Landmarks ${discovered}/${localDiscoveries.length} · The temple court's mirrors can lead the sunlight.`):region==='qin'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 可向驿丞和工匠问路；地宫军令台可转动兵俑阵列。`,`Landmarks ${discovered}/${localDiscoveries.length} · Command posts below turn the terracotta ranks.`):bilingual('当前可探索地形与路线；角色、主线、机关和 Boss 正在制作。','Terrain and routes are explorable; characters, story, mechanisms and bosses are in development.');
+    note.textContent=region==='home'?bilingual(`镇务 ${homeTown?.civicCount??0}/4 · 到广场公告栏接受或回报；日志可追踪设施与日常。${homeSaberReady(done)?' 阿尔托莉雅已入住。':' 公馆可邀请已缔约的阿尔托莉雅。'}`,`Town jobs ${homeTown?.civicCount??0}/4 · Accept or report at the square; track activities in the journal.${homeSaberReady(done)?' Saber has moved in.':' Invite your contracted Saber at the guest book.'}`):region==='orleans'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 设施 ${works}/3 · 可向当地居民问路。`,`Landmarks ${discovered}/${localDiscoveries.length} · Works ${works}/3 · Ask the residents for directions.`):region==='egypt'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 太阳神殿中庭的铜镜可以引光。`,`Landmarks ${discovered}/${localDiscoveries.length} · The temple court's mirrors can lead the sunlight.`):region==='qin'?bilingual(`已发现 ${discovered}/${localDiscoveries.length} 处地标 · 可向驿丞和工匠问路；地宫军令台可转动兵俑阵列。`,`Landmarks ${discovered}/${localDiscoveries.length} · Command posts below turn the terracotta ranks.`):bilingual(`地标 ${discovered}/${localDiscoveries.length}`,`Landmarks ${discovered}/${localDiscoveries.length}`);
     $('objective').replaceChildren(title,text,note);return;
   }
   const adventure=(typeof prologueGuide === 'function' ? prologueGuide() : null) ?? getCurrentAdventureGuide(region,done);
@@ -1626,7 +1636,6 @@ let areaAnnounced: AreaAnnounced | null = null;
 function renderAreaName(a: Layout['areas'][number]) {
   const el = $('area');
   (el.querySelector('.zh') as HTMLElement).textContent = bilingual(a.name, a.nameEn);
-  (el.querySelector('.en') as HTMLElement).textContent = bilingual(a.nameEn.toUpperCase(), 'PARHELION WORLD');
 }
 function showArea(a: Layout['areas'][number]) {
   const el = $('area');
@@ -2061,7 +2070,7 @@ function renderControlHints() {
   const k = (action: string) => settings.label(action);
   const moves = `${k('forward')}/${k('left')}/${k('back')}/${k('right')}`;
   $('help').textContent = bilingual(
-    `${moves} 移动 · ${k('sprint')} 奔跑 · ${k('jump')} 跳／空中滑翔\n${k('fire')} 射击 · ${k('aim')} 按住肩射瞄准 · ${k('interact')} 互动\n${k('melee')} 近战 · ${k('evade')} 闪避 · ${k('skill')} 战技 · ${k('ultimate')} 终结技 · ${k('travel')} 据点旅行\n${k('summon')} 召唤／收回从者 · ${k('switchServant')} 切换从者 · ${k('inspectServant')} 查看从者模型 · ${k('map')} 大地图 · ${k('guide')} 任务指引 · ${k('objectives')} 任务栏 · ${k('help')} 帮助 · ${k('settings')} 设置 · Esc 释放鼠标\n召唤时战技／终结技由从者施放，收回后由你施放；你的终结技按朝向释放，可能落空。`,
+    `${moves} 移动 · ${k('sprint')} 奔跑 · ${k('jump')} 跳／空中滑翔\n${k('fire')} 射击 · ${k('aim')} 按住肩射瞄准 · ${k('interact')} 互动\n${k('melee')} 近战 · ${k('evade')} 闪避 · ${k('skill')} 战技 · ${k('ultimate')} 终结技 · ${k('travel')} 据点旅行\n${k('summon')} 召唤／收回从者 · ${k('switchServant')} 切换从者 · ${k('inspectServant')} 查看从者模型 · ${k('map')} 大地图 · ${k('guide')} 任务指引 · ${k('objectives')} 任务栏 · ${k('help')} 帮助 · ${k('settings')} 设置 · 退出键释放鼠标\n召唤时战技／终结技由从者施放，收回后由你施放；你的终结技按朝向释放，可能落空。`,
     `${moves} Move · ${k('sprint')} Sprint · ${k('jump')} Jump / glide in air\n${k('fire')} Fire · ${k('aim')} Hold shoulder aim · ${k('interact')} Interact\n${k('melee')} Melee · ${k('evade')} Evade · ${k('skill')} Skill · ${k('ultimate')} Ultimate · ${k('travel')} Safe travel\n${k('summon')} Summon / recall Servant · ${k('switchServant')} Switch servant · ${k('inspectServant')} View servant model · ${k('map')} World map · ${k('guide')} Quest guide · ${k('objectives')} Quest panel · ${k('help')} Help · ${k('settings')} Settings · Esc Release mouse\nSummoned: skills/ultimates come from your companion; recalled: from you. Your ultimate follows your facing and can miss.`);
 
 }
@@ -2562,7 +2571,7 @@ const arenaTrainingPanel=createArenaTrainingPanel({
   beforeLeave:()=>!bootFailed&&!worldExited&&!graphicsRecovery?.blocked&&save(),
 });
 const arenaTrainingOpen=document.createElement('button');arenaTrainingOpen.type='button';arenaTrainingOpen.id='world-arena-training-open';
-const renderArenaTrainingButton=()=>{arenaTrainingOpen.textContent=bilingual('竞技训练 · 操作对照与离线 Arena','Arena practice · Controls and offline lobby');};renderArenaTrainingButton();
+const renderArenaTrainingButton=()=>{arenaTrainingOpen.textContent=bilingual('竞技训练 · 操作对照与离线竞技场','Arena practice · Controls and offline lobby');};renderArenaTrainingButton();
 const unsubscribeArenaTraining=onLanguageChange(renderArenaTrainingButton);
 arenaTrainingOpen.onclick=event=>{event.stopPropagation();arenaTrainingPanel.show();};start.append(arenaTrainingOpen);
 addEventListener('pagehide',event=>{if(!event.persisted){arenaTrainingPanel.dispose();arenaTrainingOpen.remove();unsubscribeArenaTraining();}});
@@ -2753,7 +2762,7 @@ cavalrySupport=new LocalCavalrySupport({done,player:player.pos,actor:()=>napoleo
  strike:(origin,direction)=>combat.applyStrike({origin,direction,range:4.8,halfWidth:1.7,damage:56,maxTargets:2},'skill').hits.length>0,
  toast:line=>toast(bilingual(...line)),save,changed:applyWorldState,
 });
-adventureRuntime=createAdventureRuntime({done,cavalry:()=>cavalrySupport!.request(),ending:line=>{if(dramaActive(done))line=journeyEnding(done);const voices:Record<CompanionId,[string,string]>={saber:['Saber：“有些誓言，是为了让人能回家。”','Saber: “Some oaths exist so people can return home.”'],blackbeard:['黑胡子：“下一趟，航路由我们自己选。”','Blackbeard: “Next voyage, we choose the course.”'],napoleon:['拿破仑：“道路已经通了。现在，往前走。”','Napoleon: “The road is open. Now, onward.”'],musashi:['武藏：“明天还没来。今天的路，走得不错。”','Musashi: “Tomorrow is still ahead. We traveled well today.”'],jeanne:['贞德：“旗可以放下了。下一班有人接手。”','Jeanne: “We can lower the flag. The next watch is here.”'],ozymandias:['奥斯曼迪斯：“水还在流。让他们分配自己的河水。”','Ozymandias: “The water still flows. Let them share their own river.”'],qinShiHuang:['秦始皇：“今日的交接已记。明日照样可以改令。”','Qin Shi Huang: “Today’s handover is recorded. Tomorrow they may change the order.”']};const reaction=contract.following?voices[contract.following]:null;speakDialogue(reaction?[line[0]+'\n'+reaction[0],line[1]+'\n'+reaction[1]]:line,['旅途记录','Journey record']);},supply:()=>{combat.refillAmmo(30);return combat.recoverAtSettlement(25);},actions:adventureSites.actions,path:adventureSites.convoyPath,millPath:adventureSites.millConvoyPath,save,changed:applyWorldState,damage:()=>relayDamageRevision,
+adventureRuntime=createAdventureRuntime({done,cavalry:()=>cavalrySupport!.request(),ending:line=>{if(dramaActive(done))line=journeyEnding(done);const voices:Record<CompanionId,[string,string]>={saber:['阿尔托莉雅：“有些誓言，是为了让人能回家。”','Saber: “Some oaths exist so people can return home.”'],blackbeard:['黑胡子：“下一趟，航路由我们自己选。”','Blackbeard: “Next voyage, we choose the course.”'],napoleon:['拿破仑：“道路已经通了。现在，往前走。”','Napoleon: “The road is open. Now, onward.”'],musashi:['武藏：“明天还没来。今天的路，走得不错。”','Musashi: “Tomorrow is still ahead. We traveled well today.”'],jeanne:['贞德：“旗可以放下了。下一班有人接手。”','Jeanne: “We can lower the flag. The next watch is here.”'],ozymandias:['奥斯曼迪斯：“水还在流。让他们分配自己的河水。”','Ozymandias: “The water still flows. Let them share their own river.”'],qinShiHuang:['秦始皇：“今日的交接已记。明日照样可以改令。”','Qin Shi Huang: “Today’s handover is recorded. Tomorrow they may change the order.”']};const reaction=contract.following?voices[contract.following]:null;speakDialogue(reaction?[line[0]+'\n'+reaction[0],line[1]+'\n'+reaction[1]]:line,['旅途记录','Journey record']);},supply:()=>{combat.refillAmmo(30);return combat.recoverAtSettlement(25);},actions:adventureSites.actions,path:adventureSites.convoyPath,millPath:adventureSites.millConvoyPath,save,changed:applyWorldState,damage:()=>relayDamageRevision,
  continuationBlock:id=>{
   if(id==='adventure_tomorrow'&&journeyEnabled(done)&&!done.has(JOURNEY.epilogue))return ['地面撤离已经完成。真正的交接在天穹观测冠。','The ground evacuation is complete. The final handover takes place at the Sky Crown.'];
   if((id==='adventure_guardian'||id==='adventure_tower'||id==='adventure_exit'||(ADVENTURE.emitters as readonly string[]).includes(id))&&!journeyTowerReady(done))return ['先完成各地交接，再接通塔外的独立线路。','Complete the regional handovers and connect the independent circuits outside the tower first.'];
@@ -4741,7 +4750,7 @@ function interact() {
     `Rifle and blade acquired. Six continuous shots trigger a short automatic vent; resting the trigger also cools the rifle.\n${settings.label('fire')} Fire · ${settings.label('melee')} Melee combo · ${settings.label('evade')} Evade. The range is just ahead. For immediate combat, leave by the west door and walk about 35 m to the service-yard training entrance. It is now tracked; ${settings.label('mainRoute')} restores the original story route.`,
   ], ['领取装备','Equipment acquired']);
   if (m.id === VALLEY_STORY.terminal) return toast(bilingual('观测终端已接通，生活馆门廊的导引灯亮了。回去看看记录员吧。', 'The Observatory terminal is online. The residence path lights are on; check back with the archivist.'));
-  toast(m.id === ARMORY_MARKER ? bilingual('已领取曙光 AR 与弹药，去靶场试试手感', 'Dawn AR and ammunition acquired · Try the firing range')
+  toast(m.id === ARMORY_MARKER ? bilingual('已领取曙光步枪与弹药，去靶场试试手感', 'Dawn AR and ammunition acquired · Try the firing range')
     : msg[m.id] ?? (m.id.startsWith('shard_') ? `获得 ${m.label}` : `${m.label} 已启动`));
 }
 function checkDiscoveries() {
@@ -5233,7 +5242,7 @@ function frame(now: number) {
   const npcPrompt = !fortCannon.mounted && nearbyNpc && (!it || (typeof campaignMarkerAwaitsKeeper === 'function' && campaignMarkerAwaitsKeeper(it.id, nearbyNpc.id, done)) || (typeof guidedToNpc === 'function' && guidedToNpc(nearbyNpc.position)) || player.pos.distanceTo(new THREE.Vector3(...nearbyNpc.position)) < player.pos.distanceTo(new THREE.Vector3(...it.p)));
   let interactionPrompt = fortCannon.mounted ? bilingual(`[${settings.label('fire')}] 炮击 · ${fortCannon.reload > 0 ? `装填 ${fortCannon.reload.toFixed(1)} 秒` : '就绪'} · [${settings.label('interact')}] 离开炮位`, `[${settings.label('fire')}] Cannon · ${fortCannon.reload > 0 ? `Reload ${fortCannon.reload.toFixed(1)}s` : 'Ready'} · [${settings.label('interact')}] Leave`) : npcPrompt ? bilingual(`[${settings.label('interact')}] 与${nearbyNpc.role[0]}交谈`, `[${settings.label('interact')}] Talk to ${nearbyNpc.role[1]}`) :
     !gameplayActive() ? '' : !player.flying && it && (!done.has(it.id) || worldJourneyMarkerIds.has(it.id) || modelClaimPoints.some(point => point.marker.id === it.id) || parallaxMarkerIds.has(it.id) || eraOptionalIds.has(it.id) || it.id === FORT_CANNON.marker || (it.id === CAMPAIGN_CLOSURE.terminal && !!getCampaignClosureGuide('alpha',done)) || BOSSES.some(b => b.core === it.id)) ?
-      `[${settings.label('interact')}] ${done.has(it.id) && BOSSES.some(b => b.core === it.id) ? bilingual('再次挑战 Boss（不重复领取首通奖励）', 'Rechallenge Boss (no repeat first-clear reward)') : interactionLabel(it)}` :
+      `[${settings.label('interact')}] ${done.has(it.id) && BOSSES.some(b => b.core === it.id) ? bilingual('再次挑战首领（不重复领取首通奖励）', 'Rechallenge Boss (no repeat first-clear reward)') : interactionLabel(it)}` :
     player.inUpdraft && player.onGround ? bilingual(`[${settings.label('jump')}] 跳入上升气流`, `[${settings.label('jump')}] Jump into the updraft`) : '';
 
   // Match the existing Interact admission, rather than advertising an action
@@ -5300,7 +5309,7 @@ function frame(now: number) {
   frames++; fpsT += frameSeconds;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   const info = renderer.info.render;
-  if (statsBudget.due(now, { active: true, revision: hudRevision })) stats.textContent = bilingual(`${fps} 帧/秒 · ${dpr.toFixed(2)}× DPR · ${info.calls} 绘制 · ${Math.round(info.triangles / 1000)}k 三角形\n`, `${fps} fps · ${dpr.toFixed(2)}× DPR · ${info.calls} draws · ${Math.round(info.triangles / 1000)}k tris\n`) +
+  if (statsBudget.due(now, { active: true, revision: hudRevision })) stats.textContent = bilingual(`${fps} 帧/秒 · ${dpr.toFixed(2)}× 像素比 · ${info.calls} 绘制 · ${Math.round(info.triangles / 1000)}千个三角形\n`, `${fps} fps · ${dpr.toFixed(2)}× DPR · ${info.calls} draws · ${Math.round(info.triangles / 1000)}k tris\n`) +
     `x ${player.pos.x.toFixed(1)}  y ${player.pos.y.toFixed(1)}  z ${player.pos.z.toFixed(1)}${player.flying ? bilingual(' · 飞行', ' · fly') : ''}${player.gliding ? bilingual(' · 滑翔', ' · glide') : ''}${player.swimming ? bilingual(' · 游泳', ' · swim') : ''}`;
   requestAnimationFrame(frame);
 }

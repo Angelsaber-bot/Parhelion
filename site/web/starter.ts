@@ -41,6 +41,12 @@ export function mountStarterDownload() {
   const label = panel.querySelector<HTMLElement>('[role=status]')!;
   const bar = panel.querySelector<HTMLProgressElement>('progress')!;
   const skip = panel.querySelector<HTMLButtonElement>('button')!;
+  const localizeControls = () => {
+    bar.setAttribute('aria-label', bilingual('下载进度', 'Download progress'));
+    skip.textContent = bilingual('直接进入', 'Enter now');
+  };
+  localizeControls();
+  onLanguageChange(localizeControls);
   if (!window.isSecureContext || !navigator.serviceWorker || !window.caches) return;
   const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-starter]')];
   let entry: string | undefined, game: Game = 'arena', state: Status = 'idle', percent = 0;
@@ -64,7 +70,6 @@ export function mountStarterDownload() {
       : state === 'ready' ? bilingual(`${names[game]()}启动资源已缓存`, `${names[game]()} starter files ready`)
         : bilingual('预加载暂不可用，可以直接进入游戏。', 'Preload is unavailable. You can still open the game.');
     skip.hidden = !entry || state !== 'loading';
-    skip.textContent = bilingual('直接进入', 'Enter now');
   }
   onLanguageChange(render);
 

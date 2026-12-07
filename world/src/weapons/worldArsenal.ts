@@ -40,7 +40,7 @@ export const WORLD_GUNS: readonly WorldGun[] = Object.freeze([
   g({ id: 'firefly', name: ['流萤 · 冲锋枪', 'Firefly SMG'], role: ['高射速 · 近距离压制', 'High rate of fire · close pressure'],
     damage: 7, pellets: 1, spread: .012, interval: .085, burst: 14, vent: 1.2,
     range: 45, fullDamageRange: 8, minimumDamageRange: 30, minimumMultiplier: .35, ammoCost: 1,
-    unlock: { flag: 'xp_resonance_1', how: ['在任意日晕雕像觉醒「日晕共鸣 Lv.1」', 'Awaken Halo Resonance Lv.1 at any Halo statue'] } }),
+    unlock: { flag: 'xp_resonance_1', how: ['在任意日晕雕像觉醒「日晕共鸣一级」', 'Awaken Halo Resonance Lv.1 at any Halo statue'] } }),
   g({ id: 'corona', name: ['余辉 · 霰弹枪', 'Afterglow SG'], role: ['九发弹丸 · 贴身爆发', 'Nine pellets · point-blank burst'],
     damage: 7, pellets: 9, spread: .075, interval: .9, burst: 99, vent: 0,
     range: 22, fullDamageRange: 5, minimumDamageRange: 18, minimumMultiplier: .15, ammoCost: 3,

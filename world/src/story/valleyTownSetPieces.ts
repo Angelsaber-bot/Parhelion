@@ -44,7 +44,7 @@ export const VALLEY_SET_ACTIONS: readonly FieldAction[] = [
     line: ['三格负荷依次转过来，谷地的生活灯一直没暗。现在可以验证切换。', 'The three load steps shift across one by one and the valley lights never dim. Now verify the transfer.'] },
   { region: 'alpha', chapter: 'T07', id: 't07_shade', near: 'journey_sky_isolation', off: [-3, 3], after: [J.isolate], gate: d => !d.has(J.phase1),
     label: ['隔离锁旁 · 看透镜遮一次光', 'By the isolation lock · Watch the lens shade once'],
-    line: ['赫利昂的透镜扫过来，遮了一次光。生活灯没有灭——打 Boss 不会关掉地上的供给。', 'Helion’s lens sweeps across and shades the light once. The life-support lamps stay lit: fighting the boss will not shut off the ground’s supply.'], adds: ['t07_complete'] },
+    line: ['赫利昂的透镜扫过来，遮了一次光。生活灯没有灭——打首领不会关掉地上的供给。', 'Helion’s lens sweeps across and shades the light once. The life-support lamps stay lit: fighting the boss will not shut off the ground’s supply.'], adds: ['t07_complete'] },
   a('H04', { id: 'h04_room', near: '@-179,10.9,186.6',
     label: ['主角房间 · 只留几样有来历的东西', 'Your room · Only a few things with a story'],
     line: ['床、书桌、一只箱子。架上只放了几样说得出来历的东西，其余都留在路上了。', 'A bed, a desk, a chest. The shelf holds only a few things you can tell the story of; the rest stayed on the road.'] }),

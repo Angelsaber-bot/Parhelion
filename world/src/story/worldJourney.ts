@@ -63,7 +63,7 @@ const titles: Record<JourneyRegion, Localized> = {
 const step = (region: JourneyRegion, targetId: string, text: Localized, result: Localized, after?: readonly string[]): Step => ({ region, targetId, title: titles[region], text, result, after });
 
 export const JOURNEY_STEPS = [
-  step('alpha', J.lake, ['到镜湖南岸见 Saber。', 'Meet Saber on Mirror Lake’s south shore.'], ['Saber：“我撑住导架。你可以扳绞盘，也可以从右侧打断卡销。先把这条路还给岸上的人。”', 'Saber: “I can hold the frame. Use the winch or shoot the pin from the right. Let’s give this road back to the people on shore.”']),
+  step('alpha', J.lake, ['到镜湖南岸见阿尔托莉雅。', 'Meet Saber on Mirror Lake’s south shore.'], ['阿尔托莉雅：“我撑住导架。你可以扳绞盘，也可以从右侧打断卡销。先把这条路还给岸上的人。”', 'Saber: “I can hold the frame. Use the winch or shoot the pin from the right. Let’s give this road back to the people on shore.”']),
   step('alpha', J.lakeWinch, ['在镜湖松开绞盘，或从右侧打断黄色卡销。', 'Release the lake winch or shoot the yellow pin from the right.'], ['导架落稳，西岭灯塔收到回声。往日落王国走。', 'The frame settles and West Ridge answers. Continue to Sunset Kingdom.'], [J.lake]),
   step('alpha', J.ridge, ['到西岭看亮起的路标，在外勤单上登记王国方向。', 'Follow the relit West Ridge marker and enter the kingdom on your field slip.'], ['归灯镇的灯还看得见。第一程：西岭向西，落日王国。', 'Returnlight Town is still in sight. First leg: west over the ridge, into the Sunset Kingdom.'], [J.lakeWinch]),
   step('alpha', J.bridge, ['在回望桥选一处踏桥落位点，或沿北侧旧路去开后门。', 'Seat a footbridge at either anchor, or follow the old north path to the rear latch.'], ['北侧踏桥正在落位。到另一侧接应王城访客。', 'The north deck is seating. Meet the visitor from the kingdom on the far side.']),

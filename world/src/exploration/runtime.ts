@@ -104,10 +104,10 @@ export function createExploration(host: ExplorationHost) {
     const front = [s.p[0] + Math.sin(s.yaw) * 2.6, y + 1, s.p[1] + Math.cos(s.yaw) * 2.6] as V3;
     addMarker(markerStatue(s.id), front, L(s.title), 3, () => { if (!awakenResonance()) offerFeathers(s.title); }, () => {
       const lvl = glideLevel(done), spare = feathersSpare(done), rl = resonanceLevel(done), crystals = totalCrystals(done);
-      if (resonanceReady(rl, crystals)) return bilingual(`日晕共鸣 Lv.${rl + 1} 可觉醒 · 生命上限 +${RESONANCE.hpPerLevel}`, `Awaken Halo Resonance Lv.${rl + 1} · Max HP +${RESONANCE.hpPerLevel}`);
+      if (resonanceReady(rl, crystals)) return bilingual(`日晕共鸣 ${rl + 1} 级可觉醒 · 生命上限 +${RESONANCE.hpPerLevel}`, `Awaken Halo Resonance Lv.${rl + 1} · Max HP +${RESONANCE.hpPerLevel}`);
       const cost = nextResonanceCost(rl), res = cost === null ? bilingual('共鸣已满', 'Resonance maxed') : bilingual(`共鸣 ${crystals}/${cost}`, `Resonance ${crystals}/${cost}`);
       return lvl >= GLIDE.maxLevel ? bilingual(`${s.title[0]} · 滑翔翼已满级 · ${res}`, `${s.title[1]} · Glider maxed · ${res}`)
-        : bilingual(`供奉日晕之羽 ${Math.min(spare, GLIDE.feathersPerLevel)}/${GLIDE.feathersPerLevel} · 滑翔翼 Lv.${lvl} · ${res}`, `Offer Halo Feathers ${Math.min(spare, GLIDE.feathersPerLevel)}/${GLIDE.feathersPerLevel} · Glider Lv.${lvl} · ${res}`);
+        : bilingual(`供奉日晕之羽 ${Math.min(spare, GLIDE.feathersPerLevel)}/${GLIDE.feathersPerLevel} · 滑翔翼 ${lvl} 级 · ${res}`, `Offer Halo Feathers ${Math.min(spare, GLIDE.feathersPerLevel)}/${GLIDE.feathersPerLevel} · Glider Lv.${lvl} · ${res}`);
     });
   }
   /** Halo Resonance: crystals gathered across the world deepen it one level at a time, at any statue. */
@@ -116,7 +116,7 @@ export function createExploration(host: ExplorationHost) {
     if (!resonanceReady(rl, totalCrystals(done))) return false;
     done.add(flagResonance(rl + 1)); host.save(); host.onResonance?.(rl + 1); host.sound('solve');
     const next = nextResonanceCost(rl + 1);
-    showBanner(bilingual(`日晕共鸣 Lv.${rl + 1} · 生命上限 ${resonanceMaxHp(rl + 1)}`, `Halo Resonance Lv.${rl + 1} · Max HP ${resonanceMaxHp(rl + 1)}`),
+    showBanner(bilingual(`日晕共鸣 ${rl + 1} 级 · 生命上限 ${resonanceMaxHp(rl + 1)}`, `Halo Resonance Lv.${rl + 1} · Max HP ${resonanceMaxHp(rl + 1)}`),
       next === null ? bilingual('共鸣已达到最深。', 'The resonance is as deep as it goes.') : bilingual(`下一级需要累计日晕晶 ${next}。`, `Next level at ${next} Halo Crystals gathered.`), 'solve');
     return true;
   }
@@ -128,7 +128,7 @@ export function createExploration(host: ExplorationHost) {
       return;
     }
     done.add(flagGlide(lvl + 1)); host.save(); host.onGlideLevel(lvl + 1); host.sound('solve');
-    showBanner(bilingual(`滑翔翼强化 Lv.${lvl + 1}`, `Glider upgraded · Lv.${lvl + 1}`), bilingual('滑翔更快，下坠更慢。', 'Faster glide, slower descent.'), 'solve');
+    showBanner(bilingual(`滑翔翼强化 ${lvl + 1} 级`, `Glider upgraded · Lv.${lvl + 1}`), bilingual('滑翔更快，下坠更慢。', 'Faster glide, slower descent.'), 'solve');
   }
 
   /** A roaming elite's first defeat pays once: crystals, a full resupply's worth of rounds, exploration credit. */
@@ -440,7 +440,7 @@ export function createExploration(host: ExplorationHost) {
     const edge = g.createRadialGradient(W / 2, W / 2, W * .3, W / 2, W / 2, W * .72); edge.addColorStop(0, 'rgba(120,80,30,0)'); edge.addColorStop(1, 'rgba(70,40,10,.85)');
     g.fillStyle = edge; g.fillRect(0, 0, W, W);
     g.strokeStyle = 'rgba(60,35,15,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(26, 46); g.lineTo(26, 14); g.moveTo(20, 22); g.lineTo(26, 12); g.lineTo(32, 22); g.stroke();
-    g.fillStyle = 'rgba(60,35,15,.85)'; g.font = '700 11px serif'; g.textAlign = 'center'; g.fillText('N', 26, 58);
+    g.fillStyle = 'rgba(60,35,15,.85)'; g.font = '700 11px serif'; g.textAlign = 'center'; g.fillText(bilingual('北','N'), 26, 58);
     const px = W / 2 + (def.dig[0] - cx) / R * W / 2, pz = W / 2 + (def.dig[1] - cz) / R * W / 2;
     g.strokeStyle = '#9b1c1c'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 9, pz - 9); g.lineTo(px + 9, pz + 9); g.moveTo(px + 9, pz - 9); g.lineTo(px - 9, pz + 9); g.stroke();
     g.setLineDash([3, 5]); g.lineWidth = 1.6; g.strokeStyle = 'rgba(155,28,28,.7)'; g.beginPath(); g.moveTo(W * .12, W * .9); g.quadraticCurveTo(W * .3, pz + 30, px - 12, pz + 8); g.stroke(); g.setLineDash([]);
@@ -772,7 +772,7 @@ export function createExploration(host: ExplorationHost) {
       hudRev = rev; hudPeekUntil = now + 5000; hud.classList?.add('xp-peek');
       hud.querySelector('.xp-region')!.textContent = `${L(REGION_NAMES[region] ?? ['', ''])} · ${ex.percent}%`;
       (hud.querySelector('.xp-bar i') as HTMLElement).style.width = `${ex.percent}%`;
-      hud.querySelector('.xp-stats')!.textContent = bilingual(`日晕晶 ${totalCrystals(done)} · 日晕之羽 ${feathersHeld(done)} · 滑翔 Lv.${glideLevel(done)}`, `Crystals ${totalCrystals(done)} · Feathers ${feathersHeld(done)} · Glider Lv.${glideLevel(done)}`);
+      hud.querySelector('.xp-stats')!.textContent = bilingual(`日晕晶 ${totalCrystals(done)} · 日晕之羽 ${feathersHeld(done)} · 滑翔 ${glideLevel(done)} 级`, `Crystals ${totalCrystals(done)} · Feathers ${feathersHeld(done)} · Glider Lv.${glideLevel(done)}`);
       const total = board.list.length, finished = total - left.length;
       hud.querySelector('.xp-comm b')!.textContent = bilingual(`今日委托 ${finished}/${total}`, `Commissions ${finished}/${total}`);
       hud.querySelector('.xp-comm span')!.textContent = !next ? bilingual('全部完成', 'All done')

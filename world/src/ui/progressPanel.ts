@@ -45,7 +45,7 @@ export function createProgressPanel(progress: WorldProgress, onRestored: () => v
     restore.textContent = bilingual('从备份恢复…', 'Restore a backup…');
     original.textContent = bilingual('下载无损原始记录', 'Download lossless original'); original.hidden = progress.exportUnreadableSnapshot() === null;
     originalHelp.hidden = original.hidden;
-    originalHelp.textContent = bilingual('以 UTF-16LE（.utf16le）保留原始文本数据，供排查或修复；不是可直接导入的进度备份，不会修改当前记录。', 'Preserves the original text data as UTF-16LE (.utf16le) for diagnosis or repair. Not a directly importable progress backup; the current record is unchanged.');
+    originalHelp.textContent = bilingual('导出原始记录供修复。此文件不能直接导入。', 'Preserves the original text data as UTF-16LE (.utf16le) for diagnosis or repair. Not a directly importable progress backup; the current record is unchanged.');
     retry.hidden = progress.persistence === 'ready' || progress.persistence === 'saved';
     warning.hidden = progress.persistence !== 'conflict' && progress.persistence !== 'failed' && progress.persistence !== 'unavailable' && progress.persistence !== 'invalid';
     warning.textContent = progress.persistence === 'conflict' ? bilingual(...STATUS.conflict) : progress.saveBlocked ? bilingual('原存档受保护 · 本次进度尚未保存 · 请到设置备份或恢复', 'Original save protected · Session not saved · Back up or restore in Settings') : progress.persistence === 'invalid'

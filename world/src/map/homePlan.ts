@@ -64,7 +64,7 @@ export const HOME_ACTIONS=[
  {id:'home_letters',label:['查看家信与旅途记录','Letters and journey journal'],p:[-177,21.3,128]},
  {id:'home_meal',label:['准备一份热饭','Prepare a warm meal'],p:[-24,17,-18]},
  {id:'home_notice',label:['归乡广场公告栏','Homeward noticeboard'],p:[-167,17,35]},
- {id:'home_saber_talk',label:['与 Saber 交谈','Talk to Saber'],p:[-47,17,-36]},
+ {id:'home_saber_talk',label:['与阿尔托莉雅交谈','Talk to Saber'],p:[-47,17,-36]},
 ] as const;
 /** Authored lamps share the existing fixed light pool; no extra unbounded lights. */
 export const HOME_LIGHTS=[

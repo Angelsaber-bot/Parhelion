@@ -10,7 +10,7 @@ test('practice entry is regional, save-gated, explicit and invalid after close/d
  const link=d.querySelector<HTMLAnchorElement>('#arena-training-new-tab')!;assert.equal(link.href,'https://example.test/arena/?mode=offline&map=sakura');assert.equal(link.target,'_blank');assert.match(link.rel,/noopener/);
  const fallback=d.querySelector<HTMLAnchorElement>('#arena-training-same-tab')!;assert.equal(fallback.target,'');assert.equal(new URL(fallback.href).searchParams.get('station'),'arena_echo_kyoto');
  const click=()=>{const e=new dom.window.MouseEvent('click',{bubbles:true,cancelable:true});link.dispatchEvent(e);return e.defaultPrevented;};assert.equal(click(),true);assert.equal(saves,1);assert.match(panel.root.textContent!,/未离开/);
- saved=true;assert.equal(click(),false);assert.equal(saves,2);setLanguage('en');assert.match(panel.root.textContent!,/Controls are saved separately/);assert.match(panel.root.textContent!,/Fallback: save/);
+ saved=true;assert.equal(click(),false);assert.equal(saves,2);setLanguage('en');assert.match(panel.root.textContent!,/Controls are saved separately/);assert.match(panel.root.textContent!,/Save and open in this tab/);assert.doesNotMatch(panel.root.querySelector('[role=status]')!.textContent!,/\p{Script=Han}/u);
  panel.hide();assert.equal(d.activeElement,d.getElementById('open'));assert.equal(click(),true);assert.equal(saves,2);allowed=false;assert.equal(panel.show(),false);panel.dispose();assert.equal(click(),true);
  }finally{panel.dispose();setLanguage('zh');dom.window.close();for(const[k,v]of old){if(v)Object.defineProperty(globalThis,k,v);else Reflect.deleteProperty(globalThis,k);}}
 });

@@ -4,7 +4,7 @@ export interface ContractStorage { getItem(key: string): string | null; setItem(
 
 /** Servants with authored skill and cinematic tracks. */
 export const SERVANTS = [
-  { id: 'saber', contract: CONTRACT_ID, name: 'Saber', nameEn: 'Saber' },
+  { id: 'saber', contract: CONTRACT_ID, name: '阿尔托莉雅', nameEn: 'Saber' },
   { id: 'blackbeard', contract: 'blackbeard_contract', name: '黑胡子', nameEn: 'Blackbeard' },
   { id: 'napoleon', contract: 'napoleon_contract', name: '拿破仑', nameEn: 'Napoleon' },
   { id: 'musashi', contract: 'musashi_contract', name: '宫本武藏', nameEn: 'Miyamoto Musashi' },

@@ -232,7 +232,7 @@ export class UltimateDirector {
     this.title.textContent = bilingual(skill.name, skill.nameEn);
     this.overlay.setAttribute('aria-label', bilingual('终结技演出', 'Ultimate cinematic'));
     this.caption.textContent = bilingual('终结技 · 蓄势与释放', 'ULTIMATE · CHARGE AND RELEASE');
-    this.skipButton.textContent = bilingual('跳过演出 · 空格 / Esc / Enter', 'Skip cinematic · Space / Esc / Enter');
+    this.skipButton.textContent = bilingual('跳过演出 · 空格 / 退出键 / 回车键', 'Skip cinematic · Space / Esc / Enter');
     this.settingsTitle.textContent = bilingual('终结技全屏演出', 'Ultimate cinematics');
     [bilingual('完整', 'Full'), bilingual('简短（减少动态效果）', 'Short (reduced motion)'), bilingual('关闭特写（保留大招动作）', 'Off (keep ultimate action)')].forEach((label, i) => this.select.options[i].textContent = label);
     this.note.textContent = bilingual('下次释放生效。关闭或跳过只省略演出，不取消技能、不返还能量，也不改变伤害。', 'Applies to the next cast. Off and Skip omit presentation only: no cancellation, energy refund, or damage change.');

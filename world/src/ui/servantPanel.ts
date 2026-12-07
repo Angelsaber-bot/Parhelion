@@ -16,15 +16,15 @@ export function createServantPanel(servant: ContractServant, contract: FirstCont
   const select = document.createElement('select'); select.id = 'servant-outfit';
   const armor = document.createElement('option'), civilian = document.createElement('option');
   armor.value = 'armor'; civilian.value = 'civilian'; select.append(armor, civilian); label.append(labelText, select);
-  const note = document.createElement('p'), state = document.createElement('p'), saved = document.createElement('p');
-  note.className = 'servant-note'; state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
+  const state = document.createElement('p'), saved = document.createElement('p');
+  state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
   const actions = document.createElement('div'); actions.className = 'servant-actions';
   const summon = document.createElement('button'), retry = document.createElement('button');
   retry.id = 'servant-retry';
   summon.type = retry.type = 'button'; actions.append(summon, retry);
   const pickLabel = document.createElement('label'), pickText = document.createElement('span');
   const pick = document.createElement('select'); pick.id = 'servant-active'; pickLabel.append(pickText, pick);
-  dialog.append(header, pickLabel, label, note, state, saved, actions); document.body.append(launcher, dialog);
+  dialog.append(header, pickLabel, label, state, saved, actions); document.body.append(launcher, dialog);
   let signature = '';
   function render() {
     const status = companionStatus(servant, contract, model);
@@ -39,10 +39,10 @@ export function createServantPanel(servant: ContractServant, contract: FirstCont
     armor.textContent = outfitLabel('armor'); civilian.textContent = outfitLabel('civilian');
     select.value = servant.appearance.outfit;
     const showSaber = contract.selected === 'saber';
-    label.hidden = note.hidden = saved.hidden = !showSaber;
-    note.textContent = bilingual('Saber 的两套外观均可持剑协助。', 'Saber can assist with her sword in either outfit.');
+    label.hidden = !showSaber;
+    saved.hidden = !showSaber || servant.appearance.saved;
     state.textContent = status;
-    saved.textContent = servant.appearance.saved ? bilingual('外观选择保存于本机。', 'Outfit preference is saved on this device.') : bilingual('外观已应用；当前浏览器无法保存，下次可能恢复默认。', 'Outfit applied, but this browser cannot save the preference.');
+    saved.textContent = bilingual('外观已应用；当前浏览器无法保存，下次可能恢复默认。', 'Outfit applied, but this browser cannot save the preference.');
     pickText.textContent = bilingual('当前从者', 'Active servant');
     pick.replaceChildren(...COMPANIONS.filter(s => contract.has(s.id)).map(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = bilingual(s.name, s.nameEn); return o; }));
     pick.value = contract.selected ?? ''; pickLabel.hidden = !contract.anyRecruited;

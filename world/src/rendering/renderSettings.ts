@@ -23,7 +23,7 @@ export function attachRenderSettings(mode: ResolutionMode, quality: string, chan
   reload.onclick = () => { const url = new URL(location.href); url.searchParams.set('q', effects.value); location.assign(url.href); };
   const render = () => {
     title.textContent = bilingual('渲染清晰度', 'Render resolution');
-    const labels = [bilingual('原生清晰：最高 2×（较高 GPU 成本）', 'Native crisp: up to 2× (higher GPU cost)'), bilingual('均衡（默认）：固定最高 1.25×', 'Balanced (default): fixed, up to 1.25×'), bilingual('自适应：1×–2×（主动选择）', 'Adaptive: 1×–2× (opt-in)')];
+    const labels = [bilingual('原生清晰：最高 2×（较高 显卡 成本）', 'Native crisp: up to 2× (higher GPU cost)'), bilingual('均衡（默认）：固定最高 1.25×', 'Balanced (default): fixed, up to 1.25×'), bilingual('自适应：1×–2×（主动选择）', 'Adaptive: 1×–2× (opt-in)')];
     Array.from(select.options).forEach((option, i) => option.textContent = labels[i]);
     effectsText.textContent = bilingual('特效质量', 'Effects quality');
     const names = [bilingual('低', 'Low'), bilingual('标准', 'Standard'), bilingual('高：环境遮蔽与更密草地', 'High: ambient occlusion and denser grass')];
