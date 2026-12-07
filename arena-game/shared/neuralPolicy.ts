@@ -296,10 +296,31 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
   // Map position and absolute camera heading are the only world-frame values in the scene.
   // A half turn through the map centre preserves every camera-relative observation and control.
   const worldPose = [18, 20, 21, 22]; // Normalized x, z, sin(yaw), cos(yaw).
+  // Reflect a full history about world x=0. World x and sin(yaw) change sign,
+  // as do signed horizontal camera readings. Ordered sensor arrays swap sides.
+  const reflectedSigns: number[] = [1, 7, 16, 18, 21, 28];
+  for (const name of ['front.sin', 'memory.sin', 'mate.sin', 'tracer.yaw', 'target.yawRate', 'frag.sin', 'lost.sin', 'priorLife.sin'] as const) {
+    const index = V5_FEATURES.indexOf(name);
+    if (index < features) reflectedSigns.push(index);
+  }
+  const reflectedPairs: [number, number][] = [[24, 26]];
+  for (const [prefix, count, circular] of [['ring', 16, true], ['fan', 4, false], ['climb', 8, true]] as const) {
+    const start = V5_FEATURES.indexOf(`${prefix}.0`);
+    for (let i = circular ? 1 : 0; i < count / 2; i++) {
+      const other = start + count - i - Number(!circular);
+      if (other < features) reflectedPairs.push([start + i, other]);
+    }
+  }
+  const smoke = V5_FEATURES.indexOf('smoke.rightDepth');
+  if (smoke + 2 < features) reflectedPairs.push([smoke, smoke + 2]);
+  let reflectSides = false;
   function frame(input: Float64Array, reverseMap: boolean) {
     if (!reverseMap) return input;
     rotated.set(input);
-    for (const index of worldPose) rotated[index] = -rotated[index];
+    if (reflectSides) {
+      for (const index of reflectedSigns) rotated[index] = -input[index];
+      for (const [a, b] of reflectedPairs) { rotated[a] = input[b]; rotated[b] = input[a]; }
+    } else for (const index of worldPose) rotated[index] = -rotated[index];
     return rotated;
   }
 
@@ -347,7 +368,7 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
 
   return {
     reset() { cursor = count = 0; },
-    think(observation: readonly number[], reverseOpeningFrame: boolean | ((native: readonly number[], rotated: Float64Array) => boolean) = false): number[] {
+    think(observation: readonly number[], reverseOpeningFrame: boolean | ((native: readonly number[], rotated: Float64Array) => boolean) = false, mirrorMovement = false): number[] {
       if (!vector(observation, features)) throw new TypeError(`Expected ${features} finite Arena observations`);
       observations[cursor].set(observation);
       cursor = (cursor + 1) % context;
@@ -362,9 +383,11 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
       if ((quiet || typeof reverseOpeningFrame === 'function') && reverseOpeningFrame) {
         // Replay the same raw history in one coordinate frame. The next contact still reads its
         // original history, and weapon, pitch, buttons and abilities keep their original logits.
+        reflectSides = mirrorMovement;
         evaluate(true, routeQuiet);
+        if (reflectSides) { logits[0] *= -1; logits[2] *= -1; }
         if (reverseOpeningFrame === true || reverseOpeningFrame(actions, logits)) {
-          for (const axis of ROUTE_AXES) if (quiet || axis !== 0) actions[axis] = logits[axis];
+          for (const axis of ROUTE_AXES) if ((quiet && !reflectSides) || axis !== 0) actions[axis] = logits[axis];
           if (typeof reverseOpeningFrame === 'function') {
             // Locomotion buttons belong to the same learned movement as strafe and forward.
             for (const index of [5, 6, 9]) actions[index] = logits[index];

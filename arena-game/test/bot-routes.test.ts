@@ -7,7 +7,7 @@ import { bundledOpponent, learnedOpponent, opponentWithLaneRandom } from '../sha
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
-import { createMatch, retreatController } from '../scripts/arena-rl/env.ts';
+import { createMatch, retreatController, scriptedController } from '../scripts/arena-rl/env.ts';
 
 const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
@@ -406,3 +406,47 @@ describe('opening lanes and match memory', () => {
     expect(parseNeuralPolicy(raw)?.observe).toBeUndefined();
   });
 });
+
+
+it('moves along nearby geometry and changes travel direction in live simulated matches', () => {
+  const totals = { jumps: 0, dashes: 0, coverEntries: 0, wallMeters: 0, turns: 0 };
+  for (const map of ['aster', 'frostcourt', 'sakura', 'blackflag']) for (const seed of [1661, 4927, 8107]) {
+    const { match } = createMatch({ map, layout: '1v1', team: 'B', clockStart: 5400, seconds: 90, seed,
+      opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'normal' },
+      (_, side, s) => side === 'B' ? opponentWithLaneRandom(bundledOpponent, seededRandom(s)) : scriptedController('normal', s));
+    let prior: { life: number; x: number; z: number; wall: boolean; dx: number; dz: number } | undefined;
+    let hit: { life: number; tick: number; x: number; z: number; eye: Vec3 } | undefined;
+    while (match.phase === 'live') {
+      match.step();
+      const p = match.player('B0')!, a = match.player('A0')!, events = match.snapshot().events;
+      if (!p.alive) { prior = undefined; hit = undefined; continue; }
+      const chest: Vec3 = [p.x, p.y + (p.crouched ? .65 : 1.1), p.z];
+      if (!a.alive || hit?.life !== p.lifeId || match.tick - hit.tick > 180) hit = undefined;
+      if (hit && Math.hypot(p.x - hit.x, p.z - hit.z) > 1.5 && !lineOfSight(match.map, hit.eye, chest)) {
+        totals.coverEntries++; hit = undefined;
+      }
+      for (const e of events) {
+        if (e.t === 'fx' && e.id === p.id) {
+          if (e.kind === 'jump') totals.jumps++;
+          if (e.kind === 'dash') totals.dashes++;
+        }
+        if (e.t === 'hit' && e.victim === p.id && e.shooter === a.id && a.alive) {
+          const eye: Vec3 = [a.x, a.y + (a.crouched ? 1.05 : 1.6), a.z];
+          if (lineOfSight(match.map, eye, chest)) hit = { eye, life: p.lifeId, tick: match.tick, x: p.x, z: p.z };
+        }
+      }
+      if (match.tick % 30) continue;
+      const wall = Array.from({ length: 8 }, (_, i) => i * Math.PI / 4).some(angle =>
+        !lineOfSight(match.map, chest, [p.x + 2 * Math.cos(angle), chest[1], p.z + 2 * Math.sin(angle)]));
+      const dx = prior ? p.x - prior.x : 0, dz = prior ? p.z - prior.z : 0, length = Math.hypot(dx, dz);
+      if (prior?.life === p.lifeId && length > .85) {
+        if (prior.wall && wall) totals.wallMeters += length;
+        const previousLength = Math.hypot(prior.dx, prior.dz);
+        if (previousLength > .85 && dx * prior.dx + dz * prior.dz < .707 * previousLength * length) totals.turns++;
+      }
+      prior = { life: p.lifeId, x: p.x, z: p.z, dx, dz, wall };
+    }
+  }
+  console.info('Arena traversal over 12 seeded matches', totals);
+  for (const count of Object.values(totals)) expect(count).toBeGreaterThan(0);
+}, 240_000);

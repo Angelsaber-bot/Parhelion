@@ -76,11 +76,15 @@ export function playAction(play: PlayMode, random: () => number, sampleMovement 
         buttons &= ~(BTN.JUMP | BTN.DASH | BTN.CROUCH);
         // Sampling the learned key probabilities retains low-frequency traversal actions.
         // Reuse the crouch quantile briefly so a held stance lasts across decisions.
-        if (random() < 1 / (1 + Math.exp(-logits[5]))) buttons |= BTN.JUMP;
-        if (random() < 1 / (1 + Math.exp(-.72 * logits[6]))) buttons |= BTN.DASH;
+        const moving = Math.min(1, Math.hypot(Math.tanh(logits[2]), Math.tanh(logits[3])));
+        const nearby = 1 - Math.min(...observation.slice(RING_START, RING_START + V5_RING));
+        const activity = moving * Math.max(nearby, observation[0]);
+        const temperature = 1 + .65 * activity;
+        if (random() < 1 / (1 + Math.exp(-logits[5] / temperature))) buttons |= BTN.JUMP;
+        if (random() < 1 / (1 + Math.exp(-.72 * logits[6] / temperature))) buttons |= BTN.DASH;
         if (crouchTicks === 0) { crouchTicket = random(); crouchTicks = 4; }
         crouchTicks--;
-        if (crouchTicket < 1 / (1 + Math.exp(-.72 * logits[9]))) buttons |= BTN.CROUCH;
+        if (crouchTicket < 1 / (1 + Math.exp(-.72 * logits[9] / temperature))) buttons |= BTN.CROUCH;
       }
       if (play.slot !== undefined) weapon = slotChoice(observation, logits, play.slot);
       return { ...action, buttons, weapon };
@@ -141,11 +145,11 @@ const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
 
 /** Compare the two movements proposed by the trained actor in the current view.
  * Rays, bearings and movement are all camera-relative. Only the coming decision is scored. */
-function movementScore(output: ArrayLike<number>, observed: readonly number[], match: Match, me: PlayerState, contact: Vec3 | null, observer: ReturnType<typeof botObserver>) {
+function movementScore(output: ArrayLike<number>, observed: readonly number[], match: Match, me: PlayerState, contact: Vec3 | null, yaw: number, observer: ReturnType<typeof botObserver>) {
   const side = Math.tanh(output[2]), forward = Math.tanh(output[3]);
   const speed = Math.hypot(side, forward);
   if (speed < .01) return 0;
-  const angle = Math.atan2(-side, forward) + Math.tanh(output[0]) * .45;
+  const angle = Math.atan2(-side, forward) + Math.tanh(yaw) * .225;
   const ray = (angle / (2 * Math.PI) * V5_RING + V5_RING) % V5_RING;
   const i = Math.floor(ray), frac = ray - i;
   const clear = observed[RING_START + i] * (1 - frac) + observed[RING_START + (i + 1) % V5_RING] * frac;
@@ -156,7 +160,12 @@ function movementScore(output: ArrayLike<number>, observed: readonly number[], m
   const x = me.x - Math.sin(me.yaw + angle) * reach, z = me.z - Math.cos(me.yaw + angle) * reach;
   if (contact && clear > .25) {
     const eye = me.y + (output[9] > 0 ? 1.05 : 1.6);
-    cover = Number(!lineOfSight(match.map, contact, [x, eye, z]));
+    const middle: Vec3 = [(me.x + x) / 2, eye, (me.z + z) / 2];
+    const shielded = !lineOfSight(match.map, contact, [x, eye, z]);
+    const flank = Math.round(ray) + V5_RING;
+    const beside = 1 - Math.min(observed[RING_START + (flank + V5_RING / 4) % V5_RING],
+      observed[RING_START + (flank - V5_RING / 4) % V5_RING]);
+    cover = Number(shielded) * (1 + clear * beside) + .5 * Number(!lineOfSight(match.map, contact, middle));
   }
   return Math.min(1, speed) * (observer.exposureScore(match, me, x, z) + cover + clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
 }
@@ -181,13 +190,14 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   let liveNavigation = false, rotated = false;
   let smokeExamples: readonly SmokeExample[] = [];
   let releaseAim: { yaw: number; pitch: number } | undefined;
+  let lastContact: Vec3 | null = null, lastContactAt = -Infinity;
   let throwUntil = -1;
   let draw = Math.random;
   let life = -1, next = -1, first = true;
   let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
   function reset() {
     if (life === -1) return;
-    policy.reset(); observer?.reset();
+    policy.reset(); observer?.reset(); lastContact = null; lastContactAt = -Infinity;
     life = next = -1; first = true; throwUntil = -1; releaseAim = undefined;
   }
   return {
@@ -214,15 +224,19 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
         const features = observed.length > inputs ? observed.slice(0, inputs) : observed;
         // Only a clear perceived contact supplies a viewpoint for testing nearby cover.
         const range = observed[3] * 45, bearing = me.yaw + observed[1];
-        const contact: Vec3 | null = observed[0] === 1 ? [me.x - Math.sin(bearing) * range,
-          me.y + (me.crouched ? 1.05 : 1.6) + Math.tan(me.pitch + observed[2]) * range, me.z - Math.cos(bearing) * range] : null;
+        if (observed[0] === 1) {
+          lastContact = [me.x - Math.sin(bearing) * range,
+          me.y + (me.crouched ? 1.05 : 1.6) + Math.tan(me.pitch + observed[2]) * range, me.z - Math.cos(bearing) * range];
+          lastContactAt = match.tick;
+        }
+        const contact = match.tick - lastContactAt <= 120 ? lastContact : null;
         const logits = policy.think(features, liveNavigation ? (native, alternative) => {
-          const advantage = movementScore(alternative, observed, match, me, contact, observer!) - movementScore(native, observed, match, me, contact, observer!);
+          const advantage = movementScore(alternative, observed, match, me, contact, contact ? native[0] : alternative[0], observer!) - movementScore(native, observed, match, me, contact, native[0], observer!);
           // Break a first-decision tie without oscillating between similar controls.
           if (Math.abs(advantage) > .12) rotated = advantage > 0;
           else if (first) rotated = draw() < .5;
           return rotated;
-        } : observer.reverseFrame());
+        } : observer.reverseFrame(), liveNavigation && contact !== null);
         action = choose!(features, logits, first, observed);
         if (liveNavigation && me.utilityCharges > 0 && !me.utilityLock && (action.buttons & BTN.THROW || throwUntil >= match.tick)) {
           if (me.utility === 'smoke') releaseAim = smokeExampleFor(smokeExamples, me);
