@@ -1,4 +1,4 @@
-import { DEFAULT_FINGER_GUN, measureFingerGun, type HandPoint, type FingerGunThresholds } from './gestureFingerGun.ts';
+import { DEFAULT_FOUR_FINGERS, measureFourFingers, type HandPoint, type FourFingerThresholds } from './gestureFourFingers.ts';
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 export const MAX_HAND_CAPTURE_AGE_MS = 350;
@@ -25,18 +25,20 @@ export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3
 }
 
 function settledPosition(previous: number, next: number) {
-  return previous + Math.sign(next - previous) * Math.max(0, Math.abs(next - previous) - JITTER_BAND);
+  const delta = next - previous;
+  return Math.abs(delta) <= JITTER_BAND + Number.EPSILON ? previous : next - Math.sign(delta) * JITTER_BAND;
 }
 
-/** Palm movement controls the view, while the joined two-finger pose controls fire. */
+/** Palm movement controls the view, while the joined four-finger pose controls fire. */
 export class GestureAim {
-  thresholds: FingerGunThresholds = DEFAULT_FINGER_GUN;
+  thresholds: FourFingerThresholds = DEFAULT_FOUR_FINGERS;
   private lastFrame = -Infinity;
   private palm?: AimPalm;
   private reference?: AimPalm;
   private trackedDuringGap = false;
   private yaw = 0;
   private pitch = 0;
+  private steering = false;
   private armed = false;
   private held = false;
   private pressed = false;
@@ -46,12 +48,12 @@ export class GestureAim {
     this.trackedDuringGap = false;
     this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
-    this.armed = this.held = this.pressed = false;
+    this.steering = this.armed = this.held = this.pressed = false;
   }
 
   /** Clear pending motion and fire. A later fresh observation may recover a bounded delta. */
   suspend(tracked: boolean) {
-    const palm = this.palm ?? this.reference;
+    const palm = this.steering ? this.palm : this.reference;
     const continuous = tracked || this.trackedDuringGap;
     this.reset();
     this.reference = palm;
@@ -68,14 +70,19 @@ export class GestureAim {
     this.lastFrame = receivedAtMs;
     const measured = points && measureAimPalm(points, imageAspect);
     if (!measured || !points) { this.loseTracking(receivedAtMs); return; }
+    const pose = measureFourFingers(points, measured.aspect, world);
+    if (!pose?.fingersReady) { this.loseTracking(receivedAtMs); return; }
     const { x, y, size: palmSize, facing, aspect } = measured;
     const palm = { ...measured, capturedAt: capture };
     if (this.palm && Math.hypot(x - this.palm.x, (y - this.palm.y) / aspect) > Math.max(.5, 3 * this.palm.size)) {
       // The tracker can reacquire elsewhere without reporting an empty frame.
       this.loseTracking(receivedAtMs);
     }
-    if (!this.palm) {
-      if (reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
+    const spread = pose.gap >= this.thresholds.release;
+    if (!this.armed && !spread) { this.loseTracking(receivedAtMs); return; }
+    if (!this.palm || !spread || !this.steering) {
+      // Fire holds the last view direction. Reopening at a new hand position starts a fresh stroke.
+      if (!this.palm && spread && reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
           facing !== 0 && facing === reference.facing && palmSize >= reference.size * .67 && palmSize <= reference.size * 1.5) {
         const dx = settledPosition(reference.x, x) - reference.x, dy = settledPosition(reference.y, y) - reference.y;
         const travel = Math.hypot(dx, dy / aspect);
@@ -97,10 +104,8 @@ export class GestureAim {
       this.palm = { ...palm, x: nextX, y: nextY };
     }
 
-    const pose = measureFingerGun(points, aspect, world);
-    if (!pose) {
-      this.armed = this.held = this.pressed = false;
-    } else if (!pose.fingersReady || pose.gap >= this.thresholds.release) {
+    this.steering = spread;
+    if (spread) {
       this.armed = true;
       this.held = false;
     } else if (pose.gap <= this.thresholds.close && this.armed && !this.held) {

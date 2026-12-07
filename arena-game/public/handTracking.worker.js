@@ -1,6 +1,5 @@
 // A classic worker lets MediaPipe load its matching Emscripten glue via importScripts.
 let detector;
-let trackerLabel;
 let association;
 let handCount = 2;
 let patch, patchContext;
@@ -17,8 +16,6 @@ self.onmessage = async ({ data }) => {
         baseOptions: { modelAssetPath: new URL('hand_landmarker.task', base).href },
         runningMode: 'VIDEO', numHands: 2,
       });
-      // The model labels assume a mirrored selfie. Camera frames here are unmirrored.
-      trackerLabel = data.hand === 'Right' ? 'Left' : 'Right';
       self.postMessage({ type: 'ready' });
       return;
     }
@@ -40,7 +37,8 @@ self.onmessage = async ({ data }) => {
     }
     const result = detector.detectForVideo(input, data.timestamp);
     const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
-    const index = association.select(hands, result.handedness, trackerLabel, data.timestamp, width / height, !!crop);
+    // Hand Landmarker Tasks labels the physical right hand Right on raw camera frames. Only the preview is mirrored.
+    const index = association.select(hands, result.handedness, 'Right', data.timestamp, width / height, !!crop);
     const points = hands[index] ?? null;
     const region = handRegion(points, crop, width, height);
     self.postMessage({ type: 'frame', points, world: result.worldLandmarks[index], timestamp: data.timestamp, aspect: width / height, region });

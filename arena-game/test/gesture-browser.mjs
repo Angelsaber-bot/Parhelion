@@ -145,14 +145,13 @@ try {
     }
   }
   const toggle = page.locator('#gesture-camera-toggle');
-  const mode = page.locator('#gesture-mode');
   async function assertStopped() {
     await page.waitForFunction(() => window.cameraFixture.tracks.every(track => track.readyState === 'ended'));
   }
   await page.goto(origin + '/arena/?low&test&mode=range');
   await page.locator('.gesture-range-setup').click();
   await waitStatus('off');
-  assert.equal(await mode.inputValue(), 'aim');
+  assert.equal(await panel.locator('select').count(), 0);
   assert.deepEqual(await page.evaluate(() => window.cameraFixture.requests), []);
   assert.deepEqual(requests.filter(p => engineRequest.test(p)), [], 'The initial lobby loaded the camera engine');
 
@@ -171,7 +170,7 @@ try {
   await toggle.click();
   await waitStatus('error');
   assert.match(await page.locator('.gesture-feedback').innerText(), /allow camera access/i);
-  assert.equal(await mode.isEnabled(), true);
+  assert.equal(await toggle.isEnabled(), true);
   console.log('PASS: denied permission gives an actionable retry');
 
   const photo = await handPhoto();
@@ -181,40 +180,39 @@ try {
     window.cameraFixture.response = 'granted';
   }, photo.toString('base64'));
 
-  for (const entry of [{ mode: 'aim', photo: 'original' }, { mode: 'ability', photo: 'mirrored' }]) {
-    await mode.selectOption(entry.mode);
-    await toggle.click();
-    await waitStatus('searching');
-    assert.equal(await mode.isDisabled(), true);
-    await page.evaluate(input => { window.cameraFixture.input = input; }, entry.photo);
-    await waitStatus('tracking');
-    await page.evaluate(() => { window.cameraFixture.input = 'blank'; });
-    await waitStatus('searching');
-    await page.evaluate(input => { window.cameraFixture.tilted = true; window.cameraFixture.input = input; }, entry.photo);
-    await waitStatus('tracking');
-    assert.equal(await panel.locator('.gesture-frame video').isVisible(), true);
-    const start = await page.evaluate(() => window.cameraFixture.observed.length);
-    await page.waitForFunction(n => window.cameraFixture.observed.length >= n + 10, start);
-    const observed = await page.evaluate(n => window.cameraFixture.observed.slice(n, n + 10), start);
-    const hits = observed.filter(frame => frame.tracked).length;
-    const age = observed.map(frame => frame.age).sort((a,b) => a-b);
-    console.log(entry.mode + ' tilted/dimmed photo: ' + hits + '/10 tracked, median capture-to-result ' + Math.round(age[5]) + ' ms');
-    assert.ok(hits >= 8, 'Recognition must stay on the transformed photo across frames');
-    const usable = observed.filter(frame => frame.tracked && frame.age <= 350).length;
-    console.log(entry.mode + ': ' + usable + '/10 frames within the combat input age limit');
-    assert.ok(usable >= 8, 'Most tracked frames must arrive in time to control the game');
-    if (entry.mode === 'aim') {
-      await panel.getByRole('button', { name: 'Calibrate two-finger fire' }).click();
-      await panel.getByRole('button', { name: 'Cancel calibration' }).click();
-    }
-    await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });
-    await toggle.click();
-    await waitStatus('off');
-    await assertStopped();
-    assert.equal(await panel.locator('video').count(), 0);
-    console.log(`PASS: ${entry.mode} loaded local tracking, detected a photographed hand, lost it on an empty frame and released the camera`);
-  }
-  await mode.selectOption('aim');
+  await toggle.click();
+  await waitStatus('searching');
+  // This source shows two anatomic right hands. Mirroring the raw pixels makes them left hands.
+  await page.evaluate(() => { window.cameraFixture.input = 'mirrored'; });
+  const leftOnly = await page.evaluate(() => window.cameraFixture.observed.length);
+  await page.waitForFunction(n => window.cameraFixture.observed.length >= n + 8, leftOnly);
+  const leftFrames = await page.evaluate(n => window.cameraFixture.observed.slice(n, n + 8), leftOnly);
+  assert.ok(leftFrames.every(frame => !frame.tracked), 'The other hand must not take control');
+  await page.evaluate(() => { window.cameraFixture.input = 'original'; });
+  await waitStatus('tracking');
+  await page.evaluate(() => { window.cameraFixture.input = 'blank'; });
+  await waitStatus('searching');
+  await page.evaluate(() => { window.cameraFixture.tilted = true; window.cameraFixture.input = 'original'; });
+  await waitStatus('tracking');
+  assert.equal(await panel.locator('.gesture-frame video').isVisible(), true);
+  const start = await page.evaluate(() => window.cameraFixture.observed.length);
+  await page.waitForFunction(n => window.cameraFixture.observed.length >= n + 10, start);
+  const observed = await page.evaluate(n => window.cameraFixture.observed.slice(n, n + 10), start);
+  const hits = observed.filter(frame => frame.tracked).length;
+  const age = observed.map(frame => frame.age).sort((a,b) => a-b);
+  console.log('Tilted/dimmed right-hand photo: ' + hits + '/10 tracked, median capture-to-result ' + Math.round(age[5]) + ' ms');
+  assert.ok(hits >= 8, 'Recognition must stay on the transformed photo across frames');
+  const usable = observed.filter(frame => frame.tracked && frame.age <= 350).length;
+  console.log(usable + '/10 frames within the combat input age limit');
+  assert.ok(usable >= 8, 'Most tracked frames must arrive in time to control the game');
+  await panel.getByRole('button', { name: 'Calibrate four-finger fire' }).click();
+  await panel.getByRole('button', { name: 'Cancel calibration' }).click();
+  await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });
+  await toggle.click();
+  await waitStatus('off');
+  await assertStopped();
+  assert.equal(await panel.locator('video').count(), 0);
+  console.log('PASS: only the right hand controls the camera; tracking recovered after loss and released the camera');
   await page.evaluate(() => { window.cameraFixture.input = 'original'; });
   await toggle.click();
   await waitStatus('tracking');
@@ -238,7 +236,7 @@ try {
   }
   console.log('PASS: moving the hand photo rotated the live training-range view with no mouse movement');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
-  assert.equal(constraints.length, 5);
+  assert.equal(constraints.length, 4);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');
   assert.deepEqual(foreign.filter(url => engineRequest.test(url)), [], 'Tracking tried to fetch external model files');
   assert.deepEqual(errors, []);

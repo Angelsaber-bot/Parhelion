@@ -9,27 +9,15 @@
   border-radius: 4px;
 }
 
-.gesture-settings h3,
 .gesture-settings p {
   grid-column: 1 / -1;
   margin: 0;
 }
 
 .gesture-settings h3 {
+  align-self: center;
+  margin: 0;
   font-size: 15px;
-}
-
-.gesture-settings select {
-  width: 100%;
-  min-width: 0;
-  border-radius: 4px;
-  color: #e4eee6;
-  background: #0e2024;
-}
-
-.gesture-settings select:focus-visible {
-  outline: 2px solid #8acbbb;
-  outline-offset: 2px;
 }
 
 .gesture-settings p {
@@ -79,7 +67,7 @@
   padding-inline-start: 8px;
 }
 
-.gesture-practice:is([data-result=firing], [data-result=released], [data-result=cast]) {
+.gesture-practice:is([data-result=firing], [data-result=released]) {
   color: #b5f2df;
   border-color: #80dbb9;
 }

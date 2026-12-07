@@ -8,7 +8,7 @@ export async function sourceFingerprint(arena){
   async function walk(dir,label){let entries;try{entries=await fs.readdir(dir,{withFileTypes:true});}catch(e){if(e.code==='ENOENT')return;throw e;}
     for(const entry of entries.sort((a,b)=>a.name.localeCompare(b.name,'en'))){const name=label+'/'+entry.name,file=path.join(dir,entry.name);if(entry.isDirectory())await walk(file,name);else if(entry.isFile())sum.update(name+'\0'+hash(await fs.readFile(file))+'\n');}
   }
-  for(const dir of ['src','shared','server','scripts','net-test'])await walk(path.join(arena,dir),dir);
+  for(const dir of ['src','shared','server','scripts','net-test','public/avatars'])await walk(path.join(arena,dir),dir);
   await walk(path.join(arena,'../site/web'),'site/web');
   await walk(path.join(arena,'../shared-client'),'shared-client');
   for(const id of ['aster','homeward','camlann','blackflag','frostcourt','sakura','lishan','suntemple','orleans','range']){

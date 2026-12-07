@@ -103,12 +103,29 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/peer-browser" --no-save --no-audit --no-fund playwright-core@1.62.1
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
             CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/peer-browser.mjs
+      - name: Check the full multiplayer lobby with a desktop host and mobile guest
+        if: steps.scope.outputs.worker == 'true'
+        working-directory: arena-game
+        timeout-minutes: 5
+        env:
+          LOBBY_SCREENSHOTS: ${{ runner.temp }}/arena-lobby
+        run: |
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
+            CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/multiplayer-lobby-browser.mjs
+      - name: Save multiplayer lobby views
+        if: always() && steps.scope.outputs.worker == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: multiplayer-lobby-views
+          path: ${{ runner.temp }}/arena-lobby/
+          if-no-files-found: ignore
+          retention-days: 2
       - name: Verify optional Arena camera controls in Chromium
         if: steps.scope.outputs.worker == 'true'
         working-directory: arena-game
         timeout-minutes: 4
         run: |
-          npm test -- --maxWorkers=2 test/gesture-aim.test.ts test/gesture-ability.test.ts test/gesture-controls.test.ts test/hand-association.test.mjs
+          npm test -- --maxWorkers=2 test/gesture-aim.test.ts test/gesture-controls.test.ts test/hand-association.test.mjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/peer-browser/node_modules/playwright-core/index.mjs" \
             CHROMIUM_EXECUTABLE="$(command -v google-chrome)" node test/gesture-browser.mjs
       - name: Check the build points at the public Arena server

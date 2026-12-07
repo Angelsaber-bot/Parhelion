@@ -29,7 +29,15 @@ for (const mode of ['offline', 'online']) for (const failure of ['reject', 'thro
   try {
     w.localStorage.setItem('arena-lobby', JSON.stringify({ name: 'Pointer Lock QA' }));
     w.eval((await bundle).outputFiles[0].text); await flush();
-    (d.querySelector(`[data-mode="${mode}"]`) as HTMLElement).click(); (d.getElementById('play') as HTMLElement).click(); await flush();
+    (d.querySelector(`[data-mode="${mode}"]`) as HTMLElement).click();
+    d.getElementById(mode === 'online' ? 'room-quick' : 'play')!.click();
+    await flush();
+    if (mode === 'online') {
+      assert.ok(d.getElementById('pause')!.classList.contains('inviting'));
+      assert.equal(d.getElementById('pointer-lock-note')!.hidden, true);
+      d.getElementById('resume')!.click();
+      await flush();
+    }
     const controls = (w as any).arena.controls;
     assert.equal(qa.games, 1); assert.equal(qa.joins, 1); assert.equal(controls.locked, false);
     assert.equal(d.getElementById('pause')!.classList.contains('hidden'), false);

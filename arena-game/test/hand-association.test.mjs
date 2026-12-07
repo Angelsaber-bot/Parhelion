@@ -9,7 +9,8 @@ it('keeps the acquired hand when the detector swaps its order or handedness scor
   expect(tracker.select([hand(.2), hand(.7)], [label('Left'), label('Right')], 'Right', 0, 1)).toBe(1);
   expect(tracker.select([hand(.69), hand(.21)], [label('Left', .51), label('Right')], 'Right', 40, 1)).toBe(0);
   expect(tracker.select([hand(.2)], [label('Right')], 'Right', 80, 1)).toBe(-1);
-  expect(tracker.select([hand(.67)], [label('Left')], 'Right', 125, 1)).toBe(0);
+  expect(tracker.select([hand(.67)], [label('Left')], 'Right', 125, 1)).toBe(-1);
+  expect(tracker.select([hand(.67)], [label('Right')], 'Right', 160, 1)).toBe(0);
 });
 
 it('follows the moving palm through crossing hands even when labels become uncertain and ordering flips', () => {
@@ -35,16 +36,15 @@ it('requests both hands after a cropped detector switches to the approaching han
   expect(tracker.select([hand(.23),hand(.38)], [label('Left'),label('Right')], 'Right', 160, 1, false)).toBe(1);
 });
 
-it('accepts one explicitly presented hand even if a virtual camera flips its label', () => {
+it('requires a confirmed control hand at acquisition and rejects the other hand during occlusion', () => {
   const tracker = new HandAssociation();
-  expect(tracker.select([hand(.3)], [label('Right')], 'Left', 0, 1)).toBe(0);
-  expect(tracker.select([], [], 'Left', 50, 1)).toBe(-1);
-  expect(tracker.select([hand(.8)], [label('Right')], 'Left', 400, 1)).toBe(0);
-});
-
-it('acquires the central palm when every visible hand has the same unexpected label', () => {
-  const tracker = new HandAssociation();
-  expect(tracker.select([hand(.15), hand(.52)], [label('Right'), label('Right')], 'Left', 0, 1)).toBe(1);
+  expect(tracker.select([hand(.3)], [label('Right')], 'Left', 0, 1)).toBe(-1);
+  expect(tracker.select([hand(.3), hand(.52)], [label('Right'), label('Right')], 'Left', 50, 1)).toBe(-1);
+  expect(tracker.select([hand(.52)], [label('Left')], 'Left', 100, 1)).toBe(0);
+  expect(tracker.select([hand(.52)], [label('Right')], 'Left', 145, 1, true)).toBe(-1);
+  expect(tracker.select([hand(.52)], [label('Right', .55)], 'Left', 170, 1)).toBe(-1);
+  expect(tracker.select([hand(.52)], [label('Right')], 'Left', 450, 1)).toBe(-1);
+  expect(tracker.select([hand(.52)], [label('Left')], 'Left', 500, 1)).toBe(0);
 });
 
 it('maps cropped landmarks back into the camera frame and keeps a stable tracking region', () => {

@@ -1,6 +1,6 @@
 import { heroFromWorld, worldReturnHref } from './worldLink.ts';
 import {heroIcon} from './ui/heroIcon.ts';
-import {mountLobbyShell,heroShell,modeShell} from './ui/lobbyShell.ts';
+import {mountLobbyShell,mountMultiplayerLobby,heroShell,modeShell} from './ui/lobbyShell.ts';
 import { prepareWorldHeroes } from './player/worldHero.ts';
 import { HeroLesson } from './ui/heroLesson.ts';
 import { HeroPreview } from './ui/heroPreview.ts';
@@ -91,21 +91,21 @@ const settingsPanel = createSettingsPanel(settings, {
 });
 mountGraphicsControl($('arena-settings'),graphicsQuality,quality=>{ scene.setQuality(quality); warmLobbyAssets(); },graphicsStorage);
 let cameraSession: AbortController | undefined;
-const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, mode) => {
+const gestureUI = mountGestureControls($('arena-settings'), $('hud'), enabled => {
   if (!enabled) { stopGestureCamera(); return; }
-  void openGestureCamera(mode);
-}, profile => controls.setFingerGunThresholds(profile));
+  void openGestureCamera();
+}, profile => controls.setFourFingerThresholds(profile));
 function stopGestureCamera() {
   const previous = cameraSession;
   cameraSession = undefined;
   if (previous) {
     previous.abort();
-    controls.setHandMode();
+    controls.setHandAim(false);
     scene.resetCameraBudget();
   }
   gestureUI.setStatus('off');
 }
-async function openGestureCamera(mode: 'aim' | 'ability') {
+async function openGestureCamera() {
   stopGestureCamera();
   const session = new AbortController();
   cameraSession = session;
@@ -118,7 +118,7 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
   try {
     const { startHandTracking } = await import('./player/handTracking.ts');
     if (session.signal.aborted) return;
-    controls.setHandMode(mode);
+    controls.setHandAim(true);
     let gotFrame = false;
     await startHandTracking((points, timestamp, aspect, world) => {
       if (cameraSession !== session) return;
@@ -127,9 +127,9 @@ async function openGestureCamera(mode: 'aim' | 'ability') {
       else scene.resetCameraBudget();
       gestureUI.setStatus(points ? 'tracking' : 'searching');
       if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);
-      if (game && !game.ended && game.playerAlive) controls.handFrame(points, timestamp, aspect, world);
+      if (game && !game.ended && game.playerAlive && !settingsPanel.open) controls.handFrame(points, timestamp, aspect, world);
       else controls.handFrame(null, timestamp);
-    }, fail, session.signal, mode === 'aim' ? 'Right' : 'Left', gestureUI.showPreview);
+    }, fail, session.signal, gestureUI.showPreview);
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }
@@ -207,7 +207,7 @@ const localHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\
 const savedServer = location.protocol === 'https:' && String(saved.server ?? '').startsWith('ws://') ? undefined : saved.server;
 $<HTMLInputElement>('server').value = params.get('server') ?? savedServer ?? (localHost ? `ws://${location.hostname || 'localhost'}:${DEFAULT_PORT}` : PUBLIC_SERVER);
 const roomInput = $<HTMLInputElement>('room-code');
-roomInput.value = guestInvite ? normalizePeerCode(guestInvite) ?? '' : invitedRoom ?? normalizeRoomCode(saved.room) ?? '';
+roomInput.value = guestInvite ? normalizePeerCode(guestInvite) ?? location.href : invitedRoom ?? normalizeRoomCode(saved.room) ?? '';
 const roomCard = mountRoomCard();
 const roomError = $('room-error');
 function renderRoomError(invalid: boolean) {
@@ -256,16 +256,16 @@ function directLink() { return peerInviteUrl(peerCode(), new URL(location.href),
 function renderPeerRoom() {
   const active = isDirect();
   if (active) void loadPeerSession().catch(() => {});
-  const publicRoom = mode === 'online' && !active;
   roomInput.placeholder = bilingual('房间码或邀请链接', 'Room code or invite link');
   renderRoomError(!roomError.hidden);
   const play = $('play');
-  play.classList.toggle('hidden', publicRoom || (active && (!guestInvite || !!normalizePeerCode(guestInvite))));
-  play.querySelector('span')!.textContent = active
-    ? (guestInvite ? bilingual('加入好友房间', 'Join friend’s room') : bilingual('开启好友房间', 'Host private room'))
-    : bilingual('开始战斗', 'Start match');
-  const actionContainer = publicRoom ? document.querySelector('.room-field')! : active ? $('peer-room') : deployHome;
-  if (deployAction.parentElement !== actionContainer) actionContainer.insertBefore(deployAction, active ? $('peer-share-row') : null);
+  play.classList.toggle('hidden', mode === 'online');
+  play.querySelector('span')!.textContent = bilingual('开始战斗', 'Start match');
+  const hallOpen = !$('multiplayer-lobby').hidden;
+  const actionContainer = !hallOpen ? deployHome : active ? $('peer-room') : document.querySelector('.room-field')!;
+  if (deployAction.parentElement !== actionContainer) {
+    actionContainer.insertBefore(deployAction, hallOpen && active ? $('peer-share-row') : null);
+  }
   $('peer-mode-label').textContent = bilingual('建房方式', 'Host connection');
   peerMode.options[0].text = bilingual('公网服务器', 'Public server');
   peerMode.options[1].text = bilingual('P2P 好友直连', 'P2P private match');
@@ -276,7 +276,7 @@ function renderPeerRoom() {
   $('peer-instructions').textContent = guestInvite
     ? (normalizePeerCode(guestInvite)
       ? bilingual(`已打开房间 ${guestInvite} 的邀请。`, `Invitation to room ${guestInvite}.`)
-      : bilingual('点击「加入好友房间」。如果房主还没开房，会等待最多 90 秒。', 'Choose “Join friend’s room”. If the host hasn’t started yet, you can wait here for up to 90 seconds.'))
+      : bilingual('已填好好友邀请。点击「加入房间」，如果房主还没开房，会等待最多 90 秒。', 'Your invite is filled in. Choose “Join room” to connect. You can wait up to 90 seconds for the host.'))
     : bilingual('开房后，把画面上的 6 位数字告诉好友。', 'Open a room, then give your friend the 6 digits on screen.');
   $('peer-share').textContent = bilingual('复制邀请', 'Copy invite');
   $('peer-fallback').textContent = bilingual('切换到服务器房', 'Switch to server room');
@@ -307,6 +307,7 @@ peerMode.onchange = () => { showError(''); renderPeerRoom(); renderMatchBriefing
 if (['1v1', '1v2', '2v2'].includes(saved.layout)) $<HTMLSelectElement>('layout').value = saved.layout;
 
 const lobbyShell=mountLobbyShell();
+const showMultiplayerLobby = mountMultiplayerLobby();
 let lessonRequested=false;
 let heroPreview:HeroPreview|null=null,heroPreviewFailed=false;
 function renderChars() {
@@ -333,6 +334,8 @@ function renderMaps() {
   $('maps').querySelectorAll<HTMLButtonElement>('.mapcard').forEach((b) => b.onclick = () => pickMap(b.dataset.id!));
   if(focusedMap)$('maps').querySelector<HTMLButtonElement>(`[data-id="${focusedMap}"]`)?.focus({preventScroll:true});
   const chosenMap=MAPS.find(m=>m.id===mapId)!;
+  $<HTMLImageElement>('multiplayer-map').src = MAP_THUMBS[mapId];
+  $('multiplayer-map-name').textContent = getLanguage() === 'en' && chosenMap.englishName ? chosenMap.englishName : localizeText(chosenMap.name);
   const picture=$<HTMLImageElement>('field-image');picture.src=MAP_THUMBS[mapId];picture.alt=localizeText(chosenMap.name);
   $('field-description').textContent=mode==='range'?bilingual('自由练习 · 熟悉武器与从者','Free practice · Learn your weapons and heroes'):getLanguage()==='en'&&chosenMap.englishBlurb?chosenMap.englishBlurb:localizeText(chosenMap.blurb);
   $('field-chapter').textContent=mode==='range'?'TRAINING / 00':chosenMap.chapter===0?'HOMEWARD / 00':`CHAPTER / ${String(chosenMap.chapter).padStart(2,'0')}`;
@@ -488,11 +491,21 @@ function setMode(m: typeof mode) {
   document.body.classList.toggle('range', m === 'range');
   renderMaps(); // refreshes the title for the chosen mode
   teamSelect.value = preferredTeam[matchMode()];
-  renderPeerRoom(); renderMatchBriefing(); renderControlHints();
-  if (m === 'online' && window.matchMedia('(max-width: 800px)').matches) {
-    document.querySelector('.side-heading')?.scrollIntoView({ block: 'start' });
+  const online = m === 'online';
+  let entryFocus = $('multiplayer-lobby-title');
+  if (online && !window.matchMedia('(max-width: 700px)').matches) {
+    if (!nameInput.value.trim()) entryFocus = nameInput;
+    else if (guestInvite || invitedRoom) entryFocus = roomInput;
   }
+  showMultiplayerLobby(online, online ? entryFocus : undefined);
+  renderPeerRoom(); renderMatchBriefing(); renderControlHints();
 }
+$('online-lobby-open').onclick = () => setMode('online');
+$('online-lobby-back').onclick = () => {
+  if (starting || game || pageExited) return;
+  showMultiplayerLobby(false, $('online-lobby-open'));
+  renderPeerRoom();
+};
 document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.onclick = () => setMode(t.dataset.mode as typeof mode));
 $('armory').onclick = async () => {
   const generation = attemptGeneration;
@@ -646,8 +659,8 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
       invitation.searchParams.set('map', session.mapId ?? selectedBattlefield);
       link = invitation.href;
     }
-    const inviteFirst = !!(roomCodeToShare || link) && roomIntent === 'create' && !opts.bots;
-    roomCard.open(roomCodeToShare || link ? {code: roomCodeToShare, link, playerId: session.id} : undefined, inviteFirst);
+    const inMultiplayerRoom = attempt.mode === 'online';
+    roomCard.open(inMultiplayerRoom ? { code: roomCodeToShare, link, playerId: session.id } : undefined, inMultiplayerRoom);
     rangeSession = session.practice ? session : null;
     if (rangeSession) { rangeChoice = { loadout: selectedLoadout, utility: selectedUtility, skins: selectedSkins }; renderRangePanel(); }
     const receipt = $('training-receipt');
@@ -662,7 +675,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
         receipt.classList.toggle('hidden', !trainingConsent.checked);
       });
     }) : undefined);
-    if (roomCodeToShare || link) game.onRoomSnapshot = roomCard.update;
+    if (inMultiplayerRoom) game.onRoomSnapshot = roomCard.update;
     if(lessonRequested&&session.match){
       const opponent = [...session.match.slots.values()].find(slot => slot.info.bot);
       if (opponent) {
@@ -685,9 +698,12 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     (window as unknown as { game: unknown; session: unknown }).game = game;
     (window as unknown as { session: unknown }).session = session;
 
-    controls.blocked = false; controls.onLockChange(controls.locked);
-    if (inviteFirst) roomCard.focus();
-    else controls.lock();
+    controls.blocked = false;
+    controls.onLockChange(inMultiplayerRoom ? false : controls.locked);
+    if (inMultiplayerRoom) {
+      if (roomIntent === 'create') roomCard.focus();
+      else $('resume').focus();
+    } else controls.lock();
   } catch (e) {
     closeOwned();
     if (!current()) return;
@@ -742,6 +758,10 @@ function backToLobby(reason: string) {
   $('endcard').classList.add('hidden');
   $('lobby').classList.remove('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
+  if (mode === 'online' && !pageExited) {
+    showMultiplayerLobby(true, $('multiplayer-lobby-title'));
+    renderPeerRoom();
+  }
   if (reason) showError(reason);
   lobbyPolicy = undefined;
   warmLobbyAssets();

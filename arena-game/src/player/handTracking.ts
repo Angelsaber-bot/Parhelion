@@ -1,7 +1,7 @@
 type FrameHandler = (points: {x: number; y: number}[] | null, timestamp: number, aspect: number, world?: {x: number; y: number; z: number}[]) => void;
 
 export async function startHandTracking(
-  onFrame: FrameHandler, onError: (error: Error) => void, signal: AbortSignal, hand: 'Left' | 'Right', showPreview: (video: HTMLVideoElement) => void,
+  onFrame: FrameHandler, onError: (error: Error) => void, signal: AbortSignal, showPreview: (video: HTMLVideoElement) => void,
 ) {
   if (!navigator.mediaDevices?.getUserMedia || typeof createImageBitmap !== 'function') {
     throw new DOMException('Camera tracking is unavailable', 'unsupported');
@@ -100,7 +100,7 @@ export async function startHandTracking(
       timer = window.setTimeout(capture, 0);
     };
     watchdog = window.setTimeout(modelError, 60000);
-    worker.postMessage({ type: 'init', hand });
+    worker.postMessage({ type: 'init' });
   } catch (error) {
     if (!closed) { stop(); throw error; }
   }

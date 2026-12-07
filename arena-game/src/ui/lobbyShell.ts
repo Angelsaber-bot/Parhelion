@@ -23,6 +23,24 @@ export function mountLobbyShell(){
   language();show(current);
   return {show,language};
 }
+// Keep one set of form controls so edits, saved choices and invite links survive a round trip.
+export function mountMultiplayerLobby() {
+  const hall = $('multiplayer-lobby');
+  const shell = document.querySelector<HTMLElement>('.arena-shell')!;
+  const options = document.querySelector<HTMLElement>('.match-options')!;
+  const home = document.createComment('match options');
+  options.before(home);
+  return (open: boolean, focus?: HTMLElement) => {
+    if (hall.hidden === open) {
+      if (open) $('multiplayer-settings').append(options);
+      else home.after(options);
+      hall.hidden = !open;
+      shell.hidden = open;
+      shell.inert = open;
+    }
+    focus?.focus();
+  };
+}
 export function heroShell(char:number,loadout:Loadout){
   const hero=CHARACTERS[char],ability=ABILITIES[hero.ability],name=bilingual(hero.name.split(' · ')[0],hero.name.split(' · ')[1]??hero.name),color=`#${hero.color.toString(16).padStart(6,'0')}`;
   $('pane-heroes').style.setProperty('--hero-accent',color);$('deployment-hero').style.setProperty('--hero-accent',color);

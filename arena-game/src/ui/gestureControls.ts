@@ -1,14 +1,10 @@
-import { DEFAULT_FINGER_GUN, loadFingerGun, FingerGunCalibration, measureFingerGun, saveFingerGun, type FingerGunThresholds, type HandPoint } from '../player/gestureFingerGun.ts';
+import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint } from '../player/gestureFourFingers.ts';
 import { GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../player/gestureAim.ts';
-import { GestureAbility } from '../player/gestureAbility.ts';
 import { bilingual, onLanguageChange } from '../../../shared-client/i18n.ts';
 import './gestureControls.css';
 
 export type GestureStatus = 'off' | 'starting' | 'searching' | 'tracking' | 'error';
-export type GestureMode = 'aim' | 'ability';
-type PracticeResult = 'ready' | 'firing' | 'released' | 'cast' | 'delayed';
-
-const modeKey = 'arena-camera-mode-v1';
+type PracticeResult = 'ready' | 'firing' | 'released' | 'delayed';
 
 function cameraProblem(reason: string) {
   switch (reason) {
@@ -30,22 +26,13 @@ function cameraProblem(reason: string) {
   }
 }
 
-export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, mode: GestureMode) => void, onCalibrated: (profile: FingerGunThresholds) => void) {
+export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean) => void, onCalibrated: (profile: FourFingerThresholds) => void) {
   const panel = document.createElement('section');
   panel.className = 'gesture-settings';
   panel.dataset.noI18n = '';
   panel.setAttribute('aria-labelledby', 'gesture-heading');
   const title = document.createElement('h3');
   title.id = 'gesture-heading';
-  const mode = document.createElement('select');
-  mode.id = 'gesture-mode';
-  mode.setAttribute('aria-labelledby', title.id);
-  const aimOption = document.createElement('option');
-  aimOption.value = 'aim';
-  const abilityOption = document.createElement('option');
-  abilityOption.value = 'ability';
-  mode.append(aimOption, abilityOption);
-  try { if (localStorage.getItem(modeKey) === 'ability') mode.value = 'ability'; } catch { /* Session-only settings. */ }
   const toggle = document.createElement('button');
   toggle.id = 'gesture-camera-toggle';
   toggle.type = 'button';
@@ -71,13 +58,11 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const clearHand = () => pen?.clearRect(0, 0, skeleton.width, skeleton.height);
   const caption = document.createElement('p');
   caption.setAttribute('role', 'status');
-  const calibration = new FingerGunCalibration();
+  const calibration = new FourFingerCalibration();
   const practiceAim = new GestureAim();
-  practiceAim.thresholds = loadFingerGun();
-  const practiceAbility = new GestureAbility();
-  let calibrated = practiceAim.thresholds.close !== DEFAULT_FINGER_GUN.close || practiceAim.thresholds.release !== DEFAULT_FINGER_GUN.release;
+  practiceAim.thresholds = loadFourFingers();
+  let calibrated = practiceAim.thresholds.close !== DEFAULT_FOUR_FINGERS.close || practiceAim.thresholds.release !== DEFAULT_FOUR_FINGERS.release;
   let result: PracticeResult = 'ready';
-  let lastCast = -Infinity;
   const calibrate = document.createElement('button');
   calibrate.type = 'button';
   const hints = document.createElement('figcaption');
@@ -86,7 +71,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   practice.className = 'gesture-practice';
   hints.append(practiceLabel, practice, caption, calibrate);
   guide.append(frame, hints);
-  panel.append(title, mode, toggle, instructions, privacy, guide, feedback);
+  panel.append(title, toggle, instructions, privacy, guide, feedback);
   const sliders = dialog.querySelector('.settings-sliders');
   if (sliders) sliders.before(panel);
   else dialog.append(panel);
@@ -105,43 +90,31 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   rangeIntro?.append(shortcut);
   shortcut.onclick = () => {
     document.getElementById('settings-lobby')?.click();
-    if (dialog.hasAttribute('open')) (mode.disabled ? toggle : mode).focus();
+    if (dialog.hasAttribute('open')) toggle.focus();
   };
 
   let status: GestureStatus = 'off';
   let detail = '';
   const active = () => status === 'starting' || status === 'searching' || status === 'tracking';
-  const selected = (): GestureMode => mode.value === 'ability' ? 'ability' : 'aim';
   const renderPractice = () => {
     practiceLabel.textContent = bilingual('试做手势', 'Try a gesture');
     practice.hidden = calibration.phase !== 'idle' || status !== 'tracking';
-    const text = result === 'firing' ? bilingual('已识别开火。分开食指和中指即可停火。', 'Fire recognized. Spread your index and middle fingers to stop.')
-      : result === 'released' ? bilingual('已停火。再次并拢双指可重试。', 'Fire stopped. Bring the two fingers together to try again.')
-      : result === 'cast' ? bilingual('已识别技能。收拢手指可重试。', 'Ability recognized. Relax your fingers to repeat.')
+    const text = result === 'firing' ? bilingual('已识别开火，准星已固定。张开右手即可停火并继续瞄准。', 'Fire recognized. Your aim is held. Spread your hand to stop firing and aim again.')
+      : result === 'released' ? bilingual('已停火。从这里移动掌心可继续瞄准。', 'Fire stopped. Move your open palm from here to aim again.')
       : result === 'delayed' ? bilingual('识别画面有延迟，请等画面跟上再试。', 'Tracking is delayed. Try again when the preview catches up.')
-      : selected() === 'aim' ? bilingual('先张开右手，再收起无名指和小指，伸直并拢食指和中指试开火。', 'Start with an open right hand. Curl your ring and little fingers, then point with your index and middle fingers together.')
-      : bilingual('先收拢左手手指，再摊掌停留片刻。', 'Relax your left fingers, then open your palm and hold briefly.');
+      : bilingual('张开右手，然后伸直并拢食指、中指、无名指和小指。', 'Spread your right hand, then bring your index, middle, ring and little fingers together, keeping them straight.');
     practice.dataset.result = result;
     if (practice.textContent !== text) practice.textContent = text;
   };
   const resetPractice = () => {
     practiceAim.reset();
-    practiceAbility.reset();
     result = 'ready';
-    lastCast = -Infinity;
   };
   const render = () => {
-    const aim = selected() === 'aim';
-    title.textContent = bilingual('摄像头手势控制', 'Camera gestures');
-    mode.disabled = active();
-    aimOption.textContent = bilingual('右手瞄准与开火', 'Right hand · aim and fire');
-    abilityOption.textContent = bilingual('左手释放角色技能', 'Left hand · hero ability');
-    instructions.textContent = aim ? bilingual(
-      '左手用移动键走位。先张开右手，掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再放回。收起无名指和小指，伸直并拢食指和中指开火。分开双指停火。',
-      'Move with your keyboard. Start with an open right hand. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in to set a new starting point. Curl your ring and little fingers, then point with your index and middle fingers together to fire. Spread them to stop.',
-    ) : bilingual(
-      '鼠标瞄准和开火。先让摄像头看到放松的左手，再摊开手掌稍作停留，朝准星方向施放角色技能。下一次施放前先收拢手指。',
-      'Aim and fire with your mouse. Show your relaxed left hand, then open your palm and hold briefly to use your hero ability. Relax your fingers before the next cast.',
+    title.textContent = bilingual('右手手势控制', 'Right-hand camera controls');
+    instructions.textContent = bilingual(
+      '右手五指张开，移动掌心瞄准。掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再张开放回。食指到小指伸直并拢，锁住当前准星开火，拇指自然放松。再张开手掌停火，从当前位置继续瞄准。',
+      'Spread your right hand and move your palm to aim. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point. Bring your four straight fingers together to fire with your aim held steady. Keep your thumb relaxed. Spread your hand to stop firing and resume aiming from its current position.',
     );
     privacy.textContent = bilingual('摄像头画面仅在本机处理。在此试做手势不会触发对局操作。', 'Camera images stay on this device. Gestures in this panel are practice inputs.');
     shortcut.textContent = bilingual('设置摄像头手势', 'Set up camera gestures');
@@ -153,29 +126,27 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     const messages: Record<GestureStatus, string> = {
       off: '',
       starting: bilingual('正在启动手势识别。若浏览器询问，请允许使用摄像头。', 'Starting hand tracking. Allow camera access if prompted.'),
-      searching: aim ? bilingual('请张开右手，在想作为瞄准起点的位置入镜。', 'Show your open right hand where you want to start aiming.')
-        : bilingual('请将收拢手指的左手放入画面。', 'Show your left hand with your fingers relaxed.'),
-      tracking: bilingual('已跟踪操作手。', 'Control hand tracked.'),
+      searching: bilingual('请张开右手，在想作为瞄准起点的位置入镜。', 'Show your open right hand where you want to start aiming.'),
+      tracking: bilingual('已跟踪右手。', 'Right hand tracked.'),
       error: cameraProblem(detail),
     };
     feedback.hidden = status === 'off';
     feedback.textContent = messages[status];
     guide.hidden = status !== 'searching' && status !== 'tracking';
     if (status !== 'tracking') clearHand();
-    calibrate.hidden = !aim;
     calibrate.disabled = status !== 'tracking' && calibration.phase === 'idle';
-    calibrate.textContent = calibration.phase === 'idle' ? bilingual('校准双指开火', 'Calibrate two-finger fire') : bilingual('取消校准', 'Cancel calibration');
-    caption.textContent = calibration.phase === 'spread' ? bilingual('校准 1/2 · 收起无名指和小指，食指和中指伸成 V 字，保持半秒。', 'Calibration 1/2 · Curl your ring and little fingers. Make a V with your index and middle fingers and hold for half a second.')
-      : calibration.phase === 'joined' ? bilingual('校准 2/2 · 保持手指伸直，把 V 字合拢，保持半秒。', 'Calibration 2/2 · Bring the V together. Keep both fingers straight and hold for half a second.')
-      : aim && calibrated ? bilingual('双指开火已校准。', 'Two-finger fire is calibrated.') : '';
+    calibrate.textContent = calibration.phase === 'idle' ? bilingual('校准四指开火', 'Calibrate four-finger fire') : bilingual('取消校准', 'Cancel calibration');
+    caption.textContent = calibration.phase === 'spread' ? bilingual('校准 1/2 · 张开右手，五指分开，保持半秒。', 'Calibration 1/2 · Spread your right hand wide and hold for half a second.')
+      : calibration.phase === 'joined' ? bilingual('校准 2/2 · 食指到小指伸直并拢，保持半秒。', 'Calibration 2/2 · Hold your four fingers straight and together for half a second.')
+      : calibrated ? bilingual('四指开火已校准。', 'Four-finger fire is calibrated.') : '';
     caption.hidden = !caption.textContent;
     practiceLabel.hidden = status !== 'tracking' || calibration.phase !== 'idle';
     renderPractice();
     indicator.hidden = status === 'off';
     indicator.dataset.state = status;
     indicator.textContent = status === 'error' ? bilingual('手势已停止 · Esc 打开菜单', 'Gestures stopped · Esc for menu')
-      : status === 'searching' ? aim ? bilingual('张开右手入镜，设置瞄准起点', 'Show your open right hand to set the aim origin') : bilingual('请将放松的左手放入画面', 'Show your relaxed left hand')
-      : status === 'tracking' ? aim ? bilingual('手势瞄准中', 'Hand aiming') : bilingual('左手技能手势', 'Left-hand ability')
+      : status === 'searching' ? bilingual('张开右手入镜，设置瞄准起点', 'Show your open right hand to start aiming')
+      : status === 'tracking' ? bilingual('已跟踪右手', 'Right hand tracked')
       : status === 'starting' ? bilingual('手势识别启动中…', 'Starting hand tracking…') : '';
   };
   calibrate.onclick = () => {
@@ -184,12 +155,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     else calibration.cancel();
     render();
   };
-  mode.onchange = () => {
-    try { localStorage.setItem(modeKey, selected()); } catch { /* The active selection still works. */ }
-    resetPractice();
-    render();
-  };
-  toggle.onclick = () => onToggle(!active(), selected());
+  toggle.onclick = () => onToggle(!active());
   const clearDot = () => { clearHand(); calibration.cancel(); resetPractice(); render(); };
   dialog.addEventListener('close', clearDot);
   render();
@@ -212,29 +178,25 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     },
     setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly {x: number; y: number; z: number}[]) {
       if (guide.hidden || !dialog.hasAttribute('open')) return;
+      const now = performance.now(), latency = now - timestamp;
+      const fresh = Number.isFinite(latency) && latency >= 0 && latency <= MAX_HAND_CAPTURE_AGE_MS;
       if (calibration.phase !== 'idle') {
         const phase = calibration.phase;
-        const profile = calibration.sample(points ? measureFingerGun(points, aspect, world) : undefined, timestamp);
-        if (profile) { calibrated = true; practiceAim.thresholds = profile; onCalibrated(profile); saveFingerGun(profile); }
+        const profile = calibration.sample(points && fresh ? measureFourFingers(points, aspect, world) : undefined, timestamp);
+        if (profile) { calibrated = true; practiceAim.thresholds = profile; onCalibrated(profile); saveFourFingers(profile); }
         if (phase !== calibration.phase) render();
       } else if (points && status === 'tracking') {
-        const now = performance.now(), latency = now - timestamp;
         const previous = result;
-        if (!Number.isFinite(latency) || latency < 0 || latency > MAX_HAND_CAPTURE_AGE_MS) {
+        if (!fresh) {
           resetPractice();
           result = 'delayed';
         } else {
           const timeout = handFrameTimeout(latency);
-          if (selected() === 'aim') {
-            practiceAim.update(points, now, aspect, world, timeout, timestamp);
-            const hand = practiceAim.sample(now, timeout);
-            if (hand.fireHeld) result = 'firing';
-            else if (!hand.tracking || previous === 'delayed') result = 'ready';
-            else if (previous === 'firing') result = 'released';
-          } else {
-            if (practiceAbility.update(points, timestamp, aspect, world, timeout)) lastCast = timestamp;
-            result = timestamp - lastCast < 1000 ? 'cast' : 'ready';
-          }
+          practiceAim.update(points, now, aspect, world, timeout, timestamp);
+          const hand = practiceAim.sample(now, timeout);
+          if (hand.fireHeld) result = 'firing';
+          else if (!hand.tracking || previous === 'delayed') result = 'ready';
+          else if (previous === 'firing') result = 'released';
         }
         if (result !== previous) renderPractice();
       }

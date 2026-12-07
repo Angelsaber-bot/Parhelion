@@ -10,7 +10,7 @@ import {JSDOM} from 'jsdom';
 const root=resolve('../arena-game');
 const mocks:Record<string,string>={
  'scene.ts':`export class ArenaScene { prepareLoadout(indices,skins){window.__qa.warm.push({indices,skins})} setQuality(value){window.__qa.graphics.push(value)}loadMap(id){return window.__qa.loadMap(id)}setView(){}render(){}disposeCombatEffects(){} }`,
- 'game.ts':`export class Game { constructor(session){window.__qa.games++;if(window.__qa.throwGame)throw Error('view construction failed');this.session=session}stop(){this.session.close()}setPaused(){} }`,
+ 'game.ts':`export class Game { constructor(session,scene,controls,hud,onExit){this.onExit=onExit;window.__qa.games++;if(window.__qa.throwGame)throw Error('view construction failed');this.session=session}stop(){this.session.close();this.onExit('')}setPaused(){} }`,
  'session.ts':`export function startRange(){throw Error('unexpected training range start')}export function startOffline(opts){window.__qa.offline++;window.__qa.offlineInputs.push(opts);return window.__qa.session(opts)}export function joinOnline(url,opts){return window.__qa.join(url,opts)}`,
  'peerSession.ts':`export function joinPeerRoom(opts,invite,hosting,signal){window.__qa.peerAttempts.push({invite,hosting,signal});return window.__qa.join(hosting?'peer-host':'peer-guest',opts)}`,
  'audio.ts':`export const sfx={unlock(){}}`, 'armory.ts':`export function openArmory(options){window.__qa.armory=options}`,
@@ -33,6 +33,41 @@ async function boot(saved:unknown={name:'Startup QA'},path='/'){
  const language=d.querySelector<HTMLSelectElement>('.parhelion-language select')!;language.value='en';language.dispatchEvent(new w.Event('change',{bubbles:true}));
  return{dom,w,d,qa,flush,click};
 }
+test('opens the dedicated multiplayer screen and preserves settings and preparation on return', async () => {
+  const h = await boot({ name: '' });
+  try {
+    const hall = h.d.getElementById('multiplayer-lobby')!;
+    const shell = h.d.querySelector<HTMLElement>('.arena-shell')!;
+    const name = h.d.querySelector<HTMLInputElement>('#name')!;
+    const layout = h.d.querySelector<HTMLSelectElement>('#layout')!;
+    assert.equal(hall.hidden, true);
+    assert.ok(!h.d.getElementById('online-lobby-open')!.hidden);
+    h.click('#online-lobby-open');
+    assert.equal(hall.hidden, false);
+    assert.equal(shell.hidden, true);
+    assert.equal(shell.inert, true);
+    assert.ok(hall.contains(name) && hall.contains(layout));
+    assert.equal(h.d.activeElement, name);
+    name.value = 'New player';
+    layout.value = '1v2';
+    h.click('#online-lobby-back');
+    assert.equal(hall.hidden, true);
+    assert.equal(shell.hidden, false);
+    assert.equal(shell.inert, false);
+    assert.ok(shell.contains(name));
+    assert.equal(h.d.activeElement, h.d.getElementById('online-lobby-open'));
+    h.click('[data-id="camlann"]');
+    h.click('#online-lobby-open');
+    assert.ok(hall.contains(name));
+    assert.equal(name.value, 'New player');
+    assert.equal(layout.value, '1v2');
+    assert.equal(h.d.getElementById('multiplayer-map-name')!.textContent, h.d.getElementById('title')!.textContent);
+    h.click('#online-lobby-back');
+    h.click('[data-mode="offline"]');
+    assert.ok(!h.d.getElementById('online-lobby-open')!.hidden);
+    assert.ok(!h.d.getElementById('play')!.classList.contains('hidden'));
+  } finally { h.dom.window.close(); }
+});
 test('a shared room link opens Online and joins its normalized code with Enter', async () => {
   const h = await boot(undefined, '/arena/?room=ab-cde');
   try {
@@ -121,13 +156,31 @@ test('server room opens an invitation card, shows live seats and gives the guest
     assert.equal(h.d.activeElement, h.d.getElementById('room-share-pause'));
     assert.equal(h.d.getElementById('resume')!.textContent, 'Enter battlefield');
     const game = (h.w as any).game;
-    const snap = { phase: 'waiting', layout: '1v2', players: [{ id: 'host', name: 'Max', team: 'A', bot: false }] };
+    const snap = { phase: 'waiting', layout: '1v2', players: [{ id: 'host', name: 'Max', team: 'A', char: 2, bot: false }] };
     game.onRoomSnapshot(snap);
     assert.match(h.d.getElementById('room-card-state')!.textContent!, /Waiting for an opponent · 1\/3/);
-    assert.match(h.d.getElementById('room-roster')!.textContent!, /Max \(you\).*Open slot · Open slot/);
-    game.onRoomSnapshot({ ...snap, phase: 'countdown', players: [...snap.players, { id: 'guest', name: '<Guest>', team: 'B', bot: false }] });
+    const roster = h.d.getElementById('room-roster')!;
+    const arrivals = h.d.getElementById('room-arrivals')!;
+    assert.equal(arrivals.textContent, '');
+    const hostSeat = roster.querySelector<HTMLElement>('[data-player-id="host"]')!;
+    assert.equal(hostSeat.querySelector('.room-seat-name')!.textContent, 'Max');
+    assert.equal(hostSeat.querySelector('.room-self')!.textContent, 'You');
+    assert.equal(hostSeat.querySelector('img')!.getAttribute('src'), './avatars/saber.webp');
+    assert.equal(roster.querySelectorAll('.room-team.tB .room-seat.empty').length, 2);
+    game.onRoomSnapshot({ ...snap, tick: 2 });
+    assert.equal(roster.querySelector('[data-player-id="host"]'), hostSeat);
+    const joined = { ...snap, phase: 'countdown', players: [...snap.players, { id: 'guest', name: '<Guest>', team: 'B', char: 3, bot: false }] };
+    game.onRoomSnapshot(joined);
+    const guestSeat = roster.querySelector('[data-player-id="guest"]')!;
+    assert.ok(guestSeat.classList.contains('just-joined'));
+    assert.equal(arrivals.textContent, '<Guest> joined the room');
+    game.onRoomSnapshot({ ...joined, tick: 4 });
+    assert.equal(roster.querySelector('[data-player-id="guest"]'), guestSeat);
     assert.match(h.d.getElementById('room-card-state')!.textContent!, /Starting soon · 2\/3/);
-    assert.match(h.d.getElementById('room-roster')!.textContent!, /<Guest> · Open slot/);
+    assert.equal(roster.querySelector('[data-player-id="guest"] .room-seat-name')!.textContent, '<Guest>');
+    assert.equal(roster.querySelectorAll('.room-team.tB .room-seat.empty').length, 1);
+    game.onRoomSnapshot(snap);
+    assert.equal(roster.querySelector('[data-player-id="guest"]'), null);
     assert.equal(h.d.querySelector('#room-roster guest'), null);
     h.click('#peer-share-pause'); await h.flush();
     const url = new URL(copied[0]);
@@ -142,7 +195,11 @@ test('server room opens an invitation card, shows live seats and gives the guest
       assert.equal(guest.qa.joins[0].opts.roomIntent, 'join');
       guest.qa.joins[0].task.resolve({ ...guest.qa.session(), id: 'guest', roomCode: opts.room });
       await guest.flush();
-      assert.ok(!guest.d.getElementById('pause')!.classList.contains('inviting'));
+      assert.ok(guest.d.getElementById('pause')!.classList.contains('inviting'));
+      assert.equal(guest.d.activeElement, guest.d.getElementById('resume'));
+      guest.click('#leave');
+      assert.equal(guest.d.getElementById('multiplayer-lobby')!.hidden, false);
+      assert.equal(guest.d.activeElement, guest.d.getElementById('multiplayer-lobby-title'));
     } finally { guest.dom.window.close(); }
   } finally { h.dom.window.close(); }
 });
@@ -153,6 +210,7 @@ test('legacy P2P links can be pasted and an invited guest can create an independ
     h.qa.maps[0].task.resolve();
     const other = 'b'.repeat(32);
     const field = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    assert.equal(new URL(field.value).hash, '#peer=' + oldInvite);
     field.value = 'https://parheliongame.xyz/arena/#peer=' + other;
     h.click('#room-join'); await h.flush();
     assert.equal(h.qa.peerAttempts[0].invite, other);

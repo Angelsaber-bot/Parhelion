@@ -3,7 +3,7 @@ export class HandAssociation {
   anchor;
   lastSeen = -Infinity;
   velocity = { x: 0, y: 0 };
-  label;
+  lastConfirmed = -Infinity;
   select(hands, labels, preferred, now, aspect, cropped = false) {
     if (!Number.isFinite(now) || now <= this.lastSeen) return -1;
     const candidates = hands.flatMap((points, index) => {
@@ -15,7 +15,10 @@ export class HandAssociation {
       const size = Math.max(Math.hypot(points[5].x - points[17].x, (points[5].y - points[17].y) / aspect),
         Math.hypot(points[0].x - points[9].x, (points[0].y - points[9].y) / aspect));
       const label = labels[index]?.[0];
-      return [{ index, x, y, size, label, preferred: label?.categoryName === preferred ? label.score : 0 }];
+      // A confident opposite hand must never take over, even at the last right-hand position.
+      if (label?.categoryName !== preferred && label?.score >= .7) return [];
+      const confirmed = label?.categoryName === preferred && label.score >= .6;
+      return [{ index, x, y, size, confirmed }];
     });
     let selected;
     const elapsed = now - this.lastSeen;
@@ -27,18 +30,15 @@ export class HandAssociation {
       const radius = Math.max(.055, 1.4 * a.size) + .0003 * elapsed;
       let best = Infinity;
       for (const c of candidates) {
+        if (!c.confirmed && now - this.lastConfirmed > 220) continue;
         const distance = Math.hypot(c.x - a.x, c.y - a.y);
         const predicted = Math.hypot(c.x - a.x - dx, c.y - a.y - dy);
         if (Math.min(distance, predicted) > radius || distance > radius + Math.min(radius, Math.hypot(dx, dy))) continue;
         // A crop contains only one detector result. If it suddenly follows a different
         // direction without a reliable matching label, search both palms in the full image.
-        const matchingLabel = this.label && c.label?.score >= .8 && c.label.categoryName === this.label;
-        if (cropped && !matchingLabel && Math.hypot(dx, dy) > .015 && predicted > Math.max(.035, .6 * a.size) &&
+        if (cropped && !c.confirmed && Math.hypot(dx, dy) > .015 && predicted > Math.max(.035, .6 * a.size) &&
             (c.x - a.x) * dx + (c.y - a.y) * dy <= 0) continue;
-        // Handedness is a tie-breaker. One incorrect detector label should not lose the only nearby palm.
-        const differentHand = this.label && c.label?.score >= .8 && c.label.categoryName !== this.label;
-        const score = .75 * predicted + .25 * distance + .35 * Math.abs(c.size - a.size) +
-          (differentHand ? .35 * Math.max(.04, a.size) : 0);
+        const score = .75 * predicted + .25 * distance + .35 * Math.abs(c.size - a.size);
         if (score < best) { selected = c; best = score; }
       }
       if (selected && elapsed > 0) {
@@ -47,16 +47,15 @@ export class HandAssociation {
         this.velocity.y += blend * ((selected.y - a.y) / elapsed - this.velocity.y);
       }
     } else {
-      // A player presenting one hand explicitly chooses it, even with a mirrored virtual camera.
-      const matching = candidates.filter(c => c.preferred >= .6);
-      const pool = matching.length ? matching : candidates;
       const centerDistance = c => Math.hypot(c.x - .5, c.y - .5 / aspect);
-      selected = pool.sort((a, b) => centerDistance(a) - centerDistance(b))[0];
+      selected = candidates.filter(c => c.confirmed).sort((a, b) => centerDistance(a) - centerDistance(b))[0];
       this.velocity = { x: 0, y: 0 };
-      this.label = undefined;
     }
-    if (!selected) return -1;
-    if (!this.label && selected.label?.score >= .8) this.label = selected.label.categoryName;
+    if (!selected) {
+      this.lastConfirmed = -Infinity;
+      return -1;
+    }
+    if (selected.confirmed) this.lastConfirmed = now;
     this.anchor = selected;
     this.lastSeen = now;
     return selected.index;
