@@ -59,13 +59,24 @@ try {
       constructor(url, options) {
         super(url, options);
         if (String(url).endsWith('/handTracking.worker.js')) this.addEventListener('message', ({data}) => {
-          if (data.type === 'frame') observed.push({ tracked: data.points?.length === 21, age: performance.now() - data.timestamp, palmX: data.points?.[9]?.x, yaw: window.arena?.controls.yaw });
+          if (data.type !== 'frame') return;
+          const age = performance.now() - data.timestamp;
+          observed.push({ tracked: data.points?.length === 21, age, palmX: data.points?.[9]?.x, palmY: data.points?.[9]?.y });
+          // Advance the synthetic camera only after the worker has seen the current image.
+          // The real tracker and the game still process every delivered frame normally.
+          if (camera.sweep && data.points?.length === 21 && age <= 350 && data.timestamp > camera.paintedAt) {
+            const step = ++camera.sweep.step;
+            camera.offsetX = -210 * step / 10;
+            camera.offsetY = -32 * step / 10;
+            camera.paintedAt = Infinity;
+            if (step === 10) camera.sweep = null;
+          }
         });
       }
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, motion: false, offsetX: 0, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, paintedAt: 0, offsetX: 0, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -92,7 +103,6 @@ try {
           draw.scale(-1, 1);
         }
         draw.translate(camera.offsetX, camera.offsetY);
-        if (camera.motion) draw.translate(55 * Math.sin(performance.now() / 450), 0);
         if (camera.tilted) {
           draw.translate(canvas.width / 2, canvas.height / 2);
           draw.rotate(.22);
@@ -100,19 +110,14 @@ try {
           draw.translate(-canvas.width / 2, -canvas.height / 2);
           draw.filter = 'brightness(78%)';
         }
-        draw.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        if (camera.input === 'single') {
+          // Follow one player in combat. The original, uncropped two-hand image exercises selection in settings.
+          draw.drawImage(image, image.width / 2, 0, image.width / 2, image.height,
+            canvas.width * .60 - width / 4, (canvas.height - height) / 2, width / 2, height);
+        } else draw.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
         draw.restore();
       }
       function paint() {
-        if (camera.sweep) {
-          const progress = Math.min(1, (performance.now() - camera.sweep.start) / 1900);
-          camera.offsetX = camera.sweep.pixels * progress;
-          if (progress === 1) camera.sweep = null;
-        }
-        if (camera.motion) {
-          paintPhoto(draw);
-          return;
-        }
         // A fixed pose has identical pixels. Keep emitting camera frames without
         // filtering and rotating the photograph again on every capture tick.
         if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt || camera.offsetX !== lastX || camera.offsetY !== lastY) {
@@ -122,6 +127,7 @@ try {
           lastTilt = camera.tilted;
           lastX = camera.offsetX;
           lastY = camera.offsetY;
+          camera.paintedAt = performance.now();
         }
         draw.drawImage(still, 0, 0);
       }
@@ -221,7 +227,7 @@ try {
   await assertStopped();
   assert.equal(await panel.locator('video').count(), 0);
   console.log('PASS: only the right hand controls the camera; tracking recovered after loss and released the camera');
-  await page.evaluate(() => { window.cameraFixture.input = 'original'; });
+  await page.evaluate(() => { window.cameraFixture.input = 'single'; });
   await toggle.click();
   await waitStatus('tracking');
   await page.locator('#arena-settings [data-close]').click();
@@ -229,65 +235,44 @@ try {
   await page.locator('#play').click();
   await page.waitForFunction(() => window.arena?.game?.playerAlive && window.arena.controls.locked, null, { timeout: 60000 });
   await page.waitForFunction(() => document.hasFocus() && document.querySelector('.gesture-hud')?.dataset.state === 'tracking');
-  const yaw = await page.evaluate(() => {
-    window.cameraFixture.motion = true;
-    return window.arena.controls.yaw;
-  });
-  try {
-    await page.waitForFunction(start => Math.abs(window.arena.controls.yaw - start) > .06, yaw, { timeout: 30000 });
-  } catch (error) {
-    const state = await page.evaluate(() => ({
-      alive: window.arena.game.playerAlive, locked: window.arena.controls.locked, focus: document.hasFocus(),
-      mode: window.arena.controls.usingHandAim, scale: window.arena.scene.renderer.getPixelRatio(), lastFrames: window.cameraFixture.observed.slice(-12),
-    }));
-    throw new Error('Live range aim did not move: ' + JSON.stringify(state), {cause: error});
-  }
-  console.log('PASS: moving the hand photo rotated the live training-range view with no mouse movement');
-  // Keep the hand raised after moving it. This is a position change, not a request
-  // for continuing angular velocity. Measure the actual range controls on fresh camera frames.
-  async function trackedPitches(count) {
+  async function stationarySamples(count) {
     return page.evaluate(async count => {
       const fixture = window.cameraFixture;
-      const pitches = [];
+      const samples = [];
       let cursor = fixture.observed.length;
       const deadline = performance.now() + 30000;
-      while (pitches.length < count && performance.now() < deadline) {
+      while (samples.length < count && performance.now() < deadline) {
         await new Promise(resolve => setTimeout(resolve, 16));
         const end = fixture.observed.length;
-        if (end !== cursor && fixture.observed[end - 1].tracked && fixture.observed[end - 1].age <= 350) {
-          pitches.push(window.arena.controls.pitch);
+        const frame = fixture.observed[end - 1];
+        if (end !== cursor && frame.tracked && frame.age <= 350) {
+          const { yaw, pitch } = window.arena.controls;
+          samples.push({ yaw, pitch, palmX: frame.palmX, palmY: frame.palmY });
         }
         cursor = end;
       }
-      return pitches;
+      return samples;
     }, count);
   }
-  await page.evaluate(() => { window.cameraFixture.motion = false; });
-  const rest = await trackedPitches(6);
-  assert.equal(rest.length, 6, 'Failed to acquire a stationary reference palm');
-  await page.evaluate(() => { window.cameraFixture.offsetY = -32; });
-  const raised = await trackedPitches(14);
-  assert.equal(raised.length, 14, 'Failed to keep tracking the raised palm');
-  const steady = raised.slice(-7);
-  assert.ok(steady.every(p => p > rest.at(-1) + .035), 'Moving the hand up must tilt the view up');
-  assert.ok(Math.max(...steady) - Math.min(...steady) < .025, 'Holding the hand up must hold the new pitch');
-  console.log('PASS: one upward palm movement tilted the range camera up; holding it there kept pitch steady.');
-  const sweep = await page.evaluate(() => {
-    const fixture = window.cameraFixture;
-    const palmX = fixture.observed.filter(frame => frame.tracked).at(-1).palmX;
-    const sign = palmX < .5 ? 1 : -1;
-    fixture.sweep = { start: performance.now(), pixels: sign * 210 };
-    return { yaw: window.arena.controls.yaw, sign, firstFrame: fixture.observed.length, palmX };
-  });
-  await page.waitForFunction(({ yaw, sign }) => (window.arena.controls.yaw - yaw) * sign > 3 * Math.PI / 4,
-    sweep, { timeout: 20000 }).catch(async error => {
-      const state = await page.evaluate(start => ({
-        yaw: window.arena.controls.yaw, locked: window.arena.controls.locked,
-        alive: window.arena.game.playerAlive, startFrames: window.cameraFixture.observed.slice(start, start + 30),
-      }), sweep.firstFrame);
-      throw new Error('A one-third-width swipe failed to produce a large turn: ' + JSON.stringify({ sweep, state }), { cause: error });
-    });
-  console.log('PASS: swiping the real right-hand photo across one third of the camera turned the range view over 135 degrees.');
+  const rest = await stationarySamples(7);
+  assert.equal(rest.length, 7, 'Failed to acquire a stationary right palm in the range');
+  const reference = rest.at(-1);
+  await page.evaluate(() => { window.cameraFixture.sweep = { step: 0 }; });
+  await page.waitForFunction(() => !window.cameraFixture.sweep, null, { timeout: 30000 });
+  const final = await stationarySamples(10);
+  assert.equal(final.length, 10, 'Failed to keep tracking the palm at the end of the swipe');
+  const held = final.slice(-5);
+  const details = JSON.stringify({ reference, final });
+  assert.ok(held.every(sample => reference.palmX - sample.palmX > .28 && reference.palmY - sample.palmY > .04),
+    'The detector must see the actual sideways and upward motion: ' + details);
+  assert.ok(held.every(sample => reference.yaw - sample.yaw > 3 * Math.PI / 4),
+    'One-third-width swipe must turn the actual range view over 135 degrees: ' + details);
+  assert.ok(held.every(sample => sample.pitch > reference.pitch + .035),
+    'Moving the palm up must also tilt the range view up: ' + details);
+  const pitch = held.map(sample => sample.pitch);
+  assert.ok(Math.max(...pitch) - Math.min(...pitch) < .025, 'The raised hand must hold its new pitch: ' + details);
+  console.log('PASS: the real right-hand photo moved left and up. The range camera turned ' +
+    Math.round((reference.yaw - held.at(-1).yaw) * 180 / Math.PI) + ' degrees without a mouse and held the raised pitch.');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
   assert.equal(constraints.length, 4);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');
