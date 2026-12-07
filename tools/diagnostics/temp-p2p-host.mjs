@@ -1,49 +1,14 @@
-import WebSocket from 'ws';
-import { randomBytes } from 'node:crypto';
-const base='wss://parhelion-arena.lejiazhang-us.workers.dev/arena/p2p';
-const opened=[];
-function start(seat,key,short){
-  const url=new URL(base);
-  url.search = new URLSearchParams({v:'2',invite:key,seat,...(seat==='host'?{short:String(short),capacity:'3'}:{})});
-  const socket=new WebSocket(url,{origin:'https://parheliongame.xyz'});
-  opened.push(socket);
-  const messages=[];
-  let failure='';
-  socket.on('message',raw=>{try{messages.push(JSON.parse(raw.toString()));}catch{failure='invalid-packet'}});
-  socket.on('unexpected-response',(req,res)=>{failure='HTTP-'+res.statusCode;res.resume();req.destroy()});
-  socket.on('error',e=>{failure ||= /^E[A-Z_]{2,24}$/.test(e.code)?e.code:'transport-error'});
-  socket.on('close',code=>{failure ||= 'close-'+code});
-  return async kind=>{
-    const end=Date.now()+9000;
-    do {
-      const ok=messages.find(m=>m.kind===kind);
-      if(ok)return ok;
-      const error=messages.find(m=>m.kind==='error');
-      if(error)throw Error(['Could not reserve a room code','room code is inactive','host already connected','host is not available','room full','host did not start','waiting room full'].find(r=>error.message?.includes(r))??'server-rejection');
-      if(failure)throw Error(failure);
-      await new Promise(r=>setTimeout(r,40));
-    }while(Date.now()<end);
-    throw Error('timed out waiting for '+kind);
-  };
+const endpoint='https://parhelion-arena.lejiazhang-us.workers.dev/training';
+const r=await fetch(endpoint+'/status?build=b4104ac',{redirect:'manual',headers:{'Cache-Control':'no-cache'}});
+const s=await r.json().catch(()=>({}));
+console.log('public status',r.status,'error', ['storage_limit','status_unavailable'].includes(s.error)?s.error:'none','paused',s.backgroundTrainingPaused===true,'model digest present',/^[0-9a-f]{64}$/.test(s.neural?.digest));
+if(r.ok&&/^[0-9a-f]{64}$/.test(s.neural?.digest)){
+  const m=await fetch(endpoint+'/neural?version='+s.neural.digest,{redirect:'manual',headers:{'Cache-Control':'no-cache'}});
+  const size=(await m.arrayBuffer()).byteLength;
+  console.log('neural artifact',m.status,'bytes',size);
 }
-for(const short of [0,1]){
-  const invite=randomBytes(16).toString('hex');
-  let stage='invitation guest first';
-  try{
-    const guest=start('guest',invite,short);
-    await guest('waiting');
-    console.log('probe',short,'invitation guest waiting');
-    stage='host ready';
-    const h=await start('host',invite,short)('ready');
-    console.log('probe',short,'host ready','code present',typeof h.code==='string');
-    stage='invitation guest ready';
-    await guest('ready');
-    console.log('probe',short,'invitation guest ready');
-    if(short&&/^\d{6}$/.test(h.code)){
-      stage='room-code guest ready';
-      await start('guest',h.code,short)('ready');
-      console.log('probe',short,'room-code guest ready');
-    }
-  }catch(e){console.log('probe failure',short,stage,e.message);}
-  finally{for(const ws of opened.splice(0))ws.terminate();}
+for(const endpoint of ['https://parheliongame.xyz/arena/','https://parhelion-game.pages.dev/arena/']){
+  const p=await fetch(endpoint+'?build=b4104ac',{redirect:'manual'});
+  const text=await p.text();const assets=[...text.matchAll(/assets\/(index[-.][a-zA-Z0-9_-]+\.js)/g)].map(m=>m[1]);
+  console.log(new URL(endpoint).hostname,p.status,'assets',assets);
 }
