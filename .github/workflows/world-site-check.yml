@@ -1,0 +1,31 @@
+name: World and Site checks
+on:
+  push:
+    branches: ['check/world-site-dec7-07bedc0']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '07bedc02eb99825bb789bdb065a10e7514989cc9'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install World
+        run: npm ci --prefix world --no-audit --no-fund
+      - name: Install Arena
+        run: npm ci --prefix arena-game --no-audit --no-fund
+      - name: World typecheck
+        run: npm run typecheck --prefix world
+      - name: World focused tests
+        if: '!cancelled()'
+        working-directory: world
+        run: node --import tsx --test validation/{arena-training-panel,boot-failure,boss-replay-view,narrative-panel,quest-journal,i18n}.test.ts
+      - name: Site tests
+        if: '!cancelled()'
+        run: npm test --prefix site
