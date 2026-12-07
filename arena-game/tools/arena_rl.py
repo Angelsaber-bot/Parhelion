@@ -648,7 +648,7 @@ def exchange_summary(results):
     legs = sorted((r["liveExchange"] for r in results if "liveExchange" in r), key=lambda leg: leg["leg"])
     report = {"paired": int(len(legs) == 2), "met": 0, "rivalMovedDifferently": 0, "differentSeenCue": 0,
               "changedMovementIntent": 0, "learnerMovedDifferently": 0, "damageMarginDifference": 0,
-              "twoMetresAfterCue": 0, "otherTargetAfterCue": 0}
+              "twoMetresAfterCue": 0, "otherTargetAfterCue": 0, "otherTargetBeforeCue": 0}
     if len(legs) != 2:
         return report
     paired_results = [r for r in results if "liveExchange" in r]
@@ -682,10 +682,10 @@ def exchange_summary(results):
     report["rivalMovedDifferently"] = distinct("rival")
     # A mere different RNG draw or different hidden rival position does not demonstrate a visible cue.
     views = list(zip(a["seen"][:common], b["seen"][:common]))
+    # Once either camera follows someone else, this branch no longer isolates the sampled rival.
+    end = next((i for i, (x, y) in enumerate(views) if x[0] < 0 or y[0] < 0), len(views))
     cue = None
-    for i, (x, y) in enumerate(views):
-        if x[0] < 0 or y[0] < 0:
-            continue
+    for i, (x, y) in enumerate(views[:end]):
         visible_in_one = (x[0] == 1) != (y[0] == 1)
         moved_in_view = x[0] == y[0] == 1 and (
             abs(x[1] - y[1]) >= .03 or abs(x[2] - y[2]) >= .03 or abs(x[3] - y[3]) >= .05)
@@ -693,17 +693,16 @@ def exchange_summary(results):
             cue = i
             break
     report["differentSeenCue"] = int(cue is not None)
+    report["otherTargetBeforeCue"] = int(end < len(views) and cue is None)
     if cue is not None:
         # The underlying movement predictions must change for two decisions after the cue. A dash,
         # impact or different pace alone can separate physical tracks with identical movement intent.
-        # An intervening sighting of the other opponent/decoy ends attribution to the sampled rival.
-        end = next((i for i, (x, y) in enumerate(views[cue + 1:], cue + 1) if x[0] < 0 or y[0] < 0), len(views))
         # Two consecutive metre marks are the minimum distance on which distinct() can score.
         report["twoMetresAfterCue"] = int(all(len(exchange_meter_samples(leg["pilot"][cue:end])) >= 2 for leg in legs))
         report["otherTargetAfterCue"] = int(end < len(views))
         changed = [math.dist(x, y) >= .1 for x, y in zip(a["intent"][cue:end], b["intent"][cue:end])]
         report["changedMovementIntent"] = int(any(x and y for x, y in zip(changed, changed[1:])))
-        if report["rivalMovedDifferently"] and report["changedMovementIntent"]:
+        if report["changedMovementIntent"] and distinct("rival", end=end):
             report["learnerMovedDifferently"] = distinct("pilot", cue, end)
     if report["learnerMovedDifferently"]:
         report["damageMarginDifference"] = abs((a["dealt"] - a["taken"]) - (b["dealt"] - b["taken"]))

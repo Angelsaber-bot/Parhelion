@@ -103,6 +103,12 @@ class ArenaRlTest(unittest.TestCase):
         turning["liveExchange"]["rivalId"] = "opponent-2"
         self.assertEqual(rl.exchange_summary([straight, turning])["met"], 0)
         turning["liveExchange"]["rivalId"] = "opponent-1"
+        # A different target before the first distinct cue ends attribution for this pair.
+        turning["liveExchange"]["seen"][2] = [-1, 0, 0, 0]
+        early_switch = rl.exchange_summary([straight, turning])
+        self.assertEqual((early_switch["otherTargetBeforeCue"], early_switch["differentSeenCue"],
+                          early_switch["learnerMovedDifferently"]), (1, 0, 0))
+        turning["liveExchange"]["seen"][2] = [1, 0, 0, .2]
         # Another player draws attention one decision after the cue, before the response holds.
         turning["liveExchange"]["seen"][5] = [-1, 0, 0, 0]
         switched = rl.exchange_summary([straight, turning])
