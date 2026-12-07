@@ -1,0 +1,20 @@
+name: Temporary public room handshake
+on:
+  push:
+    branches: [diagnostics/p2p-host-handshake-1207]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run anonymous signaling probes
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/peer-probe" ws@8.18.3
+          cp tools/diagnostics/temp-p2p-host.mjs "$RUNNER_TEMP/peer-probe/probe.mjs"
+          node "$RUNNER_TEMP/peer-probe/probe.mjs"
