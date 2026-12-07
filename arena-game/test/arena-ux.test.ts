@@ -81,8 +81,8 @@ it('plain weapon names localize without changing stable IDs, stats or skin catal
 it('Arena startup requests the selected battlefield again after practice and leaves lobby selection intact after a private match', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   const startup = main.slice(main.indexOf('async function startMatch('), main.indexOf('// ---------- training range menu'));
-  expect(startup).toContain('const selectedBattlefield = mapId;');
-  expect(startup).toContain('await loadBattlefield(attempt.mode === \'range\' ? RANGE_MAP_ID : selectedBattlefield);');
+  expect(startup).toContain("const selectedBattlefield = mode === 'range' ? practiceMap : mapId;");
+  expect(startup).toContain('await loadBattlefield(selectedBattlefield);');
   expect(startup).toContain('map: selectedBattlefield');
   expect(startup).toContain('await loadBattlefield(ownedSession.mapId);');
   expect(startup).not.toMatch(/\b(?:pickMap|loadChosenMap)\s*\(/);

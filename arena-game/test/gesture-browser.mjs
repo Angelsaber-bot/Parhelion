@@ -241,6 +241,8 @@ try {
   await toggle.click();
   await waitStatus('tracking');
   await page.locator('#arena-settings [data-close]').click();
+  await page.locator('#range-confirm').click();
+  await page.locator('#hero-confirm').click();
   await page.locator('#name').fill('Camera range test');
   await page.locator('#play').click();
   await page.waitForFunction(() => window.arena?.game?.playerAlive && window.arena.controls.locked, null, { timeout: 60000 });

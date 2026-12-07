@@ -48,9 +48,9 @@ export class Dummy implements Controller {
 }
 
 /** Seat the dummies and make the match a practice match. */
-export function setupRange(match: Match) {
+export function setupRange(match: Match, posts: Post[] = POSTS) {
   match.practice = { homes: new Map(), respawnTicks: DUMMY_RESPAWN_TICKS };
-  for (const post of POSTS) {
+  for (const post of posts) {
     const id = `dummy-${post.id}`;
     match.practice.homes.set(id, { x: post.at[0], y: post.at[1], z: post.at[2], yaw: POST_YAW });
     match.addPlayer(id, { name: post.label[1], team: 'B', char: post.char, skins: [], loadout: ['lumen', 'corona', 'blade'], bot: true }, new Dummy(post));

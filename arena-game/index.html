@@ -94,52 +94,49 @@
     <div class="card lobby arena-shell">
       <header class="arena-header">
         <a class="arena-brand" href="/" aria-label="Parhelion 首页"><i aria-hidden="true"></i><span>PARHELION<small>ARENA / FRONTLINE</small></span></a>
-        <button id="online-lobby-open" type="button" data-ui-zh="联机大厅" data-ui-en="Multiplayer">联机大厅</button>
-        <nav class="arena-nav" role="tablist" aria-label="整备区域" data-no-i18n>
-          <button id="tab-battlefield" role="tab" aria-controls="pane-battlefield" aria-selected="true" data-pane="battlefield"><span data-ui-zh="战场" data-ui-en="BATTLEFIELD">战场</span></button>
-          <button id="tab-heroes" role="tab" aria-controls="pane-heroes" aria-selected="false" tabindex="-1" data-pane="heroes"><span data-ui-zh="从者" data-ui-en="HEROES">从者</span></button>
-          <button id="tab-equipment" role="tab" aria-controls="pane-equipment" aria-selected="false" tabindex="-1" data-pane="equipment"><span data-ui-zh="配装" data-ui-en="LOADOUT">配装</span></button>
-        </nav>
+        <button id="stage-back" type="button" data-ui-zh="← 返回" data-ui-en="← Back">← 返回</button>
+        <nav class="arena-nav" aria-label="整备进度"><span id="stage-name"></span></nav>
         <div class="arena-tools"><a id="to-world" class="to-world hidden" href="/world/?from=arena"><span data-ui-zh="← 返回世界" data-ui-en="← Back to World">← 返回世界</span></a><div id="lobby-language"></div><button id="settings-lobby" type="button" aria-label="操作设置">⚙ <span data-ui-zh="设置" data-ui-en="Settings">设置</span></button></div>
       </header>
       <div class="arena-workspace">
         <main class="lobby-main">
-          <section id="pane-battlefield" class="arena-pane" role="tabpanel" aria-labelledby="tab-battlefield" tabindex="0">
-            <div class="pane-heading"><span class="eyebrow" data-ui-zh="战场档案" data-ui-en="FIELD DOSSIER">战场档案</span></div>
-            <div class="field-feature">
-              <img id="field-image" alt="" />
-              <div class="field-lines" aria-hidden="true"></div>
-              <div class="field-caption"><span id="field-chapter" class="field-tag"></span><h1 id="title">ASTER 研究站</h1><p id="field-description"></p></div>
-              
+          <section id="pane-mode" class="arena-pane">
+            <h1 data-ui-zh="选择模式" data-ui-en="Choose a mode">选择模式</h1>
+            <div class="tabs mode-cards" aria-label="游戏模式">
+              <button data-mode="offline" class="tab"><b data-ui-zh="单机" data-ui-en="Solo">单机</b><span data-ui-zh="与人机对战" data-ui-en="Play against bots">与人机对战</span></button>
+              <button data-mode="online" class="tab"><b data-ui-zh="联机" data-ui-en="Multiplayer">联机</b><span data-ui-zh="创建或加入房间" data-ui-en="Create or join a room">创建或加入房间</span></button>
+              <button data-mode="range" class="tab"><b data-ui-zh="训练场" data-ui-en="Practice">训练场</b><span data-ui-zh="测试武器与移动靶" data-ui-en="Try weapons against moving targets">测试武器与移动靶</span></button>
             </div>
-            <div class="range-intro rangeOnly" data-no-i18n><b data-ui-zh="先找到你的节奏。" data-ui-en="Find your rhythm.">先找到你的节奏。</b><p data-ui-zh="固定靶、移动靶与无限弹药。在暂停菜单中调整训练内容。" data-ui-en="Static and moving targets, with unlimited ammo. Customize drills in the pause menu."></p></div>
-            <details class="field-library notRange" open>
-              <summary><strong data-ui-zh="更换战场" data-ui-en="Change battlefield">更换战场</strong><span id="field-count"></span></summary>
-            <div id="maps" class="maps notRange"></div>
-            </details>
           </section>
-          <section id="pane-heroes" class="arena-pane" role="tabpanel" aria-labelledby="tab-heroes" tabindex="0" hidden>
-            <div class="pane-heading"><span class="eyebrow" data-ui-zh="从者档案" data-ui-en="HERO DOSSIER">从者档案</span></div>
+          <div id="stage-context" hidden><img id="context-map-art" alt=""><b id="context-map"></b><img id="context-avatar" alt=""><b id="context-hero"></b></div>
+          <section id="pane-battlefield" class="arena-pane" hidden>
+            <h1 data-ui-zh="选择地图" data-ui-en="Choose a battlefield">选择地图</h1>
+            <h2 id="title" hidden></h2>
+            <div class="field-library">
+              <span id="field-count" hidden></span>
+            <div id="maps" class="maps"></div>
+            </div>
+            <div class="range-intro rangeOnly"></div>
+            <button id="range-confirm" class="rangeOnly primary" data-ui-zh="使用专用靶场 →" data-ui-en="Use the dedicated firing range →">使用专用靶场 →</button>
+          </section>
+          <section id="pane-heroes" class="arena-pane" aria-label="选择从者" tabindex="0" hidden>
+            <h1 data-ui-zh="选择从者" data-ui-en="Choose a hero">选择从者</h1>
             <div class="hero-dossier">
               <div class="hero-stage"><div class="hero-heading"><span id="hero-role"></span><h2 id="hero-name"></h2><div id="hero-fundamentals"></div></div><div id="hero-preview"></div></div>
               <div class="hero-roster"><h4 data-ui-zh="选择出战从者" data-ui-en="CHOOSE YOUR HERO">选择出战从者</h4><div id="chars" class="chars"></div></div>
             </div>
-            <div class="ability-dossier"><div id="hero-detail"></div><button id="hero-lesson-start" type="button"></button></div>
+            <div class="ability-dossier"><div id="hero-detail"></div></div>
           </section>
-          <section id="pane-equipment" class="arena-pane" role="tabpanel" aria-labelledby="tab-equipment" tabindex="0" hidden>
-            <div class="pane-heading"><span class="eyebrow" data-ui-zh="武器整备" data-ui-en="EQUIPMENT BAY">武器整备</span></div>
-            <h2 class="pane-title" data-ui-zh="出战配装" data-ui-en="Combat loadout">出战配装</h2>
+          <button id="hero-confirm" class="primary" data-ui-zh="确认从者 · 选择枪械 →" data-ui-en="Confirm hero · Choose weapons →">确认从者 · 选择枪械 →</button>
+          <section id="pane-equipment" class="arena-pane" aria-label="选择武器" tabindex="0" hidden>
+            <h1 data-ui-zh="选择武器" data-ui-en="Choose weapons">选择武器</h1>
             <p class="pane-intro" data-ui-zh="两把枪械，一件近战，一种投掷物。" data-ui-en="Two firearms. One melee weapon. One utility.">两把枪械，一件近战，一种投掷物。</p>
             <div id="loadout" class="loadout" aria-label="出战配装"></div><p id="loadout-status" class="muted" role="status" aria-live="polite"></p>
-            <div class="section-line"><h4 data-ui-zh="武器外观" data-ui-en="WEAPON FINISHES">武器外观</h4><button id="armory" type="button">皮肤工坊</button></div>
-            <div id="skins" class="grid skins"></div>
+            <div id="weapon-choices"></div>
           </section>
         </main>
         <aside class="lobby-side" aria-label="出战准备">
           <div class="side-heading"><span class="eyebrow" data-ui-zh="出战准备" data-ui-en="DEPLOYMENT">出战准备</span><span id="mode-badge"></span></div>
-          <div class="tabs" aria-label="游戏模式">
-            <button data-mode="offline" class="tab on">单机 vs Bot</button><button data-mode="online" class="tab">联机</button><button data-mode="range" class="tab">训练场</button>
-          </div>
           <div class="grid match-options">
             <label class="name-field">名字<input id="name" maxlength="16" placeholder="请输入你的名字" autocomplete="off" required /></label>
             <label class="onlineOnly connection-field" data-no-i18n><span id="peer-mode-label">联机方式</span>
@@ -150,7 +147,7 @@
             <details class="onlineOnly server-field"><summary data-ui-zh="服务器设置" data-ui-en="Server settings">服务器设置</summary><label>服务器<input id="server" /></label></details>
             <label class="onlineOnly check"><input type="checkbox" id="bots" /> 空位用 Bot 补齐</label>
           </div>
-          <div class="deploy-action"><div id="error" class="error hidden" role="alert"></div><button id="play" class="primary"><span>开始战斗</span></button><span id="preload-status" class="deploy-caption" role="status" data-no-i18n></span></div>
+          <button type="button" id="online-continue" data-ui-zh="进入联机大厅 →" data-ui-en="Enter multiplayer lobby →">进入联机大厅 →</button><div class="deploy-action"><div id="error" class="error hidden" role="alert"></div><button id="play" class="primary"><span>开始战斗</span></button><span id="preload-status" class="deploy-caption" role="status" data-no-i18n></span></div>
           <button id="deployment-hero" class="deployment-hero" type="button" data-no-i18n><span class="deploy-glyph" aria-hidden="true"></span><span><small data-ui-zh="出战从者" data-ui-en="YOUR HERO">出战从者</small><b id="deploy-name"></b><em id="deploy-ability"></em></span><i aria-hidden="true">↗</i></button>
           <button id="deployment-loadout" type="button" data-no-i18n><span data-ui-zh="当前配装" data-ui-en="YOUR LOADOUT">当前配装</span><strong id="deploy-loadout"></strong><i aria-hidden="true">↗</i></button>
           <div id="match-briefing" data-no-i18n><p id="match-rules" class="muted"></p><details><summary data-ui-zh="对局与连接说明" data-ui-en="Match & connection details">对局与连接说明</summary><p id="match-teams" class="muted"></p><p id="match-connection" class="muted"></p><a href="./net-test/" data-ui-zh="测试公网联机延迟" data-ui-en="Test online latency">测试公网联机延迟</a></details></div>

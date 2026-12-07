@@ -3,7 +3,7 @@ import { CHARACTERS, TICK_HZ, WEAPONS, weaponIndex } from '../shared/content.ts'
 import { BARRAGE_KILL } from '../shared/heroes.ts';
 import { groundAt, lineOfSight } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
-import { MAPS } from '../shared/arenaMap.ts';
+import { MAPS, getMap } from '../shared/arenaMap.ts';
 import { POSTS, POST_YAW, DUMMY_RESPAWN_TICKS, RANGE_DATA, applyPracticeLoadout, getRangeMap, resetDummies, setupRange } from '../shared/trainingRange.ts';
 import { startRange } from '../src/network/session.ts';
 import { RangeStats } from '../src/ui/rangeStats.ts';
@@ -78,6 +78,18 @@ describe('a practice match', () => {
     expect(() => applyPracticeLoadout(m, 'you', { loadout: ['firefly', 'firefly', 'hammer'], utility: 'smoke', skins })).toThrow();
     const d = m.player('dummy-static-10')!; d.x += 5; d.hp = 1; resetDummies(m);
     expect(d.x).toBe(POSTS[0].at[0]); expect(d.hp).toBe(CHARACTERS[d.char].hp);
+  });
+  it('uses each selected battlefield and its own opposing spawn positions for practice', () => {
+    for (const field of MAPS) {
+      const session = startRange({map:field.id, layout:'1v1', team:'A', name:'Map test', char:2, skins:[]});
+      try {
+        expect(session.map).toBe(getMap(field.id));
+        const posts = [...session.match!.practice!.homes.values()];
+        const anchors = field.data.anchors.filter(anchor => anchor.kind === 'spawn' && anchor.team === 'east');
+        expect(posts.length).toBeGreaterThan(1);
+        expect(posts.map(p => [p.x,p.y,p.z])).toEqual(anchors.map(anchor => anchor.position));
+      } finally { session.close(); }
+    }
   });
   it('startRange runs a local session with practice controls', () => {
     const s = startRange({ layout: '1v1', team: 'A', name: 'me', char: 0, skins: [], loadout: ['lumen', 'halo', 'blade'], utility: 'frag' });

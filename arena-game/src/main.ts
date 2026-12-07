@@ -2,7 +2,7 @@ import { heroFromWorld, worldReturnHref } from './worldLink.ts';
 import {heroIcon} from './ui/heroIcon.ts';
 import {mountLobbyShell,mountMultiplayerLobby,heroShell,modeShell} from './ui/lobbyShell.ts';
 import { prepareWorldHeroes } from './player/worldHero.ts';
-import { HeroLesson } from './ui/heroLesson.ts';
+import { showWeaponThumbnail } from './ui/weaponThumbnails.ts';
 import { HeroPreview } from './ui/heroPreview.ts';
 import homewardThumb from './assets/maps/homeward.jpg';
 import { arenaMatchBriefing, arenaControlHints, arenaPauseLabel } from './ui/matchBriefing.ts';
@@ -185,6 +185,7 @@ try { trainingConsent.checked = localStorage.getItem('arena-training-opt-in') ==
 trainingConsent.onchange = () => { try { localStorage.setItem('arena-training-opt-in', trainingConsent.checked ? 'yes' : 'no'); } catch { /* storage unavailable */ } };
 let char = typeof saved.heroId==='string' && CHARACTERS.some(c=>c.id===saved.heroId) ? CHARACTERS.findIndex(c=>c.id===saved.heroId) : Number.isInteger(saved.char) && CHARACTERS[saved.char] ? saved.char : 0;
 char = playableHero(heroFromWorld(params) ?? char);
+let practiceMap = RANGE_MAP_ID;
 let mapId = mapIdOf(params.get('map') ?? saved.map);
 // Opened from the World's Echo Hall: offer the way back in the lobby, pause menu and results.
 const worldReturn = worldReturnHref(params);
@@ -310,9 +311,9 @@ peerMode.onchange = () => { showError(''); renderPeerRoom(); renderMatchBriefing
 
 if (['1v1', '1v2', '2v2'].includes(saved.layout)) $<HTMLSelectElement>('layout').value = saved.layout;
 
-const lobbyShell=mountLobbyShell();
+const lobbyShell=mountLobbyShell(renderWeaponChoices);
 const showMultiplayerLobby = mountMultiplayerLobby();
-let lessonRequested=false;
+let activeSlot = 0;
 let heroPreview:HeroPreview|null=null,heroPreviewFailed=false;
 function renderChars() {
   const focusedHero=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#chars .char')?.dataset.i;
@@ -325,8 +326,6 @@ function renderChars() {
   // headless test DOM) the lobby still works and simply shows no model.
   if(!heroPreview&&!heroPreviewFailed){try{heroPreview=new HeroPreview($('hero-preview'));}catch(error){heroPreviewFailed=true;console.warn('Hero preview unavailable',error);$('hero-preview').textContent=bilingual('角色预览不可用','Hero preview unavailable');}}
   heroPreview?.choose(char,weaponIndex(loadoutStore.value[0]),skins[weaponIndex(loadoutStore.value[0])]);
-  $('hero-lesson-start').onclick=()=>{lessonRequested=true;setMode('offline');pickMap('homeward');$<HTMLSelectElement>('layout').value='1v1';$('play').click();};
-  $('hero-lesson-start').textContent=bilingual('进入技能练习 ↗','Practice this ability ↗');
   heroShell(char,loadoutStore.value);
   $('chars').querySelectorAll<HTMLButtonElement>('.char').forEach((b) => b.onclick = () => { char = Number(b.dataset.i); renderChars(); });
   if(focusedHero)$('chars').querySelector<HTMLButtonElement>(`[data-i="${focusedHero}"]`)?.focus({preventScroll:true});
@@ -335,16 +334,16 @@ function renderMaps() {
   const focusedMap=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#maps .mapcard')?.dataset.id;
   $('maps').innerHTML = MAPS.map((m) =>
     `<button class="mapcard ${m.id === mapId ? 'on' : ''}" data-id="${m.id}" aria-pressed="${m.id===mapId}"><img src="${MAP_THUMBS[m.id] ?? ''}" alt="" /><b>${getLanguage()==='en'&&m.englishName?m.englishName:localizeText(m.name)}</b><span>${m.id==='homeward'?bilingual('家园演练','Town exercise'):bilingual(`第 ${m.chapter} 章`, `Chapter ${m.chapter}`)} · ${getLanguage()==='en'&&m.englishBlurb?m.englishBlurb:localizeText(m.blurb)}</span></button>`).join('');
-  $('maps').querySelectorAll<HTMLButtonElement>('.mapcard').forEach((b) => b.onclick = () => pickMap(b.dataset.id!));
+  $('maps').querySelectorAll<HTMLButtonElement>('.mapcard').forEach((b) => b.onclick = () => { pickMap(b.dataset.id!); lobbyShell.show('heroes', true); });
   if(focusedMap)$('maps').querySelector<HTMLButtonElement>(`[data-id="${focusedMap}"]`)?.focus({preventScroll:true});
   const chosenMap=MAPS.find(m=>m.id===mapId)!;
   $<HTMLImageElement>('multiplayer-map').src = MAP_THUMBS[mapId];
   $('multiplayer-map-name').textContent = getLanguage() === 'en' && chosenMap.englishName ? chosenMap.englishName : localizeText(chosenMap.name);
-  const picture=$<HTMLImageElement>('field-image');picture.src=MAP_THUMBS[mapId];picture.alt=localizeText(chosenMap.name);
-  $('field-description').textContent=mode==='range'?bilingual('自由练习 · 熟悉武器与从者','Free practice · Learn your weapons and heroes'):getLanguage()==='en'&&chosenMap.englishBlurb?chosenMap.englishBlurb:localizeText(chosenMap.blurb);
-  $('field-chapter').textContent=mode==='range'?'TRAINING / 00':chosenMap.chapter===0?'HOMEWARD / 00':`CHAPTER / ${String(chosenMap.chapter).padStart(2,'0')}`;
   $('field-count').textContent=bilingual(`${MAPS.length} 个战场`,`${MAPS.length} FIELDS`);
- $('title').textContent = mode==='range'?bilingual('训练场','Training range'):getLanguage()==='en'&&chosenMap.englishName?chosenMap.englishName:localizeText(chosenMap.name);
+ $('title').textContent = mode==='range' && practiceMap===RANGE_MAP_ID?bilingual('专用靶场','Firing range'):getLanguage()==='en'&&chosenMap.englishName?chosenMap.englishName:localizeText(chosenMap.name);
+  $('context-map').textContent = $('title').textContent;
+  $<HTMLImageElement>('context-map-art').src = MAP_THUMBS[mapId];
+  $('context-map-art').hidden = mode === 'range' && practiceMap === RANGE_MAP_ID;
 }
 let starting = false;
 let pageExited = false;
@@ -379,7 +378,7 @@ function prepareBotPolicy() {
 function warmLobbyAssets() {
   if (starting || game || pageExited) return;
   if (mode === 'offline') void prepareBotPolicy();
-  const pending = prepareMatchAssets(mode === 'range' ? RANGE_MAP_ID : mapId, loadoutStore.value, skins);
+  const pending = prepareMatchAssets(mode === 'range' ? practiceMap : mapId, loadoutStore.value, skins);
   if (pending === lobbyAssets) return;
   lobbyAssets = pending;
   void pending.catch(error => {
@@ -401,33 +400,43 @@ function renderPreloadStatus() {
 function pickMap(id: string) {
   if (pageExited || starting) return;
   showError('');
-  const previousMap = mapId;
   mapId = mapIdOf(id);
-  if (mapId !== previousMap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    $('field-image').animate?.([{ opacity: .55, transform: 'scale(1.025)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
-  }
+  if (mode === 'range') practiceMap = mapId;
   if (isDirect() && !guestInvite) peerLink.value = directLink();
-  renderMaps();
+  renderMaps(); renderMatchBriefing();
   warmLobbyAssets();
 }
-function renderSkins() {
-  $('armory').textContent=bilingual('皮肤工坊','Skin workshop');
-  $('skins').innerHTML = loadoutStore.value.map((id) => {
-    const i = weaponIndex(id), w = WEAPONS[i];
-    return `<label>${displayWeaponName(w.id)}<select data-w="${i}">${w.skins.map((s, j) => `<option value="${j}" ${skins[i] === j ? 'selected' : ''}>${localizeText(s.name)}</option>`).join('')}</select></label>`;
+function renderWeaponChoices() {
+  const card = loadoutCards(loadoutStore.value, action => settings.label(action))[activeSlot];
+  if ($('pane-equipment').hidden) return;
+  const list = $('weapon-choices');
+  list.innerHTML = card.choices.map(choice => {
+    const index = weaponIndex(choice.id), skin = WEAPONS[index].skins[skins[index]];
+    return `<button class="weapon-choice" data-weapon="${choice.id}" aria-pressed="${choice.id === card.id}" ${choice.disabled ? 'disabled' : ''}><img alt=""><b>${choice.name}</b><small>${localizeText(skin.name)}</small></button>`;
   }).join('');
-  $('skins').querySelectorAll<HTMLSelectElement>('select').forEach((s) => s.onchange = () => { skins[Number(s.dataset.w)] = Number(s.value); heroPreview?.choose(char,weaponIndex(loadoutStore.value[0]),skins[weaponIndex(loadoutStore.value[0])]); warmLobbyAssets(); });
+  for (const button of list.querySelectorAll<HTMLButtonElement>('[data-weapon]')) {
+    const id = card.choices.find(choice => choice.id === button.dataset.weapon)!.id;
+    showWeaponThumbnail(button.querySelector('img')!, id, skins[weaponIndex(id)]);
+    button.onclick = () => {
+      if (loadoutStore.select(activeSlot, id)) return;
+      renderLoadout(); renderChars(); warmLobbyAssets();
+      list.querySelector<HTMLButtonElement>(`[data-weapon="${id}"]`)?.focus({preventScroll:true});
+      void inspectWeapon(id);
+    };
+  }
 }
 function renderLoadout() {
-  $('loadout').innerHTML = loadoutCards(loadoutStore.value, (action) => settings.label(action)).map((card) =>
-    `<label class="loadout-item"><span class="loadout-heading"><b>${card.label}</b><kbd data-slot-key="${card.slot}">${card.key}</kbd></span><select data-slot="${card.slot}" aria-label="${card.label}">${card.choices.map((choice) => `<option value="${choice.id}" ${choice.id === card.id ? 'selected' : ''} ${choice.disabled ? 'disabled' : ''}>${choice.name}${choice.disabled ? bilingual('（另一槽已选）', ' (selected in other slot)') : ''}</option>`).join('')}</select><span class="loadout-role">${card.role}</span><small>${card.stats}</small></label>`).join('');
-  $('loadout').querySelectorAll<HTMLSelectElement>('select').forEach((select) => select.onchange = () => {
-    const result = loadoutStore.select(Number(select.dataset.slot), select.value);
-    renderLoadout(); renderSkins(); renderChars();
-    warmLobbyAssets();
-    $('loadout').querySelector<HTMLSelectElement>(`[data-slot="${select.dataset.slot}"]`)?.focus({preventScroll:true});
-    $('loadout-status').textContent = localizeText(result ? '请选择两把不同的枪和一件近战；本次无效选择未应用。' : loadoutStore.notice);
-  });
+  const cards = loadoutCards(loadoutStore.value, action => settings.label(action));
+  $('loadout').innerHTML = cards.map(card =>
+    `<button class="loadout-item" data-slot="${card.slot}" aria-pressed="${activeSlot === card.slot}"><span class="loadout-heading"><b>${card.label}</b><kbd data-slot-key="${card.slot}">${card.key}</kbd></span><strong>${displayWeaponName(card.id)}</strong></button>`).join('');
+  for (const button of $('loadout').querySelectorAll<HTMLButtonElement>('[data-slot]')) {
+    button.onclick = () => {
+      activeSlot = Number(button.dataset.slot);
+      renderLoadout();
+      $('loadout').querySelector<HTMLButtonElement>(`[data-slot="${activeSlot}"]`)?.focus();
+    };
+  }
+  renderWeaponChoices();
   heroShell(char,loadoutStore.value);
   // Utility slot: one grenade per life, recharging; never one of the three weapon slots.
   const u = loadoutStore.utility, info = UTILITY_INFO[u];
@@ -478,6 +487,7 @@ function renderMatchBriefing() {
   $('pause-title').textContent = mode === 'range' ? bilingual('训练场', 'Training range') : arenaPauseLabel(matchMode());
   if (mode === 'range') {
     $('match-rules').textContent = bilingual('训练场：假人不会还击，倒下 1 秒后回到原位。有 10/20/30/45 米固定靶、横移靶、掩体探头靶、护盾靶、手雷坑和近战靶。', 'Training range: dummies never shoot back and return to their posts a second after they fall. Static targets at 10/20/30/45 m, strafing, peeking and shield dummies, a grenade pit and melee dummies.');
+    if (practiceMap !== RANGE_MAP_ID) $('match-rules').textContent = bilingual('地图训练：在对侧出生区练习固定靶与横移靶。','Field practice: stationary and moving targets occupy the opposing spawn area.');
     $('match-teams').textContent = bilingual('按 Esc 打开训练场菜单，随时更换武器、皮肤和道具；左上角显示命中率、秒伤和击杀用时。', 'Press Esc for the range menu to swap weapons, finishes and utility at any time; accuracy, DPS and time-to-kill show top left.');
     $('match-connection').textContent = bilingual('离线 · 不计战绩', 'Offline · not ranked');
   }
@@ -499,34 +509,49 @@ function setMode(m: typeof mode) {
   document.body.classList.toggle('range', m === 'range');
   renderMaps(); // refreshes the title for the chosen mode
   teamSelect.value = preferredTeam[matchMode()];
-  const online = m === 'online';
+  renderPeerRoom(); renderMatchBriefing(); renderControlHints();
+}
+function enterMultiplayer() {
   let entryFocus = $('multiplayer-lobby-title');
-  if (online && !window.matchMedia('(max-width: 700px)').matches) {
+  if (!window.matchMedia('(max-width: 700px)').matches) {
     if (!nameInput.value.trim()) entryFocus = nameInput;
     else if (guestInvite || invitedRoom) entryFocus = roomInput;
   }
-  showMultiplayerLobby(online, online ? entryFocus : undefined);
+  showMultiplayerLobby(true, entryFocus);
   renderPeerRoom(); renderMatchBriefing(); renderControlHints();
 }
-$('online-lobby-open').onclick = () => setMode('online');
+$('range-confirm').onclick = () => {
+  practiceMap = RANGE_MAP_ID;
+  renderMaps(); renderMatchBriefing(); warmLobbyAssets();
+  lobbyShell.show('heroes', true);
+};
+$('online-continue').onclick = enterMultiplayer;
 $('online-lobby-back').onclick = () => {
   if (starting || game || pageExited) return;
-  showMultiplayerLobby(false, $('online-lobby-open'));
+  showMultiplayerLobby(false);
+  lobbyShell.show('equipment', true);
   renderPeerRoom();
 };
-document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.onclick = () => setMode(t.dataset.mode as typeof mode));
-$('armory').onclick = async () => {
+document.querySelectorAll<HTMLButtonElement>('.tab[data-mode]').forEach(button => {
+  button.onclick = () => {
+    setMode(button.dataset.mode as typeof mode);
+    lobbyShell.show('battlefield', true);
+  };
+});
+async function inspectWeapon(id: string) {
   const generation = attemptGeneration;
   const eligible = () => !starting && !game && !pageExited && generation === attemptGeneration;
   if (!eligible()) return;
-  try { const armory = await import('./weapons/armory.ts'); if (eligible()) armory.openArmory({skins,equip:(weapon,skin)=>{skins[weapon]=skin;renderSkins();warmLobbyAssets();try{const prior=JSON.parse(localStorage.getItem('arena-lobby')??'{}');localStorage.setItem('arena-lobby',JSON.stringify(withSkinSelection(prior,skins)));return{saved:true};}catch{return{saved:false};}}}); }
+  try { const armory = await import('./weapons/armory.ts'); if (eligible()) armory.openArmory({weapon:id,skins,equip:(weapon,skin)=>{skins[weapon]=skin;renderWeaponChoices();renderChars();warmLobbyAssets();try{const prior=JSON.parse(localStorage.getItem('arena-lobby')??'{}');localStorage.setItem('arena-lobby',JSON.stringify(withSkinSelection(prior,skins)));return{saved:true};}catch{return{saved:false};}}}); }
   catch (error) { console.error('Arena armory failed to open',error); if (eligible()) showError(() => bilingual('皮肤工坊暂时无法打开。页面可能已更新，请刷新后重试。', 'The skin workshop could not open. The page may have updated; refresh and try again.')); }
 };
 renderChars();
 renderLoadout();
-renderSkins();
 if (loadoutStore.notice) $('loadout-status').textContent = localizeText(loadoutStore.notice);
 setMode(mode);
+if (guestInvite || invitedRoom) enterMultiplayer();
+else if (params.get('mode') === 'online') lobbyShell.show('battlefield');
+else if (params.get('mode') === 'range') lobbyShell.show('battlefield');
 
 function showError(message: string | (() => string)) {
   errorSource = typeof message === 'function' ? message : () => localizeText(message);
@@ -586,7 +611,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     roomInput.focus();
     return;
   }
-  const selectedBattlefield = mapId;
+  const selectedBattlefield = mode === 'range' ? practiceMap : mapId;
   const selectedLoadout = loadoutStore.value, selectedUtility = loadoutStore.utility, selectedSkins = skins.slice();
   let ownedSession: Session | null = null;
   const peerAbort = new AbortController();
@@ -610,7 +635,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     opts.room = roomCode;
     opts.roomIntent = roomIntent;
   }
-  const recordDemo = !usePeer && attempt.mode !== 'range' && !lessonRequested && trainingConsent.checked;
+  const recordDemo = !usePeer && attempt.mode !== 'range' && trainingConsent.checked;
   const current = () => activeStart?.id === attempt.id && !pageExited;
   try { localStorage.setItem('arena-lobby', JSON.stringify(withSkinSelection({ name: opts.name, layout: opts.layout, char, heroId:CHARACTERS[char].id, server, map: mapId, room: opts.room ?? '' },skins))); } catch { /* private mode */ }
   try {
@@ -618,10 +643,10 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     const release = attempt.mode === 'offline' ? prepareBotPolicy() : undefined;
     // Reuse the lobby load when it owns this battlefield. A previous range or
     // private room can instead have replaced the displayed map.
-    await loadBattlefield(attempt.mode === 'range' ? RANGE_MAP_ID : selectedBattlefield);
+    await loadBattlefield(selectedBattlefield);
     if (!current()) return;
     attempt.phase = 'assets'; renderStartupStatus();
-    await prepareMatchAssets(attempt.mode === 'range' ? RANGE_MAP_ID : selectedBattlefield, selectedLoadout, selectedSkins);
+    await prepareMatchAssets(selectedBattlefield, selectedLoadout, selectedSkins);
     if (!current()) return;
     attempt.phase = 'join'; renderStartupStatus();
     const { neural } = release ? await botPolicies.forMatch(release) : {};
@@ -644,7 +669,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     if (attempt.mode === 'offline' && !localHost) ownedSession.onStats = postStats;
     if (!current()) { closeOwned(); return; }
     // A private room plays the map its first player chose: show that one.
-    if (ownedSession.mapId && ownedSession.mapId !== (attempt.mode === 'range' ? RANGE_MAP_ID : selectedBattlefield)) {
+    if (ownedSession.mapId && ownedSession.mapId !== (selectedBattlefield)) {
       attempt.phase = 'map'; renderStartupStatus();
       preload.invalidate();
       await loadBattlefield(ownedSession.mapId);
@@ -684,14 +709,6 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
       });
     }) : undefined);
     if (inMultiplayerRoom) game.onRoomSnapshot = roomCard.update;
-    if(lessonRequested&&session.match){
-      const opponent = [...session.match.slots.values()].find(slot => slot.info.bot);
-      if (opponent) {
-        opponent.info.char = opponent.state.char = 8;
-        opponent.state.ability.readyAt = 0;
-      }
-      game.lesson=new HeroLesson(session.id);lessonRequested=false;
-    }
     ownedSession = null; // Game now owns exactly one session.
     $('lobby').classList.add('hidden'); hud.show(true);
     game.onEnded = (title) => {
@@ -746,7 +763,7 @@ function renderRangePanel() {
   panel.innerHTML = `<div class="range-row">${slotSelect(0)}${slotSelect(1)}</div><div class="range-row">${slotSelect(2)}<label>${bilingual('道具', 'Utility')}<select data-range-utility>${UTILITY_IDS.map((id) => option(id, bilingual(...UTILITY_INFO[id].name), c.utility === id)).join('')}</select></label></div>`
     + `<div class="range-row">${skinSelect(0)}${skinSelect(1)}</div><div class="range-row">${skinSelect(2)}<span></span></div>`
     + `<div class="range-row"><button type="button" data-range-reset>${bilingual('重置假人', 'Reset dummies')}</button><button type="button" data-range-stats>${bilingual('清零数据', 'Clear stats')}</button></div>`;
-  const apply = () => { if (rangeSession?.practice?.apply(rangeChoice)) void prepareMatchAssets(RANGE_MAP_ID, rangeChoice.loadout, rangeChoice.skins).catch(() => {}); renderRangePanel(); };
+  const apply = () => { if (rangeSession?.practice?.apply(rangeChoice)) void prepareMatchAssets(practiceMap, rangeChoice.loadout, rangeChoice.skins).catch(() => {}); renderRangePanel(); };
   panel.querySelectorAll<HTMLSelectElement>('[data-range-slot]').forEach((s) => s.onchange = () => { const next = [...c.loadout] as Loadout; next[Number(s.dataset.rangeSlot)] = s.value as never; if (next[0] !== next[1]) { rangeChoice = { ...c, loadout: next }; apply(); } else renderRangePanel(); });
   panel.querySelectorAll<HTMLSelectElement>('[data-range-skin]').forEach((s) => s.onchange = () => { const next = c.skins.slice(); next[Number(s.dataset.rangeSkin)] = Number(s.value); rangeChoice = { ...c, skins: next }; apply(); });
   panel.querySelector<HTMLSelectElement>('[data-range-utility]')!.onchange = (e) => { rangeChoice = { ...c, utility: (e.target as HTMLSelectElement).value as UtilityId }; apply(); };
@@ -807,7 +824,7 @@ onLanguageChange(() => {
   lobbyShell.language(); modeShell(mode); renderNamePlaceholder();
   renderPreloadStatus();
   renderPeerRoom(); roomCard.render();
-  renderChars(); renderMaps(); renderLoadout(); renderSkins(); renderControlHints(); renderResultsBoard(); renderMatchBriefing(); renderStartupStatus(); renderPointerLockNote();
+  renderChars(); renderMaps(); renderLoadout(); renderControlHints(); renderResultsBoard(); renderMatchBriefing(); renderStartupStatus(); renderPointerLockNote();
   if (loadoutStore.notice) $('loadout-status').textContent = localizeText(loadoutStore.notice);
   $('endtitle').textContent = localizeText(endTitleSource);
   $('error').textContent = errorSource();

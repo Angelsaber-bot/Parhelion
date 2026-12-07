@@ -26,13 +26,37 @@ async function joinLobby(page, hero) {
   const url = new URL('/arena/', origin);
   url.search = new URLSearchParams({ low: '', hero, server: origin.replace('http:', 'ws:') });
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => typeof document.getElementById('online-lobby-open')?.onclick === 'function');
-  const openLobby = page.locator('#online-lobby-open');
+  await page.waitForFunction(() => typeof document.querySelector('[data-mode=online]')?.onclick === 'function');
+  const openLobby = page.locator('[data-mode=online]');
   await openLobby.waitFor();
   const entrance = await openLobby.boundingBox();
   assert.ok(entrance && entrance.y >= 0 && entrance.y + entrance.height <= page.viewportSize().height,
     'The multiplayer entrance must be visible on the first screen');
   await openLobby.click();
+  assert.equal(await page.locator('#maps .mapcard').count(), 9);
+  await page.locator('#maps .mapcard.on').click();
+  await page.locator('#hero-confirm').click();
+  if (hero === 'saber') {
+    const choice = page.locator('#weapon-choices [data-weapon=lumen]');
+    await choice.click();
+    await page.locator('#armory-dialog[aria-busy=false]').waitFor();
+    const finish = page.locator('#art-finishes [data-finish="1"]');
+    const finishId = await finish.getAttribute('data-finish-id');
+    await finish.click();
+    await page.locator('#armory-dialog[aria-busy=false]').waitFor();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('arena-lobby')).skinIds.lumen), finishId);
+    await page.locator('#armory-close').click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof document.querySelector('[data-mode=online]')?.onclick === 'function');
+    await openLobby.click();
+    await page.locator('#maps .mapcard.on').click();
+    await page.locator('#hero-confirm').click();
+    await choice.click();
+    await page.locator('#armory-dialog[aria-busy=false]').waitFor();
+    assert.equal(await finish.getAttribute('aria-pressed'), 'true');
+    await page.locator('#armory-close').click();
+  }
+  await page.locator('#online-continue').click();
   await page.locator('#multiplayer-lobby').waitFor();
   for (const id of ['name', 'room-new', 'room-code', 'room-join']) {
     assert.ok(await page.locator('#' + id).isVisible(), id + ' must be visible in the lobby');
