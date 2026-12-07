@@ -59,6 +59,108 @@ it('keeps the same relative aim while joining, firing, and spreading the fingers
   expect(aim.sample(220)).toEqual(tracked);
 });
 
+it('turns about 180 degrees for a 28%-width sweep at either cadence, direction or firing state', () => {
+  for (const frames of [1, 4, 18, 45]) {
+    for (const sign of [-1, 1]) {
+      for (const pose of ['spread', 'joined'] as const) {
+        const aim = new GestureAim();
+        observe(aim, gestureHand('spread'), 0);
+        observe(aim, gestureHand(pose), 20);
+        let yaw = 0, pitch = 0;
+        for (let i = 1; i <= frames; i++) {
+          const progress = i / frames;
+          const x = .5 + sign * .28 * progress, y = .5 + .07 * progress;
+          const time = 20 + i * (frames === 4 ? 230 : 25);
+          aim.update(gestureHand(pose, x, y), time, aspect, undefined, 400);
+          const motion = aim.sample(time, 400);
+          yaw += motion.yaw;
+          pitch += motion.pitch;
+          expect(motion.fireHeld).toBe(pose === 'joined');
+        }
+        expect(yaw * sign).toBeCloseTo(Math.PI, 2);
+        expect(pitch).toBeCloseTo(-2.2 * (.07 - .0035), 10);
+      }
+    }
+  }
+});
+
+it('retains fine control at the start, on reversal and when nudging in the same direction after resting', () => {
+  const aim = new GestureAim();
+  observe(aim, gestureHand('spread', .20), 0);
+  expect(observe(aim, gestureHand('spread', .24), 50).yaw).toBeCloseTo(3 * (.04 - .0035), 10);
+  let turn = 0;
+  for (let i = 1; i <= 8; i++) turn += observe(aim, gestureHand('joined', .24 + i * .03), 50 + i * 50).yaw;
+  expect(turn).toBeGreaterThan(3);
+  const correction = observe(aim, gestureHand('joined', .445), 500);
+  expect(correction.yaw).toBeCloseTo(-3 * (.035 - 2 * .0035), 10);
+  expect(correction.fireHeld).toBe(true);
+
+  observe(aim, gestureHand('spread', .72), 550);
+  for (let time = 600; time <= 1000; time += 40) {
+    expect(observe(aim, gestureHand('spread', .72), time)).toEqual(tracked);
+  }
+  expect(observe(aim, gestureHand('spread', .745), 1040).yaw).toBeCloseTo(3 * .025, 10);
+
+  // A low-rate camera may have its last still frame shortly before the pause threshold.
+  observe(aim, gestureHand('spread', .91), 1090);
+  expect(observe(aim, gestureHand('spread', .91), 1250)).toEqual(tracked);
+  expect(observe(aim, gestureHand('spread', .935), 1370).yaw).toBeCloseTo(3 * .025, 10);
+});
+
+it('retains sweep gain through alternating and random four-pixel jitter during a slow 60 Hz sweep', () => {
+  for (const pattern of ['random', 'alternating'] as const) {
+    for (const sign of [-1, 1]) {
+      const aim = new GestureAim();
+      const startX = .5, endX = startX + sign * .30;
+      observe(aim, gestureHand('spread', startX), 0);
+      let state = 147, yaw = 0;
+      const noise = (frame: number) => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        const jitter = pattern === 'random' ? 2 * state / 2 ** 32 - 1 : frame % 2 ? 1 : -1;
+        return jitter * 4 / 640;
+      };
+      for (let i = 1; i <= 96; i++) {
+        const x = startX + sign * .30 * i / 96 + noise(i);
+        yaw += observe(aim, gestureHand('joined', x), i * 1000 / 60).yaw;
+      }
+      yaw += observe(aim, gestureHand('joined', endX), 1620).yaw;
+      expect(yaw * sign * 180 / Math.PI).toBeGreaterThan(190);
+      expect(yaw * sign * 180 / Math.PI).toBeLessThan(208);
+
+      // Stationary sensor noise must not keep an earlier accelerated sweep primed.
+      let drift = 0;
+      for (let i = 1; i <= 90; i++) drift += observe(aim, gestureHand('joined', endX + noise(i)), 1620 + i * 16).yaw;
+      expect(Math.abs(drift)).toBeLessThan(.13);
+      const nudge = observe(aim, gestureHand('joined', endX + sign * .015), 3100).yaw;
+      expect(nudge * sign).toBeGreaterThan(0);
+      expect(nudge * sign).toBeLessThan(.08);
+    }
+  }
+});
+
+it('cancels a tiny counter-motion on returning to the peak and accelerates a deliberate reverse sweep', () => {
+  const aim = new GestureAim();
+  observe(aim, gestureHand('spread', .34), 0);
+  observe(aim, gestureHand('spread', .62), 50);
+  const back = observe(aim, gestureHand('spread', .608), 75).yaw;
+  expect(back).toBeCloseTo(-.015, 10);
+  expect(observe(aim, gestureHand('spread', .62), 100).yaw).toBeCloseTo(-back, 10);
+  expect(observe(aim, gestureHand('spread', .64), 125).yaw).toBeGreaterThan(.32);
+  let reverse = 0;
+  for (let i = 1; i <= 28; i++) reverse += observe(aim, gestureHand('joined', .64 - i * .01), 125 + i * 20).yaw;
+  expect(reverse * 180 / Math.PI).toBeLessThan(-170);
+});
+
+it('forgets the preceding large turn after clutching and re-arms without moving the view', () => {
+  const aim = new GestureAim();
+  observe(aim, gestureHand('spread', .22), 0);
+  expect(observe(aim, gestureHand('joined', .52), 80).yaw).toBeGreaterThan(Math.PI);
+  expect(observe(aim, gestureHand('fist', .52), 120)).toEqual(idle);
+  expect(observe(aim, gestureHand('joined', .2), 160)).toEqual(idle);
+  expect(observe(aim, gestureHand('spread', .2), 200)).toEqual(tracked);
+  expect(observe(aim, gestureHand('joined', .23), 240).yaw).toBeCloseTo(3 * (.03 - .0035), 10);
+});
+
 it('rejects isolated landmark shifts and bounded jitter during a long stationary hold without drift', () => {
   const aim = new GestureAim();
   observe(aim, gestureHand('spread'), 0);

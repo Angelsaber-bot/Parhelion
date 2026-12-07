@@ -8,6 +8,12 @@ export function handFrameTimeout(latencyMs: number) {
 }
 const JITTER_BAND = .0035;
 const MAX_REFERENCE_GAP_MS = 1000;
+const FINE_YAW_GAIN = 3;
+const WIDE_YAW_GAIN = 17.3;
+const FINE_TRAVEL = .045;
+const GAIN_RAMP_TRAVEL = .14;
+const SWEEP_REST_MS = 220;
+const REVERSE_TRAVEL = .010;
 type AimPalm = NonNullable<ReturnType<typeof measureAimPalm>> & { capturedAt: number };
 
 // Only the wrist and knuckles steer. A collapsed or invalid skeleton represents a tracking loss.
@@ -28,6 +34,17 @@ export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3
 function settledPosition(previous: number, next: number) {
   const delta = next - previous;
   return Math.abs(delta) <= JITTER_BAND + Number.EPSILON ? previous : next - Math.sign(delta) * JITTER_BAND;
+}
+
+// Integrate horizontal gain over the uninterrupted one-way stroke in image-width units.
+// Taking angle differences makes the same physical sweep turn equally far at any camera cadence.
+function horizontalSweepAngle(travel: number) {
+  const distance = Math.abs(travel);
+  const beyondFine = Math.max(0, distance - FINE_TRAVEL);
+  const ramp = Math.min(beyondFine, GAIN_RAMP_TRAVEL);
+  const beyondRamp = beyondFine - ramp;
+  const extraAngle = (WIDE_YAW_GAIN - FINE_YAW_GAIN) * (ramp * ramp / (2 * GAIN_RAMP_TRAVEL) + beyondRamp);
+  return Math.sign(travel) * (FINE_YAW_GAIN * distance + extraAngle);
 }
 
 // Keep a fixed origin for the stroke. Median landmark displacement rejects isolated detector
@@ -53,13 +70,20 @@ export class GestureAim {
   private origin?: AimPalm;
   private settledX = 0;
   private settledY = 0;
+  private horizontalRun = 0;
+  private horizontalPeak = 0;
+  private progressMark = 0;
+  private lastAdvanceAt = -Infinity;
+  private observedPause = false;
   private armed = false;
   private held = false;
   private pressed = false;
 
   reset() {
     this.palm = this.origin = this.reference = undefined;
-    this.settledX = this.settledY = 0;
+    this.settledX = this.settledY = this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
+    this.lastAdvanceAt = -Infinity;
+    this.observedPause = false;
     this.trackedDuringGap = false;
     this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
@@ -105,7 +129,7 @@ export class GestureAim {
           // A single bounded relative turn between two fresh observations.
           const shift = Math.hypot(dx, dy);
           const fraction = shift > .04 ? .04 / shift : 1;
-          this.yaw += dx * fraction * 3;
+          this.yaw += dx * fraction * FINE_YAW_GAIN;
           this.pitch -= dy * fraction * 2.2;
         }
       }
@@ -115,7 +139,7 @@ export class GestureAim {
       const nextX = settledPosition(this.settledX, delta.x);
       const nextY = settledPosition(this.settledY, delta.y);
       // Physical right is decreasing unmirrored camera x and decreasing Arena yaw.
-      this.yaw += (nextX - this.settledX) * 3;
+      this.moveHorizontally(nextX - this.settledX, capture);
       this.pitch -= (nextY - this.settledY) * 2.2;
       this.settledX = nextX;
       this.settledY = nextY;
@@ -127,6 +151,39 @@ export class GestureAim {
       this.held = false;
     } else if (pose.gap <= this.thresholds.close && this.armed && !this.held) {
       this.held = this.pressed = true;
+    }
+  }
+
+  private moveHorizontally(delta: number, capturedAt: number) {
+    // An actual still or backward sample must have arrived; a slow inference alone is not a pause.
+    if (this.observedPause && capturedAt - this.lastAdvanceAt >= SWEEP_REST_MS) {
+      this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
+      this.observedPause = false;
+    }
+    if (delta === 0) { this.observedPause = true; return; }
+
+    const direction = Math.sign(this.horizontalPeak || delta);
+    const previousOffset = this.horizontalRun - this.horizontalPeak;
+    this.horizontalRun += delta;
+    const offset = this.horizontalRun - this.horizontalPeak;
+    if (offset * direction < -REVERSE_TRAVEL) {
+      // The reverse stroke starts at the old peak. Its initial fine counter-travel was already emitted.
+      this.yaw += horizontalSweepAngle(offset) - previousOffset * FINE_YAW_GAIN;
+      this.horizontalRun = this.horizontalPeak = this.progressMark = offset;
+      this.lastAdvanceAt = capturedAt;
+      this.observedPause = false;
+    } else if (offset * direction <= 0) {
+      this.yaw += delta * FINE_YAW_GAIN;
+      this.observedPause = true;
+    } else {
+      // Returning to the peak cancels the fine correction. Only new ground earns sweep gain.
+      this.yaw += horizontalSweepAngle(this.horizontalRun) - horizontalSweepAngle(this.horizontalPeak) - previousOffset * FINE_YAW_GAIN;
+      this.horizontalPeak = this.horizontalRun;
+      if (!this.observedPause || Math.abs(this.horizontalPeak - this.progressMark) >= JITTER_BAND) {
+        this.progressMark = this.horizontalPeak;
+        this.lastAdvanceAt = capturedAt;
+        this.observedPause = false;
+      }
     }
   }
 

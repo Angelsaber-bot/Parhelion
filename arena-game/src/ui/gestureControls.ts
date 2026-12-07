@@ -113,8 +113,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const render = () => {
     title.textContent = bilingual('右手手势控制', 'Right-hand camera controls');
     instructions.textContent = bilingual(
-      '右手五指张开，移动掌心瞄准。掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再张开放回。食指到小指伸直并拢即可开火，拇指放松。开火时移动掌心仍可瞄准，张开手指即可停火。',
-      'Spread your right hand and move your palm to aim. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point. Bring your four straight fingers together to fire. Keep your thumb relaxed. Move your palm to aim while firing, and spread your fingers to stop firing.',
+      '张开右手，轻移掌心微调准星。默认灵敏度下，不开镜时向一侧横扫约 28% 的画面宽度，就能转身约 180°。手停，视角就停。要换起点，把手移出画面再张开放回。食指到小指伸直并拢即可开火，拇指放松。开火时同样可以微调或横扫，张开手指即可停火。',
+      'Spread your right hand. Use small movements to fine-tune your aim. At default hip-fire sensitivity, swiping sideways across about 28% of the camera view turns you roughly 180°. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point. Bring your four straight fingers together to fire with your thumb relaxed. You can still fine-tune or swipe while firing. Spread your fingers to stop firing.',
     );
     privacy.textContent = bilingual('摄像头画面仅在本机处理。在此试做手势不会触发对局操作。', 'Camera images stay on this device. Gestures in this panel are practice inputs.');
     shortcut.textContent = bilingual('设置摄像头手势', 'Set up camera gestures');

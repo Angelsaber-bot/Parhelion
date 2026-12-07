@@ -65,7 +65,7 @@ try {
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, motion: false, offsetY: 0, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, motion: false, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -92,6 +92,10 @@ try {
           draw.scale(-1, 1);
         }
         draw.translate(0, camera.offsetY);
+        if (camera.sweep) {
+          const progress = Math.min(1, (performance.now() - camera.sweep.start) / 1300);
+          draw.translate(camera.sweep.pixels * progress, 0);
+        }
         if (camera.motion) draw.translate(55 * Math.sin(performance.now() / 450), 0);
         if (camera.tilted) {
           draw.translate(canvas.width / 2, canvas.height / 2);
@@ -104,7 +108,7 @@ try {
         draw.restore();
       }
       function paint() {
-        if (camera.motion) {
+        if (camera.motion || camera.sweep) {
           paintPhoto(draw);
           return;
         }
@@ -266,6 +270,19 @@ try {
   assert.ok(steady.every(p => p > rest.at(-1) + .035), 'Moving the hand up must tilt the view up');
   assert.ok(Math.max(...steady) - Math.min(...steady) < .025, 'Holding the hand up must hold the new pitch');
   console.log('PASS: one upward palm movement tilted the range camera up; holding it there kept pitch steady.');
+  const sweep = await page.evaluate(() => {
+    const fixture = window.cameraFixture;
+    const palmX = fixture.observed.filter(frame => frame.tracked).at(-1).palmX;
+    const sign = palmX < .5 ? 1 : -1;
+    fixture.sweep = { start: performance.now(), pixels: sign * 210 };
+    return { yaw: window.arena.controls.yaw, sign };
+  });
+  await page.waitForFunction(({ yaw, sign }) => (window.arena.controls.yaw - yaw) * sign > 3 * Math.PI / 4,
+    sweep, { timeout: 20000 }).catch(async error => {
+      const state = await page.evaluate(() => ({ yaw: window.arena.controls.yaw, lastFrames: window.cameraFixture.observed.slice(-16) }));
+      throw new Error('A one-third-width swipe failed to produce a large turn: ' + JSON.stringify({ sweep, state }), { cause: error });
+    });
+  console.log('PASS: swiping the real right-hand photo across one third of the camera turned the range view over 135 degrees.');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
   assert.equal(constraints.length, 4);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');

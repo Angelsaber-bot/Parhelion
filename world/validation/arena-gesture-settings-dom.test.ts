@@ -24,12 +24,13 @@ test('right-hand settings rehearse four-finger fire, enforce freshness and retai
     const create = () => mount(dialog, d.querySelector('#hud')!, () => { cameraRequests++; }, () => { calibrations++; });
     const ui = create();
     const aimGuide = d.getElementById('gesture-instructions')!.textContent!;
-    assert.match(aimGuide, /move your palm farther to turn farther/i);
+    assert.match(aimGuide, /small movements to fine-tune/i);
+    assert.match(aimGuide, /swiping sideways.*28%.*180°/i);
     assert.match(aimGuide, /hold still to stop turning/i);
     assert.match(aimGuide, /out of view and back in with your palm open to set a new starting point/i);
     assert.equal(dialog.querySelector('.gesture-settings select'), null);
     assert.match(aimGuide, /four straight fingers together to fire/i);
-    assert.match(aimGuide, /move your palm to aim while firing/i);
+    assert.match(aimGuide, /fine-tune or swipe while firing/i);
     const practice = d.querySelector<HTMLOutputElement>('.gesture-practice')!;
     const calibrate = dialog.querySelector<HTMLButtonElement>('figcaption button')!;
     const open = gestureHand('spread'), joined = gestureHand('joined'), two = gestureHand('two');

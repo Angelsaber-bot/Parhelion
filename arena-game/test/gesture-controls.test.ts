@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { sanitize } from '../shared/match.ts';
 import { BTN, quantAngle } from '../shared/sim.ts';
 import { Controls } from '../src/player/controls.ts';
 import { GestureAim, HAND_FRAME_TIMEOUT_MS } from '../src/player/gestureAim.ts';
@@ -135,6 +136,31 @@ it('applies look sensitivity, ADS and inverted Y during firing as well as open-p
   expect(base.pitch).toBeGreaterThan(0);
   expect(adjusted.yaw).toBeCloseTo(1.5 * base.yaw, 8);
   expect(adjusted.pitch).toBeCloseTo(-1.5 * base.pitch, 8);
+});
+
+it.each(['spread', 'joined'] as const)('carries a single wide %s sweep through either 180-degree boundary into the input packet', pose => {
+  for (const direction of [-1, 1]) {
+    const {controls, frame} = browser();
+    frame(0, gestureHand('spread'));
+    frame(32, gestureHand(pose));
+    controls.sample();
+    for (let i = 1; i <= 12; i++) {
+      frame(32 + 32 * i, gestureHand(pose, .5 + direction * .025 * i));
+    }
+    const t = 448;
+    const input = controls.sample(t);
+    const yaw = quantAngle(controls.yaw);
+    expect(yaw * direction).toBeGreaterThan(Math.PI);
+    expect(input.buttons & BTN.FIRE).toBe(pose === 'joined' ? BTN.FIRE : 0);
+    const packet = sanitize({...input, seq: 12, yaw, pitch: quantAngle(controls.pitch)});
+    expect(packet?.yaw).toBe(yaw);
+    expect(packet?.pitch).toBe(0);
+    // A new shot at the end of the sweep must also keep the angle that crossed the boundary.
+    frame(t + 32, gestureHand('spread', .5 + direction * .30));
+    frame(t + 64, gestureHand('joined', .5 + direction * .30));
+    const press = sanitize({...controls.sample(), seq: 13, yaw, pitch: 0});
+    expect(press?.pressAim?.[BTN.FIRE]?.yaw).toBe(yaw);
+  }
 });
 
 it('uses palm motion like a mouse across the frame and lets the player lift and reposition', () => {
