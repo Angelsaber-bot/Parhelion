@@ -278,26 +278,6 @@ describe('opening lanes and match memory', () => {
     expect(teamOpeningLane(other, 'A')).toBe(0);
   });
 
-  it('switches the live approach after death and on a rematch even with the same draw', () => {
-    const match = live('suntemple');
-    const observer = botObserver(seededRandom(3), {
-      liveSearchFront: true, openingLanes: 3, lanesPerLife: true, laneRandom: () => 0,
-    });
-    const frame = () => {
-      hide(match);
-      const seat = match.player('pilot')!;
-      observer.tick(match, seat);
-      observer.observe(match, seat);
-      return observer.reverseFrame();
-    };
-    const first = frame();
-    match.respawnNow('pilot');
-    expect(frame()).toBe(!first);
-    match.phaseT = 1; match.step(); match.rematch();
-    while (match.phase !== 'live') match.step();
-    expect(frame()).toBe(!first);
-  });
-
   it('can retain or change a later-life route, and nearby squad respawns share the proposal', () => {
     const match = new Match(getMap('suntemple'), '2v2');
     for (const [id, team] of [['one', 'A'], ['two', 'A'], ['other', 'B']] as const) {
@@ -355,11 +335,11 @@ describe('opening lanes and match memory', () => {
     expect(opening(live('suntemple'), 0)).toBe(0);
   });
 
-  it.each([7, 8])('draws a new team opening in the same room on rematch, release %i', (release) => {
+  it('keeps team opening draws compatible with release 7 rematches', () => {
     const m = live('suntemple');
-    const draws = release === 8 ? [0, .25, .99] : [0, .99];
+    const draws = [0, .99];
     let drawn = 0;
-    const model = { ...bundledOpponent, release, observe: { lanes: 3, memory: 'match' as const } };
+    const model = { ...bundledOpponent, release: 7, observe: { lanes: 3, memory: 'match' as const } };
     m.slots.get('pilot')!.controller = opponentWithLaneRandom(model, () => draws[drawn++]);
     hide(m);
     m.step();
@@ -376,6 +356,20 @@ describe('opening lanes and match memory', () => {
     m.step();
     expect(drawn).toBe(draws.length);
     expect(teamOpeningLane(m, 'A')).toBeGreaterThan(0);
+  });
+
+  it('runs released navigation without allocating a lane on spawn, respawn or rematch', () => {
+    const match = live('suntemple');
+    const actor = learnedOpponent(bundledOpponent);
+    const check = () => {
+      hide(match);
+      actor.think(match, 'pilot');
+      expect(teamOpeningLane(match, 'A')).toBeUndefined();
+    };
+    check(); match.respawnNow('pilot'); check();
+    match.phaseT = 1; match.step(); match.rematch();
+    while (match.phase !== 'live') match.step();
+    check();
   });
 
   it('draws live perception and action randomness once per round, even for a reused seat', () => {

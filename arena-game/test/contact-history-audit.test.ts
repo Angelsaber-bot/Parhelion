@@ -21,6 +21,13 @@ describe('paired contact-history audit', () => {
     }
   });
 
+  it('changes the first two seconds of movement when only the last sighting changes', () => {
+    const first = pairedContactAudit(bundledOpponent, 'aster', 'A', 31271, 'respawn')?.[0];
+    expect(first?.seconds).toBe(2);
+    expect(first?.matchedPathSeparationM).toBeGreaterThan(.4);
+    expect(first?.ownTargetAdvantageM).toBeGreaterThan(.5);
+  });
+
   it('replays both clues deterministically from the same seed in the current life', () => {
     const run = () => pairedContactAudit(bundledOpponent, 'homeward', 'A', 7927, 'lost');
     const rows = run();

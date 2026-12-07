@@ -347,7 +347,7 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
 
   return {
     reset() { cursor = count = 0; },
-    think(observation: readonly number[], reverseOpeningFrame = false): number[] {
+    think(observation: readonly number[], reverseOpeningFrame: boolean | ((native: readonly number[], rotated: Float64Array) => boolean) = false): number[] {
       if (!vector(observation, features)) throw new TypeError(`Expected ${features} finite Arena observations`);
       observations[cursor].set(observation);
       cursor = (cursor + 1) % context;
@@ -363,7 +363,9 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
         // Replay the same raw history in one coordinate frame. The next contact still reads its
         // original history, and weapon, pitch, buttons and abilities keep their original logits.
         evaluate(true, routeQuiet);
-        for (const axis of ROUTE_AXES) actions[axis] = logits[axis];
+        if (reverseOpeningFrame === true || reverseOpeningFrame(actions, logits)) {
+          for (const axis of ROUTE_AXES) actions[axis] = logits[axis];
+        }
       }
       return actions;
     },

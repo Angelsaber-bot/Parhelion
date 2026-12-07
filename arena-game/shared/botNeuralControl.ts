@@ -1,7 +1,7 @@
 import { botGunRecoil } from './aimRecoil.ts';
 import { CHARACTERS, WEAPONS, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from './exploration.ts';
-import { botObserver, V5_FEATURES, type ObservationSettings } from './botObservation.ts';
+import { botObserver, V5_RING, V5_FEATURES, type ObservationSettings } from './botObservation.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import type { Match } from './match.ts';
 import { createNeuralPolicy, decisionTicks, featureCount, type NeuralPolicyModel, type PlayMode } from './neuralPolicy.ts';
@@ -121,13 +121,30 @@ function playSeed(round: object, id: string, pinned: boolean) {
   return (salt ^ seatSeed(id)) >>> 0;
 }
 
-/** The observation options a release was trained with. A live seat (no seeded random) draws its opening lane with
- * Math.random, so the first approach differs from match to match; rollouts and evaluations stay repeatable. */
+const RING_START = V5_FEATURES.indexOf('ring.0');
+const MEMORY_SIN = V5_FEATURES.indexOf('memory.sin');
+const FRONT_SIN = V5_FEATURES.indexOf('front.sin');
+
+/** Compare the two movements proposed by the trained actor in the current view.
+ * Rays, bearings and movement are all camera-relative. Only the coming decision is scored. */
+function movementScore(output: ArrayLike<number>, observed: readonly number[]) {
+  const side = Math.tanh(output[2]), forward = Math.tanh(output[3]);
+  const speed = Math.hypot(side, forward);
+  if (speed < .01) return 0;
+  const angle = Math.atan2(-side, forward) + Math.tanh(output[0]) * .45;
+  const ray = (angle / (2 * Math.PI) * V5_RING + V5_RING) % V5_RING;
+  const i = Math.floor(ray), frac = ray - i;
+  const clear = observed[RING_START + i] * (1 - frac) + observed[RING_START + (i + 1) % V5_RING] * frac;
+  const memory = observed[MEMORY_SIN + 3];
+  const alignment = (offset: number) => Math.sin(angle) * observed[offset] + Math.cos(angle) * observed[offset + 1];
+  return Math.min(1, speed) * (clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
+}
+
 function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined, laneRandom?: () => number): ObservationSettings {
   const options = model.observe;
   if (!options) return {};
   const liveSearchFront = model.release === 8 && options.memory === 'match' && (options.lanes ?? 0) > 1;
-  return { ...(options.lanes ? { openingLanes: options.lanes } : {}), ...(options.memory === 'match' ? { matchMemory: true } : {}),
+  return { ...(options.lanes && !liveSearchFront ? { openingLanes: options.lanes } : {}), ...(options.memory === 'match' ? { matchMemory: true } : {}),
     lanesPerLife: options.lanesPerLife === true || liveSearchFront, reacquired: options.reacquired === true || liveSearchFront, liveSearchFront, laneRandom: laneRandom ?? (seeded ? undefined : Math.random) };
 }
 
@@ -140,6 +157,8 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   const inputs = featureCount(model);
   let round: object | undefined;
   let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
+  let liveNavigation = false, rotated = false;
+  let draw = Math.random;
   let life = -1, next = -1, first = true;
   let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
   function reset() {
@@ -157,7 +176,10 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
         round = match.roundKey;
         const random = seeded ?? seededRandom(playSeed(round, me.id, laneRandom !== undefined));
         choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
-        observer = botObserver(random, { ...observeSettings(model, seeded, laneRandom), routes: model.play?.routes ?? 0 });
+        const settings = observeSettings(model, seeded, laneRandom);
+        liveNavigation = settings.liveSearchFront === true;
+        draw = laneRandom ?? random;
+        observer = botObserver(random, { ...settings, routes: liveNavigation ? 0 : model.play?.routes ?? 0 });
       }
       if (life !== me.lifeId) { reset(); life = me.lifeId; }
       observer.tick(match, me);
@@ -165,7 +187,14 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       if (deciding) {
         const observed = observer.observe(match, me);
         const features = observed.length > inputs ? observed.slice(0, inputs) : observed;
-        action = choose!(features, policy.think(features, observer.reverseFrame()), first, observed);
+        const logits = policy.think(features, liveNavigation ? (native, alternative) => {
+          const advantage = movementScore(alternative, observed) - movementScore(native, observed);
+          // Break a first-decision tie without oscillating between similar controls.
+          if (Math.abs(advantage) > .12) rotated = advantage > 0;
+          else if (first) rotated = draw() < .5;
+          return rotated;
+        } : observer.reverseFrame());
+        action = choose!(features, logits, first, observed);
         first = false;
         next = match.tick + interval;
       }
