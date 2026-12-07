@@ -8,7 +8,7 @@ export function handFrameTimeout(latencyMs: number) {
 }
 const JITTER_BAND = .0035;
 const MAX_REFERENCE_GAP_MS = 1000;
-type AimPalm = { x: number; y: number; size: number; facing: number; capturedAt: number };
+type AimPalm = NonNullable<ReturnType<typeof measureAimPalm>> & { capturedAt: number };
 
 // Only the wrist and knuckles steer. A collapsed or invalid skeleton represents a tracking loss.
 export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3) {
@@ -21,12 +21,24 @@ export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3
   const size = Math.max(distance(index, pinky), .75 * distance(wrist, middle));
   if (size < .025) return;
   const facing = Math.sign((index.x - wrist.x) * (pinky.y - wrist.y) - (pinky.x - wrist.x) * (index.y - wrist.y));
-  return { x, y, size, facing, aspect };
+  const anchors = [wrist, index, middle, ring, pinky].map(p => ({ x: p.x, y: p.y }));
+  return { x, y, size, facing, aspect, anchors };
 }
 
 function settledPosition(previous: number, next: number) {
   const delta = next - previous;
   return Math.abs(delta) <= JITTER_BAND + Number.EPSILON ? previous : next - Math.sign(delta) * JITTER_BAND;
+}
+
+// Keep a fixed origin for the stroke. Median landmark displacement rejects isolated detector
+// jumps, and holding the same pose cannot accumulate motion between camera observations.
+function palmDisplacement(origin: AimPalm, palm: AimPalm) {
+  function median(axis: 'x' | 'y') {
+    const offsets = palm.anchors.map((point, i) => point[axis] - origin.anchors[i][axis]);
+    offsets.sort((a, b) => a - b);
+    return offsets[2];
+  }
+  return { x: median('x'), y: median('y') };
 }
 
 /** Palm movement controls the view, while the joined four-finger pose controls fire. */
@@ -38,22 +50,25 @@ export class GestureAim {
   private trackedDuringGap = false;
   private yaw = 0;
   private pitch = 0;
-  private steering = false;
+  private origin?: AimPalm;
+  private settledX = 0;
+  private settledY = 0;
   private armed = false;
   private held = false;
   private pressed = false;
 
   reset() {
-    this.palm = this.reference = undefined;
+    this.palm = this.origin = this.reference = undefined;
+    this.settledX = this.settledY = 0;
     this.trackedDuringGap = false;
     this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
-    this.steering = this.armed = this.held = this.pressed = false;
+    this.armed = this.held = this.pressed = false;
   }
 
   /** Clear pending motion and fire. A later fresh observation may recover a bounded delta. */
   suspend(tracked: boolean) {
-    const palm = this.steering ? this.palm : this.reference;
+    const palm = this.palm ?? this.reference;
     const continuous = tracked || this.trackedDuringGap;
     this.reset();
     this.reference = palm;
@@ -80,11 +95,11 @@ export class GestureAim {
     }
     const spread = pose.gap >= this.thresholds.release;
     if (!this.armed && !spread) { this.loseTracking(receivedAtMs); return; }
-    if (!this.palm || !spread || !this.steering) {
-      // Fire holds the last view direction. Reopening at a new hand position starts a fresh stroke.
-      if (!this.palm && spread && reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
+    if (!this.origin) {
+      if (spread && reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
           facing !== 0 && facing === reference.facing && palmSize >= reference.size * .67 && palmSize <= reference.size * 1.5) {
-        const dx = settledPosition(reference.x, x) - reference.x, dy = settledPosition(reference.y, y) - reference.y;
+        const delta = palmDisplacement(reference, palm);
+        const dx = settledPosition(0, delta.x), dy = settledPosition(0, delta.y);
         const travel = Math.hypot(dx, dy / aspect);
         if (travel <= Math.min(.2, Math.max(.12, 2 * Math.min(palmSize, reference.size)))) {
           // A single bounded relative turn between two fresh observations.
@@ -94,17 +109,19 @@ export class GestureAim {
           this.pitch -= dy * fraction * 2.2;
         }
       }
-      this.palm = palm;
+      this.origin = palm;
     } else {
-      const nextX = settledPosition(this.palm.x, x);
-      const nextY = settledPosition(this.palm.y, y);
-      // Moving the hand right decreases camera x; looking right decreases Arena yaw.
-      this.yaw += (nextX - this.palm.x) * 3;
-      this.pitch -= (nextY - this.palm.y) * 2.2;
-      this.palm = { ...palm, x: nextX, y: nextY };
+      const delta = palmDisplacement(this.origin, palm);
+      const nextX = settledPosition(this.settledX, delta.x);
+      const nextY = settledPosition(this.settledY, delta.y);
+      // Physical right is decreasing unmirrored camera x and decreasing Arena yaw.
+      this.yaw += (nextX - this.settledX) * 3;
+      this.pitch -= (nextY - this.settledY) * 2.2;
+      this.settledX = nextX;
+      this.settledY = nextY;
     }
+    this.palm = palm;
 
-    this.steering = spread;
     if (spread) {
       this.armed = true;
       this.held = false;

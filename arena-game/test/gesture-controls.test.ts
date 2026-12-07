@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { BTN, quantAngle } from '../shared/sim.ts';
 import { Controls } from '../src/player/controls.ts';
-import { HAND_FRAME_TIMEOUT_MS } from '../src/player/gestureAim.ts';
+import { GestureAim, HAND_FRAME_TIMEOUT_MS } from '../src/player/gestureAim.ts';
 import { gestureHand } from './fixtures/gestureHand.ts';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -25,30 +25,123 @@ function browser() {
   return { controls, doc, emit, frame, time(t: number) { now = t; } };
 }
 
-it('combines WASD with a brief four-finger shot and records the aim at the moment of firing', () => {
+it('moves and turns during four-finger fire while preserving the angle at its press edge', () => {
   const { controls, emit, frame } = browser();
   emit('keydown', { code: 'KeyW' }); emit('keydown', { code: 'KeyD' });
   frame(0, gestureHand('spread', .5));
   frame(30, gestureHand('spread', .46));
-  const shotYaw = quantAngle(controls.yaw);
-  expect(shotYaw).toBeLessThan(0);
-  frame(60, gestureHand('joined', .42, .55));
-  frame(90, gestureHand('joined', .7, .63));
-  frame(120, gestureHand('spread', .69, .61));
-  expect(quantAngle(controls.yaw)).toBe(shotYaw);
-  expect(controls.pitch).toBe(0);
-  frame(150, gestureHand('spread', .65, .61));
-  expect(quantAngle(controls.yaw)).toBeLessThan(shotYaw);
+  frame(60, gestureHand('joined', .42, .53));
+  const pressAim = { yaw: quantAngle(controls.yaw), pitch: quantAngle(controls.pitch) };
+  frame(90, gestureHand('joined', .38, .56));
+  frame(120, gestureHand('joined', .34, .59));
+  expect(quantAngle(controls.yaw)).toBeLessThan(pressAim.yaw);
+  expect(quantAngle(controls.pitch)).toBeLessThan(pressAim.pitch);
   expect(controls.sample()).toMatchObject({
-    mx: 1, mz: 1, buttons: BTN.FIRE, pressed: BTN.FIRE, pressAim: { [BTN.FIRE]: { yaw: shotYaw, pitch: 0 } },
+    mx: 1, mz: 1, buttons: BTN.FIRE, pressed: BTN.FIRE, pressAim: { [BTN.FIRE]: pressAim },
   });
+  expect(controls.sample()).toMatchObject({ mx: 1, mz: 1, buttons: BTN.FIRE });
+  frame(150, gestureHand('spread', .33, .6));
   expect(controls.sample()).toMatchObject({ mx: 1, mz: 1, buttons: 0 });
+});
+
+it('presents a measured turn once across render and simulation clocks and settles within one camera frame', () => {
+  const { controls, frame, time } = browser();
+  frame(0, gestureHand('spread', .5));
+  frame(40, gestureHand('spread', .56, .46));
+  const immediate = controls.yaw;
+  expect(immediate).toBeGreaterThan(0);
+  controls.updateHandLook(48);
+  const intermediate = controls.yaw;
+  expect(intermediate).toBeGreaterThan(immediate);
+  time(48);
+  controls.sample();
+  controls.updateHandLook(48);
+  expect(controls.yaw).toBe(intermediate);
+  controls.updateHandLook(55);
+  expect(controls.yaw).toBeGreaterThan(intermediate);
+  controls.updateHandLook(72);
+  expect(controls.yaw).toBeCloseTo(4 * immediate, 10);
+  const settled = controls.yaw;
+  controls.updateHandLook(160);
+  expect(controls.yaw).toBe(settled);
+});
+
+it.each([60, 120])('smooths measured camera motion on a %i Hz display without adding travel or a stop tail', hz => {
+  const { controls, frame } = browser();
+  const raw = new GestureAim();
+  let rawYaw = 0, previousRaw = 0, previousView = 0;
+  const rawSteps: number[] = [], viewSteps: number[] = [];
+  // Start off the refresh boundary; a 30 Hz camera does not deliver at perfectly regular intervals.
+  const intervals = [28, 37, 33, 35, 31, 38, 30, 34];
+  let nextCapture = 4, count = 0, restingView: number | undefined;
+  for (let n = 0; n <= hz; n++) {
+    const t = n * 1000 / hz;
+    while (nextCapture <= t) {
+      const points = gestureHand('spread', .25 + Math.min(nextCapture, 800) * .0004);
+      raw.update(points, nextCapture);
+      rawYaw += raw.sample(nextCapture).yaw;
+      frame(nextCapture, points);
+      nextCapture += intervals[count++ % intervals.length];
+    }
+    controls.updateHandLook(t);
+    if (t > 200 && t < 780) {
+      rawSteps.push(rawYaw - previousRaw);
+      viewSteps.push(controls.yaw - previousView);
+    }
+    if (t >= 875) {
+      restingView ??= controls.yaw;
+      expect(controls.yaw).toBe(restingView);
+      expect(controls.yaw).toBeCloseTo(rawYaw, 9);
+    }
+    previousRaw = rawYaw;
+    previousView = controls.yaw;
+  }
+  function deviation(steps: number[]) {
+    const mean = steps.reduce((sum, n) => sum + n, 0) / steps.length;
+    return Math.sqrt(steps.reduce((sum, n) => sum + (n - mean) ** 2, 0) / steps.length);
+  }
+  expect(deviation(viewSteps)).toBeLessThan(.6 * deviation(rawSteps));
+});
+
+it('clutches immediately on tracking loss or manual mouse movement during an interpolated turn', () => {
+  const { controls, frame, emit } = browser();
+  frame(0, gestureHand('spread', .5));
+  frame(40, gestureHand('spread', .55));
+  frame(44, null);
+  const atLoss = controls.yaw;
+  controls.updateHandLook(60);
+  expect(controls.yaw).toBe(atLoss);
+  frame(80, gestureHand('spread', .68));
+  frame(120, gestureHand('spread', .72));
+  emit('mousemove', {movementX: 25, movementY: 0});
+  const mouseAim = controls.yaw;
+  controls.updateHandLook(150);
+  expect(controls.yaw).toBe(mouseAim);
+});
+
+it('applies look sensitivity, ADS and inverted Y during firing as well as open-palm aiming', () => {
+  function deltas(sensitivity: number, ads: number, invertY: boolean) {
+    const {controls, frame} = browser();
+    controls.settings.update({sensitivity, invertY});
+    controls.lookScale = ads;
+    frame(0, gestureHand('spread'));
+    frame(40, gestureHand('joined'));
+    frame(80, gestureHand('joined', .55, .45));
+    controls.updateHandLook(112);
+    return { yaw: controls.yaw, pitch: controls.pitch };
+  }
+  const base = deltas(1, 1, false), adjusted = deltas(2, .75, true);
+  expect(base.yaw).toBeGreaterThan(0);
+  expect(base.pitch).toBeGreaterThan(0);
+  expect(adjusted.yaw).toBeCloseTo(1.5 * base.yaw, 8);
+  expect(adjusted.pitch).toBeCloseTo(-1.5 * base.pitch, 8);
 });
 
 it('uses palm motion like a mouse across the frame and lets the player lift and reposition', () => {
   const { controls, frame, time } = browser();
   frame(0, gestureHand('spread', .55));
   for (let step = 1; step <= 5; step++) frame(step * 35, gestureHand('spread', .55 + .06 * step));
+  controls.updateHandLook(205);
   const atEdge = controls.yaw;
   expect(atEdge).toBeGreaterThan(.5);
   for (let step = 6; step <= 15; step++) {

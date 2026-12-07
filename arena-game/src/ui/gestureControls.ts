@@ -99,7 +99,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const renderPractice = () => {
     practiceLabel.textContent = bilingual('试做手势', 'Try a gesture');
     practice.hidden = calibration.phase !== 'idle' || status !== 'tracking';
-    const text = result === 'firing' ? bilingual('已识别开火，准星已固定。张开右手即可停火并继续瞄准。', 'Fire recognized. Your aim is held. Spread your hand to stop firing and aim again.')
+    const text = result === 'firing' ? bilingual('已识别开火。移动掌心仍可瞄准，张开右手即可停火。', 'Fire recognized. Move your palm to aim while firing. Spread your hand to stop firing.')
       : result === 'released' ? bilingual('已停火。从这里移动掌心可继续瞄准。', 'Fire stopped. Move your open palm from here to aim again.')
       : result === 'delayed' ? bilingual('识别画面有延迟，请等画面跟上再试。', 'Tracking is delayed. Try again when the preview catches up.')
       : bilingual('张开右手，然后伸直并拢食指、中指、无名指和小指。', 'Spread your right hand, then bring your index, middle, ring and little fingers together, keeping them straight.');
@@ -113,8 +113,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   const render = () => {
     title.textContent = bilingual('右手手势控制', 'Right-hand camera controls');
     instructions.textContent = bilingual(
-      '右手五指张开，移动掌心瞄准。掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再张开放回。食指到小指伸直并拢，锁住当前准星开火，拇指自然放松。再张开手掌停火，从当前位置继续瞄准。',
-      'Spread your right hand and move your palm to aim. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point. Bring your four straight fingers together to fire with your aim held steady. Keep your thumb relaxed. Spread your hand to stop firing and resume aiming from its current position.',
+      '右手五指张开，移动掌心瞄准。掌心移得越远，视角转得越多。手停，视角就停。想换起点时，把手移出画面再张开放回。食指到小指伸直并拢即可开火，拇指放松。开火时移动掌心仍可瞄准，张开手指即可停火。',
+      'Spread your right hand and move your palm to aim. Move your palm farther to turn farther. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point. Bring your four straight fingers together to fire. Keep your thumb relaxed. Move your palm to aim while firing, and spread your fingers to stop firing.',
     );
     privacy.textContent = bilingual('摄像头画面仅在本机处理。在此试做手势不会触发对局操作。', 'Camera images stay on this device. Gestures in this panel are practice inputs.');
     shortcut.textContent = bilingual('设置摄像头手势', 'Set up camera gestures');

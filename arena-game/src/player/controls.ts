@@ -26,6 +26,8 @@ export class Controls {
   private readonly handAim = new GestureAim();
   private handAimEnabled = false;
   private handFire = false;
+  // Only the unpresented portion of the latest measured turn, in radians.
+  private handTurn?: { yaw: number; pitch: number; at: number; until: number };
   private handPress?: { yaw: number; pitch: number };
   private lastHandFrame = -Infinity;
   private lastHandCapture = -Infinity;
@@ -53,7 +55,8 @@ export class Controls {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('auxclick', (e) => { if (this.locked) e.preventDefault(); });
     addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || !(e.movementX || e.movementY)) return;
+      this.handTurn = undefined;
       const sensitivity = this.sensitivity * this.settings.value.sensitivity * this.lookScale;
       const yaw = -e.movementX * sensitivity;
       const pitch = -e.movementY * sensitivity * (this.settings.value.invertY ? -1 : 1);
@@ -113,6 +116,7 @@ export class Controls {
     else this.handAim.suspend(reason === 'late');
     this.handFire = false;
     this.handPress = undefined;
+    this.handTurn = undefined;
     this.lastHandFrame = -Infinity;
   }
   handFrame(points: readonly { x: number; y: number }[] | null, capturedAt: number, imageAspect?: number, world?: readonly {x: number; y: number; z: number}[]) {
@@ -131,22 +135,59 @@ export class Controls {
       this.resetHand(openPalm ? 'late' : 'loss');
       return;
     }
+    const consecutive = now - this.lastHandFrame <= this.handTimeout;
+    const interval = consecutive ? Math.min(32, (capturedAt - this.lastHandCapture) * .75) : 0;
+    if (!consecutive) this.handTurn = undefined;
     this.handTimeout = handFrameTimeout(latency);
     this.lastHandCapture = capturedAt;
     this.lastHandFrame = now;
     this.handAim.update(points, now, imageAspect, world, this.handTimeout, capturedAt);
-    this.sampleHandAim(now);
-  }
-  private sampleHandAim(now: number) {
     const hand = this.handAim.sample(now, this.handTimeout);
-    if (!hand.tracking) { this.handPress = undefined; this.handFire = false; return; }
-    const scale = this.settings.value.sensitivity * this.lookScale;
-    this.yaw += hand.yaw * scale;
-    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + hand.pitch * scale * (this.settings.value.invertY ? -1 : 1)));
+    if (!hand.tracking) {
+      this.handTurn = undefined;
+      this.handPress = undefined;
+      this.handFire = false;
+      return;
+    }
+
+    this.updateHandLook(now);
+    if (hand.yaw || hand.pitch) {
+      const scale = this.settings.value.sensitivity * this.lookScale;
+      const yaw = hand.yaw * scale, pitch = hand.pitch * scale * (this.settings.value.invertY ? -1 : 1);
+      // Preserve unfinished movement only along axes still moving in the same direction.
+      const prior = this.handTurn;
+      const remainingYaw = prior && prior.yaw * yaw > 0 ? prior.yaw : 0;
+      const remainingPitch = prior && prior.pitch * pitch > 0 ? prior.pitch : 0;
+      const immediate = interval > 0 ? .25 : 1;
+      this.yaw += yaw * immediate;
+      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + pitch * immediate));
+      this.handTurn = interval > 0 ? {
+        yaw: remainingYaw + yaw * (1 - immediate), pitch: remainingPitch + pitch * (1 - immediate),
+        at: now, until: now + interval,
+      } : undefined;
+    } else this.handTurn = undefined;
     this.handFire = hand.fireHeld;
     if (hand.firePressed && !this.handPress && !(this.latched & BTN.FIRE) && !this.settings.isDown(this.keys, 'fire')) {
       this.handPress = { yaw: quantAngle(this.yaw), pitch: quantAngle(this.pitch) };
       this.firePressedAt = now;
+    }
+  }
+  /** Render frames and simulation ticks share this clock and the same aim angles. */
+  updateHandLook(now = performance.now()) {
+    if (!this.handAimEnabled) return;
+    if (!this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
+    if (this.lastHandFrame === -Infinity) return;
+    if (now - this.lastHandFrame > this.handTimeout) { this.resetHand('timeout'); return; }
+    const turn = this.handTurn;
+    if (!turn || now <= turn.at) return;
+    const part = Math.min(1, (now - turn.at) / (turn.until - turn.at));
+    this.yaw += turn.yaw * part;
+    this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch + turn.pitch * part));
+    if (part === 1) this.handTurn = undefined;
+    else {
+      turn.yaw *= 1 - part;
+      turn.pitch *= 1 - part;
+      turn.at = now;
     }
   }
   clearAim() { for (const binding of this.settings.bindingsFor('aim')) this.keys.delete(binding); this.aimHeld = false; }
@@ -165,19 +206,12 @@ export class Controls {
       if (result && typeof result.catch === 'function') void result.catch(() => this.lockFailed(request));
     } catch { this.lockFailed(request); }
   }
-  sample(): { mx: number; mz: number; buttons: number; pressed?: number; pressAim?: PressAim; mouseLook?: [number, number] } {
+  sample(now = performance.now()): { mx: number; mz: number; buttons: number; pressed?: number; pressAim?: PressAim; mouseLook?: [number, number] } {
     if (this.blocked) { this.clearAll(); return { mx: 0, mz: 0, buttons: 0 }; }
     const down = (action: string) => this.settings.isDown(this.keys, action);
     const mz = Number(down('forward')) - Number(down('back'));
     const mx = Number(down('right')) - Number(down('left'));
-    if (this.handAimEnabled) {
-      if (!this.locked || document.hidden || !document.hasFocus()) this.resetHand();
-      else if (this.lastHandFrame !== -Infinity) {
-        const now = performance.now();
-        if (now - this.lastHandFrame > this.handTimeout) this.resetHand('timeout');
-        else this.sampleHandAim(now);
-      }
-    }
+    this.updateHandLook(now);
     let buttons = this.latched | (this.handPress ? BTN.FIRE : 0);
     const pressed = buttons & PRESS_BUTTONS;
     if (this.handPress && !this.pressAim?.[BTN.FIRE]) {

@@ -65,7 +65,7 @@ try {
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, motion: false, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, motion: false, offsetY: 0, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -79,7 +79,7 @@ try {
       const still = document.createElement('canvas');
       still.width = canvas.width; still.height = canvas.height;
       const stillDraw = still.getContext('2d');
-      let lastImage, lastInput, lastTilt;
+      let lastImage, lastInput, lastTilt, lastY;
       function paintPhoto(draw) {
         draw.fillStyle = '#303030';
         draw.fillRect(0, 0, canvas.width, canvas.height);
@@ -91,6 +91,7 @@ try {
           draw.translate(canvas.width, 0);
           draw.scale(-1, 1);
         }
+        draw.translate(0, camera.offsetY);
         if (camera.motion) draw.translate(55 * Math.sin(performance.now() / 450), 0);
         if (camera.tilted) {
           draw.translate(canvas.width / 2, canvas.height / 2);
@@ -109,11 +110,12 @@ try {
         }
         // A fixed pose has identical pixels. Keep emitting camera frames without
         // filtering and rotating the photograph again on every capture tick.
-        if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt) {
+        if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt || camera.offsetY !== lastY) {
           paintPhoto(stillDraw);
           lastImage = image;
           lastInput = camera.input;
           lastTilt = camera.tilted;
+          lastY = camera.offsetY;
         }
         draw.drawImage(still, 0, 0);
       }
@@ -235,6 +237,35 @@ try {
     throw new Error('Live range aim did not move: ' + JSON.stringify(state), {cause: error});
   }
   console.log('PASS: moving the hand photo rotated the live training-range view with no mouse movement');
+  // Keep the hand raised after moving it. This is a position change, not a request
+  // for continuing angular velocity. Measure the actual range controls on fresh camera frames.
+  async function trackedPitches(count) {
+    return page.evaluate(async count => {
+      const fixture = window.cameraFixture;
+      const pitches = [];
+      let cursor = fixture.observed.length;
+      const deadline = performance.now() + 30000;
+      while (pitches.length < count && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 16));
+        const end = fixture.observed.length;
+        if (end !== cursor && fixture.observed[end - 1].tracked && fixture.observed[end - 1].age <= 350) {
+          pitches.push(window.arena.controls.pitch);
+        }
+        cursor = end;
+      }
+      return pitches;
+    }, count);
+  }
+  await page.evaluate(() => { window.cameraFixture.motion = false; });
+  const rest = await trackedPitches(6);
+  assert.equal(rest.length, 6, 'Failed to acquire a stationary reference palm');
+  await page.evaluate(() => { window.cameraFixture.offsetY = -32; });
+  const raised = await trackedPitches(14);
+  assert.equal(raised.length, 14, 'Failed to keep tracking the raised palm');
+  const steady = raised.slice(-7);
+  assert.ok(steady.every(p => p > rest.at(-1) + .035), 'Moving the hand up must tilt the view up');
+  assert.ok(Math.max(...steady) - Math.min(...steady) < .025, 'Holding the hand up must hold the new pitch');
+  console.log('PASS: one upward palm movement tilted the range camera up; holding it there kept pitch steady.');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
   assert.equal(constraints.length, 4);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');

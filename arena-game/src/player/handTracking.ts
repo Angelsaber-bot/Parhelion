@@ -8,7 +8,7 @@ export async function startHandTracking(
   }
   if (signal.aborted) return;
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }, audio: false,
+    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false,
   });
   const video = document.createElement('video');
   video.muted = true;

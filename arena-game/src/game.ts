@@ -463,18 +463,19 @@ export class Game {
   /** Fixed-step input clock, from animation frames or (in a background window) the worker heartbeat. */
   private advance(seconds: number) {
     const now = performance.now();
+    if (this.controls.usingHandAim) this.controls.updateHandLook(now);
     const inputSeconds = this.session.online ? this.inputPacer.scaleElapsed(seconds, now) : seconds;
     this.acc = Math.min(this.acc + inputSeconds, DT * 6);
     while (this.acc >= DT) {
       this.acc -= DT;
-      this.tickInput(now - this.acc * 1000);
+      this.tickInput(now - this.acc * 1000, now);
     }
     if (this.outbox.length) { this.session.send(this.outbox); this.outbox = []; }
   }
 
-  private tickInput(tickTime: number) {
+  private tickInput(tickTime: number, now = performance.now()) {
     const c = this.controls;
-    const s = c.sample();
+    const s = c.sample(now);
     const active = c.locked && !this.ended;
     const inp: Input = {
       seq: ++this.seq,

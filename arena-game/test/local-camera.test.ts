@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { CHARACTERS, DT, WEAPONS, type Loadout } from '../shared/content.ts';
 import { buildMap } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
-import { BTN, quant, type Input } from '../shared/sim.ts';
+import { BTN, quant, quantAngle, type Input } from '../shared/sim.ts';
 import { applyPracticeLoadout } from '../shared/trainingRange.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';
@@ -87,6 +87,21 @@ it('uses current mouse angles between ticks and never extrapolates into a wall',
     lastZ = z;
   }
   expect(lastZ).toBeLessThan(-2);
+});
+
+it('uses the same hand aim for input packets and the drawn camera, even on frames between ticks', () => {
+  const game = play();
+  const look = vi.fn((now: number) => { game.controls.yaw = now / 100; });
+  Object.assign(game.controls, {usingHandAim: true, updateHandLook: look});
+  const firstYaw = game.frame(20)[3];
+  expect(firstYaw).toBeCloseTo(.2);
+  expect(game.inputs.at(-1)?.yaw).toBe(quantAngle(firstYaw));
+  const betweenTicks = game.frame(26)[3];
+  expect(betweenTicks).toBeCloseTo(.26);
+  expect(game.inputs).toHaveLength(1);
+  const nextYaw = game.frame(35)[3];
+  expect(game.inputs.at(-1)?.yaw).toBe(quantAngle(nextYaw));
+  expect(look.mock.calls.map(call => call[0])).toEqual([20, 26, 35]);
 });
 
 it('keeps the rendered position continuous on reconciliation and snaps on a missed respawn event', () => {

@@ -33,19 +33,59 @@ it('steers by relative palm movement in either part of the image and stays still
   expect(first.pitch).toBeCloseTo(second.pitch, 12);
 });
 
-it('holds the last aim while closing and firing, then anchors the next stroke as the fingers spread', () => {
-  const aim = new GestureAim();
+it('keeps the same relative aim while joining, firing, and spreading the fingers', () => {
+  const aim = new GestureAim(), openOnly = new GestureAim();
   expect(observe(aim, gestureHand('joined'), 0)).toEqual(idle);
-  expect(observe(aim, gestureHand('spread'), 30)).toEqual(tracked);
-  expect(observe(aim, gestureHand('spread', .43), 60).yaw).toBeLessThan(0);
-  expect(observe(aim, gestureHand('joined', .35), 90)).toEqual(shot);
-  expect(observe(aim, gestureHand('joined', .65, .75), 120)).toEqual({ ...tracked, fireHeld: true });
-  expect(observe(aim, gestureHand('spread', .72, .70), 150)).toEqual(tracked);
-  expect(observe(aim, gestureHand('spread', .76, .70), 180).yaw).toBeGreaterThan(0);
-  aim.update(gestureHand('joined', .76, .70), 200);
-  aim.update(gestureHand('spread', .76, .70), 220);
+  const steps = [
+    ['spread', .50, .50], ['spread', .43, .55], ['joined', .39, .60],
+    ['joined', .46, .54], ['joined', .46, .54], ['spread', .51, .50],
+  ] as const;
+  for (const [i, [pose, x, y]] of steps.entries()) {
+    const time = (i + 1) * 30;
+    const shot = observe(aim, gestureHand(pose, x, y), time);
+    const open = observe(openOnly, gestureHand('spread', x, y), time);
+    expect(shot.yaw).toBeCloseTo(open.yaw, 12);
+    expect(shot.pitch).toBeCloseTo(open.pitch, 12);
+    expect(shot.fireHeld).toBe(pose === 'joined');
+    expect(shot.firePressed).toBe(i === 2);
+    if (i === 2) { expect(shot.yaw).toBeLessThan(0); expect(shot.pitch).toBeLessThan(0); }
+    if (i === 3) { expect(shot.yaw).toBeGreaterThan(0); expect(shot.pitch).toBeGreaterThan(0); }
+    if (i === 4) { expect(shot.yaw).toBe(0); expect(shot.pitch).toBe(0); }
+    expect(aim.sample(time + 1)).toMatchObject({ yaw: 0, pitch: 0, firePressed: false });
+  }
+  aim.update(gestureHand('joined', .51, .50), 200);
+  aim.update(gestureHand('spread', .51, .50), 220);
   expect(aim.sample(220)).toEqual({ ...tracked, firePressed: true });
   expect(aim.sample(220)).toEqual(tracked);
+});
+
+it('rejects isolated landmark shifts and bounded jitter during a long stationary hold without drift', () => {
+  const aim = new GestureAim();
+  observe(aim, gestureHand('spread'), 0);
+  for (let i = 1; i <= 160; i++) {
+    const hand = gestureHand('spread', .5 + .0013 * Math.sin(i), .5 + .0011 * Math.cos(i));
+    // The wrist and one MCP each jump by several detector pixels while the other three remain still.
+    hand[0].x += .016 * Math.sin(i * .3);
+    hand[0].y += .012 * Math.cos(i * .3);
+    for (const joint of [5, 6, 7, 8]) hand[joint].x += .011 * Math.sin(i * .4);
+    expect(observe(aim, hand, i * 35)).toEqual(tracked);
+  }
+  expect(observe(aim, gestureHand('spread'), 5650)).toEqual(tracked);
+});
+
+it('accumulates intentional micro-movements and follows a slow reversal without a continuing turn', () => {
+  const aim = new GestureAim();
+  observe(aim, gestureHand('spread'), 0);
+  let outward = 0, inward = 0;
+  for (let i = 1; i <= 20; i++) {
+    outward += observe(aim, gestureHand('spread', .5 - i * .001), 30 * i).yaw;
+  }
+  for (let i = 1; i <= 20; i++) {
+    inward += observe(aim, gestureHand('joined', .48 + i * .001), 600 + 30 * i).yaw;
+  }
+  expect(outward).toBeLessThan(-.045);
+  expect(inward).toBeGreaterThan(.035);
+  expect(observe(aim, gestureHand('joined'), 1240)).toMatchObject({ yaw: 0, pitch: 0, fireHeld: true });
 });
 
 it('stops aiming and firing on folded fingers or loss, and starts the next stroke at the new palm location', () => {
