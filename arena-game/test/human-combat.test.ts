@@ -105,3 +105,12 @@ it('uses older observations when scoring a turn and resets history at a new life
   policy.reset();
   expect(policy.think(zeros())).toEqual({ yaw: 0, pitch: 0, fire: false });
 });
+
+it('reports only a coarse silhouette when smoke covers the centre but one shoulder is visible', () => {
+  const me = newPlayer('self', 'A', 0);
+  const contacts = [{ team: 'B' as const, crouched: false, feet: [0, 0, -10] as [number, number, number] }];
+  const observe = (edge: boolean) => humanObservation(ARENA_MAP, me, contacts, () => false, [0, 0],
+    undefined, undefined, (_eye, point) => edge && point[0] > .1);
+  expect(observe(true)[0]).toBe(.5);
+  expect(observe(false)[0]).toBe(0);
+});

@@ -359,12 +359,16 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
       const routeQuiet = quiet && observation[MEMORY_RECENCY] === 0;
       evaluate(false, routeQuiet);
       const actions = Array.from(logits);
-      if (quiet && reverseOpeningFrame) {
+      if ((quiet || typeof reverseOpeningFrame === 'function') && reverseOpeningFrame) {
         // Replay the same raw history in one coordinate frame. The next contact still reads its
         // original history, and weapon, pitch, buttons and abilities keep their original logits.
         evaluate(true, routeQuiet);
         if (reverseOpeningFrame === true || reverseOpeningFrame(actions, logits)) {
-          for (const axis of ROUTE_AXES) actions[axis] = logits[axis];
+          for (const axis of ROUTE_AXES) if (quiet || axis !== 0) actions[axis] = logits[axis];
+          if (typeof reverseOpeningFrame === 'function') {
+            // Locomotion buttons belong to the same learned movement as strafe and forward.
+            for (const index of [5, 6, 9]) actions[index] = logits[index];
+          }
         }
       }
       return actions;

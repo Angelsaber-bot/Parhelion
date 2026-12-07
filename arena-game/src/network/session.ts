@@ -1,3 +1,4 @@
+import { personalSmoke } from '../player/personalSmoke.ts';
 import {CONTENT_MANIFEST,assertContentManifest} from '../../shared/manifest.ts';
 // A Session is "the server" from the game's point of view. Online it is a Colyseus room; offline
 // it is the same shared Match running in the browser with bots. The game code is identical.
@@ -244,7 +245,7 @@ function joinWorker(url: string, opts: JoinOptions, signal?: AbortSignal): Promi
 
 /** `rand` picks the bots' kits: every legal loadout, re-rolled for each rematch. */
 export function startOffline(opts: JoinOptions, difficulty: 'easy' | 'normal' | 'hard', rand: () => number = Math.random,
-  _exploration?: ExplorationModel, neural?: NeuralPolicyModel): Session {
+  _exploration?: ExplorationModel, neural?: NeuralPolicyModel, usePersonalSmoke = false): Session {
   const match = new Match(getMap(opts.map), opts.layout);
   const team: Team = opts.team === 'B' ? 'B' : 'A';
   const id = 'you';
@@ -258,6 +259,7 @@ export function startOffline(opts: JoinOptions, difficulty: 'easy' | 'normal' | 
       match.addPlayer(`bot-${n}`, { name: `Bot ${n - 6}`, team: t, char: randomBotHero([...match.slots.values()].map(s => ({ team: s.info.team, char: s.state.char })), t, rand), skins: [n % 2, n % 2, n % 2], loadout: k.loadout, utility: k.utility, bot: true }, bot);
     }
   }
+  if (usePersonalSmoke) match.personalSmoke = () => personalSmoke(match.map.data.mapId);
   match.botKit = kit;
   match.stats.meta = { source: 'offline', botSkill: difficulty, host: typeof location === 'undefined' ? undefined : location.hostname };
   return runLocal(match, id);

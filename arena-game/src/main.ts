@@ -664,7 +664,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
         renderStartupStatus();
       });
     } else {
-      ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts, peerAbort.signal) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural);
+      ownedSession = attempt.mode === 'online' ? await joinOnline(server, opts, peerAbort.signal) : attempt.mode === 'range' ? startRange(opts) : startOffline(opts, 'normal', Math.random, undefined, neural, recordDemo);
     }
     if (attempt.mode === 'offline' && !localHost) ownedSession.onStats = postStats;
     if (!current()) { closeOwned(); return; }

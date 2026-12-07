@@ -38,7 +38,18 @@ export function humanObservation(
     const clear = canSee(eye, chestPoint) || canSee(eye, headPoint);
     // Give clear contacts priority. A faint silhouette conveys a screen region, not exact targeting data.
     const rank = score + (clear ? 0 : 2);
-    if (rank >= best || (!clear && !(thinGlimpse?.(eye, chestPoint) || thinGlimpse?.(eye, headPoint)))) continue;
+    if (rank >= best) continue;
+    let glimpse = !clear && (thinGlimpse?.(eye, chestPoint) || thinGlimpse?.(eye, headPoint));
+    // A partly exposed torso supplies only the same coarse cue as a thin veil.
+    // Test points inside the hit volume through the same wall, shield and smoke checks.
+    if (!clear && !glimpse && thinGlimpse && horizontal > .01) {
+      const radius = playerHitbox(contact.crouched).bodyRadius * .8;
+      glimpse = [-1, 1].some(side => {
+        const edge: Vec3 = [x - side * dz * radius / horizontal, chest, z + side * dx * radius / horizontal];
+        return thinGlimpse(eye, edge);
+      });
+    }
+    if (!clear && !glimpse) continue;
     best = rank;
     found = contact;
     confidence = clear ? 1 : .5;

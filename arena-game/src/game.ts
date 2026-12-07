@@ -1,3 +1,4 @@
+import { rememberPersonalSmoke } from './player/personalSmoke.ts';
 import {rayTactical} from '../shared/heroes.ts';
 import {predictAbility} from './player/abilityPrediction.ts';
 import type { HeroLesson } from './ui/heroLesson.ts';
@@ -66,6 +67,8 @@ export class Game {
   private sentAt = new Map<number, number>();
   private names = new Map<string, PlayerSnap>();
   private readonly presentedDamage = new Set<number>();
+  private readonly smokeInputs = new Map<number, Extract<SimEvent, { type: 'throw' }>>();
+  private readonly acceptedSmoke = new Map<number, Extract<SimEvent, { type: 'throw' }>>();
   private readonly predictedThrows = new Map<number, number>(); // input sequence → originating life
   private lastThrowGid = 0;
   private readonly map: ArenaMap;
@@ -190,6 +193,7 @@ export class Game {
     if (s.phase === 'ended' && previousPhase !== 'ended') this.humanDemo?.pause();
     const resetRound = (previousPhase === 'ended' && s.phase !== 'ended') || (s.phase === 'live' && previousPhase !== 'live');
     if (resetRound) {
+      this.smokeInputs.clear(); this.acceptedSmoke.clear();
       const wasEnded = this.ended;
       this.reloadAudio.reset();
       this.pending = []; this.outbox = []; this.interpolation.resetRound(); this.remotes = []; this.sentAt.clear(); this.inputConfirmationMs = null;
@@ -344,6 +348,11 @@ export class Game {
         if (e.gid <= this.lastThrowGid) break;
         this.lastThrowGid = e.gid;
         if (e.id === myId) {
+          const example = this.humanDemo?.automatic && e.inputSeq !== undefined ? this.smokeInputs.get(e.inputSeq) : undefined;
+          if (example && e.kind === 'smoke') {
+            this.acceptedSmoke.set(e.gid, example);
+            this.smokeInputs.delete(example.seq);
+          }
           if (e.inputSeq !== undefined && e.ownerLife !== undefined && this.predictedThrows.get(e.inputSeq) === e.ownerLife) break;
           if (!this.me?.alive || (e.ownerLife !== undefined && e.ownerLife !== this.me.lifeId)) break;
           this.scene.viewmodel.throwGesture();
@@ -353,7 +362,14 @@ export class Game {
       }
       case 'bounce': sfx.bounce(this.distance(e.at)); break;
       case 'blast': this.scene.grenadeBlast(e.at); sfx.blast(this.distance(e.at)); break;
-      case 'smoke': this.scene.smokePop(e.at); sfx.smoke(this.distance(e.at)); break;
+      case 'smoke': {
+        const sample = this.acceptedSmoke.get(e.sid);
+        if (sample && e.owner === myId) {
+          rememberPersonalSmoke(this.map.data.mapId, { origin: sample.origin, dir: sample.dir, carry: sample.carry, landing: e.at });
+          this.acceptedSmoke.delete(e.sid);
+        }
+        this.scene.smokePop(e.at); sfx.smoke(this.distance(e.at)); break;
+      }
       case 'kill': {
         const k = this.names.get(e.killer), v = this.names.get(e.victim);
         this.hud.kill(name(e.killer), name(e.victim), e.w, e.head, k?.team ?? 'A', v?.team ?? 'B');
@@ -543,6 +559,10 @@ export class Game {
   private onLocal(e: SimEvent, tickTime: number) {
     switch (e.type) {
       case 'throw':
+        if (this.humanDemo?.automatic && e.utility === 'smoke') {
+          this.smokeInputs.set(e.seq, e);
+          if (this.smokeInputs.size > 32) this.smokeInputs.delete(this.smokeInputs.keys().next().value!);
+        }
         if (this.me && this.latest?.throwReceipts && !this.ended && this.latest.phase !== 'ended') {
           this.predictedThrows.set(e.seq, this.me.lifeId);
           this.scene.viewmodel.throwGesture();

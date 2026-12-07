@@ -1,3 +1,4 @@
+import type { SmokeExample } from './utilityImitation.ts';
 import { HeroSystem } from './heroes.ts';
 import { HERO_COMBAT, abilityFor, heroIndex } from './content.ts';
 import type { HeroEvent, TacticalEntity, ReconMark } from './heroState.ts';
@@ -173,6 +174,7 @@ export class Match {
   /** Human-only weapon telemetry; off until a host sets `stats.meta` (never on the training range). */
   readonly stats = new StatsCollector();
   /** Offline host only: a fresh kit for every bot at the start of each rematch. Online rooms keep theirs. */
+  personalSmoke?: () => readonly SmokeExample[];
   botKit: (() => { loadout: Loadout; utility: UtilityId }) | null = null;
 
   constructor(readonly map: ArenaMap, readonly layout: TeamLayout) {}
