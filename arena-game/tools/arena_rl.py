@@ -930,7 +930,7 @@ def without_lanes(path, report_path, name):
     observe = model.get("observe") or {}
     if not observe.get("lanes"):
         return path
-    rest = {k: v for k, v in observe.items() if k != "lanes"}
+    rest = {k: v for k, v in observe.items() if k not in ("lanes", "lanesPerLife")}
     if rest:
         model["observe"] = rest
     else:

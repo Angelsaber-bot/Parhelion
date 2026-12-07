@@ -28,6 +28,19 @@ class FakeWorker:
 
 
 class ArenaRlTest(unittest.TestCase):
+    def test_without_lanes_removes_dependent_respawn_option(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "candidate.json"
+            report = Path(tmp) / "gate.json"
+            for retained in ({"memory": "match", "reacquired": True}, {}):
+                original = {"observe": {"lanes": 3, "lanesPerLife": True, **retained}, "release": 9}
+                source.write_text(json.dumps(original))
+                target = Path(rl.without_lanes(source, report, "candidate"))
+                expected = {"release": 9, **({"observe": retained} if retained else {})}
+                self.assertEqual(json.loads(target.read_text()), expected)
+                self.assertEqual(json.loads(source.read_text()), original)
+                self.assertEqual(rl.without_lanes(target, report, "candidate"), target)
+
     def test_midroute_pair_preserves_reserved_rows(self):
         starts = [{"encounter": False, "seed": 37, "team": "A", "layout": "1v1", "opponentName": "earlier", **extra}
                   for extra in ({"encounter": True}, {"spawnReview": True}, {"stationaryOpening": True},
