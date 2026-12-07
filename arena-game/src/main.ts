@@ -317,7 +317,7 @@ let heroPreview:HeroPreview|null=null,heroPreviewFailed=false;
 function renderChars() {
   const focusedHero=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#chars .char')?.dataset.i;
   let version=document.getElementById('arena-version');if(!version){version=document.createElement('small');version.id='arena-version';$('chars').before(version);}version.textContent=`ARENA v${RULES_VERSION} / FRONTLINE UI`;
-  $('chars').innerHTML = PLAYABLE_HERO_INDICES.map(i => { const c=CHARACTERS[i]; const a=ABILITIES[c.ability]; return `<button class="char ${i === char ? 'on' : ''}" data-i="${i}" style="--c:#${c.color.toString(16)}" aria-pressed="${i===char}"><strong class="hero-glyph">${heroIcon(i)}</strong><b>${bilingual(c.name.split(' · ')[0],c.name.split(' · ')[1]??c.name)}</b><span>${bilingual(a.name,a.en)} · ${a.cooldown/60}s</span><small>${bilingual(`HP ${c.hp} · 速度 ${c.speed}`,`HP ${c.hp} · Speed ${c.speed}`)}</small></button>`; }).join('');
+  $('chars').innerHTML = PLAYABLE_HERO_INDICES.map(i => { const c=CHARACTERS[i]; const a=ABILITIES[c.ability]; return `<button class="char ${i === char ? 'on' : ''}" data-i="${i}" style="--c:#${c.color.toString(16)}" aria-pressed="${i===char}"><strong class="hero-glyph">${heroIcon(i)}<img src="./avatars/${c.id}.webp" alt="" /></strong><b>${bilingual(c.name.split(' · ')[0],c.name.split(' · ')[1]??c.name)}</b><span>${bilingual(a.name,a.en)} · ${a.cooldown/60}s</span><small>${bilingual(`HP ${c.hp} · 速度 ${c.speed}`,`HP ${c.hp} · Speed ${c.speed}`)}</small></button>`; }).join('');
   let detail=document.getElementById('hero-detail');if(!detail){detail=document.createElement('div');detail.id='hero-detail';$('chars').after(detail);}
   const selected=ABILITIES[CHARACTERS[char].ability];
   detail.innerHTML=`<div class="ability-heading"><kbd>${settings.label('shield')}</kbd><div><small>${bilingual('专属技能','SIGNATURE ABILITY')}</small><h3>${bilingual(selected.name,selected.en)}</h3></div><span>${selected.cooldown/60}<small>SEC</small></span></div><p data-ability-description="${CHARACTERS[char].ability}">${bilingual(selected.description,selected.english).replace(/\bQ\b/g,settings.label('shield'))}</p><details><summary>${bilingual('施放与枪战规则','Casting & gunplay rules')}</summary><p>${bilingual('炮弹、钩索和燕返沿准星方向发出；定身令落在准星处，并会自动对准准星附近的敌人。除阿尔托莉雅外，施放时可继续射击、开镜、换弹。技能跨死亡冷却，施放结束出生保护。','Cannonball, hook and swallow cut go along your aim; the edict lands where you aim and snaps to an enemy near the crosshair. Except for Artoria, casting keeps fire, aim and reload. Cooldowns survive death; casting ends spawn protection.')}</p></details>`;
@@ -401,7 +401,11 @@ function renderPreloadStatus() {
 function pickMap(id: string) {
   if (pageExited || starting) return;
   showError('');
+  const previousMap = mapId;
   mapId = mapIdOf(id);
+  if (mapId !== previousMap && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('field-image').animate?.([{ opacity: .55, transform: 'scale(1.025)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
+  }
   if (isDirect() && !guestInvite) peerLink.value = directLink();
   renderMaps();
   warmLobbyAssets();

@@ -73,6 +73,49 @@ describe('opening lanes and match memory', () => {
     expect(route(.99, true)[1]).toBe(shortest);
   });
 
+  it('recovers its approach after repeated exchanges in the same life and after respawn', () => {
+    const m = live('aster');
+    const pilot = m.player('pilot')!;
+    const observer = botObserver(seededRandom(3), {
+      openingLanes: 3, lanesPerLife: true, liveSearchFront: true, laneRandom: () => .99,
+    });
+    for (let exchange = 0; exchange < 7; exchange++) {
+      if (exchange % 2 === 1) m.respawnNow('pilot');
+      hide(m);
+      observer.tick(m, pilot);
+      observer.observe(m, pilot);
+      expect(observer.flanks().plan).toBe('lane');
+      pilot.hp--;
+      observer.tick(m, pilot);
+      observer.observe(m, pilot);
+      expect(observer.flanks().plan).toBeNull();
+      m.tick += 240;
+      observer.tick(m, pilot);
+      observer.observe(m, pilot);
+      expect(observer.flanks().plan).toBe('lane');
+    }
+  });
+
+  it('offers the surviving duelist another approach after a confirmed kill', () => {
+    const m = live('aster');
+    hide(m);
+    const pilot = m.player('pilot')!;
+    const draw = vi.fn().mockReturnValueOnce(0).mockReturnValue(.99);
+    const observer = botObserver(seededRandom(3), {
+      openingLanes: 3, lanesPerLife: true, liveSearchFront: true, laneRandom: draw,
+    });
+    observer.tick(m, pilot);
+    observer.observe(m, pilot);
+    expect(observer.flanks().plan).toBeNull();
+    m.slots.get('pilot')!.kills++;
+    observer.tick(m, pilot);
+    observer.observe(m, pilot);
+    observer.tick(m, pilot);
+    observer.observe(m, pilot);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(observer.flanks().plan).toBe('lane');
+  });
+
   it('reports a non-shortest opening lane as the followed route plan, in the walking metres the route input reads', () => {
     const m = live('suntemple');
     hide(m);

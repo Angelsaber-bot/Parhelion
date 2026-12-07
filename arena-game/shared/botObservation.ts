@@ -370,6 +370,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   let life = -1;
   // Retain the approach across controller resets within the same life. Lane -1 means undrawn.
   let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1, approachLife = -1;
+  let duelKills = 0;
+  let previousDuelLane: number | undefined;
   // Noticing: contact must persist over decisions before the policy sees it.
   let pending = 0, noticed = false, lostAt = -Infinity;
   // Last seen bearing for the v4 scene block, and a remembered position for the memory route.
@@ -476,6 +478,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     if (round !== match.roundKey) {
       round = match.roundKey;
       firstLife = approachLife = -1;
+      duelKills = 0;
+      previousDuelLane = undefined;
       opening = (settings.openingLanes ?? 0) > 1;
       lane = -1;
       memory = null;
@@ -487,8 +491,27 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     if (firstLife < 0) firstLife = me.lifeId;
     if (approachLife !== me.lifeId) {
       if (me.lifeId !== firstLife) opening = !!settings.lanesPerLife && (settings.openingLanes ?? 0) > 1;
+      previousDuelLane = undefined;
       approachLife = me.lifeId;
       lane = -1;
+    }
+    if (settings.liveSearchFront && match.layout === '1v1') {
+      // A confirmed duel elimination invalidates the last sighting. The bot
+      // can read its own score, but cannot see the opponent's new spawn.
+      const kills = match.slots.get(me.id)?.kills ?? 0;
+      if (kills > duelKills) {
+        previousDuelLane = lane;
+        opening = true;
+        lane = -1;
+        memory = null;
+        memoryPath = null;
+        previousClear = undefined;
+        relocated = false;
+        bearing = 0;
+        seenAt = -Infinity;
+        flank = null;
+      }
+      duelKills = kills;
     }
     if (hp >= 0 && me.hp < hp) {
       hurtAt = match.tick; hurtAmount = Math.min(1, hurtAmount * .5 + (hp - me.hp) / CHARACTERS[me.char].hp);
@@ -509,7 +532,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       const level = d < 25 ? Math.max(.25, 1 - d / 40) : .18;
       if (level >= loudness || match.tick - heardAt > 6) { loudness = level; near = Number(d < 25); }
       heardAt = match.tick;
-      if (d < 25) opening = false;
+      // Mono audio supplies urgency but cannot identify a corridor.
+      if (d < 25 && !settings.liveSearchFront) opening = false;
       // The source gives a bearing only when the camera can see the firing origin.
       if (d < TRACER_RANGE) {
         const origin: Vec3 = [p.x, p.y + playerEye(match.map, p), p.z];
@@ -544,7 +568,10 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       if (!drawn) teamLanes.set(match.roundKey, drawn = {});
       const team = me.team as "A" | "B", shared = drawn[team];
       const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
-      if (settings.lanesPerLife && me.lifeId !== firstLife) {
+      if (previousDuelLane !== undefined) {
+        lane = drawApproach(choices, previousDuelLane, settings.laneRandom ?? random);
+        previousDuelLane = undefined;
+      } else if (settings.lanesPerLife && me.lifeId !== firstLife) {
         let waves = respawnLanes.get(match.roundKey);
         if (!waves) respawnLanes.set(match.roundKey, waves = {});
         const previous = waves[team];
@@ -612,6 +639,12 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     }
     if (obs[0] && !noticed) for (let i = 0; i < 5; i++) obs[i] = 0;
     if (noticed) opening = false;
+    // After a quiet interval the live policy can use its map proposal again.
+    // Sight, damage and visible tracers interrupt search immediately.
+    else if (settings.liveSearchFront && !opening &&
+      match.tick - Math.max(seenAt, hurtAt, tracerAt) > RESPAWN_TICKS) {
+      opening = true;
+    }
     if (obs[0] === 1) perceiveAim(match, me, obs);
     else tracked = null;
     let targetRate: [number, number] = [0, 0];
