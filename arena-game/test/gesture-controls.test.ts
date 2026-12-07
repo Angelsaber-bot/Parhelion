@@ -424,6 +424,80 @@ it.each([
   expect(controls.yaw).toBe(stopped);
 });
 
+it('recovers the photographed range sweep from fresh endpoints across several late open palms', () => {
+  const {controls, frame, time} = browser();
+  const trace = [
+    [-9, 662, .609], [654, 777, .609], [1430, 192, .536],
+    [1622, 709, .446], [2332, 714, .410], [3046, 1257, .335], [4311, 186, .280],
+  ];
+  let lastReceipt = 0;
+  for (const [capture, age, x] of trace) {
+    const receipt = capture + age;
+    if (capture >= lastReceipt) { time(capture); controls.handCaptureStarted(capture); }
+    for (let t = Math.max(lastReceipt, capture) + 16; t < receipt; t += 16) {
+      time(t);
+      expect(controls.sample().buttons).toBe(0);
+      expect(controls.yaw).toBe(0);
+    }
+    frame(receipt, gestureHand('spread', x), capture);
+    expect(controls.sample().buttons).toBe(0);
+    if (capture !== 4311) expect(controls.yaw).toBe(0);
+    lastReceipt = receipt;
+  }
+  const degrees = -controls.yaw * 180 / Math.PI;
+  expect(degrees).toBeGreaterThan(135);
+  expect(degrees).toBeLessThan(165);
+  const stopped = controls.yaw;
+  for (let t = lastReceipt + 40; t < lastReceipt + 1000; t += 40) {
+    frame(t, gestureHand('spread', .280), t - 20);
+    expect(controls.sample().buttons).toBe(0);
+    expect(controls.yaw).toBe(stopped);
+  }
+});
+
+it('uses only fresh endpoint displacement after a 1.3 s first link, even if late poses reverse direction', () => {
+  function replay(path: number[]) {
+    const {controls, frame} = browser();
+    frame(140, gestureHand('spread', .35), 0);
+    for (const [i, x] of path.entries()) {
+      const capture = 1300 + i * 530;
+      frame(capture + 500, gestureHand('spread', x), capture);
+      expect(controls.sample().buttons).toBe(0);
+      expect(controls.yaw).toBe(0);
+    }
+    frame(3040, gestureHand('spread', .59), 2920);
+    expect(controls.sample().buttons).toBe(0);
+    return controls.yaw;
+  }
+  const straight = replay([.42, .47, .53]);
+  expect(straight).toBeGreaterThan(2);
+  expect(replay([.49, .40, .50])).toBeCloseTo(straight, 10);
+});
+
+it.each(['joined', 'missing', 'other palm', 'jump', 'slow link', 'total time', 'total travel', 'late start'] as const)(
+  'discards a chain of late observations after %s', interruption => {
+    const {controls, frame} = browser();
+    frame(120, gestureHand('spread', .22), 0);
+    frame(800, gestureHand('spread', .30), 130);
+    const second = gestureHand(interruption === 'joined' ? 'joined' : 'spread', interruption === 'jump' ? .74 : .38);
+    if (interruption === 'other palm') for (const p of second) p.x = .76 - p.x;
+    const cap = interruption === 'slow link' ? 1900 : 810;
+    frame(cap + 700, interruption === 'missing' ? null : second, cap);
+    let next = cap + 715;
+    if (interruption === 'total time' || interruption === 'total travel') {
+      for (let i = 0; i < 5; i++) {
+        frame(next + 415, gestureHand('spread', interruption === 'total travel' && i % 2 ? .27 : .44), next);
+        next += interruption === 'total time' ? 850 : 430;
+      }
+    }
+    if (interruption === 'late start') next += 1800;
+    expect(controls.yaw).toBe(0);
+    frame(next + 125, gestureHand('spread', .50), next);
+    expect(controls.sample()).toEqual({mx: 0, mz: 0, buttons: 0});
+    expect(controls.yaw).toBe(0);
+  },
+);
+
 it.each(['no detections', 'explicit loss', 'collapsed late hand', 'late firing pose', 'focus loss', 'camera restart', 'long gap', 'another hand', 'far hand'] as const)(
   'reacquires without a turn or fire after %s', loss => {
     const { controls, frame, time, doc } = browser();

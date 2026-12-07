@@ -63,7 +63,7 @@ try {
           const age = performance.now() - data.timestamp;
           observed.push({ tracked: data.points?.length === 21, age, palmX: data.points?.[9]?.x, palmY: data.points?.[9]?.y });
           if (camera.sweepStart !== null && camera.trace.length < 100) {
-            const frame = { captureMs: Math.round(data.timestamp - camera.sweepStart), ageMs: Math.round(age), tracked: data.points?.length === 21,
+            const frame = { captureMs: Math.round(data.timestamp - camera.sweepStart), ageMs: Math.round(age), timely: age <= 350, tracked: data.points?.length === 21,
               palmX: data.points?.[9]?.x.toFixed(3), palmY: data.points?.[9]?.y.toFixed(3) };
             camera.trace.push(frame);
             // Read the applied angle after the application's worker message handler.
@@ -123,7 +123,11 @@ try {
           const progress = Math.min(1, (performance.now() - camera.sweepStart) / 2800);
           camera.offsetX = -210 * progress;
           camera.offsetY = -32 * progress;
-          camera.sweepEnded = progress === 1;
+          if (progress === 1) {
+            camera.sweepEnded = true;
+            camera.sweepEnd = performance.now();
+            camera.sweepEndYaw = window.arena.controls.yaw;
+          }
         }
         // A fixed pose has identical pixels. Keep emitting camera frames without
         // filtering and rotating the photograph again on every capture tick.
@@ -263,9 +267,44 @@ try {
   const rest = await stationarySamples(7);
   assert.equal(rest.length, 7, 'Failed to acquire a stationary right palm in the range');
   const reference = rest.at(-1);
-  await page.evaluate(() => { window.cameraFixture.sweepStart = performance.now(); });
-  await page.waitForFunction(() => window.cameraFixture.sweepEnded, null, { timeout: 30000 });
-  const final = await stationarySamples(10);
+  await page.evaluate(() => {
+    const camera = window.cameraFixture;
+    const map = window.arena.scene.scene;
+    const afterRender = map.onAfterRender;
+    camera.world = { frames: 0, calls: 0, triangles: 0 };
+    map.onAfterRender = function(renderer, ...rest) {
+      afterRender.call(this, renderer, ...rest);
+      if (camera.sweepEnded) return;
+      const { calls, triangles } = renderer.info.render;
+      camera.world.frames++;
+      camera.world.calls += calls;
+      camera.world.triangles += triangles;
+    };
+    camera.endWorldMeasurement = () => { map.onAfterRender = afterRender; };
+    camera.sweepStartYaw = window.arena.controls.yaw;
+    camera.sweepStart = performance.now();
+  });
+  let final;
+  try {
+    await page.waitForFunction(() => window.cameraFixture.sweepEnded, null, { timeout: 30000 });
+    final = await stationarySamples(10);
+  } finally {
+    const summary = await page.evaluate(() => {
+      const camera = window.cameraFixture;
+      camera.endWorldMeasurement();
+      const elapsed = (camera.sweepEnd ?? performance.now()) - camera.sweepStart;
+      const attempts = camera.trace.filter(frame => frame.captureMs >= 0 && frame.captureMs <= Math.round(elapsed));
+      const ages = attempts.map(frame => frame.ageMs).sort((a, b) => a - b);
+      const { frames, calls, triangles } = camera.world;
+      return { durationMs: Math.round(elapsed), results: attempts.length,
+        timelyTracked: attempts.filter(frame => frame.tracked && frame.timely).length,
+        ageP50Ms: ages[Math.floor((ages.length - 1) / 2)] ?? null, ageMaxMs: ages.at(-1) ?? null,
+        turnDuringMotionDeg: Math.round((camera.sweepStartYaw - (camera.sweepEndYaw ?? window.arena.controls.yaw)) * 180 / Math.PI),
+        worldFrames: frames, meanWorldDrawCalls: frames ? Math.round(calls / frames) : null,
+        meanWorldTriangles: frames ? Math.round(triangles / frames) : null };
+    });
+    console.log('Range camera sweep: ' + JSON.stringify(summary));
+  }
   assert.equal(final.length, 10, 'Failed to keep tracking the palm at the end of the swipe');
   const held = final.slice(-5);
   const trace = await page.evaluate(() => window.cameraFixture.trace);

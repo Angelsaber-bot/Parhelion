@@ -8,6 +8,10 @@ export function handFrameTimeout(latencyMs: number) {
 }
 const JITTER_BAND = .0035;
 const MAX_REFERENCE_GAP_MS = 1000;
+const MAX_LINK_GAP_MS = 1500;
+const MAX_LINKED_SWEEP_MS = 4000;
+const MAX_LINKED_DISTANCE = .45;
+const MAX_LINKED_PATH = .60;
 const FINE_YAW_GAIN = 3;
 const WIDE_YAW_GAIN = 17.3;
 const FINE_TRAVEL = .045;
@@ -58,14 +62,19 @@ function palmDisplacement(origin: AimPalm, palm: AimPalm) {
   return { x: median('x'), y: median('y') };
 }
 
-function samePalm(previous: AimPalm, next: AimPalm) {
+function palmDistance(previous: AimPalm, next: AimPalm) {
+  const delta = palmDisplacement(previous, next);
+  return Math.hypot(delta.x, delta.y / next.aspect);
+}
+
+function samePalm(previous: AimPalm, next: AimPalm, maxGap = MAX_REFERENCE_GAP_MS, maxDistance?: number) {
   const elapsed = next.capturedAt - previous.capturedAt;
-  if (elapsed <= 0 || elapsed > MAX_REFERENCE_GAP_MS ||
+  if (elapsed <= 0 || elapsed > maxGap ||
       !next.facing || next.facing !== previous.facing || Math.abs(next.aspect / previous.aspect - 1) > .08 ||
       next.size < previous.size * .67 || next.size > previous.size * 1.5) return false;
   const delta = palmDisplacement(previous, next);
   const size = Math.min(previous.size, next.size);
-  if (Math.hypot(delta.x, delta.y / next.aspect) > Math.min(.22, Math.max(.18, 2 * size))) return false;
+  if (Math.hypot(delta.x, delta.y / next.aspect) > (maxDistance ?? Math.min(.22, Math.max(.18, 2 * size)))) return false;
   // A returning palm must translate as one hand; a changed silhouette cannot spend the old sweep gain.
   const consistent = next.anchors.filter((point, i) => {
     const from = previous.anchors[i];
@@ -81,6 +90,7 @@ export class GestureAim {
   private palm?: AimPalm;
   private reference?: AimPalm;
   private trackedDuringGap = false;
+  private lateChain?: { last: AimPalm; travel: number; count: number } | 'presenceOnly';
   private yaw = 0;
   private pitch = 0;
   private origin?: AimPalm;
@@ -102,6 +112,7 @@ export class GestureAim {
     this.lastAdvanceAt = -Infinity;
     this.observedPause = false;
     this.trackedDuringGap = false;
+    this.lateChain = undefined;
     this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
     this.armed = this.held = this.pressed = false;
@@ -118,6 +129,39 @@ export class GestureAim {
     this.armed = this.held = this.pressed = false;
   }
 
+  /** A late open hand can corroborate identity. Only fresh observations enter the motion estimator. */
+  noteLateOpen(points: readonly HandPoint[], capturedAt: number, imageAspect?: number) {
+    const start = this.reference;
+    if (!start) return;
+    const measured = measureAimPalm(points, imageAspect);
+    const chain = this.lateChain;
+    if (!measured || chain === 'presenceOnly' || capturedAt - start.capturedAt > MAX_LINKED_SWEEP_MS) {
+      this.reset();
+      return;
+    }
+    const next = {...measured, capturedAt, spread: true};
+    const previous = chain?.last ?? start;
+    if (!samePalm(previous, next, MAX_LINK_GAP_MS)) {
+      // One isolated open-hand detection is only evidence of presence. A short gap can
+      // still be recovered by matching its two fresh endpoints independently of its position.
+      if (!chain && samePalm(start, next, MAX_REFERENCE_GAP_MS, Infinity)) this.lateChain = 'presenceOnly';
+      else this.reset();
+      return;
+    }
+    const travel = (chain?.travel ?? 0) + palmDistance(previous, next);
+    if (travel > MAX_LINKED_PATH) { this.reset(); return; }
+    this.lateChain = { last: next, count: (chain?.count ?? 0) + 1, travel };
+  }
+
+  private canResume(palm: AimPalm) {
+    const start = this.reference, chain = this.lateChain;
+    if (!start || !this.trackedDuringGap || !palm.spread) return false;
+    if ((!chain || chain === 'presenceOnly' || chain.count === 1) && samePalm(start, palm)) return true;
+    return !!chain && chain !== 'presenceOnly' && samePalm(chain.last, palm, MAX_LINK_GAP_MS) &&
+      chain.travel + palmDistance(chain.last, palm) <= MAX_LINKED_PATH &&
+      samePalm(start, palm, MAX_LINKED_SWEEP_MS, MAX_LINKED_DISTANCE);
+  }
+
   /** Receipt time drives holds; capture time bounds the distance between two accepted observations. */
   update(points: readonly HandPoint[] | null, receivedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS, capture = receivedAtMs, verifyPalm = false) {
     if (!Number.isFinite(receivedAtMs) || receivedAtMs < this.lastFrame) return;
@@ -131,10 +175,11 @@ export class GestureAim {
     const spread = pose.gap >= this.thresholds.release;
     const palm = { ...measured, capturedAt: capture, spread };
     if (verifyPalm && this.palm && !samePalm(this.palm, palm)) this.loseTracking(receivedAtMs);
-    const resumed = this.reference && this.trackedDuringGap && spread && samePalm(this.reference, palm);
+    const resumed = this.canResume(palm);
     if (this.reference && !resumed) this.loseTracking(receivedAtMs);
     this.reference = undefined;
     this.trackedDuringGap = false;
+    this.lateChain = undefined;
     if (this.palm && Math.hypot(x - this.palm.x, (y - this.palm.y) / aspect) > Math.max(.5, 3 * this.palm.size)) {
       // The tracker can reacquire elsewhere without reporting an empty frame.
       this.loseTracking(receivedAtMs);

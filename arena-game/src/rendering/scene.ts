@@ -334,6 +334,9 @@ export class ArenaScene {
 
   resize() {
     const w = innerWidth, h = innerHeight;
+    // Under sustained GPU contention the authored background still supplies
+    // the sky colour without shading procedural clouds across the full screen.
+    this.sky.visible = !this.cameraBudget.sharingGpu;
     this.renderer.setPixelRatio(graphicsPixelRatio(this.quality,devicePixelRatio,w,h) * this.cameraBudget.scale);
     this.renderer.setSize(w, h);
     this.viewmodel.aspect=w/h;

@@ -159,7 +159,11 @@ export class Controls {
       const pose = measureFourFingers(points, imageAspect ?? 4 / 3, world);
       const openPalm = pose?.fingersReady && pose.gap >= this.handAim.thresholds.release;
       this.resetHand(openPalm ? 'late' : 'loss');
-      if (late) { this.lastHandCapture = capturedAt; return; }
+      if (late) {
+        if (openPalm) this.handAim.noteLateOpen(points, capturedAt, imageAspect);
+        this.lastHandCapture = capturedAt;
+        return;
+      }
     } else if (!consecutive && Number.isFinite(this.lastHandFrame)) {
       this.resetHand('timeout');
     }

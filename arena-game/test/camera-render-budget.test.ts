@@ -83,6 +83,34 @@ it('leaves healthy hand input at the original frame rate and ignores invalid tim
   expect(budget.limited).toBe(false);
 });
 
+it('gives two complete camera inferences time after an overloaded draw and keeps rendering if camera feedback stops', () => {
+  const budget = new CameraRenderBudget();
+  for (const age of [620, 715, 165, 660, 1257]) budget.observe(age, true, 0);
+  expect(budget.sharingGpu).toBe(true);
+  expect(budget.scale).toBe(.28);
+  expect(budget.allowDraw(0)).toBe(true);
+  budget.drawCompleted(120);
+  budget.observe(150, true, 200); // Capture began at 50, before the scene fence.
+  expect(budget.allowDraw(240)).toBe(false);
+  budget.observe(165, true, 340); // First full inference after the fence.
+  expect(budget.allowDraw(430)).toBe(false);
+  budget.observe(155, true, 515);
+  expect(budget.allowDraw(515)).toBe(true);
+  budget.drawCompleted(555);
+  budget.observe(350, true, 655); // Old capture delivered after this fence.
+  expect(budget.allowDraw(1054)).toBe(false);
+  expect(budget.allowDraw(1055)).toBe(true);
+  // A missing fence has the same bounded waiting time from the last submission.
+  expect(budget.allowDraw(1554)).toBe(false);
+  expect(budget.allowDraw(1555)).toBe(true);
+  for (let i = 1; i <= 24; i++) budget.observe(155, true, 1555 + i * 165);
+  expect(budget.sharingGpu).toBe(false);
+  expect(budget.scale).toBe(.4);
+  budget.reset();
+  expect(budget.allowDraw(5556)).toBe(true);
+  expect(budget.allowDraw(5572)).toBe(true);
+});
+
 it.each([
   { lateResults: 0, interval: 65, quietMs: 0 },
   { lateResults: 2, interval: 80, quietMs: 1000 / 60 },
