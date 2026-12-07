@@ -497,3 +497,50 @@ it('can jump and dash in ordinary travel before any opponent appears', () => {
   expect(jumps / openings).toBeGreaterThan(3);
   expect(dashes / openings).toBeGreaterThan(3);
 }, 120_000);
+
+it('changes position and still lands hits during exchanges of fire', () => {
+  let ticks = 0, jumps = 0, dashes = 0, sideTicks = 0, reversals = 0, followupHits = 0, shots = 0;
+  for (const map of ['aster', 'sakura', 'blackflag', 'frostcourt']) for (const seed of [401, 2081, 9011, 12321, 30449, 61837]) {
+    const { match } = createMatch({ map, layout: '1v1', team: 'B', seconds: 24, clockStart: 1440, seed, encounter: true,
+      opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'normal' },
+      (_, side, s) => side === 'B' ? opponentWithLaneRandom(bundledOpponent, seededRandom(s)) : scriptedController('normal', s));
+    const p = match.player('B0')!, rival = match.player('A0')!;
+    let own = -Infinity, other = -Infinity, maneuver = -Infinity, direction = 0, life = '', lastSide = -Infinity;
+    while (match.phase === 'live') {
+      match.step();
+      const events = match.snapshot().events, pair = p.lifeId + '/' + rival.lifeId;
+      if (life !== pair || !p.alive || !rival.alive) {
+        own = other = maneuver = lastSide = -Infinity; direction = 0; life = pair;
+      }
+      if (!p.alive || !rival.alive) continue;
+      for (const e of events) if (e.t === 'shot') {
+        if (e.id === p.id) own = match.tick;
+        if (e.id === rival.id) other = match.tick;
+      }
+      if (match.tick - Math.min(own, other) > 90) { direction = 0; continue; }
+      ticks++;
+      const x = rival.x - p.x, z = rival.z - p.z;
+      const lateral = (p.vx * z - p.vz * x) / Math.max(.1, Math.hypot(x, z));
+      if (Math.abs(lateral) > 2) {
+        sideTicks++;
+        if (direction === -Math.sign(lateral) && match.tick - lastSide < 45) { reversals++; maneuver = match.tick; }
+        direction = Math.sign(lateral); lastSide = match.tick;
+      }
+      for (const e of events) {
+        if (e.t === 'fx' && e.id === p.id && Math.hypot(p.vx, p.vz) > 1) {
+          if (e.kind === 'jump') { jumps++; maneuver = match.tick; }
+          if (e.kind === 'dash') { dashes++; maneuver = match.tick; }
+        }
+        if (e.t === 'shot' && e.id === p.id) shots++;
+        if (e.t === 'hit' && e.shooter === p.id && e.victim === rival.id && e.cause === 'gun' && match.tick - maneuver <= 60) followupHits++;
+      }
+    }
+  }
+  console.info('Movement during two-sided gunfire', { ticks, jumps, dashes, sideTicks, reversals, followupHits, shots });
+  expect(ticks).toBeGreaterThan(1800);
+  expect(sideTicks / ticks).toBeGreaterThan(.48);
+  expect(reversals * 600 / ticks).toBeGreaterThan(3);
+  expect(jumps * 600 / ticks).toBeGreaterThan(3);
+  expect(dashes * 600 / ticks).toBeGreaterThan(3);
+  expect(followupHits).toBeGreaterThan(10);
+}, 120_000);

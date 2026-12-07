@@ -82,7 +82,7 @@ export function playAction(play: PlayMode, random: () => number, sampleMovement 
         const temperature = 1 + .65 * activity;
         // The two traversal keys also share the actor's exploration while moving in open space.
         // Stance keeps its original calibration and all key preferences still come from its logits.
-        const travelTemperature = Math.max(temperature, 1 + moving * (2.5 - observation[0]));
+        const travelTemperature = Math.max(temperature, 1 + 2.5 * Math.max(moving, observation[0]));
         if (random() < 1 / (1 + Math.exp(-logits[5] / travelTemperature))) buttons |= BTN.JUMP;
         if (random() < 1 / (1 + Math.exp(-.72 * logits[6] / travelTemperature))) buttons |= BTN.DASH;
         if (crouchTicks === 0) { crouchTicket = random(); crouchTicks = 4; }
@@ -170,7 +170,10 @@ function movementScore(output: ArrayLike<number>, observed: readonly number[], m
       observed[RING_START + (flank - V5_RING / 4) % V5_RING]);
     cover = Number(shielded) * (1 + clear * beside) + .5 * Number(!lineOfSight(match.map, contact, middle));
   }
-  return Math.min(1, speed) * (observer.exposureScore(match, me, x, z) + cover + clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
+  // Displacement across a perceived target's bearing can accompany the native aim.
+  // Discount directions that the body probes say are obstructed.
+  const lateral = observed[0] * clear * Math.abs(Math.sin(angle - observed[1]));
+  return Math.min(1, speed) * (lateral + observer.exposureScore(match, me, x, z) + cover + clear + .5 * (memory * alignment(MEMORY_SIN) + (1 - memory) * alignment(FRONT_SIN)));
 }
 
 function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined, laneRandom?: () => number): ObservationSettings {
@@ -190,7 +193,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   const inputs = featureCount(model);
   let round: object | undefined;
   let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
-  let liveNavigation = false, rotated = false;
+  let liveNavigation = false, rotated = false, lateralHistory = 0;
   let smokeExamples: readonly SmokeExample[] = [];
   let releaseAim: { yaw: number; pitch: number } | undefined;
   let lastContact: Vec3 | null = null, lastContactAt = -Infinity;
@@ -200,7 +203,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
   function reset() {
     if (life === -1) return;
-    policy.reset(); observer?.reset(); lastContact = null; lastContactAt = -Infinity;
+    policy.reset(); observer?.reset(); lateralHistory = 0; lastContact = null; lastContactAt = -Infinity;
     life = next = -1; first = true; throwUntil = -1; releaseAim = undefined;
   }
   return {
@@ -233,8 +236,15 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
           lastContactAt = match.tick;
         }
         const contact = match.tick - lastContactAt <= 120 ? lastContact : null;
+        // Track recent side travel relative to the perceived target. An opposite-side
+        // proposal becomes more attractive after a sustained strafe, while clearance
+        // and cover still count when the alternative would run into an obstacle.
+        const across = (me.vx * Math.cos(bearing) - me.vz * Math.sin(bearing)) / 6;
+        lateralHistory = observed[0] === 1 ? .85 * lateralHistory + .15 * Math.max(-1, Math.min(1, across)) : 0;
         const logits = policy.think(features, liveNavigation ? (native, alternative) => {
-          const advantage = movementScore(alternative, observed, match, me, contact, contact ? native[0] : alternative[0], observer!) - movementScore(native, observed, match, me, contact, native[0], observer!);
+          const lateralVelocity = (out: ArrayLike<number>) => Math.tanh(out[2]) * Math.cos(observed[1]) + Math.tanh(out[3]) * Math.sin(observed[1]);
+          const reversal = lateralHistory * (lateralVelocity(native) - lateralVelocity(alternative));
+          const advantage = 2 * reversal + movementScore(alternative, observed, match, me, contact, contact ? native[0] : alternative[0], observer!) - movementScore(native, observed, match, me, contact, native[0], observer!);
           // Break a first-decision tie without oscillating between similar controls.
           if (Math.abs(advantage) > .12) rotated = advantage > 0;
           else if (first) rotated = draw() < .5;
