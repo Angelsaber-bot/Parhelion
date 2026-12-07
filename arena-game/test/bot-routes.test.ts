@@ -278,6 +278,26 @@ describe('opening lanes and match memory', () => {
     expect(teamOpeningLane(other, 'A')).toBe(0);
   });
 
+  it('switches the live approach after death and on a rematch even with the same draw', () => {
+    const match = live('suntemple');
+    const observer = botObserver(seededRandom(3), {
+      liveSearchFront: true, openingLanes: 3, lanesPerLife: true, laneRandom: () => 0,
+    });
+    const frame = () => {
+      hide(match);
+      const seat = match.player('pilot')!;
+      observer.tick(match, seat);
+      observer.observe(match, seat);
+      return observer.reverseFrame();
+    };
+    const first = frame();
+    match.respawnNow('pilot');
+    expect(frame()).toBe(!first);
+    match.phaseT = 1; match.step(); match.rematch();
+    while (match.phase !== 'live') match.step();
+    expect(frame()).toBe(!first);
+  });
+
   it('can retain or change a later-life route, and nearby squad respawns share the proposal', () => {
     const match = new Match(getMap('suntemple'), '2v2');
     for (const [id, team] of [['one', 'A'], ['two', 'A'], ['other', 'B']] as const) {

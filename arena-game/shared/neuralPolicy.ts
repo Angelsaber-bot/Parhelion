@@ -265,7 +265,8 @@ function attend(qkv: Vector[], at: number, width: number, headWidth: number, sco
 }
 
 const ROUTE_DISTANCE = V5_FEATURES.indexOf('front.distance');
-const CONTACT_INPUTS = (['memory.recency', 'shot.loudness', 'tracer.recency', 'hurt', 'frag.noticed'] as const)
+const MEMORY_RECENCY = V5_FEATURES.indexOf('memory.recency');
+const CONTACT_INPUTS = (['shot.loudness', 'tracer.recency', 'hurt', 'frag.noticed'] as const)
   .map(name => V5_FEATURES.indexOf(name));
 const ROUTE_AXES = [0, 2, 3];
 
@@ -353,12 +354,15 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
       count = Math.min(count + 1, context);
       const quiet = (!!routeHead || (model.release === 8 && model.observe?.memory === 'match' && (model.observe.lanes ?? 0) > 1)) && observation[0] === 0 && observation[ROUTE_DISTANCE] > .1 &&
         CONTACT_INPUTS.every(index => observation[index] === 0);
-      evaluate(false, quiet);
+      // An active opening ends at fresh contact. A sighting carried across death
+      // still informs the actor, but must not disable its alternative approach.
+      const routeQuiet = quiet && observation[MEMORY_RECENCY] === 0;
+      evaluate(false, routeQuiet);
       const actions = Array.from(logits);
       if (quiet && reverseOpeningFrame) {
         // Replay the same raw history in one coordinate frame. The next contact still reads its
         // original history, and weapon, pitch, buttons and abilities keep their original logits.
-        evaluate(true, quiet);
+        evaluate(true, routeQuiet);
         for (const axis of ROUTE_AXES) actions[axis] = logits[axis];
       }
       return actions;

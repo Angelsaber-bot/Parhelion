@@ -568,8 +568,15 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       if (!drawn) teamLanes.set(match.roundKey, drawn = {});
       const team = me.team as "A" | "B", shared = drawn[team];
       const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
+      const draw = (recent: number | undefined) => {
+        const randomLane = settings.laneRandom ?? random;
+        if (!settings.liveSearchFront || recent === undefined) return drawApproach(choices, recent, randomLane);
+        const opposite = choices.filter(i => lanes.reverseFrame[i][spawn] !== lanes.reverseFrame[recent]?.[spawn]);
+        const other = choices.filter(i => i !== recent);
+        return drawApproach(opposite.length ? opposite : other.length ? other : choices, undefined, randomLane);
+      };
       if (previousDuelLane !== undefined) {
-        lane = drawApproach(choices, previousDuelLane, settings.laneRandom ?? random);
+        lane = draw(previousDuelLane);
         previousDuelLane = undefined;
       } else if (settings.lanesPerLife && me.lifeId !== firstLife) {
         let waves = respawnLanes.get(match.roundKey);
@@ -580,13 +587,13 @@ export function botObserver(random: () => number, settings: ObservationSettings 
           lane = lanes.walkable[previous.lane]?.[spawn] ? previous.lane : 0;
         } else {
           const recent = previous?.lane ?? shared;
-          lane = drawApproach(choices, recent, settings.laneRandom ?? random);
+          lane = draw(recent);
           waves[team] = { lane, at: match.tick, seats: new Set([me.id]) };
         }
       } else if (shared !== undefined) lane = lanes.walkable[shared]?.[spawn] ? shared : 0;
       else {
         let previous = previousRoundOpening.get(match);
-        lane = drawn[team] = drawApproach(choices, settings.lanesPerLife ? previous?.[team] : undefined, settings.laneRandom ?? random);
+        lane = drawn[team] = draw(settings.lanesPerLife ? previous?.[team] : undefined);
         if (settings.lanesPerLife) {
           if (!previous) previousRoundOpening.set(match, previous = {});
           previous[team] = lane;

@@ -39,6 +39,7 @@ describe('navigation readout', () => {
       obs[V5_FEATURES.indexOf('front.sin')] = .7;
       for (const index of worldPose) obs[index] = Math.sin(index + tick);
       if (tick % 3 === 2) obs[0] = 1;
+      if (tick % 3 === 1) obs[V5_FEATURES.indexOf('memory.recency')] = .8;
       const rotated = obs.slice();
       for (const i of worldPose) rotated[i] = -rotated[i];
       const standard = native.think(obs), canonical = reversed.think(rotated);
