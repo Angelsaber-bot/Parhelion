@@ -82,7 +82,7 @@ export function playAction(play: PlayMode, random: () => number, sampleMovement 
         const temperature = 1 + .65 * activity;
         // The two traversal keys also share the actor's exploration while moving in open space.
         // Stance keeps its original calibration and all key preferences still come from its logits.
-        const travelTemperature = Math.max(temperature, 1 + moving * (1 - observation[0]));
+        const travelTemperature = Math.max(temperature, 1 + moving * (2.5 - observation[0]));
         if (random() < 1 / (1 + Math.exp(-logits[5] / travelTemperature))) buttons |= BTN.JUMP;
         if (random() < 1 / (1 + Math.exp(-.72 * logits[6] / travelTemperature))) buttons |= BTN.DASH;
         if (crouchTicks === 0) { crouchTicket = random(); crouchTicks = 4; }

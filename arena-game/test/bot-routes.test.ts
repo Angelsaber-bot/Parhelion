@@ -453,6 +453,8 @@ it('moves along nearby geometry and changes travel direction in live simulated m
 
 it('can jump and dash in ordinary travel before any opponent appears', () => {
   let jumps = 0, dashes = 0, openings = 0, varied = 0, progress = 0, turns = 0;
+  const gaps: number[] = [];
+  let repeated = 0;
   for (const map of MAPS) for (const team of ['A', 'B'] as const) for (const seed of [3199, 8677]) {
     const { match, ids } = createMatch({ map, layout: '1v1', team, seconds: 30, clockStart: 1800, seed,
       opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'absent' },
@@ -461,14 +463,18 @@ it('can jump and dash in ordinary travel before any opponent appears', () => {
     rival.state.alive = false;
     rival.respawn = 1800;
     const p = match.player(ids[team][0])!, x0 = p.x, z0 = p.z;
+    let movingTicks = 0, last = 0, actions = 0;
     let acted = false, reach = 0, x = x0, z = z0, dx = 0, dz = 0;
     for (let tick = 1; tick <= 720; tick++) {
       match.step();
+      if (Math.hypot(p.vx, p.vz) >= 1) movingTicks++;
+      let usedKey = false;
       for (const e of match.snapshot().events) {
         if (e.t !== 'fx' || e.id !== p.id || Math.hypot(p.vx, p.vz) < 1) continue;
-        if (e.kind === 'jump') { jumps++; acted = true; }
-        if (e.kind === 'dash') { dashes++; acted = true; }
+        if (e.kind === 'jump') { jumps++; acted = usedKey = true; }
+        if (e.kind === 'dash') { dashes++; acted = usedKey = true; }
       }
+      if (usedKey) { gaps.push((movingTicks - last) / 60); last = movingTicks; actions++; }
       reach = Math.max(reach, Math.hypot(p.x - x0, p.z - z0));
       if (tick % 30 === 0) {
         const nx = p.x - x, nz = p.z - z;
@@ -477,11 +483,17 @@ it('can jump and dash in ordinary travel before any opponent appears', () => {
         dx = nx; dz = nz; x = p.x; z = p.z;
       }
     }
+    gaps.push((movingTicks - last) / 60);
+    if (actions >= 4) repeated++;
     openings++; varied += Number(acted); progress += reach;
   }
-  console.info('Travel before contact', { openings, varied, jumps, dashes, turns, meanReach: progress / openings });
-  expect(varied).toBeGreaterThanOrEqual(openings * .75);
+  gaps.sort((a, b) => a - b);
+  const p90 = gaps[Math.floor(.9 * gaps.length)];
+  console.info('Travel before contact', { openings, varied, repeated, p90, jumps, dashes, turns, meanReach: progress / openings });
+  expect(repeated).toBeGreaterThanOrEqual(openings * .8);
+  expect(p90).toBeLessThan(4);
+  expect(turns / openings).toBeGreaterThan(4);
   expect(progress / openings).toBeGreaterThan(35);
-  expect(jumps).toBeGreaterThan(0);
-  expect(dashes).toBeGreaterThan(0);
+  expect(jumps / openings).toBeGreaterThan(3);
+  expect(dashes / openings).toBeGreaterThan(3);
 }, 120_000);
