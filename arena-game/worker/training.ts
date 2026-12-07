@@ -94,22 +94,32 @@ export class ArenaTraining extends DurableObject<Env> {
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS rl_job (id INTEGER PRIMARY KEY, job TEXT NOT NULL)');
   }
 
+  private get backgroundTrainingPaused(): boolean {
+    return this.env.ARENA_BACKGROUND_TRAINING_PAUSED === 'true';
+  }
+
   async enqueue(batch: TrainingBatch, retain = false): Promise<boolean> {
     const sql = this.ctx.storage.sql;
     const id = `${batch.capture}:${batch.sequence}`;
     if (!sql.exec('SELECT 1 FROM batches WHERE id = ?', id).toArray().length) {
-      if (this.pending() >= QUEUE_LIMIT) return false;
+      const queueAvailable = this.pending() < QUEUE_LIMIT;
+      const retainInCorpus = retain && !!batch.exploration?.length;
+      if (!queueAvailable && !(this.backgroundTrainingPaused && retainInCorpus)) return false;
       const now = Date.now(), payload = JSON.stringify(batch);
       this.ctx.storage.transactionSync(() => {
-        sql.exec('INSERT INTO batches (id, at, payload) VALUES (?, ?, ?)', id, now, payload);
-        if (retain && batch.exploration?.length) {
+        if (queueAvailable) sql.exec('INSERT INTO batches (id, at, payload) VALUES (?, ?, ?)', id, now, payload);
+        if (retainInCorpus) {
           sql.exec('INSERT OR IGNORE INTO corpus (batch, at, payload) VALUES (?, ?, ?)', id, now, payload);
           this.pruneCorpus(now);
         }
       });
     }
-    if (this.pending() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 3000);
+    if (!this.backgroundTrainingPaused) await this.schedulePendingBatches();
     return true;
+  }
+
+  private async schedulePendingBatches() {
+    if (this.pending() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 3000);
   }
 
   private pruneCorpus(now: number) {
@@ -140,6 +150,7 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
+    if (this.backgroundTrainingPaused) return;
     const sql = this.ctx.storage.sql;
     const pairs = sql.exec<{ id: string; payload: string }>(
       'SELECT id,payload FROM batches WHERE payload IS NOT NULL ORDER BY at,id LIMIT ?', BATCHES_PER_ALARM,
@@ -170,6 +181,11 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   async selfPlay(scheduledTime: number): Promise<void> {
+    if (this.backgroundTrainingPaused) {
+      this.pruneCorpus(Date.now());
+      return;
+    }
+    await this.schedulePendingBatches();
     const interval = Math.floor(scheduledTime / SELF_PLAY_INTERVAL);
     const sql = this.ctx.storage.sql;
     const last = sql.exec<{ interval: number }>('SELECT interval FROM checkpoint WHERE id=2').toArray()[0]?.interval ?? -1;
@@ -196,7 +212,7 @@ export class ArenaTraining extends DurableObject<Env> {
       'SELECT COUNT(*) AS batches, COUNT(DISTINCT substr(batch,1,32)) AS matches, COALESCE(MAX(id),0) AS revision FROM corpus',
     ).one();
     const playableRuntime = await this.ctx.storage.get('playableRuntime') ?? null;
-    return { rulesVersion, neuralPolicyVersion: NEURAL_POLICY_VERSION, playableRuntime, queuedBatches: this.pending(), trainedTicks: trained, holdoutTicks: heldOut, recentLoss, recentHoldoutLoss,
+    return { rulesVersion, neuralPolicyVersion: NEURAL_POLICY_VERSION, playableRuntime, backgroundTrainingPaused: this.backgroundTrainingPaused, queuedBatches: this.pending(), trainedTicks: trained, holdoutTicks: heldOut, recentLoss, recentHoldoutLoss,
       selfPlayTicks: this.checkpoint(2).trained, shadow: !neural, neural, pendingNeuralBatches: dataset.batches, dataset,
       transformer: this.trainingRun(), reinforcement: this.reinforcementCommit()?.metadata ?? null,
       reinforcementJob: this.reinforcementJob(), neuralCollection: collecting,

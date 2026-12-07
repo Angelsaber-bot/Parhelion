@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -58,6 +59,11 @@ def verify(commit):
         print("Public HTTP probe received 403 from this runner. Production SHA verified via Cloudflare.", flush=True)
     # Read the same public release registry and bytes used at match start.
     status = json.loads(get(training.SERVICE + "/status?build=" + commit))
+    config = Path(__file__).resolve().parents[1] / "worker" / "wrangler.toml"
+    paused = tomllib.loads(config.read_text()).get("vars", {}).get("ARENA_BACKGROUND_TRAINING_PAUSED") == "true"
+    if status.get("backgroundTrainingPaused") is not paused:
+        raise ValueError("Live Arena background training setting differs from the deployed Worker")
+    print("Verified public Worker background training paused =", paused, flush=True)
     digest = status["neural"]["digest"]
     weights = get(training.SERVICE + "/neural?version=" + digest)
     policy = json.loads(weights)

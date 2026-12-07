@@ -29,6 +29,7 @@ export interface Env {
   STATS: DurableObjectNamespace<ArenaStats>;
   TRAINING: DurableObjectNamespace<ArenaTraining>;
   ARENA_NEURAL_CORPUS_TOKEN?: string;
+  ARENA_BACKGROUND_TRAINING_PAUSED?: string;
 }
 
 const statsStore = (env: Env) => env.STATS.get(env.STATS.idFromName('stats'));

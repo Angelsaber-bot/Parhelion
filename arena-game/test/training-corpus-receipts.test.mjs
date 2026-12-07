@@ -80,3 +80,41 @@ it('reuses the corpus count between status reads and refreshes it after retentio
     expect(await counts()).toEqual({ batches: 0, matches: 0, revision: 0 });
   } finally { db.close(); }
 });
+
+it('pauses scheduled and already queued training while preserving matches and expiring old consented data', async () => {
+  const db = new DatabaseSync(':memory:');
+  const sql = { exec(query, ...values) {
+    const stmt = db.prepare(query);
+    if (!stmt.columns().length) return stmt.run(...values);
+    return { one: () => stmt.get(...values), toArray: () => stmt.all(...values) };
+  } };
+  const storage = { sql, transactionSync: fn => fn(), get: async () => null,
+    getAlarm: async () => null, setAlarm: vi.fn() };
+  const trainer = new ArenaTraining({ storage }, { ARENA_BACKGROUND_TRAINING_PAUSED: 'true' });
+  const batch = { capture: 'a'.repeat(32), sequence: 0, exploration: [[0]] };
+  try {
+    // Work received before the pause may already have an alarm attached.
+    db.prepare('INSERT INTO batches VALUES (?, ?, ?)').run('before-pause', Date.now(), JSON.stringify(batch));
+    db.prepare('INSERT INTO corpus (batch, at, payload) VALUES (?, ?, ?)').run('expired', 0, '{}');
+    for (let sequence = 1; sequence <= 100; sequence++) {
+      expect(await trainer.enqueue({ ...batch, sequence }, true)).toBe(true);
+    }
+    expect(await trainer.enqueue({ ...batch, sequence: 100 }, true)).toBe(true);
+    expect(await trainer.enqueue({ ...batch, sequence: 101 }, false)).toBe(false);
+    await trainer.alarm();
+    await trainer.selfPlay(Date.now());
+    expect(storage.setAlarm).not.toHaveBeenCalled();
+    expect(db.prepare('SELECT COUNT(*) AS n FROM checkpoint').get().n).toBe(0);
+    expect(db.prepare('SELECT payload FROM batches WHERE id=?').get('before-pause').payload).toBe(JSON.stringify(batch));
+    expect(db.prepare('SELECT COUNT(*) AS n FROM corpus WHERE at=0').get().n).toBe(0);
+    const status = await trainer.status(42);
+    expect(status).toMatchObject({ backgroundTrainingPaused: true, queuedBatches: 96, dataset: { batches: 100 } });
+
+    // On resumption the next cron wakes the existing queue, even if nobody submits new data.
+    const resumed = new ArenaTraining({ storage }, {});
+    const now = Date.now();
+    db.prepare('INSERT INTO checkpoint(id, model, interval) VALUES(2, ?, ?)').run('{}', Math.floor(now / 300000));
+    await resumed.selfPlay(now);
+    expect(storage.setAlarm).toHaveBeenCalledOnce();
+  } finally { db.close(); }
+});
