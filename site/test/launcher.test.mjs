@@ -20,7 +20,7 @@ test('port validation never falls through to port 0 or privileged ports',()=>{
 });
 test('missing prebuilt files fail clearly without installing anything',async t=>{
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'parhelion-empty-')); t.after(()=>fs.rm(root,{recursive:true,force:true}));
-  await assert.rejects(launch({root,ports:[await freePort()],browser:false}),/预构建网站文件缺失/);
+  await assert.rejects(launch({root,ports:[await freePort()],browser:false}),/预构建网站文件缺失|website build is missing/);
 });
 test('real clean bundle launches from Unicode path, reuses, serves maps; occupied port untouched',async t=>{
   const root=await fixture(t);

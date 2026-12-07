@@ -5,6 +5,7 @@ import { Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { registerArenaRooms } from '../../arena-game/server/ArenaRoom.ts';
 import { createStaticHandler, isLocalRequest } from './http.mjs';
+import { terminalText } from './terminal-language.mjs';
 
 async function main() {
   let shutdown: (() => Promise<void>) | undefined;
@@ -15,7 +16,7 @@ async function main() {
   });
   const root = process.argv[2];
   const port = Number(process.argv[3]);
-  if (!root || !Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Invalid server root or port');
+  if (!root || !Number.isInteger(port) || port < 1024 || port > 65535) throw new Error(terminalText('服务器目录或端口无效。', 'Invalid server folder or port.'));
   const manifest = JSON.parse(await fs.readFile(path.join(root, 'dist/build.json'), 'utf8'));
   const serve = await createStaticHandler(root, manifest.buildId);
   const http = createServer();
@@ -33,7 +34,7 @@ async function main() {
       app.disable('x-powered-by');
       app.use((req, res) => {
         void serve(req, res).catch((error: Error) => {
-          console.error('Static request failed:', error.message);
+          console.error(terminalText('资源请求失败：', 'Static request failed:'), error.message);
           if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
           if (!res.writableEnded) res.end('File unavailable');
         });
@@ -86,7 +87,7 @@ async function main() {
       });
     });
     process.send?.({ event: 'ready', port });
-    console.log(`Parhelion ready at http://127.0.0.1:${port}/`);
+    if (!process.send) console.log(terminalText(`幻日已启动：http://127.0.0.1:${port}/`, `Parhelion is running at http://127.0.0.1:${port}/`));
   } catch (error) {
     await game.gracefullyShutdown(false);
     throw error;
@@ -95,6 +96,6 @@ async function main() {
 
 void main().catch((error: NodeJS.ErrnoException) => {
   process.send?.({ event: 'error', code: error.code ?? 'START_ERROR', message: error.message });
-  if (error.code !== 'EADDRINUSE') console.error(`Parhelion could not start: ${error.message}`);
+  if (error.code !== 'EADDRINUSE') console.error(terminalText(`幻日启动失败：${error.message}`, `Parhelion could not start: ${error.message}`));
   process.exit(error.code === 'EADDRINUSE' ? 20 : 1);
 });

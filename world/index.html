@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Parhelion · World</title>
+  <title data-entry-en="Parhelion · World">幻日 · 大世界</title>
   <style>
     :root { --ink: #1f2a44; --paper: rgba(255, 255, 255, 0.82); --accent: #ffb547; --cyan: #5fe7f2; }
     * { box-sizing: border-box; }
@@ -65,20 +65,30 @@
 </head>
 <body>
   <canvas id="view"></canvas>
-  <button id="settings-open" type="button" class="hud">操作设置</button>
+  <button id="settings-open" type="button" class="hud" data-entry-en="Controls">操作设置</button>
   <div id="crosshair" class="hud"></div>
   <div id="objective" class="hud"></div>
   <canvas id="minimap" class="hud" width="380" height="380"></canvas>
   <div id="bigmap" class="hud"><canvas width="1200" height="1200"></canvas></div>
-  <div id="area" class="hud"><div class="zh"></div><div class="en"></div></div>
+  <div id="area" class="hud"><div class="zh"></div></div>
   <div id="toast" class="hud"></div>
   <div id="prompt" class="hud"></div>
   <div id="elite-hint" class="hud"></div>
   <div id="guide" class="hud"><div class="arrow"></div><div class="gem"></div><div class="dist"></div><div class="label"></div></div>
   <div id="movement-mode" class="hud" role="status"></div>
-  <div id="help" class="hud">读取操作设置…</div>
+  <div id="help" class="hud" data-entry-en="Loading controls…">读取操作设置…</div>
   <div id="stats" class="hud"></div>
-  <div id="start" class="hud"><h1 data-i18n-ignore>PARHELION</h1><p>WORLD</p><p id="loading">加载中…</p><button id="shot-mode" type="button" title="单击画面恢复界面">截图模式</button></div>
+  <div id="start" class="hud"><h1 data-i18n-ignore data-entry-en="PARHELION">幻日</h1><p data-i18n-ignore data-entry-en="WORLD">大世界</p><p id="loading" data-entry-en="Loading…">加载中…</p><button id="shot-mode" type="button" data-entry-en="Screenshot mode" title="单击画面恢复界面">截图模式</button></div>
+  <script>
+    (() => {
+      let english = true;
+      try { english = localStorage.getItem('parhelion-language-v1') !== 'zh'; } catch {}
+      if (!english) return;
+      document.documentElement.lang = 'en';
+      for (const label of document.querySelectorAll('[data-entry-en]')) label.textContent = label.dataset.entryEn;
+      document.getElementById('shot-mode').title = 'Click to restore the interface';
+    })();
+  </script>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

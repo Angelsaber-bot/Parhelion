@@ -79,12 +79,12 @@ export function createNarrativePanel(interactLabel: () => string) {
   const renderHint = () => {
     renderChoices();
     if (choicePage()) {
-      hint.textContent = bilingual(`↑/↓ 或数字键选择 · [${interactLabel()}] 确认 · Esc 暂不决定`, `↑/↓ or number keys to select · [${interactLabel()}] Confirm · Esc to decide later`);
+      hint.textContent = bilingual(`↑/↓ 或数字键选择 · [${interactLabel()}] 确认 · 退出键 暂不决定`, `↑/↓ or number keys to select · [${interactLabel()}] Confirm · Esc to decide later`);
       return;
     }
     const count = pages.length > 1 ? `${page + 1}/${pages.length} · ` : '';
     hint.textContent = bilingual(
-      `${count}[${interactLabel()}] ${moreText() ? '继续阅读' : page < pages.length - 1 ? '下一页' : '继续'} · Esc 返回菜单`,
+      `${count}[${interactLabel()}] ${moreText() ? '继续阅读' : page < pages.length - 1 ? '下一页' : '继续'} · 退出键 返回菜单`,
       `${count}[${interactLabel()}] ${moreText() ? 'Read on' : page < pages.length - 1 ? 'Next page' : 'Continue'} · Esc for menu`,
     );
   };

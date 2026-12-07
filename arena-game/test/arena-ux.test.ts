@@ -1,3 +1,4 @@
+import { playerName } from '../src/ui/playerName.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Controls } from '../src/player/controls.ts';
 import { ResultsBoard, syncResultsBoardLayers } from '../src/ui/resultsBoard.ts';
@@ -73,9 +74,20 @@ it('S toggles only ended results, ignores edits/repeats/modifiers, and resets af
 });
 it('plain weapon names localize without changing stable IDs, stats or skin catalog', () => {
   const before = structuredClone(WEAPONS);
-  expect(WEAPONS.map((w) => displayWeaponName(w.id))).toEqual(['突击步枪 AR','霰弹枪','精确射手步枪 DMR','冲锋枪 SMG','狙击步枪','单手剑','长枪','战锤']);
+  expect(WEAPONS.map((w) => displayWeaponName(w.id))).toEqual(['突击步枪','霰弹枪','精确射手步枪','冲锋枪','狙击步枪','单手剑','长枪','战锤']);
   setLanguage('en'); expect(WEAPONS.map((w) => displayWeaponName(w.id))).toEqual(['Assault Rifle AR','Shotgun','Marksman Rifle DMR','Submachine Gun SMG','Sniper Rifle','Sword','Spear','War Hammer']);
   expect(displayWeaponName('unknown')).toBe('Unknown weapon'); expect(WEAPONS).toEqual(before);
+});
+
+it('localizes only authored target and bot names including while switching languages', () => {
+  const human = { id: 'you', name: 'Bot 7', bot: false };
+  const bot = { id: 'bot-7', name: 'Bot 7', bot: true };
+  const target = { id: 'dummy-static-20', name: '20m static', bot: true };
+  const moving = { id: 'dummy-lamp_yard', name: 'Moving target', bot: true };
+  setLanguage('zh');
+  expect([human, bot, target, moving].map(playerName)).toEqual(['Bot 7', '人机 7', '20 米固定靶', '横移靶']);
+  setLanguage('en');
+  expect([human, bot, target, moving].map(playerName)).toEqual(['Bot 7', 'Bot 7', '20m static', 'Moving target']);
 });
 
 it('Arena startup requests the selected battlefield again after practice and leaves lobby selection intact after a private match', () => {

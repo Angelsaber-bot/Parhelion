@@ -125,16 +125,25 @@ await check('Arena ended S scoreboard and two fresh rematches never retain prior
 });
 await check('Arena language changes live menus and weapon categories without changing player name', async (page) => {
   await page.goto(arena + '?low');
+  const lang = page.locator('#lobby-language select');
+  await lang.selectOption('en');
+  await page.click('[data-mode="range"]');
+  assert.doesNotMatch(await page.locator('#maps').innerText(), /\p{Script=Han}/u);
+  await page.click('#range-confirm');
+  assert.doesNotMatch(await page.locator('#chars').innerText(), /\p{Script=Han}/u);
+  await page.click('#hero-confirm');
   await page.fill('#name', '准备玩家');
-  await page.selectOption('body > .parhelion-language select', 'en');
-  assert.match(await page.textContent('#loadout'), /Assault Rifle AR/);
-  assert.equal(await page.inputValue('#name'), '准备玩家');
+  assert.match(await page.locator('#loadout').innerText(), /Assault Rifle AR/);
+  assert.doesNotMatch(await page.locator('#weapon-choices').innerText(), /\p{Script=Han}/u);
   await page.click('#settings-lobby');
   assert.match(await page.textContent('#arena-settings h2'), /Controls/);
   await page.selectOption('#arena-settings .parhelion-language select', 'zh');
   assert.match(await page.textContent('#arena-settings h2'), /操作设置/);
   await page.click('#arena-settings [data-close]');
-  assert.match(await page.textContent('#loadout'), /突击步枪 AR/);
+  assert.equal(await page.inputValue('#name'), '准备玩家');
+  assert.equal(await page.locator('#loadout [data-slot="0"] strong').textContent(), '突击步枪');
+  assert.doesNotMatch(await page.locator('#weapon-choices').innerText(), /[A-Za-z]{2,}/);
+  assert.match(await page.locator('#play').innerText(), /开始练习/);
 });
 await check('Arena missing model keeps procedural fallback and remains playable', async (page) => {
   await page.route('**/*01_Dawn_AR*.glb', (route) => route.fulfill({ status: 503, body: 'unavailable' }));

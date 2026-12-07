@@ -12,12 +12,12 @@ export function arenaMatchBriefing({ layout, team, mode, bots }: MatchBriefingOp
   const seats = bilingual(`西·青 ${capacity.A} 人 / 东·橙 ${capacity.B} 人`, `West/Cyan ${capacity.A} / East/Orange ${capacity.B}`);
   const selected = team === 'auto' ? bilingual('自动分队', 'automatic team') : team === 'A' ? bilingual('西·青', 'West/Cyan') : bilingual('东·橙', 'East/Orange');
   const teams = mode === 'offline'
-    ? bilingual(`${seats}。你加入${selected}，其余位置由 Bot 补齐。`, `${seats}. You join ${selected}; Bots fill the other seats.`)
+    ? bilingual(`${seats}。你加入${selected}，其余位置由人机补齐。`, `${seats}. You join ${selected}; Bots fill the other seats.`)
     : bilingual(`${seats}。偏好：${selected}；所选队伍满员时可能分到另一队。`, `${seats}. Preference: ${selected}; a full team may place you on the other side.`);
   const connection = mode === 'offline'
     ? bilingual('无需对战服务器。Esc 暂停整场单机对局，继续后才恢复。', 'No match server needed. Esc pauses the entire offline match until you resume.')
     : bilingual(
-      `好友房使用房主选定的地图、人数和补位设置。快速匹配会寻找设置相同的玩家。${bots ? '空位由 Bot 补齐。' : '关闭 Bot 时，两队各有一人即可开局。'}按 Esc 打开菜单，对局仍继续。`,
+      `好友房使用房主选定的地图、人数和补位设置。快速匹配会寻找设置相同的玩家。${bots ? '空位由人机补齐。' : '关闭人机补位时，两队各有一人即可开局。'}按 Esc 打开菜单，对局仍继续。`,
       `Private rooms use the host’s map, team size and Bot settings. Quick match finds players with matching settings. ${bots ? 'Bots fill empty seats.' : 'No Bots means play starts when both teams have someone.'} Esc opens the menu while the match continues.`,
     );
   return { rules, teams, connection };

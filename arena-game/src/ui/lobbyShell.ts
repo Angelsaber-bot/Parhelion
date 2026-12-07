@@ -1,6 +1,6 @@
 import {mountTrainingStatus} from './trainingStatus.ts';
 import {heroIcon} from './heroIcon.ts';
-import {bilingual} from '../../../shared-client/i18n.ts';
+import {bilingual,localizedName} from '../../../shared-client/i18n.ts';
 import {CHARACTERS,ABILITIES,type Loadout} from '../../shared/content.ts';
 import {displayWeaponName} from './loadout.ts';
 export type LobbyPane='mode'|'battlefield'|'heroes'|'equipment';
@@ -59,9 +59,9 @@ export function mountMultiplayerLobby() {
   };
 }
 export function heroShell(char:number,loadout:Loadout){
-  const hero=CHARACTERS[char],ability=ABILITIES[hero.ability],name=bilingual(hero.name.split(' · ')[0],hero.name.split(' · ')[1]??hero.name),color=`#${hero.color.toString(16).padStart(6,'0')}`;
+  const hero=CHARACTERS[char],ability=ABILITIES[hero.ability],name=localizedName(hero.name),color=`#${hero.color.toString(16).padStart(6,'0')}`;
   $('pane-heroes').style.setProperty('--hero-accent',color);$('deployment-hero').style.setProperty('--hero-accent',color);
-  $('hero-name').textContent=name;$('hero-role').textContent=bilingual(...roles[char]);$('hero-fundamentals').textContent=bilingual(`${hero.hp} 生命 · ${hero.speed} m/s · ${ability.cooldown/60}s 技能冷却`,`${hero.hp} HP · ${hero.speed} m/s · ${ability.cooldown/60}s cooldown`);
+  $('hero-name').textContent=name;$('hero-role').textContent=bilingual(...roles[char]);$('hero-fundamentals').textContent=bilingual(`${hero.hp} 生命 · ${hero.speed} 米／秒 · ${ability.cooldown/60} 秒技能冷却`,`${hero.hp} HP · ${hero.speed} m/s · ${ability.cooldown/60}s cooldown`);
   $('context-hero').textContent=name; ($('context-avatar') as HTMLImageElement).src='./avatars/'+hero.id+'.webp';
   $('deploy-name').textContent=name;$('deploy-ability').textContent=bilingual(ability.name,ability.en);$('deployment-hero').querySelector('.deploy-glyph')!.innerHTML=heroIcon(char);
   $('deploy-loadout').textContent=loadout.map(id=>displayWeaponName(id)).join(' / ');

@@ -1,3 +1,4 @@
+import { playerName } from '../ui/playerName.ts';
 import { CameraRenderBudget } from './cameraRenderBudget.ts';
 import {PLAYABLE_HERO_INDICES,abilityAllowsGunplay} from '../../shared/content.ts';
 import type {HeroEvent} from '../../shared/heroState.ts';
@@ -517,7 +518,7 @@ export class ArenaScene {
     a.aim.rotation.x = p.meleeWindup > 0 ? p.meleePitch : pitch;
     const reload = p.alive ? reloadProgress(p.reload, WEAPONS[p.weapon].reload) : null;
     a.animate(pos, now - this.lastAnim, p.crouched, p.meleeWindup, p.grounded, facing, reload, p.ammo[p.weapon] === 0);
-    a.setHp(p.hp / CHARACTERS[p.char].hp, p.name);
+    a.setHp(p.hp / CHARACTERS[p.char].hp, playerName(p));
   }
 
   meleeStrike(id: string) { this.avatars.get(id)?.strike(); }

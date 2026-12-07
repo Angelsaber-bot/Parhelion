@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { LANGUAGE_KEY, MESSAGES, bilingual, getLanguage, localizeText, onLanguageChange, readLanguage, setLanguage, t } from '../../shared-client/i18n';
+import { LANGUAGE_KEY, MESSAGES, bilingual, createLanguageToggle, getLanguage, localizedChinese, localizedName, localizeText, onLanguageChange, readLanguage, setLanguage, t } from '../../shared-client/i18n';
 import { TEXT_PAIRS } from '../../shared-client/locales';
 import { ACTIONS, bindingLabel, SettingsStore } from '../../shared-client/settings';
 
@@ -38,13 +38,15 @@ test('typed dictionary has paired entries, interpolation never leaks raw keys, a
   assert.equal(bilingual('胜利', 'Victory'), 'Victory');
   setLanguage('zh'); assert.equal(localizeText('幻日谷'), '幻日谷'); assert.equal(bilingual('胜利', 'Victory'), '胜利');
 });
-test('all current World region names, quests, markers and discovery notes have English coverage', () => {
-  setLanguage('en');
+test('World region names, quests, markers and discovery notes have both languages', () => {
   for (const region of ['alpha', 'britain', 'blacksail', 'winter', 'kyoto']) {
     const layout = JSON.parse(readFileSync(new URL(`../public/assets/world_${region}.layout.json`, import.meta.url), 'utf8'));
     const texts = [layout.world.name, layout.objective.name, ...layout.objective.steps.map((s: { text: string }) => s.text),
       ...layout.areas.map((a: { name: string }) => a.name), ...layout.markers.flatMap((m: { label: string; note?: string }) => [m.label, m.note].filter(Boolean))];
+    setLanguage('en');
     for (const source of texts) assert.doesNotMatch(localizeText(source), chinese, `${region}: ${source}`);
+    setLanguage('zh');
+    for (const source of texts) assert.doesNotMatch(localizeText(source), /[A-Za-z]{2,}/, `${region}: ${source}`);
   }
 });
 for (const [page, path] of Object.entries({ Arena: '../../arena-game/index.html', World: '../index.html', Home: '../../site/web/index.html' })) {
@@ -86,7 +88,40 @@ test('all input actions and binding labels translate without changing stored inp
   for (const code of ['', 'Space', 'ShiftLeft', 'ShiftRight', 'Mouse0', 'Mouse2', 'WheelUp']) assert.doesNotMatch(bindingLabel(code), chinese);
   const store = new SettingsStore('world'); const before = JSON.stringify(store.value);
   assert.match(store.label('sprint'), /Left Shift.*Right Shift/);
-  setLanguage('zh'); assert.match(store.label('sprint'), /左 Shift.*右 Shift/); assert.equal(JSON.stringify(store.value), before);
+  setLanguage('zh'); assert.match(store.label('sprint'), /左上档键.*右上档键/); assert.equal(JSON.stringify(store.value), before);
+});
+
+test('authored names select one translation and leave network addresses intact', () => {
+  const pairs = [
+    ['阿尔托莉雅 · Artoria', '阿尔托莉雅', 'Artoria'],
+    ['Fault Hammer · 断层', '断层', 'Fault Hammer'],
+    ['ASTER 研究站', '极光研究站', 'ASTER Research Station'],
+    ['HOMEWARD 归灯回街', '归灯回街', 'HOMEWARD Circuit'],
+  ];
+  for (const [source, zh, en] of pairs) {
+    setLanguage('zh'); assert.equal(localizedName(source), zh);
+    setLanguage('en'); assert.equal(localizedName(source), en);
+  }
+  assert.equal(localizedChinese('Saber 职阶'), '剑士职阶');
+  assert.equal(localizedChinese('Saber 加入了队伍'), '阿尔托莉雅 加入了队伍');
+  assert.equal(localizedChinese('访问 https://parheliongame.xyz/world/'), '访问 https://parheliongame.xyz/world/');
+});
+
+test('language selector options and accessible name follow the selected language', () => {
+  const dom = new JSDOM('<body></body>');
+  const previous = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    setLanguage('en');
+    const label = createLanguageToggle(dom.window.document.body);
+    const select = label.querySelector('select')!;
+    assert.deepEqual([...select.options].map(option => option.textContent), ['Chinese', 'English']);
+    assert.equal(select.getAttribute('aria-label'), 'Language');
+    select.value = 'zh'; select.dispatchEvent(new dom.window.Event('change'));
+    assert.deepEqual([...select.options].map(option => option.textContent), ['中文', '英语']);
+    assert.equal(select.getAttribute('aria-label'), '语言');
+    assert.equal(select.value, 'zh');
+  } finally { globalThis.document = previous; dom.window.close(); }
 });
 
 test('explicit DOM localization restores source text and never rewrites usernames or input values', async () => {
@@ -130,7 +165,7 @@ test('legacy control migrations, recovery notices and English-source catalog lab
     }
   }
   assert.equal(localizeText('Lumen AR'), 'Assault Rifle AR');
-  setLanguage('zh'); assert.equal(localizeText('Dawn'), '曙光'); assert.equal(localizeText('Lumen AR'), '突击步枪 AR');
+  setLanguage('zh'); assert.equal(localizeText('Dawn'), '曙光'); assert.equal(localizeText('Lumen AR'), '突击步枪');
   setLanguage('en'); assert.equal(localizeText('Dawn'), 'Dawn');
 });
 

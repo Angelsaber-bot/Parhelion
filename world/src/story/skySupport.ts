@@ -11,7 +11,7 @@ interface Support {
 }
 
 export const SKY_SUPPORT = {
-  saber: { title: ['Saber · 定点遮护', 'Saber · Hold cover'], line: ['Saber 守住光圈，留在圈内可挡下一次命中。', 'Saber covers the circle. Stay within it to block the next hit.'], unlock: 'saber_contract', effect: 'cover', seconds: 7, color: 0x9bbfff },
+  saber: { title: ['阿尔托莉雅 · 定点遮护', 'Saber · Hold cover'], line: ['阿尔托莉雅守住光圈，留在圈内可挡下一次命中。', 'Saber covers the circle. Stay within it to block the next hit.'], unlock: 'saber_contract', effect: 'cover', seconds: 7, color: 0x9bbfff },
   blackbeard: { title: ['黑胡子 · 炮击牵制', 'Blackbeard · Suppressing fire'], line: ['黑胡子的炮火压住执行器，趁这段时间换位置。', 'Blackbeard pins the rig with cannon fire. Move while it is held.'], unlock: 'blackbeard_contract', effect: 'delay', seconds: 1.7, color: 0xe7a165 },
   napoleon: { title: ['拿破仑 · 掩护转移', 'Napoleon · Cover the move'], line: ['拿破仑掩护撤线，攻击预警延长。离开锁定方向。', 'Napoleon covers the withdrawal. The warning lasts longer. Leave the locked line.'], unlock: 'napoleon_contract', effect: 'delay', seconds: 2.3, color: 0xdfae75 },
   musashi: { title: ['武藏 · 接续破绽', 'Musashi · Exploit the opening'], line: ['武藏牵制露出的机构。保持射线，把握延长的破绽。', 'Musashi pins the exposed mechanism. Keep your firing angle through the longer opening.'], unlock: 'musashi_contract', effect: 'opening', seconds: 2.1, color: 0xdf9789 },

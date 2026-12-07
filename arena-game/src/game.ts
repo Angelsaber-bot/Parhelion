@@ -271,7 +271,6 @@ export class Game {
     }
     this.rangeStats?.event(e, myId, performance.now() / 1000);
     this.lesson?.event(e);
-    const name = (id: string) => this.names.get(id)?.name ?? id;
     switch (e.t) {
       case 'ability':
         this.scene.heroEvent(e,this.latest?.tick??0,this.latest?.players.find(p=>p.id===e.id)?.yaw??0);
@@ -372,9 +371,9 @@ export class Game {
       }
       case 'kill': {
         const k = this.names.get(e.killer), v = this.names.get(e.victim);
-        this.hud.kill(name(e.killer), name(e.victim), e.w, e.head, k?.team ?? 'A', v?.team ?? 'B');
+        this.hud.kill(k ?? e.killer, v ?? e.victim, e.w, e.head, k?.team ?? 'A', v?.team ?? 'B');
         if (e.killer === myId && e.victim !== myId) { this.hud.hit(e.head, true); sfx.kill(e.head); this.hud.killPop(e.head, ++this.streak); }
-        if (e.victim === myId && (e.victimLife === undefined || this.me?.lifeId === e.victimLife)) { this.hud.deathBy(name(e.killer)); this.streak = 0; }
+        if (e.victim === myId && (e.victimLife === undefined || this.me?.lifeId === e.victimLife)) { this.hud.deathBy(k ?? e.killer); this.streak = 0; }
         // The killer's finish signs the kill with its own emblem where the victim fell.
         const victim = this.latest?.players.find((p) => p.id === e.victim), finish = WEAPONS[e.w]?.skins[k?.skins[e.w] ?? 0]?.id;
         if (victim && e.victim !== myId && (e.victimLife === undefined || victim.lifeId === e.victimLife)) this.scene.killFinisher([victim.x, victim.y, victim.z], finish);
@@ -648,7 +647,7 @@ export class Game {
         }
         const skin = WEAPONS[me.weapon]?.skins[this.names.get(this.session.id)?.skins[me.weapon] ?? 0];
         this.hud.scope({ open: (aim - .7) / .3, kind: me.weapon === 4 ? 'sniper' : 'dmr', accent: skin?.accent ?? 0xff4a3a, range: Number.isFinite(range) ? range : null,
-          zoom: Math.tan(78 * Math.PI / 360) / Math.tan((AIM_FOV[me.weapon] ?? 78) * Math.PI / 360), label: me.weapon === 4 ? 'LONGNIGHT · MIL-DOT' : 'HALO · BDC', theme: skin?.id, time: performance.now() / 1000 });
+          zoom: Math.tan(78 * Math.PI / 360) / Math.tan((AIM_FOV[me.weapon] ?? 78) * Math.PI / 360), label: me.weapon === 4 ? bilingual('长夜 · 密位分划', 'LONGNIGHT · MIL-DOT') : bilingual('光环 · 弹道分划', 'HALO · BDC'), theme: skin?.id, time: performance.now() / 1000 });
       } else this.hud.scope(null);
       const eye = me.alive ? playerEye(this.map, me) : 0.5; // drop the camera when dead
       if(me.alive&&me.grounded&&this.controls.locked){this.stepDistance+=Math.hypot(me.vx,me.vz)*dt;if(this.stepDistance>1.6){this.stepDistance=0;sfx.footstep(tacticalArea(this.map,me.x,me.z)?.surface??'stone',me.crouched);}}else this.stepDistance=0;
@@ -716,7 +715,7 @@ export class Game {
   private networkLabel(detailed: boolean) {
     if (!this.session.online) return '';
     const transport = this.session.transport;
-    const route = transport === 'peer-host' ? bilingual('P2P 房主', 'P2P host')
+    const route = transport === 'peer-host' ? bilingual('直连房主', 'P2P host')
       : transport === 'peer' ? bilingual('好友直连', 'Direct')
       : transport === 'peer-relay' ? bilingual('好友房中继', 'Private relay')
       : bilingual('服务器', 'Server');
@@ -724,7 +723,7 @@ export class Game {
     const latency = transport === 'peer-host' ? route : route + ' · ' + (this.roomRttMs === null ||
       this.roomRttRoute !== transport || performance.now() - this.roomRttAt > 4_000
       ? bilingual('测量延迟中…', 'Measuring ping…')
-      : bilingual(`延迟 ${Math.round(this.roomRttMs)} ms`, `Ping ${Math.round(this.roomRttMs)} ms`));
+      : bilingual(`延迟 ${Math.round(this.roomRttMs)} 毫秒`, `Ping ${Math.round(this.roomRttMs)} ms`));
     if (!detailed) return latency;
     const code = this.session.peerRoomCode ?? this.session.roomCode;
     const room = code ? bilingual(`房间 ${code} · `, `Room ${code} · `) : '';
@@ -732,7 +731,7 @@ export class Game {
     const gap = Math.round(this.interpolation.arrivalGapMs);
     const depth = this.inputPacer.depth ?? '—';
     return room + latency + '\n' + bilingual(
-      `输入确认 ${ack} ms · 输入队列 ${depth} · 快照间隔 ${gap} ms`,
+      `输入确认 ${ack} 毫秒 · 输入队列 ${depth} · 快照间隔 ${gap} 毫秒`,
       `Input ACK ${ack} ms · Queued inputs ${depth} · Snapshot gap ${gap} ms`,
     );
   }

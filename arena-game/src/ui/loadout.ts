@@ -50,8 +50,8 @@ export class LoadoutStore {
 /** Display labels are deliberately separate from stable weapon/protocol IDs and skin names. */
 export function displayWeaponName(id: string): string {
   const names: Record<string, [string, string]> = {
-    lumen: ['突击步枪 AR', 'Assault Rifle AR'], corona: ['霰弹枪', 'Shotgun'], halo: ['精确射手步枪 DMR', 'Marksman Rifle DMR'],
-    firefly: ['冲锋枪 SMG', 'Submachine Gun SMG'], longnight: ['狙击步枪', 'Sniper Rifle'],
+    lumen: ['突击步枪', 'Assault Rifle AR'], corona: ['霰弹枪', 'Shotgun'], halo: ['精确射手步枪', 'Marksman Rifle DMR'],
+    firefly: ['冲锋枪', 'Submachine Gun SMG'], longnight: ['狙击步枪', 'Sniper Rifle'],
     blade: ['单手剑', 'Sword'], polearm: ['长枪', 'Spear'], hammer: ['战锤', 'War Hammer'],
   };
   const name = names[id];
@@ -130,7 +130,7 @@ export function weaponHud(state: {
     ammo: melee ? localizeText(windup > 0 ? '蓄势' : cooldown > 0 ? '恢复' : '就绪') : state.reload > 0 ? localizeText('装填中') : String(state.ammo[state.weapon]),
     detail: melee ? (windup > 0 ? bilingual(`${windup.toFixed(1)}s · 攻击已起手`, `${windup.toFixed(1)}s · Windup`) : cooldown > 0 ? `${cooldown.toFixed(1)}s` : bilingual(`${w.range}m · 近战`, `${w.range}m · Melee`)) : gunDetail,
     name: displayWeaponName(w.id),
-    scope: w.id === 'longnight' ? bilingual('狙击镜', 'SNIPER SCOPE') : 'DMR',
+    scope: w.id === 'longnight' ? bilingual('狙击镜', 'SNIPER SCOPE') : bilingual('精确射手瞄镜', 'DMR'),
     slots: state.loadout.map((id, slot) => ({ name: displayWeaponName(id), active: slot === state.weaponSlot })),
   };
 }

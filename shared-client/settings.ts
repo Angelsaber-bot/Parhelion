@@ -156,13 +156,12 @@ export class SettingsStore {
 
 export function createSettingsPanel(store: SettingsStore, hooks: { onOpen(): void; onClose(): void }) {
   const dialog = document.createElement('dialog'); dialog.className = 'input-settings'; dialog.id = `${store.mode}-settings`;
-  dialog.setAttribute('aria-label', `${store.mode === 'arena' ? 'Arena' : 'World'} ${localizeText('操作设置')}`);
-  dialog.innerHTML = `<header><div><small>PARHELION / CONTROLS</small><h2>操作设置</h2></div><button type="button" data-close>关闭 ✕</button></header>
-    <p class="settings-note">设置只影响当前浏览器的本模式。主按键／副按键任意一个按住即生效，并非组合快捷键；Esc 始终用于取消／关闭。</p>
+  dialog.innerHTML = `<header><div><h2 id="${store.mode}-control-settings-title">操作设置</h2></div><button type="button" data-close>关闭 ✕</button></header>
     <p class="settings-note" data-migration></p>
     <div class="settings-sliders"><label>普通灵敏度 <output data-normal-value></output><input data-normal type="range" min="0.1" max="4" step="0.05" /></label><label>开镜灵敏度 <output data-ads-value></output><input data-ads type="range" min="0.1" max="2" step="0.05" /></label><label class="settings-check"><input data-invert type="checkbox" /> 反转垂直视角</label></div>
     <div class="settings-bindings">${ACTIONS[store.mode].map((a) => `<div><span>${a.label}</span><div class="binding-pair"><button type="button" data-bind="${a.id}" data-slot="primary" aria-label="${a.label}主按键"></button><button type="button" data-bind="${a.id}" data-slot="secondary" aria-label="${a.label}副按键"></button><button type="button" data-clear="${a.id}" aria-label="移除${a.label}副按键">×</button></div></div>`).join('')}</div>
     <p data-status role="status" aria-live="polite"></p><div class="settings-actions"><button type="button" data-cancel hidden>取消改键</button><button type="button" data-swap hidden>交换这两个动作的按键</button><button type="button" data-reset>恢复默认设置</button></div>`;
+  dialog.setAttribute('aria-labelledby', `${store.mode}-control-settings-title`);
   document.body.append(dialog);
   createLanguageToggle(dialog.querySelector('header')!);
   localizeDom(dialog);

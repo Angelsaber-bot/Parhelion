@@ -1,3 +1,4 @@
+import { bilingual } from '../../../shared-client/i18n.ts';
 /** Scope picture drawn over the real zoomed camera: a lens in a dark tube with edge vignette,
  * colour fringing, glare and a little dirt; a per-weapon reticle whose illuminated element takes
  * the finish's accent colour; and range/zoom readouts. Purely visual: it never moves the aim. */
@@ -114,7 +115,7 @@ export class ScopeOverlay {
     const pill = Math.min(92, R * .42);
     for (const x of [cx - R * .52, cx + R * .52 - pill]) { g.beginPath(); g.roundRect?.(x, base - 13, pill, 26, 8); g.fill(); }
     g.fillStyle = 'rgba(220,245,240,.95)'; g.textAlign = 'right';
-    g.fillText(f.range === null ? '--- m' : `${Math.round(f.range)} m`, cx + R * .52 - 12, base);
+    g.fillText(`${f.range === null ? '—' : Math.round(f.range)} ${bilingual('米', 'm')}`, cx + R * .52 - 12, base);
     g.textAlign = 'left'; g.fillText(`${f.zoom.toFixed(1)}×`, cx - R * .52 + 12, base);
     g.textAlign = 'center'; g.font = '600 10px ui-monospace, monospace'; g.fillStyle = 'rgba(210,235,230,.55)'; g.fillText(f.label, cx, cy + R * .9);
     // Scope-in: a dark tunnel that clears as the optic settles.

@@ -111,7 +111,7 @@ export function drawExplorationIcons(ctx: CanvasRenderingContext2D, done: Readon
     ctx.fillStyle = '#233b40'; ctx.fill();
     ctx.strokeStyle = '#e9cb88'; ctx.lineWidth = 1.5*unit; ctx.stroke();
     ctx.fillStyle = '#fff0c9'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `bold ${10*unit}px system-ui,sans-serif`; ctx.fillText('A', x, y);
+    ctx.font = `bold ${10*unit}px system-ui,sans-serif`; ctx.fillText(bilingual('武','A'), x, y);
   }
   if (board) drawCommissions(ctx, board, done, project, unit, width);
   // legend: exploration percentage per region, bottom-left
@@ -128,7 +128,7 @@ export function drawExplorationIcons(ctx: CanvasRenderingContext2D, done: Readon
   });
   if (stations.length) {
     ctx.fillStyle = '#e9cb88';
-    ctx.fillText(bilingual('Ⓐ 演武台', 'Ⓐ Arena station'), bx + pad, by + boxH - pad - line*.5);
+    ctx.fillText(bilingual('武 · 演武台', 'Ⓐ Arena station'), bx + pad, by + boxH - pad - line*.5);
   }
   ctx.restore();
 }

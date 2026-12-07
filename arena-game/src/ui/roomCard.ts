@@ -1,4 +1,5 @@
-import { bilingual, getLanguage } from '../../../shared-client/i18n.ts';
+import { playerName } from './playerName.ts';
+import { bilingual, getLanguage, localizedName } from '../../../shared-client/i18n.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, TEAM_CAPACITY } from '../../shared/content.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 import { arenaShareOrigin, normalizePeerCode, validPeerInvite } from '../../shared/peerInvite.ts';
@@ -78,7 +79,7 @@ export function mountRoomCard() {
     } else {
       avatar.textContent = [...player.name.trim()][0] || '•';
     }
-    name.textContent = player.name;
+    name.textContent = playerName(player);
     if (self) {
       const badge = document.createElement('span');
       badge.className = 'room-self';
@@ -86,8 +87,7 @@ export function mountRoomCard() {
       identity.append(badge);
     }
     const details = document.createElement('small');
-    const heroName = hero?.name.split(' · ');
-    details.textContent = [heroName && bilingual(heroName[0], heroName[1] ?? heroName[0]), player.bot && 'Bot'].filter(Boolean).join(' · ');
+    details.textContent = hero ? localizedName(hero.name) : '';
     if (details.textContent) identity.append(details);
     return seat;
   }

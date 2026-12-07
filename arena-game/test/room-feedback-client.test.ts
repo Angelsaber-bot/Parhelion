@@ -93,12 +93,12 @@ it('shows the reported number of queued inputs on the HUD, keeping unavailable d
     expect(label()).toMatch(/测量延迟中|Measuring ping/);
     session.onRoomRtt!(35.7);
     const compact = game['networkLabel'](false);
-    expect(compact).toMatch(/(?:延迟|Ping) 36 ms/);
+    expect(compact).toMatch(/延迟 36 毫秒|Ping 36 ms/);
     expect(compact).not.toMatch(/输入队列|Queued inputs/);
     Object.assign(session, { transport: 'peer-relay' });
     expect(game['networkLabel'](false)).toMatch(/测量延迟中|Measuring ping/);
     Object.assign(session, { transport: 'peer-host' });
-    expect(game['networkLabel'](false)).toMatch(/^P2P (?:房主|host)$/);
+    expect(game['networkLabel'](false)).toMatch(/^(?:直连房主|P2P host)$/);
     Object.assign(session, { online: false });
     expect(game['networkLabel'](true)).toBe('');
   } finally { game.stop(); }

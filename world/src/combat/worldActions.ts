@@ -74,7 +74,7 @@ export class WorldActions {
      const servant=COMPANIONS.find(value=>value.id===c.identity)!;
      const range=Math.max(...this.skills.definition(slot).pulses.map(pulse=>pulse.range));
      this.options.toast(c.identity==='saber'
-       ? bilingual('Saber 尚未锁定可命中的敌人：瞄准同层、无遮挡且距她18米内的敌人。能量未消耗。','Saber has no reachable target. Aim at an unobstructed enemy on her level within 18m of her. Energy was not spent.')
+       ? bilingual('阿尔托莉雅尚未锁定可命中的敌人：瞄准同层、无遮挡且距她18米内的敌人。能量未消耗。','Saber has no reachable target. Aim at an unobstructed enemy on her level within 18m of her. Energy was not spent.')
        : bilingual(`${servant.name} 尚未锁定可命中的敌人：瞄准同层、无遮挡且距从者${range}米内的敌人。能量未消耗。`,`${servant.nameEn} has no reachable target. Aim at an unobstructed enemy on the same level within ${range}m of the companion. Energy was not spent.`));return true;
    }
    const direction=aim.direction;

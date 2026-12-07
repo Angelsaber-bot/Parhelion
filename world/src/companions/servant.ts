@@ -117,11 +117,11 @@ export class ContractServant {
   }
   get animation() { return this.current?.getClip().name ?? null; }
   get status() {
-    const prefix = this.options.contract.recruited ? bilingual('Saber 已缔约', 'Saber contracted') : bilingual('第一契约 · 圣剑湖等待', 'First contract · Waiting at Sword Lake');
+    const prefix = this.options.contract.recruited ? bilingual('阿尔托莉雅已缔约', 'Saber contracted') : bilingual('第一契约 · 圣剑湖等待', 'First contract · Waiting at Sword Lake');
     if (this.state === 'failed') return `${prefix} · ${bilingual('外观加载失败，可重试', 'Outfit unavailable; retry')}${this.activeOutfit ? ` (${outfitLabel(this.activeOutfit)})` : ''}`;
     if (this.state === 'loading') return `${prefix} · ${bilingual('正在加载外观', 'Loading outfit')}`;
     if (!this.options.contract.recruited) return prefix;
-    return `${bilingual('Saber', 'Saber')} · ${this.options.contract.summoned ? bilingual('同行中', 'Following') : this.residence ? bilingual('在归乡公馆休息', 'Resting at Homeward House') : bilingual('已收回', 'Recalled')} · ${outfitLabel(this.activeOutfit ?? this.appearance.outfit)}`;
+    return `${bilingual('阿尔托莉雅', 'Saber')} · ${this.options.contract.summoned ? bilingual('同行中', 'Following') : this.residence ? bilingual('在归乡公馆休息', 'Resting at Homeward House') : bilingual('已收回', 'Recalled')} · ${outfitLabel(this.activeOutfit ?? this.appearance.outfit)}`;
   }
   selectOutfit(value: unknown) {
     if (this.disposed || !this.appearance.select(value)) return Promise.resolve();

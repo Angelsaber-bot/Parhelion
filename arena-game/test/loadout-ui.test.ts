@@ -89,8 +89,8 @@ describe('lobby and combat equipment presentation', () => {
     const state = presentation(['longnight', 'firefly', 'hammer'], 1); state.ammo[3] = 7;
     const view = weaponHud(state, sanitizedSkins([1, -1, 99]));
     expect(view.ammo).toBe('7'); expect(view.detail).toBe('/ 50');
-    expect(view.name).toBe('冲锋枪 SMG'); expect(view.slots.map((s) => s.active)).toEqual([false, true, false]);
-    expect(view.slots.map((s) => s.name)).toEqual(['狙击步枪', '冲锋枪 SMG', '战锤']);
+    expect(view.name).toBe('冲锋枪'); expect(view.slots.map((s) => s.active)).toEqual([false, true, false]);
+    expect(view.slots.map((s) => s.name)).toEqual(['狙击步枪', '冲锋枪', '战锤']);
   });
   it('renders gun reload and the actual scoped weapon name', () => {
     const state = presentation(['longnight', 'halo', 'blade']); state.reload = 60;
@@ -98,7 +98,7 @@ describe('lobby and combat equipment presentation', () => {
     expect(weaponHud(state, []).detail).toBe('1.0s');
     expect(weaponHud(state, []).scope).toContain('狙击镜');
     state.weapon = 2; state.weaponSlot = 1;
-    expect(weaponHud(state, []).scope).toBe('DMR');
+    expect(weaponHud(state, []).scope).toBe('精确射手瞄镜');
   });
   it('shows every melee weapon windup, recovery, and ready state instead of zero ammunition', () => {
     for (const id of MELEE_IDS) {

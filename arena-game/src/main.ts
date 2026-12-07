@@ -6,7 +6,7 @@ import { showWeaponThumbnail } from './ui/weaponThumbnails.ts';
 import { HeroPreview } from './ui/heroPreview.ts';
 import homewardThumb from './assets/maps/homeward.jpg';
 import { arenaMatchBriefing, arenaControlHints, arenaPauseLabel } from './ui/matchBriefing.ts';
-import { bilingual, getLanguage, createLanguageToggle, localizeDom, localizeText, onLanguageChange } from '../../shared-client/i18n.ts';
+import { bilingual, getLanguage, createLanguageToggle, localizeDom, localizedName, localizeText, onLanguageChange } from '../../shared-client/i18n.ts';
 import { ResultsBoard, syncResultsBoardLayers } from './ui/resultsBoard.ts';
 import { mountRoomCard, readRoomInvitation } from './ui/roomCard.ts';
 import { getMap, MAPS, mapIdOf } from '../shared/arenaMap.ts';
@@ -265,7 +265,7 @@ function renderPeerRoom() {
   renderRoomError(!roomError.hidden);
   const play = $('play');
   play.classList.toggle('hidden', mode === 'online');
-  play.querySelector('span')!.textContent = bilingual('开始战斗', 'Start match');
+  play.querySelector('span')!.textContent = mode === 'range' ? bilingual('开始练习', 'Start practice') : bilingual('开始战斗', 'Start match');
   const hallOpen = !$('multiplayer-lobby').hidden;
   const actionContainer = !hallOpen ? deployHome : active ? $('peer-room') : document.querySelector('.room-field')!;
   if (deployAction.parentElement !== actionContainer) {
@@ -317,11 +317,11 @@ let activeSlot = 0;
 let heroPreview:HeroPreview|null=null,heroPreviewFailed=false;
 function renderChars() {
   const focusedHero=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#chars .char')?.dataset.i;
-  let version=document.getElementById('arena-version');if(!version){version=document.createElement('small');version.id='arena-version';$('chars').before(version);}version.textContent=`ARENA v${RULES_VERSION} / FRONTLINE UI`;
-  $('chars').innerHTML = PLAYABLE_HERO_INDICES.map(i => { const c=CHARACTERS[i]; const a=ABILITIES[c.ability]; return `<button class="char ${i === char ? 'on' : ''}" data-i="${i}" style="--c:#${c.color.toString(16)}" aria-pressed="${i===char}"><strong class="hero-glyph">${heroIcon(i)}<img src="./avatars/${c.id}.webp" alt="" /></strong><b>${bilingual(c.name.split(' · ')[0],c.name.split(' · ')[1]??c.name)}</b><span>${bilingual(a.name,a.en)} · ${a.cooldown/60}s</span><small>${bilingual(`HP ${c.hp} · 速度 ${c.speed}`,`HP ${c.hp} · Speed ${c.speed}`)}</small></button>`; }).join('');
+  let version=document.getElementById('arena-version');if(!version){version=document.createElement('small');version.id='arena-version';$('chars').before(version);}version.textContent=bilingual(`竞技场第 ${RULES_VERSION} 版`, `Arena v${RULES_VERSION}`);
+  $('chars').innerHTML = PLAYABLE_HERO_INDICES.map(i => { const c=CHARACTERS[i]; const a=ABILITIES[c.ability]; return `<button class="char ${i === char ? 'on' : ''}" data-i="${i}" style="--c:#${c.color.toString(16)}" aria-pressed="${i===char}"><strong class="hero-glyph">${heroIcon(i)}<img src="./avatars/${c.id}.webp" alt="" /></strong><b>${localizedName(c.name)}</b><span>${bilingual(a.name,a.en)} · ${bilingual(`${a.cooldown/60} 秒`,`${a.cooldown/60}s`)}</span><small>${bilingual(`生命 ${c.hp} · 速度 ${c.speed}`,`HP ${c.hp} · Speed ${c.speed}`)}</small></button>`; }).join('');
   let detail=document.getElementById('hero-detail');if(!detail){detail=document.createElement('div');detail.id='hero-detail';$('chars').after(detail);}
   const selected=ABILITIES[CHARACTERS[char].ability];
-  detail.innerHTML=`<div class="ability-heading"><kbd>${settings.label('shield')}</kbd><div><small>${bilingual('专属技能','SIGNATURE ABILITY')}</small><h3>${bilingual(selected.name,selected.en)}</h3></div><span>${selected.cooldown/60}<small>SEC</small></span></div><p data-ability-description="${CHARACTERS[char].ability}">${bilingual(selected.description,selected.english).replace(/\bQ\b/g,settings.label('shield'))}</p><details><summary>${bilingual('施放与枪战规则','Casting & gunplay rules')}</summary><p>${bilingual('炮弹、钩索和燕返沿准星方向发出；定身令落在准星处，并会自动对准准星附近的敌人。除阿尔托莉雅外，施放时可继续射击、开镜、换弹。技能跨死亡冷却，施放结束出生保护。','Cannonball, hook and swallow cut go along your aim; the edict lands where you aim and snaps to an enemy near the crosshair. Except for Artoria, casting keeps fire, aim and reload. Cooldowns survive death; casting ends spawn protection.')}</p></details>`;
+  detail.innerHTML=`<div class="ability-heading"><kbd>${settings.label('shield')}</kbd><div><small>${bilingual('专属技能','SIGNATURE ABILITY')}</small><h3>${bilingual(selected.name,selected.en)}</h3></div><span>${selected.cooldown/60}<small>${bilingual('秒', 'sec')}</small></span></div><p data-ability-description="${CHARACTERS[char].ability}">${bilingual(selected.description,selected.english).replace(/\bQ\b/g,settings.label('shield'))}</p><details><summary>${bilingual('施放与枪战规则','Casting & gunplay rules')}</summary><p>${bilingual('炮弹、钩索和燕返沿准星方向发出；定身令落在准星处，并会自动对准准星附近的敌人。除阿尔托莉雅外，施放时可继续射击、开镜、换弹。技能跨死亡冷却，施放结束出生保护。','Cannonball, hook and swallow cut go along your aim; the edict lands where you aim and snaps to an enemy near the crosshair. Except for Artoria, casting keeps fire, aim and reload. Cooldowns survive death; casting ends spawn protection.')}</p></details>`;
   // The 3D preview needs its own WebGL context; where that cannot be created (a browser out of contexts, a
   // headless test DOM) the lobby still works and simply shows no model.
   if(!heroPreview&&!heroPreviewFailed){try{heroPreview=new HeroPreview($('hero-preview'));}catch(error){heroPreviewFailed=true;console.warn('Hero preview unavailable',error);$('hero-preview').textContent=bilingual('角色预览不可用','Hero preview unavailable');}}
@@ -330,17 +330,20 @@ function renderChars() {
   $('chars').querySelectorAll<HTMLButtonElement>('.char').forEach((b) => b.onclick = () => { char = Number(b.dataset.i); renderChars(); });
   if(focusedHero)$('chars').querySelector<HTMLButtonElement>(`[data-i="${focusedHero}"]`)?.focus({preventScroll:true});
 }
+function mapName(map: (typeof MAPS)[number]): string {
+  return getLanguage() === 'en' && map.englishName ? map.englishName : localizedName(map.name);
+}
 function renderMaps() {
   const focusedMap=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#maps .mapcard')?.dataset.id;
   $('maps').innerHTML = MAPS.map((m) =>
-    `<button class="mapcard ${m.id === mapId ? 'on' : ''}" data-id="${m.id}" aria-pressed="${m.id===mapId}"><img src="${MAP_THUMBS[m.id] ?? ''}" alt="" /><b>${getLanguage()==='en'&&m.englishName?m.englishName:localizeText(m.name)}</b><span>${m.id==='homeward'?bilingual('家园演练','Town exercise'):bilingual(`第 ${m.chapter} 章`, `Chapter ${m.chapter}`)} · ${getLanguage()==='en'&&m.englishBlurb?m.englishBlurb:localizeText(m.blurb)}</span></button>`).join('');
+    `<button class="mapcard ${m.id === mapId ? 'on' : ''}" data-id="${m.id}" aria-pressed="${m.id===mapId}"><img src="${MAP_THUMBS[m.id] ?? ''}" alt="" /><b>${mapName(m)}</b><span>${m.id==='homeward'?bilingual('家园演练','Town exercise'):bilingual(`第 ${m.chapter} 章`, `Chapter ${m.chapter}`)} · ${getLanguage()==='en'&&m.englishBlurb?m.englishBlurb:localizeText(m.blurb)}</span></button>`).join('');
   $('maps').querySelectorAll<HTMLButtonElement>('.mapcard').forEach((b) => b.onclick = () => { pickMap(b.dataset.id!); lobbyShell.show('heroes', true); });
   if(focusedMap)$('maps').querySelector<HTMLButtonElement>(`[data-id="${focusedMap}"]`)?.focus({preventScroll:true});
   const chosenMap=MAPS.find(m=>m.id===mapId)!;
   $<HTMLImageElement>('multiplayer-map').src = MAP_THUMBS[mapId];
-  $('multiplayer-map-name').textContent = getLanguage() === 'en' && chosenMap.englishName ? chosenMap.englishName : localizeText(chosenMap.name);
+  $('multiplayer-map-name').textContent = mapName(chosenMap);
   $('field-count').textContent=bilingual(`${MAPS.length} 个战场`,`${MAPS.length} FIELDS`);
- $('title').textContent = mode==='range' && practiceMap===RANGE_MAP_ID?bilingual('专用靶场','Firing range'):getLanguage()==='en'&&chosenMap.englishName?chosenMap.englishName:localizeText(chosenMap.name);
+ $('title').textContent = mode==='range' && practiceMap===RANGE_MAP_ID?bilingual('专用靶场','Firing range'):mapName(chosenMap);
   $('context-map').textContent = $('title').textContent;
   $<HTMLImageElement>('context-map-art').src = MAP_THUMBS[mapId];
   $('context-map-art').hidden = mode === 'range' && practiceMap === RANGE_MAP_ID;
@@ -383,8 +386,8 @@ function warmLobbyAssets() {
   lobbyAssets = pending;
   void pending.catch(error => {
     if (lobbyAssets !== pending || starting || pageExited) return;
-    const message = String(error?.message ?? error);
-    showError(() => bilingual(`战场资源预加载失败：${localizeText(message)}。点击开始重试。`, `Could not preload match assets: ${message}. Press Start to retry.`));
+    console.warn('Arena asset preload failed', error);
+    showError(() => bilingual('战场资源加载失败，点击开始重试。', 'Match assets could not load. Press Start to retry.'));
   });
 }
 function renderPreloadStatus() {
@@ -412,7 +415,7 @@ function renderWeaponChoices() {
   const list = $('weapon-choices');
   list.innerHTML = card.choices.map(choice => {
     const index = weaponIndex(choice.id), skin = WEAPONS[index].skins[skins[index]];
-    return `<button class="weapon-choice" data-weapon="${choice.id}" aria-pressed="${choice.id === card.id}" ${choice.disabled ? 'disabled' : ''}><img alt=""><b>${choice.name}</b><small>${localizeText(skin.name)}</small></button>`;
+    return `<button class="weapon-choice" data-weapon="${choice.id}" aria-pressed="${choice.id === card.id}" ${choice.disabled ? 'disabled' : ''}><img alt=""><b>${choice.name}</b><small>${localizedName(skin.name)}</small></button>`;
   }).join('');
   for (const button of list.querySelectorAll<HTMLButtonElement>('[data-weapon]')) {
     const id = card.choices.find(choice => choice.id === button.dataset.weapon)!.id;
@@ -553,6 +556,11 @@ if (guestInvite || invitedRoom) enterMultiplayer();
 else if (params.get('mode') === 'online') lobbyShell.show('battlefield');
 else if (params.get('mode') === 'range') lobbyShell.show('battlefield');
 
+function connectionError(message: string, fallback: string) {
+  const detail = localizeText(message);
+  const wrongLanguage = getLanguage() === 'zh' ? /[a-z]{2,}/i : /\p{Script=Han}/u;
+  return !detail || wrongLanguage.test(detail) ? fallback : detail;
+}
 function showError(message: string | (() => string)) {
   errorSource = typeof message === 'function' ? message : () => localizeText(message);
   const text = errorSource(); $('error').textContent = text;
@@ -570,7 +578,6 @@ function renderStartupStatus() {
     : phase === 'join' ? bilingual('正在准备对局…','Preparing match…')
     : phase === 'assets' ? $('preload-status').textContent : phase === 'game' ? bilingual('正在准备对局…', 'Preparing match…') : bilingual('加载地图…', 'Loading map…');
   $('cancel-start').textContent = bilingual('取消并返回大厅', 'Cancel and return to lobby');
-  $('loading-note').textContent = bilingual('首次进入需要稍多时间。按 Esc 可返回大厅。', 'Your first visit may take a little longer. Press Esc to return to the lobby.');
 }
 function restoreStartUi() {
   starting = false; $('lobby').inert = false;
@@ -748,16 +755,17 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
       }
       return;
     }
+    console.warn('Arena startup failed', phase, e);
     showError(() => phase === 'map'
-      ? bilingual(`地图加载失败：${localizeText(message)}。可点击开始重试，或另选地图。`, `Map failed to load: ${localizeText(message)}. Press Start to retry, or choose another map.`)
+      ? bilingual('地图加载失败。点击开始重试，或另选地图。', 'Map failed to load. Press Start to retry, or choose another map.')
       : phase === 'join' && usePeer
-        ? bilingual(`好友房间连接失败（${localizeText(message)}）。请确认房主仍在房间内，然后重试。`, `Could not connect to the private room (${message}). Check that the host is still in the room and retry.`)
+        ? connectionError(message, bilingual('好友房间连接失败。请确认房主仍在房间内，然后重试。', 'Could not connect to the private room. Check that the host is still in the room and retry.'))
       : phase === 'join' && message.includes(ROOM_NOT_OPEN) ? bilingual('这个房间还未开放。请向房主确认房间码。', ROOM_NOT_OPEN)
       : phase === 'join' && message.includes(ROOM_CODE_IN_USE) ? bilingual('这个房间码已被使用，点击「创建房间」换一个新码。', ROOM_CODE_IN_USE)
       : phase === 'join' && message.includes(ROOM_NO_SEAT) ? bilingual('没有可加入的空位，请向房主确认房间码和人数。', ROOM_NO_SEAT)
       : phase === 'join' && attempt.mode === 'online'
-        ? bilingual(`连接失败：${localizeText(message)}。请检查服务器地址，或自行选择单机模式。`, `Connection failed: ${localizeText(message)}. Check the server address, or choose Offline yourself.`)
-        : bilingual(`无法开始对局：${localizeText(message)}。请在大厅重试。`, `Could not start the match: ${localizeText(message)}. Retry from the lobby.`));
+        ? connectionError(message, bilingual('连接失败，请检查服务器地址后重试。', 'Connection failed. Check the server address and retry.'))
+        : bilingual('无法开始对局，请在大厅重试。', 'Could not start the match. Retry from the lobby.'));
   } finally {
     if (current()) { activeStart = null; restoreStartUi(); }
   }
@@ -771,7 +779,7 @@ function renderRangePanel() {
   if (!rangeSession) { panel.innerHTML = ''; return; }
   const c = rangeChoice, option = (value: string, label: string, on: boolean, disabled = false) => `<option value="${value}" ${on ? 'selected' : ''} ${disabled ? 'disabled' : ''}>${label}</option>`;
   const slotSelect = (slot: number) => `<label>${slot === 2 ? bilingual('近战', 'Melee') : bilingual(`枪械 ${slot + 1}`, `Gun ${slot + 1}`)}<select data-range-slot="${slot}">${(slot === 2 ? MELEE_IDS : GUN_IDS).map((id) => option(id, displayWeaponName(id), c.loadout[slot] === id, slot < 2 && c.loadout[1 - slot] === id)).join('')}</select></label>`;
-  const skinSelect = (slot: number) => { const i = weaponIndex(c.loadout[slot]), w = WEAPONS[i]; return `<label>${displayWeaponName(w.id)}<select data-range-skin="${i}">${w.skins.map((s, j) => option(String(j), localizeText(s.name), c.skins[i] === j)).join('')}</select></label>`; };
+  const skinSelect = (slot: number) => { const i = weaponIndex(c.loadout[slot]), w = WEAPONS[i]; return `<label>${displayWeaponName(w.id)}<select data-range-skin="${i}">${w.skins.map((s, j) => option(String(j), localizedName(s.name), c.skins[i] === j)).join('')}</select></label>`; };
   panel.innerHTML = `<div class="range-row">${slotSelect(0)}${slotSelect(1)}</div><div class="range-row">${slotSelect(2)}<label>${bilingual('道具', 'Utility')}<select data-range-utility>${UTILITY_IDS.map((id) => option(id, bilingual(...UTILITY_INFO[id].name), c.utility === id)).join('')}</select></label></div>`
     + `<div class="range-row">${skinSelect(0)}${skinSelect(1)}</div><div class="range-row">${skinSelect(2)}<span></span></div>`
     + `<div class="range-row"><button type="button" data-range-reset>${bilingual('重置假人', 'Reset dummies')}</button><button type="button" data-range-stats>${bilingual('清零数据', 'Clear stats')}</button></div>`;
@@ -799,7 +807,7 @@ function backToLobby(reason: string) {
     showMultiplayerLobby(true, $('multiplayer-lobby-title'));
     renderPeerRoom();
   }
-  if (reason) showError(reason);
+  if (reason) showError(() => connectionError(reason, bilingual('对局连接已断开。', 'The match connection closed.')));
   lobbyPolicy = undefined;
   warmLobbyAssets();
   warmRoomPlacement();
@@ -835,7 +843,7 @@ localizeDom(document.body);
 onLanguageChange(() => {
   lobbyShell.language(); modeShell(mode); renderNamePlaceholder();
   renderPreloadStatus();
-  renderPeerRoom(); roomCard.render();
+  renderPeerRoom(); roomCard.render(); renderRangePanel();
   renderChars(); renderMaps(); renderLoadout(); renderControlHints(); renderResultsBoard(); renderMatchBriefing(); renderStartupStatus(); renderPointerLockNote();
   if (loadoutStore.notice) $('loadout-status').textContent = localizeText(loadoutStore.notice);
   $('endtitle').textContent = localizeText(endTitleSource);

@@ -205,7 +205,7 @@ export function createQuestGuideCatalog(input:QuestCatalogInput){
    const title:Localized=['归乡镇 · 把日子接起来','Homeward Town · Everyday Connections'];
    add('side:home-civic','home','side',title,done.has(HOME_CIVIC.complete),guide(title,['到广场接下四件小事，逐项完成后亲自回报。','Accept the four town jobs at the square and report after completing them.'],homeCivicGuide(done,context.homeCarrying),done,context));
    for(const action of HOME_CIVIC_ACTIONS.filter(a=>a.flag)){if(markers.has(action.id))add(`side:${action.id}`,'home','side',action.label,done.has(action.flag!),guide(action.label,action.hint,action.id,done,context));}
-   if(done.has('saber_contract')){const label:Localized=['归乡公馆 · 欢迎 Saber 回家','Homeward House · Welcome Saber Home'];const id=done.has('home_saber_invited')?'home_saber_talk':'home_register';add('side:home-saber','home','side',label,done.has('home_saber_welcome'),guide(label,['在公馆登记入住，收回同行召唤后亲自与 Saber 交谈。','Invite Saber at the guest book, recall her as a companion, then welcome her in person.'],id,done,context));}
+   if(done.has('saber_contract')){const label:Localized=['归乡公馆 · 欢迎阿尔托莉雅回家','Homeward House · Welcome Saber Home'];const id=done.has('home_saber_invited')?'home_saber_talk':'home_register';add('side:home-saber','home','side',label,done.has('home_saber_welcome'),guide(label,['在公馆登记入住，收回同行召唤后亲自与阿尔托莉雅交谈。','Invite Saber at the guest book, recall her as a companion, then welcome her in person.'],id,done,context));}
   }
   if(markers.has(PARALLAX.board)){const next=parallaxGuide(done);add(PARALLAX.quest,'alpha','side',PARALLAX.title,done.has(PARALLAX.complete),next?guide(PARALLAX.title,next.text,next.targetId,done,context):null);}
   const gateNext=gateGuide(done),gateTitle:Localized=['王城 · 打开归路','Kingdom · Open the Way Home'];

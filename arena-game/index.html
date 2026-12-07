@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>Parhelion · Arena</title>
+  <title data-ui-zh="幻日竞技场" data-ui-en="Parhelion Arena">幻日竞技场</title>
   <link rel="stylesheet" href="./src/ui/style.css" />
   <link rel="stylesheet" href="./src/ui/arena-shell.css" />
 </head>
@@ -19,14 +19,14 @@
     </div>
     <div id="feed"></div>
     <div id="crosshair"></div>
-    <div id="scope" class="hidden" aria-hidden="true"><canvas id="scope-canvas"></canvas><div class="scope-ring"><i></i><b>HALO · 3.8×</b></div></div>
+    <div id="scope" class="hidden" aria-hidden="true"><canvas id="scope-canvas"></canvas><div class="scope-ring"><i></i><b data-ui-zh="精确射手瞄镜" data-ui-en="Marksman scope">精确射手瞄镜</b></div></div>
     <div id="hitmarker"></div>
     <div id="killpop"></div>
     <div id="hurt"></div>
     <div id="banner" class="hidden"></div>
     <div id="vitals">
       <div id="hpbar"><div id="hpfill"></div></div>
-      <div class="health-number"><small>HP</small><div id="hptext">150</div></div>
+      <div class="health-number"><small data-ui-zh="生命" data-ui-en="HP">生命</small><div id="hptext">150</div></div>
     </div>
     <div id="spawn-protection" class="hidden" role="status"></div>
     <div id="range-stats" class="rangeOnly" data-no-i18n aria-live="off"></div>
@@ -47,7 +47,7 @@
 
   <div id="pause" class="overlay hidden">
     <div class="card small">
-      <div class="eyebrow">PARHELION / PAUSE</div><h2 id="pause-title" data-no-i18n>已暂停</h2>
+      <h2 id="pause-title" data-no-i18n>已暂停</h2>
       <p class="muted onlineOnly" id="pausenote">联机对局仍在继续。</p>
       <div id="range-panel" class="rangeOnly" data-no-i18n></div>
       <section id="room-card" hidden aria-labelledby="room-card-title" data-no-i18n>
@@ -93,7 +93,7 @@
   <div id="lobby" class="overlay">
     <div class="card lobby arena-shell">
       <header class="arena-header">
-        <a class="arena-brand" href="/" aria-label="Parhelion 首页"><i aria-hidden="true"></i><span>PARHELION<small>ARENA / FRONTLINE</small></span></a>
+        <a class="arena-brand" href="/" aria-label="Parhelion 首页"><i aria-hidden="true"></i><span>PARHELION<small data-ui-zh="竞技场" data-ui-en="Arena">竞技场</small></span></a>
         <button id="stage-back" type="button" data-ui-zh="← 返回" data-ui-en="← Back">← 返回</button>
         <nav class="arena-nav" aria-label="整备进度"><span id="stage-name"></span></nav>
         <div class="arena-tools"><a id="to-world" class="to-world hidden" href="/world/?from=arena"><span data-ui-zh="← 返回世界" data-ui-en="← Back to World">← 返回世界</span></a><div id="lobby-language"></div><button id="settings-lobby" type="button" aria-label="操作设置">⚙ <span data-ui-zh="设置" data-ui-en="Settings">设置</span></button></div>
@@ -145,7 +145,7 @@
             <label class="notRange">对局<select id="layout"><option>1v1</option><option>1v2</option><option selected>2v2</option></select></label>
             <label class="notRange">队伍<select id="team"><option value="A">西 · 青</option><option value="B">东 · 橙</option><option value="auto" class="onlineOnly">自动</option></select></label>
             <details class="onlineOnly server-field"><summary data-ui-zh="服务器设置" data-ui-en="Server settings">服务器设置</summary><label>服务器<input id="server" /></label></details>
-            <label class="onlineOnly check"><input type="checkbox" id="bots" /> 空位用 Bot 补齐</label>
+            <label class="onlineOnly check"><input type="checkbox" id="bots" /> <span data-ui-zh="空位由人机补齐" data-ui-en="Fill empty slots with bots">空位由人机补齐</span></label>
           </div>
           <button type="button" id="online-continue" data-ui-zh="进入联机大厅 →" data-ui-en="Enter multiplayer lobby →">进入联机大厅 →</button><div class="deploy-action"><div id="error" class="error hidden" role="alert"></div><button id="play" class="primary"><span>开始战斗</span></button><span id="preload-status" class="deploy-caption" role="status" data-no-i18n></span></div>
           <button id="deployment-hero" class="deployment-hero" type="button" data-no-i18n><span class="deploy-glyph" aria-hidden="true"></span><span><small data-ui-zh="出战从者" data-ui-en="YOUR HERO">出战从者</small><b id="deploy-name"></b><em id="deploy-ability"></em></span><i aria-hidden="true">↗</i></button>
@@ -169,7 +169,7 @@
     <section id="multiplayer-lobby" hidden aria-labelledby="multiplayer-lobby-title">
       <div class="multiplayer-wrap">
         <header class="multiplayer-top">
-          <div class="arena-brand" aria-hidden="true"><i></i><span>PARHELION<small>ARENA / FRONTLINE</small></span></div>
+          <div class="arena-brand" aria-hidden="true"><i></i><span>PARHELION<small data-ui-zh="竞技场" data-ui-en="Arena">竞技场</small></span></div>
           <button id="online-lobby-back" type="button"><span aria-hidden="true">←</span> <span data-ui-zh="返回出战整备" data-ui-en="Back to preparation">返回出战整备</span></button>
         </header>
         <div class="multiplayer-hero">
@@ -217,7 +217,7 @@
       </div>
     </section>
   </div>
-  <div id="loading" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loading-status"><div class="card small" data-no-i18n><div class="loading-orbit" aria-hidden="true"></div><p id="loading-status" role="status">加载地图…</p><p id="loading-note" class="muted"></p><button id="cancel-start" type="button">取消并返回大厅</button></div></div>
+  <div id="loading" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loading-status"><div class="card small" data-no-i18n><div class="loading-orbit" aria-hidden="true"></div><p id="loading-status" role="status">加载地图…</p><button id="cancel-start" type="button">取消并返回大厅</button></div></div>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

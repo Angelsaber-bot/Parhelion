@@ -74,5 +74,5 @@ test('production interact function routes completed cores to challenge but still
   vm.runInContext('interact()',context);assert.equal(calls.length,0,'first-clear prerequisite retained');
   done.add('sun_core');vm.runInContext('interact()',context);vm.runInContext('interact()',context);
   assert.deepEqual(calls,['sun_core','sun_core'],'completed marker routes repeated actions to actual combat guard');
-  assert.match(source,/再次挑战 Boss（不重复领取首通奖励）/,'source guard only: prompt advertises reward semantics');
+  assert.match(source,/再次挑战首领（不重复领取首通奖励）/,'source guard only: prompt advertises reward semantics');
 });

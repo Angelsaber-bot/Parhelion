@@ -54,7 +54,7 @@ export function getAdventureGuide(region:RegionId,done:ReadonlySet<string>):Adve
   const title:Localized=['让明天继续','Let Tomorrow Continue'];
   if(!done.has('armory_rack'))return at(region,title,['到工坊领取步枪；求援讯号似乎先于现场发出。','Collect your rifle at the workshop; the distress call seems to precede the event.'],'armory_rack');
   if(!adventureTravelOpen(done))return at(region,title,['在服务庭院完成一次突破并接通外联。正街或维修侧路都能到达控制柜。','Breach the service yard and restore the uplink. Use front cover or the maintenance flank.'],'compact_relay_entry');
-  if(!done.has('saber_contract'))return at('britain',title,['最低外联已恢复，四条道路开放。推荐西行，到圣剑湖与 Saber 正式契约；也可先探索其他地区。','The uplink is restored and all four roads are open. Head west to make your pact with Saber, or explore another region first.'],'saber_contract');
+  if(!done.has('saber_contract'))return at('britain',title,['最低外联已恢复，四条道路开放。推荐西行，到圣剑湖与阿尔托莉雅正式契约；也可先探索其他地区。','The uplink is restored and all four roads are open. Head west to make your pact with Saber, or explore another region first.'],'saber_contract');
   const next=JOURNEY_REGIONS.find(r=>!adventureChapterComplete(r,done));
   if(next){
    return getAdventureGuide(next,done);
@@ -71,7 +71,7 @@ export function getAdventureGuide(region:RegionId,done:ReadonlySet<string>):Adve
   const title:Localized=['落日王国 · 打开归路','Sunset Kingdom · Open the Way Home'];
   const works=kingdomWorksNext(done);if(works)return at(region,title,works.text,works.id);
   if(done.has('sun_core'))return null;
-  if(!done.has('saber_contract'))return at(region,title,['在圣剑湖与 Saber 正式契约。','Make your pact with Saber at Sword Lake.'],'saber_contract');
+  if(!done.has('saber_contract'))return at(region,title,['在圣剑湖与阿尔托莉雅正式契约。','Make your pact with Saber at Sword Lake.'],'saber_contract');
   // K01–K04 are this chapter's own steps. The HUD inside the kingdom already followed them while this guide
   // (shown from the Valley and on the map) still pointed at the gate, so the two disagreed at the border.
   const field=fieldChapterGuide(KINGDOM_K04.set,done);if(field)return at(region,title,field.label,field.id);

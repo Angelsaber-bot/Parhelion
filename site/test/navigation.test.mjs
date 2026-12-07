@@ -6,13 +6,16 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const site = new URL('../web/', import.meta.url);
-const source = readFileSync(new URL('nav.js', site), 'utf8');
+const require = createRequire(new URL('../../arena-game/package.json', import.meta.url));
+function bundleScript(name) {
+  return require('esbuild').buildSync({
+    entryPoints: [fileURLToPath(new URL(name, site))], bundle: true, write: false, format: 'iife',
+  }).outputFiles[0].text;
+}
+const source = bundleScript('nav.js');
 
 test('a six-digit homepage invite opens Arena and preserves leading zeroes', () => {
-  const require = createRequire(new URL('../../arena-game/package.json', import.meta.url));
-  const bundle = require('esbuild').buildSync({
-    entryPoints: [fileURLToPath(new URL('home.ts', site))], bundle: true, write: false, format: 'iife',
-  }).outputFiles[0].text;
+  const bundle = bundleScript('home.ts');
   const location = new URL('https://parheliongame.xyz/?map=sakura&other=1#042619');
   const redirects = [], handlers = {};
   location.replace = value => redirects.push(value);
@@ -33,7 +36,7 @@ function boot({ search = '', readyState = 'loading', origin = 'http://127.0.0.1:
   const elements = { server: new Input() }, documentEvents = {}, windowEvents = {};
   elements.server.parentElement = { append(element) { elements[element.id] = element; } };
   const document = {
-    readyState, pointerLockElement: null,
+    readyState, pointerLockElement: null, documentElement: { lang: 'zh-CN' },
     getElementById(id) { return elements[id] ?? null; },
     createElement(tag) {
       return {
@@ -47,15 +50,20 @@ function boot({ search = '', readyState = 'loading', origin = 'http://127.0.0.1:
     addEventListener(key, value) { documentEvents[key] = value; },
   };
   const window = { addEventListener(key, value) { const previous = windowEvents[key]; windowEvents[key] = previous ? (() => { previous(); value(); }) : value; } };
-  const context = vm.createContext({ document, window, HTMLInputElement: Input, URLSearchParams, location: { search, origin } });
+  const localeListeners = [];
+  class MutationObserver {
+    constructor(refresh) { localeListeners.push(refresh); }
+    observe() {}
+  }
+  const context = vm.createContext({ document, MutationObserver, window, HTMLInputElement: Input, URLSearchParams, location: { search, origin } });
   vm.runInContext(source, context);
-  return { elements, document, documentEvents, windowEvents, context };
+  return { elements, document, documentEvents, windowEvents, context, localeListeners };
 }
 
 test('home link is native navigation and injection is idempotent', () => {
   const state = boot(), nav = state.elements['parhelion-home-nav'];
   assert.equal(nav.children[0].href, '/');
-  assert.equal(nav['aria-label'], 'Parhelion 导航');
+  assert.equal(nav['aria-label'], '游戏导航');
   vm.runInContext(source, state.context);
   assert.equal(state.elements['parhelion-home-nav'], nav);
 });
@@ -110,8 +118,30 @@ test('landing links both games, every chapter map and every World region with lo
   assert.doesNotMatch(html, /neon|zenith|夜港|日冕/i);
 });
 
-test('online lobby explains baseline bot-fill limitation without changing matchmaking', () => {
+test('local and public navigation switch languages with the game', () => {
   const state = boot();
-  assert.match(state.elements['parhelion-online-note'].textContent, /关闭.*空位用 Bot/);
-  assert.match(state.elements['parhelion-online-note'].textContent, /本机/);
+  const nav = state.elements['parhelion-home-nav'];
+  const note = state.elements['parhelion-online-note'];
+  for (const [lang, home, instruction] of [
+    ['en', '← Home', 'Turn off bot fill to leave seats for friends.'],
+    ['zh-CN', '← 返回首页', '与好友同房时，请关闭人机补位。'],
+  ]) {
+    state.document.documentElement.lang = lang;
+    for (const refresh of state.localeListeners) refresh();
+    assert.equal(nav.children[0].textContent, home);
+    assert.equal(note.textContent, instruction);
+    assert.doesNotMatch(nav['aria-label'], lang === 'en' ? /[\p{Script=Han}]/u : /[A-Za-z]/);
+  }
+});
+
+test('homepage branding, destinations and starter text have single-language labels', () => {
+  const html = readFileSync(new URL('index.html', site), 'utf8');
+  const labels = [...html.matchAll(/<[^<>]*\bdata-en="([^"]*)"[^<>]*>([^<>]*)<\//g)];
+  assert.ok(labels.length >= 24);
+  for (const [, en, zh] of labels) {
+    assert.doesNotMatch(en, /[\p{Script=Han}]/u);
+    assert.doesNotMatch(zh, /[A-Za-z]/);
+  }
+  const body = html.slice(html.indexOf('<body>')).replace(/<[^>]*>/g, '');
+  assert.doesNotMatch(body, /[A-Za-z]/);
 });

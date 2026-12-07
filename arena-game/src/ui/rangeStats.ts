@@ -34,7 +34,6 @@ export class RangeStats {
     return `<div class="range-title">${bilingual('训练场', 'Training range')}</div>`
       + `${bilingual('命中率', 'Accuracy')} <b>${pct(this.hits, this.shots)}</b> · ${bilingual('爆头', 'Headshots')} <b>${pct(this.heads, this.hits)}</b><br>`
       + `${bilingual('秒伤', 'DPS')} <b>${Math.round(this.dps(now))}</b> · ${bilingual('击杀', 'Kills')} <b>${this.kills}</b><br>`
-      + `${bilingual('击杀用时', 'Time to kill')} <b>${s(this.lastTtk)}</b> · ${bilingual('最快', 'Best')} <b>${s(this.bestTtk)}</b><br>`
-      + `<span style="opacity:.7">${bilingual('Esc 打开训练场菜单：换武器、皮肤、道具', 'Esc: range menu (weapons, finishes, utility)')}</span>`;
+      + `${bilingual('击杀用时', 'Time to kill')} <b>${s(this.lastTtk)}</b> · ${bilingual('最快', 'Best')} <b>${s(this.bestTtk)}</b>`;
   }
 }

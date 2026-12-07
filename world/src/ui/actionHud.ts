@@ -29,7 +29,7 @@ export function actionPresentation(actions: WorldActions, id: ActionId) {
   if (actions.skills.casting || actions.melee.active || actions.evade.active) { available = false; status = bilingual('动作进行中', 'Action in progress'); }
   else if (id === 'ultimate' && actions.skills.energy < 100) { available = false; status = bilingual(`能量 ${Math.floor(actions.skills.energy)}/100`, `Energy ${Math.floor(actions.skills.energy)}/100`); }
  }
- if (cooldown > .001) { available = false; if (!status) status = `${(Math.ceil(cooldown * 10) / 10).toFixed(1)}s`; }
+ if (cooldown > .001) { available = false; if (!status) status = `${(Math.ceil(cooldown * 10) / 10).toFixed(1)}${bilingual('秒', 's')}`; }
  if (id !== 'evade' && !context.armed) { available = false; status = bilingual('先领取装备', 'Collect equipment'); }
  if (!context.enabled || !context.grounded) { available = false; chaining = false; status = !context.grounded ? bilingual('落地后可用', 'Land to use') : bilingual('当前不可用', 'Unavailable now'); }
  return { name, status: status || bilingual('就绪', 'Ready'), cooldown, available, chaining };
@@ -49,7 +49,7 @@ export function createActionHud(label:(action:string)=>string){
   root.hidden=!visible;banner.hidden=!visible||performance.now()>bannerUntil;if(!visible)return;
   for(const item of rows){
    const state=actionPresentation(actions,item.id);set(item.key,label(item.id));set(item.name,state.name);set(item.value,state.status);
-   item.row.dataset.cooldown=state.cooldown>.001?`${(Math.ceil(state.cooldown*10)/10).toFixed(1)}s`:'';
+   item.row.dataset.cooldown=state.cooldown>.001?`${(Math.ceil(state.cooldown*10)/10).toFixed(1)}${bilingual('秒', 's')}`:'';
    item.row.setAttribute('aria-label',`${state.name} · ${label(item.id)} · ${state.status}`);item.row.title=`${state.name} · ${state.status}`;
    item.row.classList.toggle('cooling',state.cooldown>.001);item.row.classList.toggle('unavailable',!state.available);item.row.classList.toggle('chain-open',state.chaining);item.row.classList.toggle('action-ready',state.available);
   }
