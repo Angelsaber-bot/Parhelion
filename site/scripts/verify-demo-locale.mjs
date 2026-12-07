@@ -71,6 +71,9 @@ try {
       await page.locator('[data-mode=range]').click();
       await page.locator('#range-confirm').waitFor();
       assert.equal(await page.locator('#maps .mapcard').count(), 9);
+      const shortcut = page.locator('.gesture-range-setup');
+      await shortcut.waitFor();
+      assert.equal(await shortcut.textContent(), locale === 'zh' ? '设置摄像头手势' : 'Set up camera gestures');
       await check(page, 'Practice maps', locale);
       await page.locator('#range-confirm').click();
       await page.locator('#hero-confirm').waitFor();

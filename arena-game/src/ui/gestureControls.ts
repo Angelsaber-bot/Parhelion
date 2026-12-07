@@ -86,8 +86,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   shortcut.className = 'gesture-range-setup';
   shortcut.dataset.noI18n = '';
   shortcut.type = 'button';
-  const rangeIntro = document.querySelector('.range-intro');
-  rangeIntro?.append(shortcut);
+  document.getElementById('gesture-range-entry')?.append(shortcut);
   shortcut.onclick = () => {
     document.getElementById('settings-lobby')?.click();
     if (dialog.hasAttribute('open')) toggle.focus();
