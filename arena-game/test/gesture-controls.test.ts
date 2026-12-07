@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { sanitize } from '../shared/match.ts';
-import { BTN, quantAngle } from '../shared/sim.ts';
+import { BTN, pressedButtons, quantAngle } from '../shared/sim.ts';
 import { Controls } from '../src/player/controls.ts';
 import { GestureAim, HAND_FRAME_TIMEOUT_MS } from '../src/player/gestureAim.ts';
 import { gestureHand } from './fixtures/gestureHand.ts';
@@ -244,6 +244,98 @@ it('fires with four fingers together under sustained 210 ms inference and clears
   time(1531);
   expect(controls.sample().buttons).toBe(0);
   frame(1700, gestureHand('joined', .46), 1200);
+  expect(controls.sample().buttons).toBe(0);
+});
+
+it.each([-1, 1])('keeps a held trigger and wide turn through variable fresh inference in direction %i', direction => {
+  const {controls, frame, time, emit} = browser();
+  emit('keydown', { code: 'KeyW' });
+  emit('keydown', { code: 'KeyD' });
+  let previousButtons = 0, presses = 0;
+  function tick(t: number, held: boolean) {
+    time(t);
+    const sample = controls.sample();
+    expect(sample).toMatchObject({mx: 1, mz: 1, buttons: held ? BTN.FIRE : 0});
+    const input = sanitize({...sample, seq: 1, yaw: controls.yaw, pitch: controls.pitch})!;
+    if (pressedButtons(input, previousButtons) & BTN.FIRE) presses++;
+    previousButtons = input.buttons;
+  }
+  frame(110, gestureHand('spread', .5), 0);
+  let receipt = 110;
+  for (const [i, age] of [110, 290, 110, 340, 110, 290, 110].entries()) {
+    const capture = receipt + (i === 3 ? 95 : 8);
+    time(capture);
+    controls.handCaptureStarted(capture);
+    for (let t = capture; t < capture + age; t += 16) tick(t, i > 0);
+    receipt = capture + age;
+    frame(receipt, gestureHand('joined', .5 + direction * .05 * i), capture);
+    tick(receipt, true);
+  }
+  tick(receipt + 35, true);
+  expect(controls.yaw * direction).toBeGreaterThan(Math.PI);
+  expect(presses).toBe(1);
+  frame(receipt + 48, gestureHand('spread', .5 + direction * .30), receipt + 40);
+  tick(receipt + 48, false);
+  frame(receipt + 85, gestureHand('joined', .5 + direction * .30), receipt + 61);
+  tick(receipt + 85, true);
+  expect(presses).toBe(2);
+});
+
+it.each(['missing result', 'late capture start', 'stale result', 'lost hand', 'other palm', 'focus loss'] as const)(
+  'releases a held trigger and requires a fresh spread after %s', interruption => {
+    const {controls, frame, time, doc} = browser();
+    frame(110, gestureHand('spread'), 0);
+    frame(228, gestureHand('joined'), 118);
+    expect(controls.sample().buttons).toBe(BTN.FIRE);
+    const capture = interruption === 'late capture start' ? 445 : 236;
+    time(capture);
+    controls.handCaptureStarted(capture);
+    if (interruption === 'missing result') {
+      time(320);
+      controls.handCaptureStarted(320); // A duplicate capture notification cannot extend the deadline.
+      time(587);
+    }
+    if (interruption === 'stale result') frame(587, gestureHand('joined', .56), capture);
+    if (interruption === 'lost hand') frame(460, null, capture);
+    if (interruption === 'other palm') {
+      const other = gestureHand('joined', .56);
+      for (const point of other) point.x = 1.12 - point.x;
+      frame(525, other, capture);
+    }
+    if (interruption === 'focus loss') { doc.hasFocus.mockReturnValue(false); time(440); }
+    expect(controls.sample().buttons).toBe(0);
+    const yaw = controls.yaw;
+    doc.hasFocus.mockReturnValue(true);
+    frame(705, gestureHand('joined', .59), 615);
+    expect(controls.sample()).toEqual({mx: 0, mz: 0, buttons: 0});
+    expect(controls.yaw).toBe(yaw);
+  },
+);
+
+it('releases at the in-flight freshness limit even after a previous slow result set a longer timeout', () => {
+  const {controls, frame, time} = browser();
+  frame(300, gestureHand('spread'), 0);
+  frame(610, gestureHand('joined'), 310);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  time(616);
+  controls.handCaptureStarted(616);
+  time(966);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  time(967);
+  expect(controls.sample().buttons).toBe(0);
+});
+
+it('keeps a valid held pose when a faster result lowers the timeout for the following frame', () => {
+  const {controls, frame, time} = browser();
+  frame(300, gestureHand('spread'), 0);
+  frame(610, gestureHand('joined', .55), 310);
+  expect(controls.sample().pressed).toBe(BTN.FIRE);
+  frame(815, gestureHand('joined', .62), 705);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  time(850);
+  controls.updateHandLook();
+  expect(controls.yaw).toBeGreaterThan(.5);
+  time(1015);
   expect(controls.sample().buttons).toBe(0);
 });
 

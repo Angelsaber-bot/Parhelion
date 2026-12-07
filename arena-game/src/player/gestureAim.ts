@@ -58,15 +58,15 @@ function palmDisplacement(origin: AimPalm, palm: AimPalm) {
   return { x: median('x'), y: median('y') };
 }
 
-function canResumeStroke(previous: AimPalm, next: AimPalm) {
+function samePalm(previous: AimPalm, next: AimPalm) {
   const elapsed = next.capturedAt - previous.capturedAt;
-  if (!next.spread || elapsed <= 0 || elapsed > MAX_REFERENCE_GAP_MS ||
+  if (elapsed <= 0 || elapsed > MAX_REFERENCE_GAP_MS ||
       !next.facing || next.facing !== previous.facing || Math.abs(next.aspect / previous.aspect - 1) > .08 ||
       next.size < previous.size * .67 || next.size > previous.size * 1.5) return false;
   const delta = palmDisplacement(previous, next);
   const size = Math.min(previous.size, next.size);
   if (Math.hypot(delta.x, delta.y / next.aspect) > Math.min(.22, Math.max(.18, 2 * size))) return false;
-  // A returning open palm must translate as one hand; a changed silhouette cannot spend the old sweep gain.
+  // A returning palm must translate as one hand; a changed silhouette cannot spend the old sweep gain.
   const consistent = next.anchors.filter((point, i) => {
     const from = previous.anchors[i];
     return Math.hypot(point.x - from.x - delta.x, (point.y - from.y - delta.y) / next.aspect) <= .32 * size;
@@ -119,7 +119,7 @@ export class GestureAim {
   }
 
   /** Receipt time drives holds; capture time bounds the distance between two accepted observations. */
-  update(points: readonly HandPoint[] | null, receivedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS, capture = receivedAtMs) {
+  update(points: readonly HandPoint[] | null, receivedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS, capture = receivedAtMs, verifyPalm = false) {
     if (!Number.isFinite(receivedAtMs) || receivedAtMs < this.lastFrame) return;
     if (!this.reference && receivedAtMs - this.lastFrame > maxGap) this.reset();
     this.lastFrame = receivedAtMs;
@@ -130,7 +130,8 @@ export class GestureAim {
     const { x, y, aspect } = measured;
     const spread = pose.gap >= this.thresholds.release;
     const palm = { ...measured, capturedAt: capture, spread };
-    const resumed = this.reference && this.trackedDuringGap && canResumeStroke(this.reference, palm);
+    if (verifyPalm && this.palm && !samePalm(this.palm, palm)) this.loseTracking(receivedAtMs);
+    const resumed = this.reference && this.trackedDuringGap && spread && samePalm(this.reference, palm);
     if (this.reference && !resumed) this.loseTracking(receivedAtMs);
     this.reference = undefined;
     this.trackedDuringGap = false;
@@ -163,12 +164,7 @@ export class GestureAim {
   }
 
   private moveHorizontally(delta: number, capturedAt: number) {
-    // An actual still or backward sample must have arrived; a slow inference alone is not a pause.
-    if (this.observedPause && capturedAt - this.lastAdvanceAt >= SWEEP_REST_MS) {
-      this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
-      this.observedPause = false;
-    }
-    if (delta === 0) { this.observedPause = true; return; }
+    if (delta === 0) { this.observeSweepRest(capturedAt); return; }
 
     const direction = Math.sign(this.horizontalPeak || delta);
     const previousOffset = this.horizontalRun - this.horizontalPeak;
@@ -182,7 +178,7 @@ export class GestureAim {
       this.observedPause = false;
     } else if (offset * direction <= 0) {
       this.yaw += delta * FINE_YAW_GAIN;
-      this.observedPause = true;
+      this.observeSweepRest(capturedAt);
     } else {
       // Returning to the peak cancels the fine correction. Only new ground earns sweep gain.
       this.yaw += horizontalSweepAngle(this.horizontalRun) - horizontalSweepAngle(this.horizontalPeak) - previousOffset * FINE_YAW_GAIN;
@@ -191,8 +187,18 @@ export class GestureAim {
         this.progressMark = this.horizontalPeak;
         this.lastAdvanceAt = capturedAt;
         this.observedPause = false;
-      }
+      } else this.observeSweepRest(capturedAt);
     }
+  }
+
+  private observeSweepRest(capturedAt: number) {
+    // A camera can deliver the same pose twice during one swipe. Only another
+    // observation without meaningful progress can confirm that the hand rested.
+    if (this.horizontalPeak === 0) return;
+    if (this.observedPause && capturedAt - this.lastAdvanceAt >= SWEEP_REST_MS) {
+      this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
+      this.observedPause = false;
+    } else this.observedPause = true;
   }
 
   private loseTracking(atMs: number) {

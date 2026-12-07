@@ -129,7 +129,11 @@ async function openGestureCamera() {
       if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);
       if (game && !game.ended && game.playerAlive && !settingsPanel.open) controls.handFrame(points, timestamp, aspect, world);
       else controls.handFrame(null, timestamp);
-    }, fail, session.signal, gestureUI.showPreview);
+    }, fail, session.signal, gestureUI.showPreview, capturedAt => {
+      if (cameraSession === session && game && !game.ended && game.playerAlive && !settingsPanel.open) {
+        controls.handCaptureStarted(capturedAt);
+      }
+    });
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }

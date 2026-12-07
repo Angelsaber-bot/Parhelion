@@ -101,10 +101,34 @@ it('retains fine control at the start, on reversal and when nudging in the same 
   }
   expect(observe(aim, gestureHand('spread', .745), 1040).yaw).toBeCloseTo(3 * .025, 10);
 
-  // A low-rate camera may have its last still frame shortly before the pause threshold.
+  // A slow camera confirms the pause with two samples at the same position.
   observe(aim, gestureHand('spread', .91), 1090);
   expect(observe(aim, gestureHand('spread', .91), 1250)).toEqual(tracked);
-  expect(observe(aim, gestureHand('spread', .935), 1370).yaw).toBeCloseTo(3 * .025, 10);
+  expect(observe(aim, gestureHand('spread', .91), 1370)).toEqual(tracked);
+  expect(observe(aim, gestureHand('spread', .935), 1500).yaw).toBeCloseTo(3 * .025, 10);
+});
+
+it.each([145, 270])('preserves a wide swipe when a %i ms camera repeats each moving position once', interval => {
+  for (const direction of [-1, 1]) {
+    const aim = new GestureAim();
+    let capture = 0, yaw = 0;
+    function frame(x: number) {
+      aim.update(gestureHand('spread', x), capture, aspect, undefined, 400);
+      const result = aim.sample(capture, 400);
+      capture += interval;
+      return result.yaw;
+    }
+    frame(.5);
+    for (let i = 1; i <= 10; i++) {
+      const x = .5 + direction * i * .028;
+      yaw += frame(x);
+      expect(frame(x)).toBe(0);
+    }
+    expect(yaw * direction).toBeCloseTo(Math.PI, 2);
+    // The next still frame confirms a real hold, so the following nudge uses fine gain.
+    expect(frame(.5 + direction * .28)).toBe(0);
+    expect(frame(.5 + direction * .30) * direction).toBeCloseTo(3 * .02, 10);
+  }
 });
 
 it('retains sweep gain through alternating and random four-pixel jitter during a slow 60 Hz sweep', () => {

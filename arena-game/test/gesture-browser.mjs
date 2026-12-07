@@ -62,21 +62,20 @@ try {
           if (data.type !== 'frame') return;
           const age = performance.now() - data.timestamp;
           observed.push({ tracked: data.points?.length === 21, age, palmX: data.points?.[9]?.x, palmY: data.points?.[9]?.y });
-          // Advance the synthetic camera only after the worker has seen the current image.
-          // The real tracker and the game still process every delivered frame normally.
-          if (camera.sweep && data.points?.length === 21 && age <= 350 && data.timestamp > camera.paintedAt) {
-            const step = ++camera.sweep.step;
-            camera.offsetX = -210 * step / 10;
-            camera.offsetY = -32 * step / 10;
-            camera.paintedAt = Infinity;
-            if (step === 10) camera.sweep = null;
+          if (camera.sweepStart !== null && camera.trace.length < 100) {
+            const frame = { captureMs: Math.round(data.timestamp - camera.sweepStart), ageMs: Math.round(age), tracked: data.points?.length === 21,
+              palmX: data.points?.[9]?.x.toFixed(3), palmY: data.points?.[9]?.y.toFixed(3) };
+            camera.trace.push(frame);
+            // Read the applied angle after the application's worker message handler.
+            setTimeout(() => { frame.yaw = window.arena.controls.yaw.toFixed(3); }, 0);
           }
         });
       }
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, paintedAt: 0, offsetX: 0, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, offsetX: 0, offsetY: 0,
+      sweepStart: null, sweepEnded: false, trace: [], observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -118,6 +117,14 @@ try {
         draw.restore();
       }
       function paint() {
+        // A player moves continuously while inference is busy. Coupling each photo step
+        // to a timely detection would turn a slow camera into a series of deliberate stops.
+        if (camera.sweepStart !== null && !camera.sweepEnded) {
+          const progress = Math.min(1, (performance.now() - camera.sweepStart) / 2800);
+          camera.offsetX = -210 * progress;
+          camera.offsetY = -32 * progress;
+          camera.sweepEnded = progress === 1;
+        }
         // A fixed pose has identical pixels. Keep emitting camera frames without
         // filtering and rotating the photograph again on every capture tick.
         if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt || camera.offsetX !== lastX || camera.offsetY !== lastY) {
@@ -127,7 +134,6 @@ try {
           lastTilt = camera.tilted;
           lastX = camera.offsetX;
           lastY = camera.offsetY;
-          camera.paintedAt = performance.now();
         }
         draw.drawImage(still, 0, 0);
       }
@@ -257,12 +263,13 @@ try {
   const rest = await stationarySamples(7);
   assert.equal(rest.length, 7, 'Failed to acquire a stationary right palm in the range');
   const reference = rest.at(-1);
-  await page.evaluate(() => { window.cameraFixture.sweep = { step: 0 }; });
-  await page.waitForFunction(() => !window.cameraFixture.sweep, null, { timeout: 30000 });
+  await page.evaluate(() => { window.cameraFixture.sweepStart = performance.now(); });
+  await page.waitForFunction(() => window.cameraFixture.sweepEnded, null, { timeout: 30000 });
   const final = await stationarySamples(10);
   assert.equal(final.length, 10, 'Failed to keep tracking the palm at the end of the swipe');
   const held = final.slice(-5);
-  const details = JSON.stringify({ reference, final });
+  const trace = await page.evaluate(() => window.cameraFixture.trace);
+  const details = JSON.stringify({ reference, final, trace });
   assert.ok(held.every(sample => reference.palmX - sample.palmX > .28 && reference.palmY - sample.palmY > .04),
     'The detector must see the actual sideways and upward motion: ' + details);
   assert.ok(held.every(sample => reference.yaw - sample.yaw > 3 * Math.PI / 4),
@@ -271,6 +278,8 @@ try {
     'Moving the palm up must also tilt the range view up: ' + details);
   const pitch = held.map(sample => sample.pitch);
   assert.ok(Math.max(...pitch) - Math.min(...pitch) < .025, 'The raised hand must hold its new pitch: ' + details);
+  const yaw = held.map(sample => sample.yaw);
+  assert.ok(Math.max(...yaw) - Math.min(...yaw) < .025, 'The stationary hand must hold its new heading: ' + details);
   console.log('PASS: the real right-hand photo moved left and up. The range camera turned ' +
     Math.round((reference.yaw - held.at(-1).yaw) * 180 / Math.PI) + ' degrees without a mouse and held the raised pitch.');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);

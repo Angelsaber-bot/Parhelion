@@ -4,6 +4,7 @@ import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '..
 import { SettingsStore } from '../../../shared-client/settings.ts';
 import { GestureAim, handFrameTimeout, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS } from './gestureAim.ts';
 const BUTTONS: Record<string, number> = { jump: BTN.JUMP, dash: BTN.DASH, shield: BTN.SHIELD, reload: BTN.RELOAD, fire: BTN.FIRE, crouch: BTN.CROUCH, throw: BTN.THROW };
+const MAX_NEXT_CAPTURE_DELAY_MS = 100;
 export class Controls {
   yaw = 0;
   pitch = 0;
@@ -32,6 +33,7 @@ export class Controls {
   private lastHandFrame = -Infinity;
   private lastOpenReceipt = -Infinity;
   private lastHandCapture = -Infinity;
+  private pendingHandCapture = -Infinity;
   private handTimeout = HAND_FRAME_TIMEOUT_MS;
   onLockChange: (locked: boolean) => void = () => {};
   onLockError: () => void = () => {};
@@ -121,6 +123,17 @@ export class Controls {
     this.handPress = undefined;
     this.handTurn = undefined;
     this.lastHandFrame = -Infinity;
+    this.pendingHandCapture = -Infinity;
+  }
+  /** A frame already captured can finish inference after the previous frame's predicted interval. */
+  handCaptureStarted(capturedAt: number) {
+    if (!this.handAimEnabled || !this.locked || document.hidden || !document.hasFocus()) return;
+    const now = performance.now();
+    const delay = capturedAt - this.lastHandFrame;
+    if (!Number.isFinite(capturedAt) || capturedAt <= this.lastHandCapture || capturedAt > now ||
+        delay < 0 || delay > MAX_NEXT_CAPTURE_DELAY_MS || now - this.lastHandFrame > this.handTimeout ||
+        this.pendingHandCapture !== -Infinity) return;
+    this.pendingHandCapture = capturedAt;
   }
   handFrame(points: readonly { x: number; y: number }[] | null, capturedAt: number, imageAspect?: number, world?: readonly {x: number; y: number; z: number}[]) {
     if (!this.handAimEnabled) return;
@@ -131,13 +144,17 @@ export class Controls {
       this.resetHand();
       return;
     }
-    const consecutive = now - this.lastHandFrame <= this.handTimeout;
     const late = latency > MAX_HAND_CAPTURE_AGE_MS;
+    const receiptGap = now - this.lastHandFrame;
+    const pendingResult = !late && this.pendingHandCapture === capturedAt;
+    const verifyPalm = pendingResult && receiptGap > this.handTimeout;
+    this.pendingHandCapture = -Infinity;
+    const consecutive = receiptGap <= this.handTimeout || pendingResult;
     // The next image can be captured immediately after the previous result, yet its
     // inference can take longer than the previous hold timeout. Trust that timing
     // only for an open-to-open stroke; the estimator also checks palm identity.
     const captureDelay = capturedAt - this.lastOpenReceipt;
-    const capturedContinuously = !consecutive && captureDelay >= 0 && captureDelay <= 100;
+    const capturedContinuously = !consecutive && captureDelay >= 0 && captureDelay <= MAX_NEXT_CAPTURE_DELAY_MS;
     if (late || capturedContinuously) {
       const pose = measureFourFingers(points, imageAspect ?? 4 / 3, world);
       const openPalm = pose?.fingersReady && pose.gap >= this.handAim.thresholds.release;
@@ -147,16 +164,16 @@ export class Controls {
       this.resetHand('timeout');
     }
     const interval = consecutive ? Math.min(32, (capturedAt - this.lastHandCapture) * .75) : 0;
+    // The prior prediction governs this arrival. The new prediction governs the next one.
+    const acceptedGap = pendingResult ? Math.max(this.handTimeout, receiptGap) : this.handTimeout;
     this.handTimeout = handFrameTimeout(latency);
     this.lastHandCapture = capturedAt;
     this.lastHandFrame = now;
-    this.handAim.update(points, now, imageAspect, world, this.handTimeout, capturedAt);
+    this.handAim.update(points, now, imageAspect, world, acceptedGap, capturedAt, verifyPalm);
     const hand = this.handAim.sample(now, this.handTimeout);
     this.lastOpenReceipt = this.handAim.openPalm ? now : -Infinity;
     if (!hand.tracking) {
-      this.handTurn = undefined;
-      this.handPress = undefined;
-      this.handFire = false;
+      this.resetHand();
       return;
     }
 
@@ -187,7 +204,13 @@ export class Controls {
     if (!this.handAimEnabled) return;
     if (!this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     if (this.lastHandFrame === -Infinity) return;
-    if (now - this.lastHandFrame > this.handTimeout) { this.resetHand('timeout'); return; }
+    const expired = this.pendingHandCapture === -Infinity
+      ? now - this.lastHandFrame > this.handTimeout
+      : now - this.pendingHandCapture > MAX_HAND_CAPTURE_AGE_MS;
+    if (expired) {
+      this.resetHand('timeout');
+      return;
+    }
     const turn = this.handTurn;
     if (!turn || now <= turn.at) return;
     const part = Math.min(1, (now - turn.at) / (turn.until - turn.at));
