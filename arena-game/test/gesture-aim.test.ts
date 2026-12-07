@@ -151,6 +151,53 @@ it('cancels a tiny counter-motion on returning to the peak and accelerates a del
   expect(reverse * 180 / Math.PI).toBeLessThan(-170);
 });
 
+it('recovers a long sweep from verified fresh open-palms across late model frames without using stale positions', () => {
+  for (const direction of [-1, 1]) {
+    const fast = new GestureAim(), slow = new GestureAim();
+    let total = 0;
+    for (let i = 0; i <= 4; i++) {
+      const hand = gestureHand('spread', .5 + direction * i * .075);
+      const expected = observe(fast, hand, i * 45);
+      const capture = i * 650, receipt = capture + 110;
+      if (i) {
+        const previousReceipt = receipt - 650;
+        expect(slow.sample(previousReceipt + 205, 200)).toEqual(idle);
+        expect(slow.openPalm).toBe(false);
+        slow.suspend(true); // A late right-hand open-palm observation supplies no coordinates.
+        expect(slow.sample(receipt - 20, 200)).toEqual(idle);
+      }
+      slow.update(hand, receipt, aspect, undefined, 200, capture);
+      const current = slow.sample(receipt, 200);
+      expect(current).toMatchObject({ tracking: true, fireHeld: false, firePressed: false });
+      expect(slow.openPalm).toBe(true);
+      expect(current.yaw).toBeCloseTo(expected.yaw, 10);
+      total += current.yaw;
+    }
+    expect(direction * total).toBeGreaterThan(Math.PI);
+  }
+});
+
+it('starts a fresh stroke when suspension has no corroboration or the returning hand cannot be matched', () => {
+  for (const scenario of ['silent', 'joined', 'previousJoined', 'far', 'changedScale', 'changedFacing', 'deformed', 'expired']) {
+    const aim = new GestureAim();
+    observe(aim, gestureHand('spread', .2), 0);
+    observe(aim, gestureHand(scenario === 'previousJoined' ? 'joined' : 'spread', .5), 80);
+    aim.suspend(false);
+    if (scenario !== 'silent') aim.suspend(true);
+    const capture = scenario === 'expired' ? 1200 : 650;
+    const x = scenario === 'far' ? .80 : .58;
+    const pose = gestureHand(scenario === 'joined' ? 'joined' : 'spread', x);
+    if (scenario === 'changedScale') for (const p of pose) { p.x = x + .54 * (p.x - x); p.y = .5 + .54 * (p.y - .5); }
+    if (scenario === 'changedFacing') for (const p of pose) p.x = 2 * x - p.x;
+    if (scenario === 'deformed') {
+      for (const i of [5, 6, 7, 8]) pose[i].x += .042;
+      for (const i of [13, 14, 15, 16]) pose[i].x -= .042;
+    }
+    aim.update(pose, capture + 100, aspect, undefined, 200, capture);
+    expect(aim.sample(capture + 100, 200)).toMatchObject({ yaw: 0, pitch: 0, fireHeld: false, firePressed: false });
+  }
+});
+
 it('forgets the preceding large turn after clutching and re-arms without moving the view', () => {
   const aim = new GestureAim();
   observe(aim, gestureHand('spread', .22), 0);

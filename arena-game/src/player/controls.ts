@@ -30,6 +30,7 @@ export class Controls {
   private handTurn?: { yaw: number; pitch: number; at: number; until: number };
   private handPress?: { yaw: number; pitch: number };
   private lastHandFrame = -Infinity;
+  private lastOpenReceipt = -Infinity;
   private lastHandCapture = -Infinity;
   private handTimeout = HAND_FRAME_TIMEOUT_MS;
   onLockChange: (locked: boolean) => void = () => {};
@@ -112,8 +113,10 @@ export class Controls {
     this.handAimEnabled = enabled;
   }
   private resetHand(reason: 'loss' | 'timeout' | 'late' = 'loss') {
-    if (reason === 'loss') this.handAim.reset();
-    else this.handAim.suspend(reason === 'late');
+    if (reason === 'loss') {
+      this.handAim.reset();
+      this.lastOpenReceipt = -Infinity;
+    } else this.handAim.suspend(reason === 'late');
     this.handFire = false;
     this.handPress = undefined;
     this.handTurn = undefined;
@@ -128,21 +131,28 @@ export class Controls {
       this.resetHand();
       return;
     }
-    if (latency > MAX_HAND_CAPTURE_AGE_MS) {
+    const consecutive = now - this.lastHandFrame <= this.handTimeout;
+    const late = latency > MAX_HAND_CAPTURE_AGE_MS;
+    // The next image can be captured immediately after the previous result, yet its
+    // inference can take longer than the previous hold timeout. Trust that timing
+    // only for an open-to-open stroke; the estimator also checks palm identity.
+    const captureDelay = capturedAt - this.lastOpenReceipt;
+    const capturedContinuously = !consecutive && captureDelay >= 0 && captureDelay <= 100;
+    if (late || capturedContinuously) {
       const pose = measureFourFingers(points, imageAspect ?? 4 / 3, world);
       const openPalm = pose?.fingersReady && pose.gap >= this.handAim.thresholds.release;
-      this.lastHandCapture = capturedAt;
       this.resetHand(openPalm ? 'late' : 'loss');
-      return;
+      if (late) { this.lastHandCapture = capturedAt; return; }
+    } else if (!consecutive && Number.isFinite(this.lastHandFrame)) {
+      this.resetHand('timeout');
     }
-    const consecutive = now - this.lastHandFrame <= this.handTimeout;
     const interval = consecutive ? Math.min(32, (capturedAt - this.lastHandCapture) * .75) : 0;
-    if (!consecutive) this.handTurn = undefined;
     this.handTimeout = handFrameTimeout(latency);
     this.lastHandCapture = capturedAt;
     this.lastHandFrame = now;
     this.handAim.update(points, now, imageAspect, world, this.handTimeout, capturedAt);
     const hand = this.handAim.sample(now, this.handTimeout);
+    this.lastOpenReceipt = this.handAim.openPalm ? now : -Infinity;
     if (!hand.tracking) {
       this.handTurn = undefined;
       this.handPress = undefined;

@@ -247,6 +247,22 @@ it('fires with four fingers together under sustained 210 ms inference and clears
   expect(controls.sample().buttons).toBe(0);
 });
 
+it('drops the fire edge on a stale result and requires a fresh open hand before another shot', () => {
+  const {controls, frame} = browser();
+  frame(110, gestureHand('spread'), 0);
+  frame(230, gestureHand('joined'), 118);
+  // Even between simulation ticks, receiving the stale frame must cancel the unsent press.
+  frame(698, gestureHand('joined', .54), 238);
+  expect(controls.sample()).toEqual({mx: 0, mz: 0, buttons: 0});
+  const stopped = controls.yaw;
+  frame(816, gestureHand('joined', .58), 706);
+  expect(controls.yaw).toBe(stopped);
+  expect(controls.sample().buttons).toBe(0);
+  frame(938, gestureHand('spread', .58), 824);
+  frame(1060, gestureHand('joined', .58), 946);
+  expect(controls.sample()).toMatchObject({buttons: BTN.FIRE, pressed: BTN.FIRE});
+});
+
 it('turns only on fresh observations while timely and 530 ms old poses alternate across simulation ticks', () => {
   function replay(staleX: number) {
     const { controls, frame, time } = browser();
@@ -274,7 +290,46 @@ it('turns only on fresh observations while timely and 530 ms old poses alternate
   expect(turns[1]).toBeLessThan(-.06);
   expect(turns[2]).toBeLessThan(-.06);
   expect(turns[3]).toBeGreaterThan(.06);
-  expect(turns.every(x => Math.abs(x) <= .120001)).toBe(true);
+  // Only the fresh endpoints determine the turn, including its gain on the second
+  // same-direction movement. An intervening late hand is never itself displacement.
+  const reference = new GestureAim();
+  let yaw = 0;
+  for (const [i, x] of [.84, .73, .67, .78].entries()) {
+    reference.update(gestureHand('spread', x), i * 60);
+    yaw += reference.sample(i * 60).yaw;
+  }
+  expect(turns.reduce((sum, turn) => sum + turn, 0)).toBeCloseTo(yaw, 7);
+});
+
+it.each([
+  ['variable timely inference', [110, 295, 115, 310, 120, 280]] as const,
+  ['alternating timely and stale inference', [110, 290, 460, 180, 395, 205, 310, 125]] as const,
+])('retains a wide single-flight sweep under %s and never turns on a stale observation', (_, latency) => {
+  const {controls, frame, time} = browser();
+  let received = 0;
+  let lastCapture = 0;
+  for (let i = 0; i < 15; i++) {
+    const capture = i ? received + 8 : 0;
+    const age = latency[i % latency.length], next = capture + age;
+    for (let t = received + 1000 / 60; t < next; t += 1000 / 60) {
+      time(t);
+      expect(controls.sample().buttons).toBe(0);
+    }
+    const before = controls.yaw;
+    const x = .25 + .30 * Math.min(1, Math.max(0, capture - 200) / 1300);
+    frame(next, gestureHand('spread', x), capture);
+    expect(controls.sample().buttons).toBe(0);
+    if (age > 350) expect(controls.yaw).toBe(before);
+    received = next;
+    lastCapture = capture;
+  }
+  expect(lastCapture).toBeGreaterThan(1500);
+  expect(controls.yaw * 180 / Math.PI).toBeGreaterThan(178);
+  expect(controls.yaw * 180 / Math.PI).toBeLessThan(201);
+  const stopped = controls.yaw;
+  time(received + 450);
+  expect(controls.sample().buttons).toBe(0);
+  expect(controls.yaw).toBe(stopped);
 });
 
 it.each(['no detections', 'explicit loss', 'collapsed late hand', 'late firing pose', 'focus loss', 'camera restart', 'long gap', 'another hand', 'far hand'] as const)(

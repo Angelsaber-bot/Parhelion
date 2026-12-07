@@ -14,7 +14,7 @@ const FINE_TRAVEL = .045;
 const GAIN_RAMP_TRAVEL = .14;
 const SWEEP_REST_MS = 220;
 const REVERSE_TRAVEL = .010;
-type AimPalm = NonNullable<ReturnType<typeof measureAimPalm>> & { capturedAt: number };
+type AimPalm = NonNullable<ReturnType<typeof measureAimPalm>> & { capturedAt: number; spread: boolean };
 
 // Only the wrist and knuckles steer. A collapsed or invalid skeleton represents a tracking loss.
 export function measureAimPalm(points: readonly HandPoint[], imageAspect = 4 / 3) {
@@ -58,6 +58,22 @@ function palmDisplacement(origin: AimPalm, palm: AimPalm) {
   return { x: median('x'), y: median('y') };
 }
 
+function canResumeStroke(previous: AimPalm, next: AimPalm) {
+  const elapsed = next.capturedAt - previous.capturedAt;
+  if (!next.spread || elapsed <= 0 || elapsed > MAX_REFERENCE_GAP_MS ||
+      !next.facing || next.facing !== previous.facing || Math.abs(next.aspect / previous.aspect - 1) > .08 ||
+      next.size < previous.size * .67 || next.size > previous.size * 1.5) return false;
+  const delta = palmDisplacement(previous, next);
+  const size = Math.min(previous.size, next.size);
+  if (Math.hypot(delta.x, delta.y / next.aspect) > Math.min(.22, Math.max(.18, 2 * size))) return false;
+  // A returning open palm must translate as one hand; a changed silhouette cannot spend the old sweep gain.
+  const consistent = next.anchors.filter((point, i) => {
+    const from = previous.anchors[i];
+    return Math.hypot(point.x - from.x - delta.x, (point.y - from.y - delta.y) / next.aspect) <= .32 * size;
+  });
+  return consistent.length >= 4;
+}
+
 /** Palm movement controls the view, while the joined four-finger pose controls fire. */
 export class GestureAim {
   thresholds: FourFingerThresholds = DEFAULT_FOUR_FINGERS;
@@ -78,6 +94,7 @@ export class GestureAim {
   private armed = false;
   private held = false;
   private pressed = false;
+  get openPalm() { return this.palm?.spread === true; }
 
   reset() {
     this.palm = this.origin = this.reference = undefined;
@@ -90,49 +107,39 @@ export class GestureAim {
     this.armed = this.held = this.pressed = false;
   }
 
-  /** Clear pending motion and fire. A later fresh observation may recover a bounded delta. */
+  /** Keep an inactive stroke only as evidence. Suspended observations never emit motion or fire. */
   suspend(tracked: boolean) {
-    const palm = this.palm ?? this.reference;
-    const continuous = tracked || this.trackedDuringGap;
-    this.reset();
-    this.reference = palm;
-    this.trackedDuringGap = continuous;
+    const previous = this.palm ?? this.reference;
+    if (!previous?.spread) { this.reset(); return; }
+    this.reference = previous;
+    this.palm = undefined;
+    this.trackedDuringGap ||= tracked;
+    this.yaw = this.pitch = 0;
+    this.armed = this.held = this.pressed = false;
   }
 
   /** Receipt time drives holds; capture time bounds the distance between two accepted observations. */
   update(points: readonly HandPoint[] | null, receivedAtMs: number, imageAspect = 4 / 3, world?: readonly { x: number; y: number; z: number }[], maxGap = HAND_FRAME_TIMEOUT_MS, capture = receivedAtMs) {
     if (!Number.isFinite(receivedAtMs) || receivedAtMs < this.lastFrame) return;
-    const reference = this.trackedDuringGap ? this.reference : undefined;
-    this.reference = undefined;
-    this.trackedDuringGap = false;
-    if (receivedAtMs - this.lastFrame > maxGap) this.reset();
+    if (!this.reference && receivedAtMs - this.lastFrame > maxGap) this.reset();
     this.lastFrame = receivedAtMs;
     const measured = points && measureAimPalm(points, imageAspect);
     if (!measured || !points) { this.loseTracking(receivedAtMs); return; }
     const pose = measureFourFingers(points, measured.aspect, world);
     if (!pose?.fingersReady) { this.loseTracking(receivedAtMs); return; }
-    const { x, y, size: palmSize, facing, aspect } = measured;
-    const palm = { ...measured, capturedAt: capture };
+    const { x, y, aspect } = measured;
+    const spread = pose.gap >= this.thresholds.release;
+    const palm = { ...measured, capturedAt: capture, spread };
+    const resumed = this.reference && this.trackedDuringGap && canResumeStroke(this.reference, palm);
+    if (this.reference && !resumed) this.loseTracking(receivedAtMs);
+    this.reference = undefined;
+    this.trackedDuringGap = false;
     if (this.palm && Math.hypot(x - this.palm.x, (y - this.palm.y) / aspect) > Math.max(.5, 3 * this.palm.size)) {
       // The tracker can reacquire elsewhere without reporting an empty frame.
       this.loseTracking(receivedAtMs);
     }
-    const spread = pose.gap >= this.thresholds.release;
     if (!this.armed && !spread) { this.loseTracking(receivedAtMs); return; }
     if (!this.origin) {
-      if (spread && reference && capture > reference.capturedAt && capture - reference.capturedAt <= MAX_REFERENCE_GAP_MS &&
-          facing !== 0 && facing === reference.facing && palmSize >= reference.size * .67 && palmSize <= reference.size * 1.5) {
-        const delta = palmDisplacement(reference, palm);
-        const dx = settledPosition(0, delta.x), dy = settledPosition(0, delta.y);
-        const travel = Math.hypot(dx, dy / aspect);
-        if (travel <= Math.min(.2, Math.max(.12, 2 * Math.min(palmSize, reference.size)))) {
-          // A single bounded relative turn between two fresh observations.
-          const shift = Math.hypot(dx, dy);
-          const fraction = shift > .04 ? .04 / shift : 1;
-          this.yaw += dx * fraction * FINE_YAW_GAIN;
-          this.pitch -= dy * fraction * 2.2;
-        }
-      }
       this.origin = palm;
     } else {
       const delta = palmDisplacement(this.origin, palm);
@@ -140,7 +147,8 @@ export class GestureAim {
       const nextY = settledPosition(this.settledY, delta.y);
       // Physical right is decreasing unmirrored camera x and decreasing Arena yaw.
       this.moveHorizontally(nextX - this.settledX, capture);
-      this.pitch -= (nextY - this.settledY) * 2.2;
+      const dy = nextY - this.settledY;
+      this.pitch -= (resumed ? Math.max(-.04, Math.min(.04, dy)) : dy) * 2.2;
       this.settledX = nextX;
       this.settledY = nextY;
     }
@@ -194,7 +202,10 @@ export class GestureAim {
 
   /** Deltas are radians in Arena convention. A short firing pose is reported once, even between ticks. */
   sample(nowMs: number, maxGap = HAND_FRAME_TIMEOUT_MS) {
-    if (this.palm && nowMs - this.lastFrame > maxGap) this.loseTracking(nowMs);
+    if (this.palm && nowMs - this.lastFrame > maxGap) {
+      this.suspend(false);
+      this.lastFrame = nowMs;
+    }
     const sample = {
       yaw: this.yaw, pitch: this.pitch,
       tracking: !!this.palm, fireHeld: this.held, firePressed: this.pressed,

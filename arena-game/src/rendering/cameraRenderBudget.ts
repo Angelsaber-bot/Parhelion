@@ -7,7 +7,7 @@ const floor = scales.length - 1;
 // Only active while the player uses a camera in a live match. Simulation and HUD ticks remain independent.
 export class CameraRenderBudget {
   private level = 0;
-  private slow = 0;
+  private samplesSinceSlow = 2;
   private fast = 0;
   private lastDraw = -Infinity;
   private lastCompletion = -Infinity;
@@ -21,12 +21,15 @@ export class CameraRenderBudget {
     const atFloor = this.level >= floor;
     const overBudget = atFloor ? tracked && age > MAX_HAND_CAPTURE_AGE_MS : age > 120;
     const canRecover = this.level > floor ? !tracked || age <= MAX_HAND_CAPTURE_AGE_MS - 25 : age < 45;
-    this.slow = overBudget ? this.slow + 1 : 0;
+    // At the minimum scale, two expired poses in three observations warrant fewer GPU draws.
+    // At higher scales, keep the requirement for consecutive slow frames.
+    const repeatedSlow = overBudget && this.samplesSinceSlow <= (atFloor ? 1 : 0);
+    this.samplesSinceSlow = overBudget ? 0 : Math.min(2, this.samplesSinceSlow + 1);
     this.fast = canRecover ? this.fast + 1 : 0;
-    if (this.slow >= 2 || (!atFloor && age > 400)) {
+    if (repeatedSlow || (!atFloor && age > 400)) {
       const step = !atFloor && age > 400 ? 2 : 1;
       this.level = Math.min(atFloor ? drawIntervals.length - 1 : floor, this.level + step);
-      this.slow = 0;
+      this.samplesSinceSlow = 2;
     } else if (this.fast >= (this.level > floor ? 8 : 45)) {
       this.level = Math.max(0, this.level - 1);
       this.fast = 0;
@@ -47,7 +50,8 @@ export class CameraRenderBudget {
   }
   reset() {
     const changed = this.limited;
-    this.level = this.slow = this.fast = 0;
+    this.level = this.fast = 0;
+    this.samplesSinceSlow = 2;
     this.lastDraw = this.lastCompletion = -Infinity;
     return changed;
   }

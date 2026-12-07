@@ -47,6 +47,30 @@ it('reserves draw-free time after two consecutive tracked poses exceed the input
   expect(budget.allowDraw(5000)).toBe(true);
 });
 
+it('reduces draw frequency one step at a time for alternating timely and expired tracked poses', () => {
+  const budget = new CameraRenderBudget();
+  budget.observe(450, true);
+  budget.observe(450, true);
+  expect(budget.scale).toBe(.4);
+
+  const interval = (now: number, ms: number) => {
+    expect(budget.allowDraw(now)).toBe(true);
+    expect(budget.allowDraw(now + ms - 1)).toBe(false);
+    expect(budget.allowDraw(now + ms)).toBe(true);
+  };
+  // Isolated stalls separated by two usable frames must not accumulate indefinitely.
+  for (const age of [450, 110, 110, 450]) budget.observe(age, true);
+  interval(0, 65);
+  for (const age of [110, 450]) budget.observe(age, true);
+  interval(1000, 80);
+  for (const age of [110, 450, 110]) budget.observe(age, true);
+  interval(2000, 80);
+  budget.observe(450, true);
+  interval(3000, 100);
+  for (let i = 0; i < 8; i++) budget.observe(110, true);
+  interval(4000, 80);
+});
+
 it('leaves healthy hand input at the original frame rate and ignores invalid timing data', () => {
   const budget = new CameraRenderBudget();
   for (let i = 0; i < 120; i++) {

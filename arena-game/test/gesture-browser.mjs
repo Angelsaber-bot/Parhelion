@@ -37,7 +37,7 @@ try {
     headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
   });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -65,7 +65,7 @@ try {
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, motion: false, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
+      response: 'pending', input: 'blank', tilted: false, motion: false, offsetX: 0, offsetY: 0, sweep: null, observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
         image.src = 'data:image/jpeg;base64,' + encoded;
@@ -79,7 +79,7 @@ try {
       const still = document.createElement('canvas');
       still.width = canvas.width; still.height = canvas.height;
       const stillDraw = still.getContext('2d');
-      let lastImage, lastInput, lastTilt, lastY;
+      let lastImage, lastInput, lastTilt, lastX, lastY;
       function paintPhoto(draw) {
         draw.fillStyle = '#303030';
         draw.fillRect(0, 0, canvas.width, canvas.height);
@@ -91,11 +91,7 @@ try {
           draw.translate(canvas.width, 0);
           draw.scale(-1, 1);
         }
-        draw.translate(0, camera.offsetY);
-        if (camera.sweep) {
-          const progress = Math.min(1, (performance.now() - camera.sweep.start) / 1300);
-          draw.translate(camera.sweep.pixels * progress, 0);
-        }
+        draw.translate(camera.offsetX, camera.offsetY);
         if (camera.motion) draw.translate(55 * Math.sin(performance.now() / 450), 0);
         if (camera.tilted) {
           draw.translate(canvas.width / 2, canvas.height / 2);
@@ -108,17 +104,23 @@ try {
         draw.restore();
       }
       function paint() {
-        if (camera.motion || camera.sweep) {
+        if (camera.sweep) {
+          const progress = Math.min(1, (performance.now() - camera.sweep.start) / 1900);
+          camera.offsetX = camera.sweep.pixels * progress;
+          if (progress === 1) camera.sweep = null;
+        }
+        if (camera.motion) {
           paintPhoto(draw);
           return;
         }
         // A fixed pose has identical pixels. Keep emitting camera frames without
         // filtering and rotating the photograph again on every capture tick.
-        if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt || camera.offsetY !== lastY) {
+        if (image !== lastImage || camera.input !== lastInput || camera.tilted !== lastTilt || camera.offsetX !== lastX || camera.offsetY !== lastY) {
           paintPhoto(stillDraw);
           lastImage = image;
           lastInput = camera.input;
           lastTilt = camera.tilted;
+          lastX = camera.offsetX;
           lastY = camera.offsetY;
         }
         draw.drawImage(still, 0, 0);
@@ -275,11 +277,14 @@ try {
     const palmX = fixture.observed.filter(frame => frame.tracked).at(-1).palmX;
     const sign = palmX < .5 ? 1 : -1;
     fixture.sweep = { start: performance.now(), pixels: sign * 210 };
-    return { yaw: window.arena.controls.yaw, sign };
+    return { yaw: window.arena.controls.yaw, sign, firstFrame: fixture.observed.length, palmX };
   });
   await page.waitForFunction(({ yaw, sign }) => (window.arena.controls.yaw - yaw) * sign > 3 * Math.PI / 4,
     sweep, { timeout: 20000 }).catch(async error => {
-      const state = await page.evaluate(() => ({ yaw: window.arena.controls.yaw, lastFrames: window.cameraFixture.observed.slice(-16) }));
+      const state = await page.evaluate(start => ({
+        yaw: window.arena.controls.yaw, locked: window.arena.controls.locked,
+        alive: window.arena.game.playerAlive, startFrames: window.cameraFixture.observed.slice(start, start + 30),
+      }), sweep.firstFrame);
       throw new Error('A one-third-width swipe failed to produce a large turn: ' + JSON.stringify({ sweep, state }), { cause: error });
     });
   console.log('PASS: swiping the real right-hand photo across one third of the camera turned the range view over 135 degrees.');
