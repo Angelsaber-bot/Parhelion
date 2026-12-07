@@ -15,7 +15,7 @@ import { LAYOUTS, ROOM_CODE_IN_USE, ROOM_NOT_OPEN, RULES_VERSION, RULES_MISMATCH
 import { RoomCore } from '../shared/room.ts';
 import { assignedPlacement, assignRoom, reportRoom, ROOM_HEARTBEAT_MS, type MatchQueue, type OpenRoom } from './lobbyRooms.ts';
 import { normalizePeerCode, PEER_SIGNAL_PATH, PEER_SIGNAL_VERSION, validPeerInvite } from '../shared/peerInvite.ts';
-import { INACTIVE_PEER_CODE, PEER_ROOM_LIFETIME_MS, PeerCodeDirectory } from './peerCodes.ts';
+import { INACTIVE_PEER_CODE, PEER_ROOM_LIFETIME_MS, PeerCodeDirectory, randomCode } from './peerCodes.ts';
 import { PeerSignaling } from './peerSignaling.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
 import { sanitizeRecord, type MatchRecord } from '../shared/weaponStats.ts';
@@ -28,6 +28,7 @@ export interface Env {
   WORLD: DurableObjectNamespace<WorldRoomDO>;
   STATS: DurableObjectNamespace<ArenaStats>;
   TRAINING: DurableObjectNamespace<ArenaTraining>;
+  ARENA_DEPLOYMENT?: { timestamp: string };
   ARENA_NEURAL_CORPUS_TOKEN?: string;
   ARENA_BACKGROUND_TRAINING_PAUSED?: string;
 }
@@ -41,6 +42,7 @@ function rejectedPeerSocket(message: string): Response {
   sockets[1].close(1000, 'private room unavailable');
   return new Response(null, { status: 101, webSocket: sockets[0] });
 }
+const CODE_LEASE_PATH = '/internal/peer-code-lease';
 const MAX_STATS_BODY = 64 * 1024;
 
 const CORS = { 'access-control-allow-origin': '*' };
@@ -220,13 +222,72 @@ export default {
 export class Lobby extends DurableObject<Env> {
   private readonly rooms: Record<string, OpenRoom> = {};
   private codes?: PeerCodeDirectory;
+  private legacyCodes?: Map<string, { invite: string; host: string; expires: number }>;
+  private retryLegacyAt = 0;
+  private lastLegacyReservation = 0;
+
+  // The room holds one private socket for the lifetime of its host. Hibernation
+  // preserves the socket and its attachment if this directory is evicted.
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const invite = url.searchParams.get('invite'), host = url.searchParams.get('host');
+    if (url.pathname !== CODE_LEASE_PATH || request.headers.get('upgrade')?.toLowerCase() !== 'websocket' ||
+        !invite || !/^[a-f0-9]{32}$/.test(invite) || !host) return new Response(null, { status: 400 });
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const code = randomCode();
+      if (this.ctx.getWebSockets(code).length || this.legacyPeerCode(code)) continue;
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1], [code]);
+      pair[1].serializeAttachment({ invite, host });
+      return new Response(null, { status: 101, webSocket: pair[0], headers: { 'x-peer-code': code } });
+    }
+    return new Response(null, { status: 409 });
+  }
+
+  webSocketClose(socket: WebSocket) { socket.close(1000, 'room closed'); }
+  webSocketError(socket: WebSocket) { socket.close(1011, 'lease lost'); }
+
+  // During a rolling upgrade, sockets minted by the previous Worker can still be alive.
+  // A read-only check avoids reusing an unexpired legacy code; no per-match writes.
+  private legacyPeerCode(code: string) {
+    const now = Date.now();
+    const deployed = Date.parse(this.env.ARENA_DEPLOYMENT?.timestamp ?? '');
+    // Older room instances can drain for five minutes after a deploy. Their codes
+    // are unusable after two hours; later reservations are handled by this Lobby.
+    if (Number.isFinite(deployed) && now > Math.max(deployed + 300_000, this.lastLegacyReservation) + PEER_ROOM_LIFETIME_MS) return null;
+    if (!this.legacyCodes && now >= this.retryLegacyAt) {
+      try {
+        const sql = this.ctx.storage.sql;
+        const exists = sql.exec("SELECT name FROM sqlite_master WHERE type='table' AND name='peer_codes'").toArray();
+        const rows = exists.length ? sql.exec<{ code: string; invite: string; host: string; expires: number }>(
+          'SELECT code, invite, host, expires FROM peer_codes WHERE expires > ?', now).toArray() : [];
+        this.legacyCodes = new Map(rows.map(row => [row.code, row]));
+      } catch {
+        // Avoid new allocations in an unreadable legacy namespace while leases may still be live.
+        this.retryLegacyAt = now + 60_000;
+      }
+    }
+    if (!this.legacyCodes) throw new Error('Legacy room codes temporarily unavailable');
+    const legacy = this.legacyCodes.get(code);
+    return legacy && legacy.expires > now ? { invite: legacy.invite, host: legacy.host } : null;
+  }
 
   async reservePeerCode(invite: string, host: string) {
-    return (this.codes ??= new PeerCodeDirectory(this.ctx.storage.sql)).reserve(invite, host);
+    // Older room instances may still call this RPC while deploying the new Worker.
+    const legacy = this.codes ??= new PeerCodeDirectory(this.ctx.storage.sql);
+    const reserved = legacy.reserve(invite, host, Date.now(), () => {
+      const code = randomCode();
+      return this.ctx.getWebSockets(code).length ? null : code;
+    });
+    this.legacyCodes = undefined;
+    this.retryLegacyAt = 0;
+    this.lastLegacyReservation = Date.now();
+    return reserved;
   }
 
   async resolvePeerCode(code: string) {
-    return (this.codes ??= new PeerCodeDirectory(this.ctx.storage.sql)).resolve(code);
+    const live = this.ctx.getWebSockets(code)[0];
+    return live?.deserializeAttachment() as { invite: string; host: string } | undefined ?? this.legacyPeerCode(code);
   }
 
   async assign(key: string, cap: number, preferred: RoomPlacement = 'auto'): Promise<string> {
@@ -428,11 +489,23 @@ export class WorldRoomDO extends DurableObject<Env> {
     if (!host && normalizePeerCode(invite) && this.peerHost !== url.searchParams.get('expectedHost')) {
       return rejectedPeerSocket(INACTIVE_PEER_CODE);
     }
-    let code: string | undefined;
+    let code: string | undefined, lease: WebSocket | null = null;
     if (host) {
       if (this.peerHost) return rejectedPeerSocket('host already connected');
       this.peerHost = id;
-      try { if (supportsRelay && url.searchParams.get('short') === '1') code = await peerDirectory(this.env).reservePeerCode(invite, id); }
+      try {
+        if (supportsRelay && url.searchParams.get('short') === '1') {
+          const target = new URL(CODE_LEASE_PATH, url);
+          target.protocol = 'https:';
+          target.search = new URLSearchParams({ invite, host: id }).toString();
+          const response = await peerDirectory(this.env).fetch(target, { headers: { Upgrade: 'websocket' } });
+          lease = response.webSocket;
+          code = normalizePeerCode(response.headers.get('x-peer-code')) ?? undefined;
+          if (!lease) throw new Error('Room code unavailable');
+          lease.accept();
+          if (!code) { lease.close(); throw new Error('Invalid room code'); }
+        }
+      }
       catch {
         this.peerHost = undefined;
         return rejectedPeerSocket('无法生成房间码，请重新开房。 / Could not reserve a room code. Please try again.');
@@ -445,6 +518,7 @@ export class WorldRoomDO extends DurableObject<Env> {
     const capacity = requested === 3 || requested === 4 ? requested : 2;
     try { signaling.add(id, host, capacity, data => socket.send(data), close, supportsRelay, code); }
     catch (error) {
+      lease?.close();
       if (this.peerHost === id) this.peerHost = undefined;
       socket.send(JSON.stringify({ kind: 'error', message: (error as Error).message }));
       close();
@@ -452,10 +526,18 @@ export class WorldRoomDO extends DurableObject<Env> {
     }
     const gone = () => {
       clearTimeout(expiry);
+      const activeLease = lease;
+      lease = null;
+      activeLease?.removeEventListener('close', expire);
+      activeLease?.removeEventListener('error', expire);
+      activeLease?.close();
       if (this.peerHost === id) this.peerHost = undefined;
       signaling.remove(id);
     };
-    const expiry = setTimeout(() => { gone(); close(); }, PEER_ROOM_LIFETIME_MS);
+    const expire = () => { gone(); close(); };
+    const expiry = setTimeout(expire, PEER_ROOM_LIFETIME_MS);
+    lease?.addEventListener('close', expire, { once: true });
+    lease?.addEventListener('error', expire, { once: true });
     socket.addEventListener('message', event => { signaling.relay(id, event.data); });
     socket.addEventListener('close', gone);
     socket.addEventListener('error', gone);

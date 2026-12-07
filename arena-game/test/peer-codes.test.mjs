@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizePeerCode, peerInviteUrl, peerSignalUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { PEER_ROOM_LIFETIME_MS, PeerCodeDirectory } from '../worker/peerCodes.ts';
-import worker, { WorldRoomDO } from '../worker/index.ts';
+import worker, { Lobby, WorldRoomDO } from '../worker/index.ts';
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -51,29 +51,48 @@ describe('six-digit private room codes', () => {
     } finally { db.close(); }
   });
 
+  it('keeps live aliases readable during a database outage and avoids a legacy collision on allocation', async () => {
+    const now = Date.now(), legacyRead = vi.fn(() => { throw new Error('storage unavailable'); });
+    const socket = { deserializeAttachment: () => ({ invite: 'legacy-compatible', host: 'host-id' }) };
+    const state = { storage: { sql: { exec: legacyRead } }, getWebSockets: code => code === '000010' ? [socket] : [] };
+    const recent = new Lobby(state, { ARENA_DEPLOYMENT: { timestamp: new Date(now).toISOString() } });
+    await expect(recent.resolvePeerCode('000010')).resolves.toMatchObject({ host: 'host-id' });
+    expect(legacyRead).not.toHaveBeenCalled();
+    await expect(recent.resolvePeerCode('000011')).rejects.toThrow('Legacy room codes temporarily unavailable');
+    const drained = new Lobby(state, { ARENA_DEPLOYMENT: { timestamp: new Date(now - PEER_ROOM_LIFETIME_MS - 300_001).toISOString() } });
+    legacyRead.mockClear();
+    await expect(drained.resolvePeerCode('000011')).resolves.toBeNull();
+    expect(legacyRead).not.toHaveBeenCalled();
+  });
+
   it('routes a code to its exact live host and rejects stale, missing, host-role and spoofed requests', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('WebSocketPair', class {
       constructor() {
-        this[0] = { packets: [], close: () => this[1].dispatchEvent(new Event('close')) };
+        this[0] = Object.assign(new EventTarget(), { accept() {}, packets: [], close: () => this[1].dispatchEvent(new Event('close')) });
         this[1] = Object.assign(new EventTarget(), {
-          accept() {}, send: text => this[0].packets.push(JSON.parse(text)), close() {},
+          accept() {}, send: text => this[0].packets.push(JSON.parse(text)), close: () => this[0].dispatchEvent(new Event('close')),
+          serializeAttachment(value) { this.attachment = value; }, deserializeAttachment() { return this.attachment; },
         });
       }
     });
-    vi.stubGlobal('Response', class { constructor(_, init) { Object.assign(this, init); } });
-    const { directory, db } = openDirectory();
+    vi.stubGlobal('Response', class { constructor(_, init) { Object.assign(this, init); this.headers = new Headers(init.headers); } });
+    const { sql, db, directory } = openDirectory();
     const rooms = new Map();
+    const leases = new Map();
+    const state = { storage: { sql }, getWebSockets: tag => leases.has(tag) ? [leases.get(tag)] : [],
+      acceptWebSocket(socket, [tag]) { leases.set(tag, socket); socket.addEventListener('close', () => leases.delete(tag)); } };
     const env = {
       LOBBY: { idFromName: name => name, get: () => ({
-        reservePeerCode: (invite, host) => directory.reserve(invite, host),
-        resolvePeerCode: code => directory.resolve(code),
+        fetch: (url, options) => lobby.fetch(new Request(url, options)),
+        resolvePeerCode: code => lobby.resolvePeerCode(code),
       }) },
       WORLD: { idFromName: name => name, get: name => {
         if (!rooms.has(name)) rooms.set(name, new WorldRoomDO({}, env));
         return rooms.get(name);
       } },
     };
+    let lobby = new Lobby(state, env);
     const connect = async (invite, seat, extra = '') => {
       const response = await worker.fetch(new Request('https://example.invalid/arena/p2p?v=2&seat=' + seat + '&invite=' + invite + extra,
         { headers: { Upgrade: 'websocket' } }), env);
@@ -88,9 +107,18 @@ describe('six-digit private room codes', () => {
       expect(db.prepare('SELECT count(*) AS n FROM peer_codes').get().n).toBe(0);
       expect((await connect('a'.repeat(32), 'guest')).packets[0].host).toBe(legacy.packets[0].id);
       legacy.close();
+      const waiting = await connect(invite, 'guest');
+      expect(waiting.packets[0].kind).toBe('waiting');
+      const collideWithLegacy = directory.reserve('retired-invite', 'legacy-host', Date.now(), () => '000001');
+      const numbers = [Number(collideWithLegacy), 2, 2, 3];
+      vi.spyOn(crypto, 'getRandomValues').mockImplementation(array => { array[0] = numbers.shift() ?? 4; return array; });
       const host = await connect(invite, 'host', '&short=1');
       const { id, code } = host.packets[0];
-      expect(code).toMatch(/^[0-9]{6}$/);
+      expect(code).toBe('000002');
+      expect(waiting.packets.at(-1)).toMatchObject({ kind: 'ready', host: id });
+      expect((await connect('c'.repeat(32), 'host', '&short=1')).packets[0].code).toBe('000003');
+      lobby = new Lobby(state, env); // Hibernation preserves live socket attachments.
+      waiting.close();
       const guest = await connect(code, 'guest', '&expectedHost=spoofed');
       expect(guest.packets[0]).toMatchObject({ kind: 'ready', host: id });
       expect(host.packets.at(-1)).toMatchObject({ kind: 'guest', id: guest.packets[0].id });
@@ -105,6 +133,6 @@ describe('six-digit private room codes', () => {
       // A returning directory entry after an unexpected room process restart cannot admit a guest either.
       rooms.clear();
       expect((await connect(replacement.packets[0].code, 'guest')).packets[0].kind).toBe('error');
-    } finally { db.close(); }
+    } finally { vi.restoreAllMocks(); db.close(); }
   });
 });

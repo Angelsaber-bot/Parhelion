@@ -4,6 +4,9 @@ name = "parhelion-arena"
 main = "index.ts"
 compatibility_date = "2026-10-01"
 
+[version_metadata]
+binding = "ARENA_DEPLOYMENT"
+
 [vars]
 ARENA_BACKGROUND_TRAINING_PAUSED = "true"
 
