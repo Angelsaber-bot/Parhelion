@@ -13,6 +13,7 @@ import {skinEffect} from '../cosmetics/skinEffects.ts';
 // first-person weapon. No game rules in here.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import asterGlb from '../../../arena/assets/station_visual.glb?url';
@@ -355,6 +356,7 @@ export class ArenaScene {
     this.camera.rotation.set(pitch, yaw, roll);
     const fov = this.baseFov + fovAdd;
     if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (this.cameraBudget.limited) this.camera.updateMatrixWorld();
   }
 
   localMuzzle(): Vec3 {
@@ -498,7 +500,16 @@ export class ArenaScene {
     const obscured=!ally&&smokeBlocks(this.smokes,[eye.x,eye.y,eye.z],head);
     const now = performance.now() / 1000;
     a.conceal(obscured, now);
-    a.setWeapon(p.weapon, p.skins[p.weapon] ?? 0);
+    // Project by view depth so a fighter near the edge keeps the same
+    // equipment detail as an equally large fighter at the centre of the image.
+    let distantWeapon = false;
+    if (p.alive && this.cameraBudget.limited && !reveal) {
+      const view = this.camera.matrixWorldInverse.elements;
+      const depth = -(view[2] * head[0] + view[6] * head[1] + view[10] * head[2] + view[14]);
+      const focalPixels = this.renderer.domElement.height * this.camera.projectionMatrix.elements[5] / 2;
+      distantWeapon = depth > Math.max(8, focalPixels / (a.usesDistantGun ? 16 : 14));
+    }
+    a.setWeapon(p.weapon, p.skins[p.weapon] ?? 0, distantWeapon);
     const facing = p.meleeWindup > 0 ? p.meleeYaw : yaw;
     if(p.ability)a.ability(CHARACTERS[p.char].ability,p.ability.phase);
     a.root.position.set(pos[0], pos[1], pos[2]);
@@ -622,7 +633,7 @@ function toon(color: number, emissive = 0) {
   return celMaterial({ color, emissive, emissiveIntensity: emissive ? 1.2 : 0 });
 }
 
-function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; muzzle: THREE.Object3D } {
+function buildFallbackGun(weapon: number, skin: number, distant = false): { group: THREE.Group; muzzle: THREE.Object3D } {
   const s = WEAPONS[weapon].skins[skin] ?? WEAPONS[weapon].skins[0];
   const body = toon(s.body), accent = toon(s.accent, s.accent), dark = toon(0x1d2630);
   const g = new THREE.Group();
@@ -642,7 +653,8 @@ function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; m
   const metal = toon(0x3a4250), glow = toon(s.accent, s.accent);
   let len: number;
   if (WEAPONS[weapon].kind === 'melee') { // Honest usable fallback, never a rifle for failed melee art.
-    box(.045, .045, weapon === 6 ? 1.4 : .65, dark, 0, -.1, -.22);
+    const grip = distant ? (weapon === 7 ? accent : body) : dark;
+    box(.045, .045, weapon === 6 ? 1.4 : .65, grip, 0, -.1, -.22);
     if (weapon === 7) box(.3, .22, .22, body, 0, -.1, -.5);
     else box(weapon === 6 ? .09 : .07, .025, weapon === 6 ? .45 : .55, accent, 0, -.1, weapon === 6 ? -.85 : -.5);
     len = weapon === 6 ? 1.05 : .75;
@@ -696,6 +708,36 @@ function buildFallbackGun(weapon: number, skin: number): { group: THREE.Group; m
   muzzle.position.set(0, 0, -len);
   g.add(muzzle);
   return { group: g, muzzle };
+}
+
+/** The distant silhouette has no independently animated pieces. Draw each finish material once. */
+function buildDistantGun(weapon: number, skin: number) {
+  const { group, muzzle } = buildFallbackGun(weapon, skin, true);
+  const def = combatArt(WEAPONS[weapon].id);
+  if (def?.muzzle) {
+    // The carbine, SMG and scoped rifles keep their authored barrel reach at a distance.
+    const socket = artPoint(def, def.muzzle);
+    group.scale.z = socket.z / muzzle.position.z;
+    group.position.y = socket.y;
+  }
+  group.updateMatrixWorld(true);
+  const pieces = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  group.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const part = object as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+    let batch = pieces.get(part.material);
+    if (!batch) pieces.set(part.material, batch = []);
+    batch.push(part.geometry.applyMatrix4(part.matrixWorld));
+  });
+  group.clear();
+  group.scale.setScalar(1);
+  group.position.set(0, 0, 0);
+  for (const [material, geometries] of pieces) {
+    const geometry = mergeGeometries(geometries)!;
+    geometries.forEach(g => g.dispose());
+    group.add(new THREE.Mesh(geometry, material));
+  }
+  return group;
 }
 
 export function buildGun(weapon: number, skin: number, firstPerson = false): GunPresentation {
@@ -1000,6 +1042,8 @@ class Avatar {
   readonly char: number;
   readonly team: Team;
   private gunKey = '';
+  private distantGun: THREE.Group | null = null;
+  get usesDistantGun() { return this.distantGun?.visible === true; }
   private gun: THREE.Group | null = null;
   private presentation: GunPresentation | null = null;
   private plate: THREE.Sprite;
@@ -1076,18 +1120,36 @@ class Avatar {
     }
   }
 
-  setWeapon(weapon: number, skin: number) {
+  setWeapon(weapon: number, skin: number, distant = false) {
     const k = `${weapon}:${skin}`;
-    if (k === this.gunKey) return;
-    this.gunKey = k; this.weapon = weapon; this.meleeHit = 0;
+    if (k !== this.gunKey || !this.presentation || !this.gun) {
+      this.disposeWeapon();
+      this.gunKey = k; this.weapon = weapon; this.meleeHit = 0;
+      this.presentation = buildGun(weapon, skin);
+      this.muzzle = this.presentation.muzzle;
+      this.gun = new THREE.Group();
+      this.gun.position.set(0.16, -0.08, -0.32);
+      this.gun.scale.setScalar(1.15);
+      this.gun.name = 'Equipped weapon';
+      this.gun.add(this.presentation.group);
+      this.aim.add(this.gun);
+    }
+    if (distant && !this.distantGun) {
+      this.distantGun = buildDistantGun(weapon, skin);
+      this.distantGun.name = 'Distant weapon';
+      this.gun.add(this.distantGun);
+    }
+    // The detailed presentation keeps its muzzle, reload contacts and pose as the
+    // authoritative attachment points even when only the distance model is drawn.
+    this.presentation.group.visible = !distant;
+    if (this.distantGun) this.distantGun.visible = distant;
+  }
+
+  private disposeWeapon() {
     this.presentation?.dispose();
-    const { group, muzzle } = this.presentation = buildGun(weapon, skin);
-    group.position.set(0.16, -0.08, -0.32);
-    group.scale.setScalar(1.15);
-    group.name = 'Equipped weapon';
-    this.gun = group;
-    this.muzzle = muzzle;
-    this.aim.add(group);
+    if (this.distantGun) disposeTree(this.distantGun, false);
+    this.distantGun = null;
+    this.gun?.removeFromParent();
   }
 
   setHp(frac: number, name: string) {
@@ -1110,7 +1172,7 @@ class Avatar {
   }
 
   dispose(scene: THREE.Scene) {
-    this.presentation?.dispose();
+    this.disposeWeapon();
     this.anim.dispose();
     this.plate.material.map?.dispose(); this.plate.material.dispose();
     for (const child of this.root.children) if (child instanceof THREE.Mesh) {child.geometry.dispose(); for (const mat of Array.isArray(child.material)?child.material:[child.material]) mat.dispose();}
