@@ -450,3 +450,38 @@ it('moves along nearby geometry and changes travel direction in live simulated m
   console.info('Arena traversal over 12 seeded matches', totals);
   for (const count of Object.values(totals)) expect(count).toBeGreaterThan(0);
 }, 240_000);
+
+it('can jump and dash in ordinary travel before any opponent appears', () => {
+  let jumps = 0, dashes = 0, openings = 0, varied = 0, progress = 0, turns = 0;
+  for (const map of MAPS) for (const team of ['A', 'B'] as const) for (const seed of [3199, 8677]) {
+    const { match, ids } = createMatch({ map, layout: '1v1', team, seconds: 30, clockStart: 1800, seed,
+      opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'absent' },
+      (_, side, s) => side === team ? opponentWithLaneRandom(bundledOpponent, seededRandom(s)) : scriptedController('normal', s));
+    const rival = match.slots.get(ids[team === 'A' ? 'B' : 'A'][0])!;
+    rival.state.alive = false;
+    rival.respawn = 1800;
+    const p = match.player(ids[team][0])!, x0 = p.x, z0 = p.z;
+    let acted = false, reach = 0, x = x0, z = z0, dx = 0, dz = 0;
+    for (let tick = 1; tick <= 720; tick++) {
+      match.step();
+      for (const e of match.snapshot().events) {
+        if (e.t !== 'fx' || e.id !== p.id || Math.hypot(p.vx, p.vz) < 1) continue;
+        if (e.kind === 'jump') { jumps++; acted = true; }
+        if (e.kind === 'dash') { dashes++; acted = true; }
+      }
+      reach = Math.max(reach, Math.hypot(p.x - x0, p.z - z0));
+      if (tick % 30 === 0) {
+        const nx = p.x - x, nz = p.z - z;
+        const a = Math.hypot(dx, dz), b = Math.hypot(nx, nz);
+        if (a > .85 && b > .85 && nx * dx + nz * dz < .707 * a * b) turns++;
+        dx = nx; dz = nz; x = p.x; z = p.z;
+      }
+    }
+    openings++; varied += Number(acted); progress += reach;
+  }
+  console.info('Travel before contact', { openings, varied, jumps, dashes, turns, meanReach: progress / openings });
+  expect(varied).toBeGreaterThanOrEqual(openings * .75);
+  expect(progress / openings).toBeGreaterThan(35);
+  expect(jumps).toBeGreaterThan(0);
+  expect(dashes).toBeGreaterThan(0);
+}, 120_000);
