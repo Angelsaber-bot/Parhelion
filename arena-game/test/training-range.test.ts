@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS, TICK_HZ, WEAPONS, weaponIndex } from '../shared/content.ts';
 import { BARRAGE_KILL } from '../shared/heroes.ts';
-import { groundAt, lineOfSight } from '../shared/map.ts';
+import { blockedAt, groundAt, insideMovementBounds, lineOfSight } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { MAPS, getMap } from '../shared/arenaMap.ts';
-import { POSTS, POST_YAW, DUMMY_RESPAWN_TICKS, RANGE_DATA, applyPracticeLoadout, getRangeMap, resetDummies, setupRange } from '../shared/trainingRange.ts';
+import { POSTS, POST_YAW, DUMMY_RESPAWN_TICKS, RANGE_DATA, RANGE_MAP_ID, applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange } from '../shared/trainingRange.ts';
 import { startRange } from '../src/network/session.ts';
 import { RangeStats } from '../src/ui/rangeStats.ts';
 
@@ -79,23 +79,58 @@ describe('a practice match', () => {
     const d = m.player('dummy-static-10')!; d.x += 5; d.hp = 1; resetDummies(m);
     expect(d.x).toBe(POSTS[0].at[0]); expect(d.hp).toBe(CHARACTERS[d.char].hp);
   });
-  it('uses each selected battlefield and its own opposing spawn positions for practice', () => {
-    for (const field of MAPS) {
-      const session = startRange({map:field.id, layout:'1v1', team:'A', name:'Map test', char:2, skins:[]});
-      try {
-        expect(session.map).toBe(getMap(field.id));
-        const posts = [...session.match!.practice!.homes.values()];
-        const anchors = field.data.anchors.filter(anchor => anchor.kind === 'spawn' && anchor.team === 'east');
-        expect(posts.length).toBeGreaterThan(1);
-        expect(posts.map(p => [p.x,p.y,p.z])).toEqual(anchors.map(anchor => anchor.position));
-      } finally { session.close(); }
-    }
+  it.each(MAPS)('places fixed and moving targets on clear tactical positions on $id', field => {
+    const session = startRange({ map: field.id, layout: '1v1', team: 'A', name: 'Map test', char: 2, skins: [] });
+    try {
+      const match = session.match!, map = getMap(field.id), homes = match.practice!.homes;
+      const posts = fieldPracticePosts(map);
+      expect(session.map).toBe(map);
+      expect(new Set(posts.map(p => p.kind))).toEqual(new Set(['static', 'strafe']));
+      expect([...homes.keys()]).toEqual(posts.map(p => `dummy-${p.id}`));
+      const traces = posts.map(post => {
+        const anchor = field.data.anchors.find(a => a.id === post.id)!;
+        const id = `dummy-${post.id}`, home = homes.get(id)!;
+        expect(['objective', 'cover']).toContain(anchor.kind);
+        expect([home.x, home.y, home.z]).toEqual(anchor.position);
+        return { id, kind: post.kind, anchor, home, furthest: 0, returned: false };
+      });
+      expect(traces.some(t => t.anchor.kind === 'objective')).toBe(true);
+      for (let tick = 0; tick <= 6 * TICK_HZ; tick++) {
+        if (tick > 0) match.step();
+        if (tick % 6 !== 0) continue;
+        for (const trace of traces) {
+          const { x, y, z } = match.player(trace.id)!;
+          const obstruction = blockedAt(map, x, z, y);
+          if (!insideMovementBounds(map, x, z) || obstruction || Math.abs(groundAt(map, x, z, y) - y) > 0.05) {
+            throw new Error(`${trace.id} left walkable ground at tick ${tick} (${x}, ${y}, ${z}, ${obstruction?.id ?? 'no obstruction'})`);
+          }
+          const distance = Math.hypot(x - trace.home.x, z - trace.home.z);
+          trace.furthest = Math.max(trace.furthest, distance);
+          if (trace.furthest - distance > 0.6) trace.returned = true;
+        }
+      }
+      for (const trace of traces) {
+        if (trace.kind === 'static') expect(trace.furthest, trace.id).toBeLessThan(0.05);
+        else {
+          expect(trace.furthest, trace.id).toBeGreaterThan(0.75);
+          expect(trace.returned, trace.id).toBe(true);
+        }
+      }
+      session.practice!.resetDummies();
+      for (const { id, home } of traces) {
+        const { x, y, z } = match.player(id)!;
+        expect([x, y, z], id).toEqual([home.x, home.y, home.z]);
+      }
+    } finally { session.close(); }
   });
-  it('startRange runs a local session with practice controls', () => {
-    const s = startRange({ layout: '1v1', team: 'A', name: 'me', char: 0, skins: [], loadout: ['lumen', 'halo', 'blade'], utility: 'frag' });
-    expect(s.online).toBe(false); expect(s.practice).toBeDefined(); expect(s.match!.practice).not.toBeNull();
-    expect(s.practice!.apply({ loadout: ['corona', 'halo', 'polearm'], utility: 'frag', skins: [] })).toBe(true);
-    s.close();
+  it.each([undefined, RANGE_MAP_ID])('keeps the dedicated range and its controls for selection %s', map => {
+    const s = startRange({ map, layout: '1v1', team: 'A', name: 'me', char: 0, skins: [], loadout: ['lumen', 'halo', 'blade'], utility: 'frag' });
+    try {
+      expect(s.map).toBe(getRangeMap());
+      expect(s.online).toBe(false);
+      expect([...s.match!.practice!.homes.keys()]).toEqual(POSTS.map(post => `dummy-${post.id}`));
+      expect(s.practice!.apply({ loadout: ['corona', 'halo', 'polearm'], utility: 'frag', skins: [] })).toBe(true);
+    } finally { s.close(); }
   });
 });
 

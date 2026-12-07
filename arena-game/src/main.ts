@@ -487,7 +487,7 @@ function renderMatchBriefing() {
   $('pause-title').textContent = mode === 'range' ? bilingual('训练场', 'Training range') : arenaPauseLabel(matchMode());
   if (mode === 'range') {
     $('match-rules').textContent = bilingual('训练场：假人不会还击，倒下 1 秒后回到原位。有 10/20/30/45 米固定靶、横移靶、掩体探头靶、护盾靶、手雷坑和近战靶。', 'Training range: dummies never shoot back and return to their posts a second after they fall. Static targets at 10/20/30/45 m, strafing, peeking and shield dummies, a grenade pit and melee dummies.');
-    if (practiceMap !== RANGE_MAP_ID) $('match-rules').textContent = bilingual('地图训练：在对侧出生区练习固定靶与横移靶。','Field practice: stationary and moving targets occupy the opposing spawn area.');
+    if (practiceMap !== RANGE_MAP_ID) $('match-rules').textContent = bilingual('地图练习：在目标点和主要通道寻找固定靶与横移靶。','Field practice: find stationary and moving targets around objectives and key routes.');
     $('match-teams').textContent = bilingual('按 Esc 打开训练场菜单，随时更换武器、皮肤和道具；左上角显示命中率、秒伤和击杀用时。', 'Press Esc for the range menu to swap weapons, finishes and utility at any time; accuracy, DPS and time-to-kill show top left.');
     $('match-connection').textContent = bilingual('离线 · 不计战绩', 'Offline · not ranked');
   }

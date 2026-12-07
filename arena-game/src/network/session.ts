@@ -11,7 +11,7 @@ import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
 import { randomBotHero, DT, TEAM_CAPACITY, randomBotLoadout, randomBotUtility, type Team } from '../../shared/content.ts';
 import type { ArenaMap } from '../../shared/map.ts';
 import { Match, type ImmediateDamage, type Snapshot } from '../../shared/match.ts';
-import { applyPracticeLoadout, getRangeMap, resetDummies, setupRange, RANGE_MAP_ID, type Post } from '../../shared/trainingRange.ts';
+import { applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange, RANGE_MAP_ID } from '../../shared/trainingRange.ts';
 import type { Loadout, UtilityId } from '../../shared/content.ts';
 import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, ROOM_NO_SEAT, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
 import type { Input } from '../../shared/sim.ts';
@@ -269,12 +269,7 @@ export function startOffline(opts: JoinOptions, difficulty: 'easy' | 'normal' | 
 export function startRange(opts: JoinOptions): Session {
   const field = opts.map && opts.map !== RANGE_MAP_ID ? getMap(opts.map) : null;
   const match = new Match(field ?? getRangeMap(), '1v1');
-  const posts = field?.data.anchors.filter(anchor => anchor.kind === 'spawn' && anchor.team === 'east')
-    .map((anchor, index): Post => ({
-      id: anchor.id, kind: index % 2 ? 'strafe' : 'static', at: anchor.position, char: index % 2,
-      label: index % 2 ? ['横移靶', 'Moving target'] : ['固定靶', 'Stationary target'],
-    }));
-  setupRange(match, posts);
+  setupRange(match, field ? fieldPracticePosts(field) : undefined);
   const id = 'you';
   match.addPlayer(id, { name: opts.name || 'You', team: 'A', char: opts.char, heroId:opts.heroId, skins: opts.skins, loadout: opts.loadout, utility: opts.utility, bot: false });
   const s = runLocal(match, id);
