@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   train:
-    if: github.ref == 'refs/heads/main' && vars.ARENA_TRAINING_PAUSED != 'true'
+    if: vars.ARENA_BACKGROUND_TRAINING_ENABLED == 'true' && github.ref == 'refs/heads/main' && vars.ARENA_TRAINING_PAUSED != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
