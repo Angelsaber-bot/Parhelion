@@ -89,6 +89,10 @@ try {
   const host = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
   for (const page of [host, guest]) page.setDefaultTimeout(45000);
+  // Playwright installs its socket interceptor when the document is created.
+  await host.routeWebSocket(url => url.pathname === '/arena/p2p', socket => {
+    socket.send(JSON.stringify({kind: 'error', message: 'This room code is already in use. Please create a new invitation.'}));
+  });
   await joinLobby(host, 'saber');
   await verifyViewport(host, '#multiplayer-lobby');
   await screenshot(host, 'desktop-lobby');
@@ -98,9 +102,6 @@ try {
   console.log('Both lobby entrances are interactive and fill their viewports.');
   await host.bringToFront();
   await host.locator('#name').fill('Max');
-  await host.routeWebSocket(url => url.pathname === '/arena/p2p', socket => {
-    socket.send(JSON.stringify({kind: 'error', message: 'This room code is already in use. Please create a new invitation.'}));
-  });
   await host.locator('#peer-mode').selectOption('direct');
   const oldInvitation = await host.locator('#peer-link').inputValue();
   await host.locator('#room-new').click();
