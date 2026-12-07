@@ -25,7 +25,8 @@ async function joinLobby(page, hero) {
   await page.addInitScript(() => localStorage.setItem('parhelion-language-v1', 'en'));
   const url = new URL('/arena/', origin);
   url.search = new URLSearchParams({ low: '', hero, server: origin.replace('http:', 'ws:') });
-  await page.goto(url.href);
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof document.getElementById('online-lobby-open')?.onclick === 'function');
   const openLobby = page.locator('#online-lobby-open');
   await openLobby.waitFor();
   const entrance = await openLobby.boundingBox();
@@ -67,15 +68,19 @@ try {
   await joinLobby(host, 'saber');
   await verifyViewport(host, '#multiplayer-lobby');
   await screenshot(host, 'desktop-lobby');
+  await joinLobby(guest, 'musashi');
+  await verifyViewport(guest, '#multiplayer-lobby');
+  await screenshot(guest, 'mobile-lobby');
+  console.log('Both lobby entrances are interactive and fill their viewports.');
+  await host.bringToFront();
   await host.locator('#name').fill('Max');
   await host.locator('#room-new').click();
   const codeButton = host.locator('#room-share-pause');
   await codeButton.waitFor();
   const code = (await codeButton.textContent()).trim();
   assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
-  await joinLobby(guest, 'musashi');
-  await verifyViewport(guest, '#multiplayer-lobby');
-  await screenshot(guest, 'mobile-lobby');
+  console.log('The host created a room and received a shareable code.');
+  await guest.bringToFront();
   await guest.locator('#name').fill('Ethan');
   await guest.locator('#room-code').fill(code);
   await guest.locator('#room-join').click();
@@ -91,12 +96,14 @@ try {
   }
   await screenshot(host, 'desktop-room');
   await screenshot(guest, 'mobile-room');
+  console.log('Each client shows the room roster with both names and portraits.');
   await guest.locator('#leave').click();
   await guest.locator('#multiplayer-lobby').waitFor();
   await host.waitForFunction(() => {
     const roster = document.getElementById('room-roster');
     return roster.textContent.includes('Max') && !roster.textContent.includes('Ethan');
   });
+  await host.bringToFront();
   await host.locator('#resume').click();
   await host.waitForFunction(() => document.pointerLockElement === document.getElementById('view'));
   console.log('PASS: desktop host, mobile guest, code join, portraits and names, player departure and entry into play.');

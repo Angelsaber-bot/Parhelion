@@ -6,6 +6,7 @@ import {disposeTree} from '../weapons/weaponArt.ts';
 import type {GunPresentation} from '../weapons/gunArt.ts';
 import {HeroEffects} from '../rendering/heroEffects.ts';
 import {GrenadeView} from '../rendering/grenades.ts';
+import {worldRenderVisible} from '../rendering/renderScheduling.ts';
 import {CHARACTERS,abilityFor,abilityAllowsGunplay} from '../../shared/content.ts';
 import {bilingual} from '../../../shared-client/i18n.ts';
 import {HeroDemo} from './heroDemo.ts';
@@ -70,7 +71,11 @@ export class HeroPreview {
   private clearExtras(){for(const [key,o] of this.extraObjects){const actor=this.extraAnimators.get(key);if(actor)actor.dispose();else{o.removeFromParent();disposeTree(o);}}this.extraObjects.clear();this.extraAnimators.clear();}
   private loop=(time:number)=>{
     if(!this.running)return;this.raf=requestAnimationFrame(this.loop);
-    if(document.hidden||document.getElementById('lobby')?.classList.contains('hidden')||document.getElementById('pane-heroes')?.hidden){this.last=time;return;}
+    if (document.getElementById('pane-heroes')?.hidden ||
+        document.getElementById('lobby')?.classList.contains('hidden') || !worldRenderVisible(document)) {
+      this.last = time;
+      return;
+    }
     if(time-this.last<40)return;
     const dt=Math.min(.08,(time-this.last)/1000);this.last=time;
     if(!this.rig||!this.anim||this.rig.state!=='ready')return;

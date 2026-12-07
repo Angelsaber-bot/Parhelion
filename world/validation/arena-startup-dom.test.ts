@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {JSDOM} from 'jsdom';
+import {worldRenderVisible} from '../../arena-game/src/rendering/renderScheduling';
 const root=resolve('../arena-game');
 const mocks:Record<string,string>={
  'scene.ts':`export class ArenaScene { prepareLoadout(indices,skins){window.__qa.warm.push({indices,skins})} setQuality(value){window.__qa.graphics.push(value)}loadMap(id){return window.__qa.loadMap(id)}setView(){}render(){}disposeCombatEffects(){} }`,
@@ -66,6 +67,40 @@ test('opens the dedicated multiplayer screen and preserves settings and preparat
     h.click('[data-mode="offline"]');
     assert.ok(!h.d.getElementById('online-lobby-open')!.hidden);
     assert.ok(!h.d.getElementById('play')!.classList.contains('hidden'));
+  } finally { h.dom.window.close(); }
+});
+test('the full-screen hall and room cover the world, then entering play resumes rendering', async () => {
+  const h = await boot();
+  try {
+    h.click('#tab-heroes');
+    assert.equal(worldRenderVisible(h.d), true);
+    h.click('#online-lobby-open');
+    assert.equal(worldRenderVisible(h.d), false);
+    assert.equal(h.d.getElementById('pane-heroes')!.hidden, false);
+    h.click('#online-lobby-back');
+    assert.equal(worldRenderVisible(h.d), true);
+    h.click('#online-lobby-open');
+    h.qa.maps[0].task.resolve();
+    h.click('#room-new');
+    await h.flush();
+    h.qa.joins[0].task.resolve({ ...h.qa.session(), id: 'host', roomCode: h.qa.joins[0].opts.room });
+    await h.flush();
+
+    assert.ok(h.d.getElementById('pause')!.classList.contains('inviting'));
+    assert.equal(worldRenderVisible(h.d), false);
+    h.click('#resume');
+    Object.defineProperty(h.d, 'pointerLockElement', { configurable: true, value: h.d.getElementById('view') });
+    h.d.dispatchEvent(new h.w.Event('pointerlockchange'));
+    assert.ok(h.d.getElementById('lobby')!.classList.contains('hidden'));
+    assert.equal(h.d.getElementById('multiplayer-lobby')!.hidden, false);
+    assert.equal(worldRenderVisible(h.d), true);
+
+    Object.defineProperty(h.d, 'pointerLockElement', { value: null });
+    h.d.dispatchEvent(new h.w.Event('pointerlockchange'));
+    assert.ok(!h.d.getElementById('pause')!.classList.contains('hidden'));
+    assert.equal(worldRenderVisible(h.d), true);
+    h.click('#leave');
+    assert.equal(worldRenderVisible(h.d), false);
   } finally { h.dom.window.close(); }
 });
 test('a shared room link opens Online and joins its normalized code with Enter', async () => {
