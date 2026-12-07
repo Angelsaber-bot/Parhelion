@@ -29,11 +29,17 @@ const still: Controller = { think(match, id) {
 } };
 
 function trace(model: NeuralPolicyModel, map: string, team: Team, seed: number, draw: number): Track {
-  const { match, ids } = createMatch({ map, layout: '1v1', team, seconds: 24, clockStart: 18000, seed,
+  let draws = 0;
+  const { match, ids } = createMatch({ map, layout: '1v1', team, seconds: values.respawn ? 30 : 24, clockStart: 18000, seed,
     opponent: { kind: 'scripted', skill: 'normal' }, opponentName: 'still' },
-  (_id, side) => side === team ? opponentWithLaneRandom(model, () => draw) : still);
+  (_id, side) => side === team ? opponentWithLaneRandom(model, () => values.respawn && draws++ === 0 ? DRAWS[0] : draw) : still);
   const me = ids[team][0], other = ids[team === 'A' ? 'B' : 'A'][0];
   const nav = navFor(match), field = enemyFront(match.map, team);
+  if (values.respawn) {
+    // Give every run the same first approach and vary only the draw after an actual engine respawn.
+    for (let i = 0; i < 12; i++) { match.step(); match.snapshot(); }
+    match.respawnNow(me);
+  }
   const life = match.player(me)!.lifeId;
   const points: Sample[] = [];
   let firstView: number | null = null;
@@ -50,7 +56,7 @@ function trace(model: NeuralPolicyModel, map: string, team: Team, seed: number, 
     (a, b) => match.heroes.visible(a, b), [0, 0], undefined, undefined,
     (a, b) => match.heroes.visible(a, b, true))[0] >= 1) firstView = t;
   }
-  return { lane: teamOpeningLane(match, team) ?? null, firstView, points };
+  return { lane: values.respawn ? null : teamOpeningLane(match, team) ?? null, firstView, points };
 }
 
 // Compare the first crossing of each whole metre toward the opponent's spawn on the shortest walkable field.
@@ -123,7 +129,7 @@ function empty() {
     spreadOnlyPairs: 0, paceOnlyPairs: 0, survivingRuns: 0, stalledRuns: 0, fixturesWithFork: 0, fixturesWithPreSightFork: 0 };
 }
 const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-  runs: { type: 'string', default: '4' }, seed: { type: 'string', default: '5000' }, details: { type: 'string' } } });
+  respawn: { type: 'boolean', default: false }, runs: { type: 'string', default: '4' }, seed: { type: 'string', default: '5000' }, details: { type: 'string' } } });
 if (positionals.length !== 1) throw Error('Expected one policy JSON path.');
 const runs = Number(values.runs), seed = Number(values.seed);
 if (!Number.isSafeInteger(runs) || runs < 1 || !Number.isSafeInteger(seed)) throw Error('Expected positive runs and an integer seed.');
@@ -164,6 +170,6 @@ for (const { id: map } of MAPS) {
     }
   }
 }
-const settings = { release: model.release, digest, seed, runsPerMapSide: runs, times: TIMES, draws: DRAWS, comparedDrawIndices: PAIRS };
+const settings = { ...(values.respawn ? { respawn: true } : {}), release: model.release, digest, seed, runsPerMapSide: runs, times: TIMES, draws: DRAWS, comparedDrawIndices: PAIRS };
 if (values.details) writeFileSync(values.details, JSON.stringify({ ...settings, details }) + '\n');
 console.log(JSON.stringify({ ...settings, totals, byMap }));

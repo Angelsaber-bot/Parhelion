@@ -7,7 +7,7 @@ import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
 import { BTN } from '../shared/sim.ts';
 import { bundledOpponent, currentRelease, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
 import { legacyOpponent } from '../shared/legacyOpponent.ts';
-import { buildMap, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
+import { buildMap, lineOfSight, type ArenaMap, type MapObject, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { createNeuralPolicy, decisionTicks, featureCount, parseNeuralPolicy } from '../shared/neuralPolicy.ts';
 import { PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
@@ -111,8 +111,12 @@ describe('version 5 bot policy', () => {
 
   it('still runs weights of releases 1 to 3, which read the inputs before the frag block', () => {
     const raw = JSON.parse(JSON.stringify(bundledOpponent));
-    // Any width: zero columns stand in for inputs the bundled weights do not read.
-    const fit = (row: number[], columns: number) => row.length >= columns ? row.slice(0, columns) : [...row, ...Array(columns - row.length).fill(0)];
+    // Older actors predate the route head and ignore inputs added after the climb block.
+    delete raw.routeHead;
+    delete raw.observe;
+    raw.release = 1;
+    const fit = (row: number[], columns: number) => Array.from({ length: columns },
+      (_, index) => index < V5_CLIMB_FEATURE_COUNT ? row[index] ?? 0 : 0);
     const cut = (columns: number) => ({ ...raw, embed: { ...raw.embed, weight: raw.embed.weight.map((row: number[]) => fit(row, columns)) },
       skip: { weight: raw.skip.weight.map((row: number[]) => fit(row, columns)) } });
     expect(featureCount(parseNeuralPolicy(cut(V5_FEATURE_COUNT))!)).toBe(V5_FEATURE_COUNT);
@@ -235,6 +239,113 @@ describe('version 5 bot policy', () => {
     }
     expect(shoot('low wall')).toEqual(clear);
     expect(shoot('low wall', 1, true)).toEqual(hidden);
+  });
+
+  it('updates the remembered route after a second visible muzzle flash and reports its bearing relative to the current view', () => {
+    const floor = { id: 'ground', type: 'box' as const, position: [0, -.5, 0] as Vec3,
+      size: [32, 1, 32] as Vec3, role: 'floor', material: 'stone', collision: true };
+    const m = live(buildMap({ ...getMap('aster').data, objects: [floor] }));
+    const pilot = m.player('pilot')!, rival = m.player('rival')!;
+    Object.assign(pilot, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
+    Object.assign(rival, { x: -8, y: 0, z: -10 });
+    const observer = botObserver(seededRandom(9), { matchMemory: true });
+    observer.tick(m, pilot);
+    function flash(x: number) {
+      m.tick += 12;
+      rival.x = x;
+      rival.ammo[rival.weapon]--;
+      observer.tick(m, pilot);
+      // The muzzle was in view on this tick. The actor sees no body at its next decision.
+      rival.x = 0; rival.z = 12;
+      const frame = observer.observe(m, pilot);
+      rival.z = -10;
+      expect(frame[0]).toBe(0);
+      return frame;
+    }
+    const memory = V5_FEATURES.indexOf('memory.sin'), tracer = V5_FEATURES.indexOf('tracer.yaw');
+    const left = flash(-8), right = flash(8);
+    expect(left[memory]).toBeGreaterThan(.25);
+    expect(right[memory]).toBeLessThan(-.25);
+    expect(right[tracer]).toBeLessThan(0);
+    pilot.yaw = right[tracer]; pilot.pitch = .25; rival.z = 12;
+    m.tick += 1;
+    observer.tick(m, pilot);
+    const turned = observer.observe(m, pilot);
+    expect(turned[tracer]).toBeCloseTo(0, 8);
+    expect(turned[tracer + 1]).toBeCloseTo(right[tracer + 1] - .25, 8);
+  });
+
+  it('takes a remembered upper deck via its ramp and reaches the same horizontal sighting on the floor below', () => {
+    const floor: MapObject = { id: 'floor', type: 'box', role: 'floor', material: 'stone', collision: true,
+      position: [0, -.5, 0], size: [32, 1, 32] };
+    const deck: MapObject = { ...floor, id: 'deck', position: [0, 3.85, -6], size: [18, .3, 6] };
+    const ramp: MapObject = { ...floor, id: 'ramp', type: 'ramp', axis: 'z', lowAt: 1,
+      position: [7, 0, 1], size: [3, 4, 8] };
+    const m = live(buildMap({ ...getMap('aster').data, objects: [floor, deck, ramp] }));
+    const me = m.player('pilot')!, rival = m.player('rival')!;
+    function revisit(y: number, crouched: boolean) {
+      Object.assign(me, { x: 0, y: 0, z: 5, yaw: 0, pitch: 0 });
+      Object.assign(rival, { x: 0, y, z: -3.25, crouched });
+      const observer = botObserver(seededRandom(1), { aimError: false });
+      let f: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        m.tick += 6; observer.tick(m, me); f = observer.observe(m, me);
+      }
+      expect(f[0]).toBe(1);
+      // Revisit the horizontal position at ground level while the rival is out of view.
+      me.z = -3.25; rival.z = 12; m.tick += 6;
+      observer.tick(m, me); f = observer.observe(m, me);
+      expect(f[0]).toBe(0);
+      return { recency: f[V5_FEATURES.indexOf('memory.recency')], distance: f[V5_FEATURES.indexOf('memory.distance')],
+        direction: f[V5_FEATURES.indexOf('memory.sin')] };
+    }
+    expect(revisit(0, false)).toEqual({ recency: 0, distance: 0, direction: 0 });
+    for (const crouched of [false, true]) {
+      const upper = revisit(4, crouched);
+      expect(upper.recency).toBeGreaterThan(.9);
+      expect(upper.distance).toBeGreaterThan(.1);
+      expect(upper.direction).toBeLessThan(-.2);
+    }
+  });
+
+  it('uses decaying reacquisition confidence only for a noticed return of the same rival at a different position', () => {
+    const floor: MapObject = { id: 'ground', type: 'box', position: [0, -.5, 0], size: [32, 1, 32],
+      role: 'floor', material: 'stone', collision: true };
+    function probe(reacquired: boolean, newX: number, changeRival = false) {
+      const m = live(buildMap({ ...getMap('aster').data, objects: [floor] }));
+      const me = m.player('pilot')!;
+      let rival = m.player('rival')!;
+      Object.assign(me, { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
+      const observer = botObserver(seededRandom(1), { aimError: false, reacquired });
+      function sample(x: number, z: number, dt = 6) {
+        Object.assign(rival, { x, y: 0, z });
+        m.tick += dt; observer.tick(m, me);
+        return observer.observe(m, me);
+      }
+      const offset = V5_FEATURES.indexOf('lost.sin');
+      const strength = (frame: number[]) => Math.hypot(frame[offset], frame[offset + 1]);
+      for (let i = 0; i < 4; i++) sample(-4, -9);
+      const first = strength(sample(0, 12));
+      if (changeRival) {
+        const info = m.slots.get('rival')!.info;
+        m.removePlayer('rival'); m.addPlayer('second', info);
+        rival = m.player('second')!;
+      }
+      for (let i = 0; i < 4; i++) sample(newX, -9, i === 0 ? 30 : 6);
+      const after = strength(sample(0, 12));
+      const later = strength(sample(0, 12, 100));
+      const faded = strength(sample(0, 12, 100));
+      return { first, after, later, faded };
+    }
+    const fresh = probe(true, 4);
+    expect(fresh.first).toBe(0);
+    expect(fresh.after).toBeGreaterThan(.9);
+    expect(fresh.later).toBeGreaterThan(0);
+    expect(fresh.later).toBeLessThan(fresh.after);
+    expect(fresh.faded).toBe(0);
+    expect(probe(true, -4).after).toBe(0);
+    expect(probe(true, 4, true).after).toBe(0);
+    expect(probe(false, 4).first).toBeCloseTo(1);
   });
 
   it('never lets a hidden enemy position change what the bot observes', () => {

@@ -266,6 +266,48 @@ class ArenaRlTest(unittest.TestCase):
         self.assertTrue(all(s.get("spawnReview") and s.get("stationaryOpening") for s in specs))
         self.assertEqual({s["team"] for s in specs}, {"A", "B"})
 
+    def test_frozen_route_head_round_trip_and_contact_gating(self):
+        shape = dict(features=120, context=2, width=8, heads=2, layers=1, ff=16)
+        base = rl.Actor(**shape).eval()
+        model = base.export(1, 6)
+        # Use a real transformer output for the first residual row and independent direct inputs.
+        weights = torch.zeros(3, 8)
+        weights[0] = base.out.weight[7].detach()
+        skip = torch.zeros(3, 120)
+        skip[1, 7] = 2
+        model["routeHead"] = {"out": {"weight": weights.tolist(), "bias": [1., -2., 4.]},
+                              "skip": {"weight": skip.tolist()}}
+        windows = torch.zeros(8, 2, 120)
+        windows[:, -1, 7] = .5
+        windows[:, -1, 52] = .5
+        for row, cue in enumerate((0, 56, 57, 59, 62, 103), 1):
+            windows[row, -1, cue] = .25
+        windows[7, -1, 52] = .1
+        expected = base(windows).detach()
+        expected[0, 0] += expected[0, 7] - base.out.bias[7].detach() + 1.
+        expected[0, 2] -= 1.
+        expected[0, 3] += 4.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "policy.json"
+            path.write_text(json.dumps(model))
+            actor, _ = rl.load_export(path)
+            torch.testing.assert_close(actor(windows), expected)
+            self.assertFalse(any(name.startswith("route_") for name, _ in actor.named_parameters()))
+            self.assertEqual(actor.export(1, 6), model)
+            path.write_text(json.dumps(actor.export(1, 6)))
+            wider, _ = rl.load_export(path, features=128, head_scale=3.)
+            widened = torch.cat((windows, torch.ones(8, 2, 8)), dim=-1)
+            torch.testing.assert_close(wider(widened), expected)
+            checkpoint = {"actor": actor.state_dict(), "critic": rl.Critic(120, 2).state_dict()}
+            rl.widen_checkpoint(checkpoint, 128, 2)
+            restored = rl.Actor(**{**shape, "features": 128})
+            restored.load_state_dict(checkpoint["actor"])
+            torch.testing.assert_close(restored(widened), expected)
+            self.assertEqual(restored.export(1, 6)["routeHead"], wider.export(1, 6)["routeHead"])
+            actor.load_state_dict(base.state_dict())
+            self.assertNotIn("routeHead", actor.export(1, 6))
+            torch.testing.assert_close(actor(windows), base(windows))
+
     def test_exported_weights_load_back_exactly(self):
         actor, model = rl.load_export(BUNDLED)
         again = actor.export(model["rulesVersion"], model["interval"], model.get("play"), digits=6,

@@ -1,4 +1,4 @@
-import { V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT } from './botObservation.ts';
+import { V5_FEATURES, V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT } from './botObservation.ts';
 import { EXPLORATION_SCENE_SIZE } from './exploration.ts';
 import { HUMAN_FEATURES } from './humanCombat.ts';
 import { RULES_VERSION } from './protocol.ts';
@@ -53,6 +53,8 @@ export interface NeuralPolicyModel {
   observe?: ObserveOptions;
   /** Version 5: linear path from the newest observation straight to the outputs (wide and deep). */
   skip?: { weight: number[][] };
+  /** Frozen residual trained on pre-contact navigation. Rows adjust yaw, strafe and advance. */
+  routeHead?: { out: Linear; skip: { weight: number[][] } };
   context: number;
   width: number;
   heads: number;
@@ -107,20 +109,34 @@ function norm(v: unknown, size: number): v is Norm {
   return object(v) && vector(v.bias, size) && vector(v.weight, size);
 }
 
-/** Checks dimensions, rules compatibility, numeric parameters and the per-decision compute budget. */
-export interface ObserveOptions { lanes?: number; memory?: 'life' | 'match' }
+export interface ObserveOptions {
+  lanes?: number;
+  memory?: 'life' | 'match';
+  /** Fade the same-life route cue after a clearly seen opponent reappears in a new position. */
+  reacquired?: true;
+  /** Refresh the map's route proposal on respawn and retain any observed enemy memory. */
+  lanesPerLife?: true;
+}
 
 function observeOptions(raw: unknown): ObserveOptions | undefined {
   if (!object(raw)) return undefined;
-  const { lanes, memory, ...rest } = raw;
+  const { lanes, memory, reacquired, lanesPerLife, ...rest } = raw;
   if (Object.keys(rest).length || (lanes !== undefined && !integer(lanes, 1, 4)) ||
-      (memory !== undefined && memory !== 'life' && memory !== 'match')) return undefined;
-  return { ...(lanes !== undefined ? { lanes: lanes as number } : {}), ...(memory !== undefined ? { memory: memory as 'life' | 'match' } : {}) };
+      (memory !== undefined && memory !== 'life' && memory !== 'match') || (reacquired !== undefined && reacquired !== true) ||
+      (lanesPerLife !== undefined && (lanesPerLife !== true || lanes === undefined))) return undefined;
+  return { ...(lanes !== undefined ? { lanes: lanes as number } : {}), ...(memory !== undefined ? { memory: memory as 'life' | 'match' } : {}),
+    ...(reacquired === true ? { reacquired } : {}), ...(lanesPerLife === true ? { lanesPerLife } : {}) };
 }
 
+function readRouteHead(raw: unknown, width: number, features: number): NeuralPolicyModel['routeHead'] {
+  if (!object(raw) || !linear(raw.out, 3, width) || !object(raw.skip) || !matrix(raw.skip.weight, 3, features)) return undefined;
+  return { out: { weight: raw.out.weight, bias: raw.out.bias }, skip: { weight: raw.skip.weight } };
+}
+
+/** Checks dimensions, rules compatibility, numeric parameters and the per-decision compute budget. */
 export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (!object(raw)) return undefined;
-  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip, release, observe } = raw;
+  const { version, rulesVersion, synthetic, controller, context, width, heads, embed, position, layers, norm: finalNorm, out, interval, play, skip, release, observe, routeHead } = raw;
   if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== NEURAL_POLICY_VERSION) return undefined;
   const controllers = [undefined, undefined, 'perceptual-options-v1', 'perceptual-options-v2', 'learned-input-v1', 'learned-input-v2'] as const;
   const expectedController = controllers[version];
@@ -137,11 +153,16 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
   if (features === undefined) return undefined;
   if (skip !== undefined && (version !== 5 || !object(skip) || !matrix(skip.weight, NEURAL_OUTPUT_COUNT, features))) return undefined;
 
+  const navigation = routeHead === undefined ? undefined : readRouteHead(routeHead, width, features);
+  if (routeHead !== undefined && (version !== 5 || !navigation || features < V5_CLIMB_FEATURE_COUNT)) return undefined;
+
   let multiplies = context * width * (features + (context + 1) * layers.length);
+  if (routeHead) multiplies += 3 * (features + width);
   for (const layer of layers) {
     if (!object(layer) || !object(layer.up) || !Array.isArray(layer.up.bias) || !integer(layer.up.bias.length, 1, width * 4)) return undefined;
     multiplies += context * width * (4 * width + 2 * layer.up.bias.length);
   }
+  if (navigation || (release === 8 && options?.memory === 'match' && (options.lanes ?? 0) > 1)) multiplies *= 2; // A quiet opening may evaluate the same history in two map frames.
   if (multiplies > MAX_MULTIPLIES || !linear(embed, width, features) ||
       !matrix(position, context, width) || !norm(finalNorm, width) || !linear(out, NEURAL_OUTPUT_COUNT, width)) return undefined;
 
@@ -157,6 +178,7 @@ export function parseNeuralPolicy(raw: unknown): NeuralPolicyModel | undefined {
     ...(synthetic ? { synthetic } : {}), ...(expectedController ? { controller: expectedController } : {}),
     ...(version === 5 ? { interval: interval as number } : {}),
     ...(release !== undefined ? { release: release as number } : {}),
+    ...(navigation ? { routeHead: navigation } : {}),
     ...(mode ? { play: mode } : {}),
     ...(options ? { observe: options } : {}),
     ...(skip ? { skip: { weight: (skip as { weight: number[][] }).weight } } : {}) };
@@ -185,6 +207,9 @@ function pack(source: Linear): PackedLinear {
 function compile(model: NeuralPolicyModel) {
   return {
     skip: model.skip ? pack({ weight: model.skip.weight, bias: Array(NEURAL_OUTPUT_COUNT).fill(0) }) : undefined,
+    routeHead: model.routeHead && {
+      out: pack(model.routeHead.out), skip: pack({ weight: model.routeHead.skip.weight, bias: [0, 0, 0] }),
+    },
     embed: pack(model.embed),
     layers: model.layers.map(layer => ({
       ...layer, qkv: pack(layer.qkv), attn: pack(layer.attn), up: pack(layer.up), down: pack(layer.down),
@@ -239,6 +264,11 @@ function attend(qkv: Vector[], at: number, width: number, headWidth: number, sco
   }
 }
 
+const ROUTE_DISTANCE = V5_FEATURES.indexOf('front.distance');
+const CONTACT_INPUTS = (['memory.recency', 'shot.loudness', 'tracer.recency', 'hurt', 'frag.noticed'] as const)
+  .map(name => V5_FEATURES.indexOf(name));
+const ROUTE_AXES = [0, 2, 3];
+
 /** Executes the exported PyTorch block on a fixed, right-aligned causal history. */
 export function createNeuralPolicy(model: NeuralPolicyModel) {
   let packed = compiledPolicies.get(model);
@@ -246,7 +276,8 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
     packed = compile(model);
     compiledPolicies.set(model, packed);
   }
-  const { embed, layers, out, skip } = packed;
+  const { embed, layers, out, skip, routeHead } = packed;
+  const routeDeep = new Float64Array(3), routeDirect = new Float64Array(3);
   const direct = new Float64Array(NEURAL_OUTPUT_COUNT);
   const { context, width, heads, position } = model;
   const headWidth = width / heads;
@@ -260,48 +291,77 @@ export function createNeuralPolicy(model: NeuralPolicyModel) {
   const scores = new Float64Array(context), logits = new Float64Array(NEURAL_OUTPUT_COUNT);
   let cursor = 0, count = 0;
 
+  const rotated = new Float64Array(features);
+  // Map position and absolute camera heading are the only world-frame values in the scene.
+  // A half turn through the map centre preserves every camera-relative observation and control.
+  const worldPose = [18, 20, 21, 22]; // Normalized x, z, sin(yaw), cos(yaw).
+  function frame(input: Float64Array, reverseMap: boolean) {
+    if (!reverseMap) return input;
+    rotated.set(input);
+    for (const index of worldPose) rotated[index] = -rotated[index];
+    return rotated;
+  }
+
+  function evaluate(reverseMap: boolean, quiet: boolean) {
+    for (let at = 0; at < context; at++) {
+      const fromOldest = at - context + count;
+      const input = fromOldest < 0 ? padding : observations[(cursor - count + fromOldest + context) % context];
+      const token = tokens[at];
+      multiply(embed, frame(input, reverseMap), token);
+      for (let i = 0; i < width; i++) token[i] += position[at][i];
+    }
+    for (let depth = 0; depth < layers.length; depth++) {
+      const layer = layers[depth];
+      for (let at = 0; at < context; at++) {
+        normalize(layer.norm1, tokens[at], normal);
+        multiply(layer.qkv, normal, qkv[at]);
+      }
+      const lastOnly = depth === layers.length - 1;
+      for (let at = lastOnly ? context - 1 : 0; at < context; at++) {
+        const token = tokens[at];
+        attend(qkv, at, width, headWidth, scores, mixed);
+        multiply(layer.attn, mixed, result);
+        for (let i = 0; i < width; i++) token[i] += result[i];
+
+        normalize(layer.norm2, token, normal);
+        multiply(layer.up, normal, ff);
+        for (let i = 0; i < layer.up.bias.length; i++) ff[i] = Math.max(0, ff[i]);
+        multiply(layer.down, ff, result);
+        for (let i = 0; i < width; i++) token[i] += result[i];
+      }
+    }
+    normalize(model.norm, tokens[context - 1], normal);
+    multiply(out, normal, logits);
+    const latest = frame(observations[(cursor - 1 + context) % context], reverseMap);
+    if (skip) {
+      multiply(skip, latest, direct);
+      for (let i = 0; i < logits.length; i++) logits[i] += direct[i];
+    }
+    if (routeHead && quiet) {
+      multiply(routeHead.out, normal, routeDeep);
+      multiply(routeHead.skip, latest, routeDirect);
+      for (let i = 0; i < ROUTE_AXES.length; i++) logits[ROUTE_AXES[i]] += routeDeep[i] + routeDirect[i];
+    }
+  }
+
   return {
     reset() { cursor = count = 0; },
-    think(observation: readonly number[]): number[] {
+    think(observation: readonly number[], reverseOpeningFrame = false): number[] {
       if (!vector(observation, features)) throw new TypeError(`Expected ${features} finite Arena observations`);
       observations[cursor].set(observation);
       cursor = (cursor + 1) % context;
       count = Math.min(count + 1, context);
-
-      for (let at = 0; at < context; at++) {
-        const fromOldest = at - context + count;
-        const input = fromOldest < 0 ? padding : observations[(cursor - count + fromOldest + context) % context];
-        const token = tokens[at];
-        multiply(embed, input, token);
-        for (let i = 0; i < width; i++) token[i] += position[at][i];
+      const quiet = (!!routeHead || (model.release === 8 && model.observe?.memory === 'match' && (model.observe.lanes ?? 0) > 1)) && observation[0] === 0 && observation[ROUTE_DISTANCE] > .1 &&
+        CONTACT_INPUTS.every(index => observation[index] === 0);
+      evaluate(false, quiet);
+      const actions = Array.from(logits);
+      if (quiet && reverseOpeningFrame) {
+        // Replay the same raw history in one coordinate frame. The next contact still reads its
+        // original history, and weapon, pitch, buttons and abilities keep their original logits.
+        evaluate(true, quiet);
+        for (const axis of ROUTE_AXES) actions[axis] = logits[axis];
       }
-      for (let depth = 0; depth < layers.length; depth++) {
-        const layer = layers[depth];
-        for (let at = 0; at < context; at++) {
-          normalize(layer.norm1, tokens[at], normal);
-          multiply(layer.qkv, normal, qkv[at]);
-        }
-        const lastOnly = depth === layers.length - 1;
-        for (let at = lastOnly ? context - 1 : 0; at < context; at++) {
-          const token = tokens[at];
-          attend(qkv, at, width, headWidth, scores, mixed);
-          multiply(layer.attn, mixed, result);
-          for (let i = 0; i < width; i++) token[i] += result[i];
-
-          normalize(layer.norm2, token, normal);
-          multiply(layer.up, normal, ff);
-          for (let i = 0; i < layer.up.bias.length; i++) ff[i] = Math.max(0, ff[i]);
-          multiply(layer.down, ff, result);
-          for (let i = 0; i < width; i++) token[i] += result[i];
-        }
-      }
-      normalize(model.norm, tokens[context - 1], normal);
-      multiply(out, normal, logits);
-      if (skip) {
-        multiply(skip, observations[(cursor - 1 + context) % context], direct);
-        for (let i = 0; i < logits.length; i++) logits[i] += direct[i];
-      }
-      return Array.from(logits);
+      return actions;
     },
   };
 }

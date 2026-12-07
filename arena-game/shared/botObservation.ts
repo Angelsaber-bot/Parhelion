@@ -11,8 +11,9 @@
 // Aim perception (every version 5 policy): a clear target is seen with a human-like error instead of exactly. The
 // error starts larger on a new sighting (a flick), settles while the target is tracked, and grows with how fast the
 // target crosses the view. The reference point is the upper chest, so precise play lands body shots, not heads.
-import { abilityFor, CHARACTERS, DASH, FRAG, MATCH_TICKS, WEAPONS, falloff, loadoutWeapon } from './content.ts';
+import { abilityFor, CHARACTERS, DASH, FRAG, MATCH_TICKS, RESPAWN_TICKS, WEAPONS, falloff, loadoutWeapon } from './content.ts';
 import { addSmokeDepths, explorationScene, visibleSmokeDepths, SCENE_DEPTH_OFFSET } from './exploration.ts';
+import { playerHitbox } from './hit.ts';
 import { humanObservation, wrapAngle, type CombatContact } from './humanCombat.ts';
 import { blockedAt, groundAt, insideMovementBounds, raycastMap, type ArenaMap, type Vec3 } from './map.ts';
 import type { Match } from './match.ts';
@@ -159,12 +160,26 @@ interface Lanes {
   fromSpawn: boolean[][];
   /** Per lane: whether it is no long detour from each own spawn anchor (a teammate may follow it). */
   walkable: boolean[][];
+  /** Whether this proposal takes the lower-z group of available corridors from this spawn. */
+  reverseFrame: boolean[][];
   spawns: NavNode[];
 }
 /** The opening lane each team drew in a match: teammates follow one route instead of splitting up. */
 const teamLanes = new WeakMap<object, Partial<Record<"A" | "B", number>>>();
 /** The opening lane a team drew in this match, if any (tests and diagnostics). */
 export const teamOpeningLane = (match: Match, team: "A" | "B") => teamLanes.get(match.roundKey)?.[team];
+// A squad which returns within one respawn delay can share a proposal. Each seat claims a wave once.
+type RespawnLane = { lane: number; at: number; seats: Set<string> };
+const respawnLanes = new WeakMap<object, Partial<Record<"A" | "B", RespawnLane>>>();
+// A rematch reuses the room's Match object, while independent rooms keep independent suggestions.
+const previousRoundOpening = new WeakMap<Match, Partial<Record<"A" | "B", number>>>();
+
+function drawApproach(choices: number[], previous: number | undefined, random: () => number): number {
+  // All valid approaches remain available. Give a recently suggested lane half the usual weight.
+  const tickets = previous === undefined ? choices : choices.flatMap(lane => lane === previous ? [lane] : [lane, lane]);
+  return tickets[Math.floor(random() * tickets.length)] ?? 0;
+}
+
 const laneCache = new WeakMap<ArenaMap, Partial<Record<"A" | "B", Lanes>>>();
 
 function laneField(nav: NavGrid, sources: readonly NavNode[], penalty: Float64Array | null): Float64Array {
@@ -241,7 +256,25 @@ export function openingLanes(map: ArenaMap, team: "A" | "B", count: number): Lan
     }));
     fields.push(field); paths.push(lanePaths);
   }
-  return entry[team] = { fields, fromSpawn, walkable, spawns };
+  // Measure where each route runs relative to the line between its endpoints on the spawn half.
+  // Encoding opposite flanks in opposite equivalent map frames prevents a frozen actor's
+  // absolute-map preference from sending both plans down the same side. All local geometry stays intact.
+  const offsets = paths.map(bySpawn => bySpawn.map(({ nodes }) => {
+    const start = nodes[0], end = nodes[nodes.length - 1];
+    const dx = end.x - start.x;
+    let lateral = 0;
+    for (let j = 1; j < Math.floor(nodes.length / 2); j++) {
+      const at = nodes[j], t = dx ? (at.x - start.x) / dx : 0;
+      lateral += at.z - (start.z + t * (end.z - start.z));
+    }
+    return lateral / nodes.length;
+  }));
+  const midpoints = spawns.map((_, i) => {
+    const choices = offsets.filter((_, j) => fromSpawn[j][i]).map(lane => lane[i]);
+    return (Math.min(...choices) + Math.max(...choices)) / 2;
+  });
+  const reverseFrame = offsets.map(bySpawn => bySpawn.map((offset, i) => offset < midpoints[i]));
+  return entry[team] = { fields, fromSpawn, walkable, spawns, reverseFrame };
 }
 
 /** Follow the field downhill for a few cells; returns the lookahead point and the remaining route length. */
@@ -278,10 +311,15 @@ export interface ObservationSettings {
   aimError?: boolean;
   /** Opening lanes: a match's first approach follows one of this many routes, picked at random (see openingLanes).
    * The opening ends with the first information about the enemy (noticed, heard close by, a tracer, a hit) or the
-   * first death; from then on the route input is the shortest one again and the policy decides with what it knows. */
+   * first death. With lanesPerLife enabled each respawn can draw a fresh approach. */
   openingLanes?: number;
+  /** Offer another map route before new contact on a later life. Last-sighting memory stays available. */
+  lanesPerLife?: boolean;
   /** Remember where the enemy was last seen across deaths, for MATCH_MEMORY_TICKS, instead of within one life. */
   matchMemory?: boolean;
+  /** Encode short-lived confidence after a previously observed rival reappears in a different place. */
+  reacquired?: boolean;
+  liveSearchFront?: boolean;
   /** Draws the opening lane. Defaults to the observer's own random; the live game passes Math.random. */
   laneRandom?: () => number;
   /** Chance that a life plans a flank: its route to the enemy side first passes a waypoint off every shortest route
@@ -327,15 +365,18 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   // While the route input follows a non-shortest opening lane (and no flank): its walking metres left at the last
   // decision (null when none).
   let laneLeft: number | null = null;
+  let reverseOpeningFrame = false;
   let round: object | undefined;
   let life = -1;
-  // The opening lives across reset(): it belongs to the match, not to a life. lane -1 = not drawn yet.
-  let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1;
+  // Retain the approach across controller resets within the same life. Lane -1 means undrawn.
+  let opening = (settings.openingLanes ?? 0) > 1, lane = -1, firstLife = -1, approachLife = -1;
   // Noticing: contact must persist over decisions before the policy sees it.
   let pending = 0, noticed = false, lostAt = -Infinity;
   // Last seen bearing for the v4 scene block, and a remembered position for the memory route.
   let bearing = 0, seenAt = -Infinity;
   let memory: { x: number; y: number; z: number; at: number; lifeId: number } | null = null;
+  let previousClear: { id: string; x: number; z: number; at: number } | undefined;
+  let relocated = false;
   let memoryPath: NavNode[] | null = null, memoryPathAt = -Infinity;
   // Hearing and tracers.
   const ammo = new Map<string, { weapon: number; count: number }>();
@@ -352,6 +393,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
   function reset() {
+    previousClear = undefined; relocated = false;
     life = -1; pending = 0; noticed = false; lostAt = -Infinity;
     bearing = 0; seenAt = -Infinity; memoryPath = null; memoryPathAt = -Infinity;
     if (!settings.matchMemory) memory = null;
@@ -433,7 +475,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   function tick(match: Match, me: PlayerState) {
     if (round !== match.roundKey) {
       round = match.roundKey;
-      firstLife = -1;
+      firstLife = approachLife = -1;
       opening = (settings.openingLanes ?? 0) > 1;
       lane = -1;
       memory = null;
@@ -443,7 +485,11 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     }
     if (life !== me.lifeId) { reset(); life = me.lifeId; }
     if (firstLife < 0) firstLife = me.lifeId;
-    else if (me.lifeId !== firstLife) opening = false;
+    if (approachLife !== me.lifeId) {
+      if (me.lifeId !== firstLife) opening = !!settings.lanesPerLife && (settings.openingLanes ?? 0) > 1;
+      approachLife = me.lifeId;
+      lane = -1;
+    }
     if (hp >= 0 && me.hp < hp) {
       hurtAt = match.tick; hurtAmount = Math.min(1, hurtAmount * .5 + (hp - me.hp) / CHARACTERS[me.char].hp);
       opening = false;
@@ -470,34 +516,56 @@ export function botObserver(random: () => number, settings: ObservationSettings 
         const yaw = wrapAngle(Math.atan2(-(p.x - me.x), -(p.z - me.z)) - me.yaw);
         const pitch = Math.atan2(origin[1] - eye[1], Math.hypot(p.x - me.x, p.z - me.z)) - me.pitch;
         if (Math.abs(yaw) <= hfov && Math.abs(pitch) <= 39 * Math.PI / 180 && match.heroes.visible(eye, origin)) {
-          tracerAt = match.tick; tracerYaw = Math.round(yaw / .15) * .15; tracerPitch = Math.round(pitch / .15) * .15;
+          tracerAt = match.tick;
+          tracerYaw = me.yaw + Math.round(yaw / .15) * .15;
+          tracerPitch = me.pitch + Math.round(pitch / .15) * .15;
           opening = false;
-          if (!memory || match.tick - memory.at > 30) memory = { lifeId: me.lifeId, x: Math.round(p.x / 2) * 2, y: p.y, z: Math.round(p.z / 2) * 2, at: match.tick };
+          if (!memory || match.tick > memory.at) {
+            // A later visible muzzle flash can come from another corridor between two camera decisions.
+            const x = Math.round(p.x / 2) * 2, z = Math.round(p.z / 2) * 2;
+            if (!memory || memory.x !== x || memory.y !== p.y || memory.z !== z) memoryPath = null;
+            memory = { lifeId: me.lifeId, x, y: p.y, z, at: match.tick };
+          }
         }
       }
     }
   }
 
-  /** The route input's field: an opening lane while the match's first approach lasts, else the shortest route. */
+  /** The proposed approach while it lasts, then the shortest route toward the enemy side. */
   function routeField(match: Match, me: PlayerState): Float64Array {
     const shortest = enemyFront(match.map, me.team);
     if (!opening) return shortest;
     const lanes = openingLanes(match.map, me.team, settings.openingLanes!);
     if (lane < 0) {
-      // One lane per team per match: the first bot of a team draws among the real alternatives from its spawn, and
-      // teammates follow the same route unless it is a long detour from theirs (then the shortest). A lane per bot
-      // split teams up: in 2v2 a pair took different routes and met the rivals one at a time (run 15: 2v2 score .56
-      // with one route, .42 with a lane per bot, on the same seeds).
+      // Team members share a proposal when their spawn can reach it without a long detour.
       let spawn = 0, best = Infinity;
       lanes.spawns.forEach((s, i) => { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < best) { best = d; spawn = i; } });
       let drawn = teamLanes.get(match.roundKey);
       if (!drawn) teamLanes.set(match.roundKey, drawn = {});
       const team = me.team as "A" | "B", shared = drawn[team];
-      if (shared !== undefined) lane = lanes.walkable[shared]?.[spawn] ? shared : 0;
+      const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
+      if (settings.lanesPerLife && me.lifeId !== firstLife) {
+        let waves = respawnLanes.get(match.roundKey);
+        if (!waves) respawnLanes.set(match.roundKey, waves = {});
+        const previous = waves[team];
+        if (previous && match.tick - previous.at <= RESPAWN_TICKS && !previous.seats.has(me.id)) {
+          previous.seats.add(me.id);
+          lane = lanes.walkable[previous.lane]?.[spawn] ? previous.lane : 0;
+        } else {
+          const recent = previous?.lane ?? shared;
+          lane = drawApproach(choices, recent, settings.laneRandom ?? random);
+          waves[team] = { lane, at: match.tick, seats: new Set([me.id]) };
+        }
+      } else if (shared !== undefined) lane = lanes.walkable[shared]?.[spawn] ? shared : 0;
       else {
-        const choices = lanes.fields.map((_, i) => i).filter(i => lanes.fromSpawn[i][spawn]);
-        lane = drawn[team] = choices[Math.floor((settings.laneRandom ?? random)() * choices.length)] ?? 0;
+        let previous = previousRoundOpening.get(match);
+        lane = drawn[team] = drawApproach(choices, settings.lanesPerLife ? previous?.[team] : undefined, settings.laneRandom ?? random);
+        if (settings.lanesPerLife) {
+          if (!previous) previousRoundOpening.set(match, previous = {});
+          previous[team] = lane;
+        }
       }
+      reverseOpeningFrame = !!lanes.reverseFrame[lane]?.[spawn];
     }
     return lanes.fields[lane] ?? shortest;
   }
@@ -505,7 +573,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   function routeTo(match: Match, me: PlayerState, nav: NavGrid, start: NavNode | null): number[] {
     if (!memory || !start) return [0, 0, 0, 0];
     const age = match.tick - memory.at;
-    if (age > memoryTicks || Math.hypot(memory.x - me.x, memory.z - me.z) < 1.5) { memory = null; memoryPath = null; return [0, 0, 0, 0]; }
+    if (age > memoryTicks || Math.hypot(memory.x - me.x, memory.y - me.y, memory.z - me.z) < 1.5) { memory = null; memoryPath = null; return [0, 0, 0, 0]; }
     let path = memoryPath;
     const off = path && path.length ? Math.min(...path.slice(0, 8).map(n => Math.hypot(n.x - me.x, n.z - me.z))) : Infinity;
     if (!path || match.tick - memoryPathAt > 90 || off > 2.5) {
@@ -529,7 +597,8 @@ export function botObserver(random: () => number, settings: ObservationSettings 
   /** Builds the full feature vector. Call once per decision, after tick(). */
   function observe(match: Match, me: PlayerState): number[] {
     const map = match.map;
-    const obs = cameraObservation(match, me, prior);
+    let visibleId: string | undefined;
+    const obs = cameraObservation(match, me, prior, settings.reacquired ? target => { visibleId = target.id; } : undefined);
     // Noticing time: hide a new contact for one decision (sometimes two). A contact lost under a
     // second ago is re-acquired at once, since attention is already on it.
     if (obs[0]) {
@@ -557,11 +626,25 @@ export function botObserver(random: () => number, settings: ObservationSettings 
       if (obs[0] === 1) {
         // A clear sighting: remember roughly where the enemy stood.
         const distance = obs[3] * 45;
-        memory = { lifeId: me.lifeId, x: me.x - Math.sin(worldYaw) * distance, y: me.y, z: me.z - Math.cos(worldYaw) * distance, at: match.tick };
+        // Project the perceived camera ray back to feet height, including its tracking error.
+        // The same horizontal coordinate can be walkable both on a deck and underneath it.
+        const crouched = !!obs[4];
+        const aimHeight = (playerHitbox(crouched).headY + (crouched ? .65 : 1.1)) / 2;
+        const rayPitch = worldPitch + AIM_PERCEPTION.chest[crouched ? 1 : 0] / Math.max(1, distance);
+        const feet = me.y + playerEye(map, me) + Math.tan(rayPitch) * distance - aimHeight;
+        memory = { lifeId: me.lifeId, x: me.x - Math.sin(worldYaw) * distance, y: Math.round(feet * 2) / 2, z: me.z - Math.cos(worldYaw) * distance, at: match.tick };
+        if (settings.reacquired) {
+          // Compare only clear looks at the same identifiable rival, separated by a gap in sight.
+          if (!previousClear || previousClear.id !== visibleId || match.tick - previousClear.at > 600) relocated = false;
+          else if (match.tick - previousClear.at >= 18) relocated = Math.hypot(memory.x - previousClear.x, memory.z - previousClear.z) >= 3;
+          previousClear = visibleId ? { id: visibleId, x: memory.x, z: memory.z, at: match.tick } : undefined;
+        }
         memoryPath = null;
       }
     } else lastTarget = null;
-    const scene = explorationScene(map, me, [bearing, match.tick - seenAt]);
+    const knownBearing = settings.liveSearchFront && !obs[0] && relocated && memory?.at === seenAt &&
+      memory?.lifeId === me.lifeId ? Math.atan2(me.x - memory.x, me.z - memory.z) : bearing;
+    const scene = explorationScene(map, me, [knownBearing, match.tick - seenAt]);
     addSmokeDepths(scene, visibleSmokeDepths(map, me, match.smokes, match.shields));
 
     const features = [...obs, ...scene];
@@ -579,7 +662,7 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     const nav = navFor(match);
     const start = nav.nearest(me.x, me.y, me.z);
     const shortest = enemyFront(map, me.team);
-    // The opening lane while the match's first approach lasts, else the shortest route.
+    // The approach proposal and remembered target remain separate inputs to the policy.
     const field = routeField(match, me);
     if (flank === undefined) {
       flank = null;
@@ -600,17 +683,27 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     laneLeft = !flank && start && field !== shortest && Number.isFinite(field[start.id]) ? lanePath(nav, field, start).length : null;
     const ahead = via ?? (start && descend(nav, field, start));
     const front = ahead && { ...ahead, distance: via ? flankLeft : laneLeft ?? ahead.distance };
-    if (front) {
+    const remembered = routeTo(match, me, nav, start);
+    // A changed, recently seen search area is the front while that same rival is out of sight.
+    // As on an approach from spawn, these three inputs describe the known, walkable route.
+    // The actor still chooses its own movement, facing, weapon and actions.
+    const relocatedFront = settings.liveSearchFront && !obs[0] && relocated && memory?.at === seenAt &&
+      memory?.lifeId === me.lifeId && match.tick - seenAt <= 360 && (remembered[0] !== 0 || remembered[1] !== 0);
+    if (relocatedFront && memory) {
+      const known = nav.nearest(memory.x, memory.y, memory.z);
+      const onward = known && Number.isFinite(shortest[known.id]) ? shortest[known.id] : 0;
+      features.push(remembered[0], remembered[1], clamp((remembered[2] * 60 + onward) / 80, 0, 1));
+    }
+    else if (front) {
       const rel = wrapAngle(Math.atan2(-(front.x - me.x), -(front.z - me.z)) - me.yaw);
       features.push(Math.sin(rel), Math.cos(rel), clamp(front.distance / 80, 0, 1));
     } else features.push(0, 0, 0);
-    const remembered = routeTo(match, me, nav, start);
     features.push(...remembered);
     // Hearing and tracers decay over half a second.
     const heard = match.tick - heardAt < HEARING_TICKS;
     features.push(heard ? loudness * (1 - (match.tick - heardAt) / HEARING_TICKS) : 0, heard ? near : 0);
     const traced = match.tick - tracerAt < HEARING_TICKS;
-    features.push(traced ? 1 - (match.tick - tracerAt) / HEARING_TICKS : 0, traced ? clamp(tracerYaw) : 0, traced ? clamp(tracerPitch) : 0);
+    features.push(traced ? 1 - (match.tick - tracerAt) / HEARING_TICKS : 0, traced ? clamp(wrapAngle(tracerYaw - me.yaw)) : 0, traced ? clamp(tracerPitch - me.pitch) : 0);
     features.push(match.tick - hurtAt < HEARING_TICKS ? hurtAmount : 0);
     // Teammate: shown on screen and on the HUD.
     let mate: PlayerState | undefined;
@@ -653,13 +746,18 @@ export function botObserver(random: () => number, settings: ObservationSettings 
     for (let ray = 0; ray < 3; ray++) features.push(Math.max(0, -scene[SCENE_DEPTH_OFFSET + ray]));
     const blind = obs[0] === 0 && memory !== null && (remembered[0] !== 0 || remembered[1] !== 0);
     const priorLife = blind && memory!.lifeId !== me.lifeId;
-    features.push(blind && !priorLife ? remembered[0] : 0, blind && !priorLife ? remembered[1] : 0,
+    let confidence = Number(blind && !priorLife);
+    if (settings.reacquired && confidence) {
+      confidence = relocated && memory!.at === seenAt ? Math.max(0, 1 - (match.tick - seenAt) / 180) : 0;
+    }
+    features.push(confidence * remembered[0], confidence * remembered[1],
       priorLife ? remembered[0] : 0, priorLife ? remembered[1] : 0, blind ? 1 - remembered[3] : 0);
     return features;
   }
 
   return {
     reset, tick, observe,
+    reverseFrame: () => opening && reverseOpeningFrame,
     /** The camera turn applied since the previous tick feeds the v4 prefix, as for humans. */
     turned(yaw: number, pitch: number) { prior = [yaw, pitch]; },
     /** The route plan the route input follows now: a flank, a non-shortest opening lane, or none. `left` is the

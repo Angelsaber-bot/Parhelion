@@ -37,6 +37,10 @@ ACT = 12
 # Outputs trained with a larger effective step (see Actor.head_scale): the throw key and the three weapon slots,
 # plus the jump key with --scale-jump.
 SCALED_ROWS, JUMP_ROW = (10, 11, 12, 13), 5
+# Mirror the pre-contact route head in shared/neuralPolicy.ts (V5_FEATURES).
+ROUTE_AXES = (0, 2, 3)
+ROUTE_DISTANCE = 52
+ROUTE_CONTACT_INPUTS = (0, 56, 57, 59, 62, 103)
 
 
 def scaled_rows(args):
@@ -90,6 +94,10 @@ class Actor(nn.Module):
         # toward a seen target are easy to represent. The runtime adds it after the transformer.
         self.skip = nn.Linear(features, OUTPUTS, bias=False)
         nn.init.zeros_(self.skip.weight)
+        # Optional immutable residual. Absent buffers keep legacy state dictionaries byte-compatible.
+        self.register_buffer("route_out", None)
+        self.register_buffer("route_bias", None)
+        self.register_buffer("route_skip", None)
         # Exploration noise of the four camera/movement axes, in pre-tanh units.
         # Aim needs fine noise (a target at 10 m spans about 0.03 rad); movement can explore widely.
         self.log_std = nn.Parameter(torch.tensor([aim_std, aim_std, move_std, move_std]).log())
@@ -100,16 +108,29 @@ class Actor(nn.Module):
             self.out.bias[4] = -.5       # the trigger starts at about 40%
             self.out.bias[11] = 5.       # start on the first weapon instead of swapping every decision
 
+    def _load_from_state_dict(self, state_dict, prefix, *args):
+        # Materialize optional buffers only for an actor which actually carries the head.
+        has_route = any(prefix + key in state_dict for key in ("route_out", "route_bias", "route_skip"))
+        for key, size in (("route_out", (3, self.shape["width"])), ("route_bias", (3,)),
+                          ("route_skip", (3, self.shape["features"]))):
+            setattr(self, key, self.out.weight.new_empty(size) if has_route else None)
+        super()._load_from_state_dict(state_dict, prefix, *args)
+
     def forward(self, windows):
         x = self.embed(windows) + self.position
         for layer in self.layers:
             x = layer(x)
-        out = self.out(self.norm(x[:, -1])) + self.skip(windows[:, -1])
-        if self.head_scale == 1:
-            return out
-        scale = torch.ones(OUTPUTS, device=out.device, dtype=out.dtype)
-        scale[self.rows] = self.head_scale
-        return out * scale
+        normal, latest = self.norm(x[:, -1]), windows[:, -1]
+        out = self.out(normal) + self.skip(latest)
+        if self.head_scale != 1:
+            scale = torch.ones(OUTPUTS, device=out.device, dtype=out.dtype)
+            scale[self.rows] = self.head_scale
+            out = out * scale
+        if self.route_out is not None:
+            precontact = (latest[:, ROUTE_DISTANCE] > .1) & (latest[:, ROUTE_CONTACT_INPUTS] == 0).all(dim=1)
+            delta = F.linear(normal, self.route_out, self.route_bias) + F.linear(latest, self.route_skip)
+            out[:, ROUTE_AXES] += delta * precontact[:, None]
+        return out
 
     def scale_heads(self, state, factor, rows=None):
         """Multiply the scaled outputs' rows in a state dict (out and skip) by `factor` (a number, or one per row)."""
@@ -150,6 +171,9 @@ class Actor(nn.Module):
             "norm": nrm(self.norm), "out": {"weight": values(folded["out.weight"]), "bias": values(folded["out.bias"])},
             "skip": {"weight": values(folded["skip.weight"])},
         }
+        if self.route_out is not None:
+            model["routeHead"] = {"out": {"weight": values(self.route_out), "bias": values(self.route_bias)},
+                                  "skip": {"weight": values(self.route_skip)}}
         if release is not None:
             model["release"] = release
         if play:
@@ -175,6 +199,12 @@ def load_export(path, features=None, head_scale=1., rows=SCALED_ROWS):
              "out.weight": t(model["out"]["weight"]), "out.bias": t(model["out"]["bias"]),
              "skip.weight": widen(t(model["skip"]["weight"]), features) if "skip" in model else torch.zeros(OUTPUTS, features),
              "log_std": actor.log_std.detach().clone()}
+    if "routeHead" in model:
+        route = model["routeHead"]
+        if trained < 120 or any(len(row) != trained for row in route["skip"]["weight"]):
+            raise ValueError(f"{path} has an invalid route head observation width")
+        state.update(route_out=t(route["out"]["weight"]), route_bias=t(route["out"]["bias"]),
+                     route_skip=widen(t(route["skip"]["weight"]), features))
     for i, layer in enumerate(model["layers"]):
         for name in ("norm1", "qkv", "attn", "norm2", "up", "down"):
             state[f"layers.{i}.{name}.weight"] = t(layer[name]["weight"])
@@ -335,13 +365,15 @@ def widen_checkpoint(state, features, priv):
         return False
     actor["embed.weight"] = widen(actor["embed.weight"], features)
     actor["skip.weight"] = widen(actor["skip.weight"], features)
+    if "route_skip" in actor:
+        actor["route_skip"] = widen(actor["route_skip"], features)
     w = critic["inp.weight"]
     critic["inp.weight"] = torch.cat((widen(w[:, :old_features], features), widen(w[:, old_features:], priv)), 1)
     for key, names in (("opt_actor", list(actor)), ("opt_critic", list(critic))):
         opt = state.get(key)
         if not opt:
             continue
-        params = [n for n in names if n not in ("head.edges", "head.centers")]
+        params = [n for n in names if n not in ("head.edges", "head.centers", "route_out", "route_bias", "route_skip")]
         for name in ("embed.weight", "skip.weight", "inp.weight"):
             if name in params:
                 opt["state"].pop(params.index(name), None)

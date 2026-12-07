@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMap } from '../shared/arenaMap.ts';
 import { navFor } from '../shared/botLocomotion.ts';
 import { seededRandom } from '../shared/botNeuralControl.ts';
 import { botObserver, enemyFront, openingLanes, teamOpeningLane, V5_FEATURES } from '../shared/botObservation.ts';
-import { bundledOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
+import { bundledOpponent, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
 import { lineOfSight, type Vec3 } from '../shared/map.ts';
 import { Match } from '../shared/match.ts';
 import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
@@ -235,11 +235,68 @@ describe('opening lanes and match memory', () => {
     expect(teamOpeningLane(other, 'A')).toBe(0);
   });
 
-  it('draws a new team opening when the same room plays a rematch', () => {
+  it('can retain or change a later-life route, and nearby squad respawns share the proposal', () => {
+    const match = new Match(getMap('suntemple'), '2v2');
+    for (const [id, team] of [['one', 'A'], ['two', 'A'], ['other', 'B']] as const) {
+      match.addPlayer(id, { name: id, team, char: 2, skins: [], bot: true, loadout: ['lumen', 'longnight', 'blade'], utility: 'frag' });
+    }
+    match.phase = 'countdown'; match.phaseT = 1; match.step();
+    const draws = [0, 0, .99];
+    let count = 0;
+    const leader = botObserver(seededRandom(3), { openingLanes: 3, lanesPerLife: true, laneRandom: () => draws[count++] });
+    const teammate = botObserver(seededRandom(4), { openingLanes: 3, lanesPerLife: true, laneRandom: () => { throw Error('expected shared draw'); } });
+    const see = (observer: typeof leader, id: string) => {
+      const seat = match.player(id)!;
+      observer.tick(match, seat); observer.observe(match, seat);
+      return observer.flanks().plan;
+    };
+    expect(see(leader, 'one')).toBe(null);
+    see(teammate, 'two');
+    match.respawnNow('one'); match.respawnNow('two');
+    expect(see(leader, 'one')).toBe(null); // The previous route still has positive weight.
+    expect(see(teammate, 'two')).toBe(null);
+    match.respawnNow('one'); match.respawnNow('two');
+    expect(see(leader, 'one')).toBe('lane');
+    see(teammate, 'two');
+    expect(count).toBe(3);
+  });
+
+  it('reduces consecutive opening suggestions in a rematch without forbidding them or sharing history between rooms', () => {
     const m = live('suntemple');
-    const draws = [0, .99];
+    function opening(match: Match, draw: number) {
+      hide(match);
+      const seat = match.player('pilot')!;
+      const observer = botObserver(seededRandom(5), { openingLanes: 3, lanesPerLife: true, laneRandom: () => draw });
+      observer.tick(match, seat);
+      observer.observe(match, seat);
+      return teamOpeningLane(match, seat.team);
+    }
+    function rematch() {
+      m.phaseT = 1; m.step(); m.rematch();
+      while (m.phase !== 'live') m.step();
+    }
+    expect(opening(m, 0)).toBe(0);
+    rematch();
+    expect(opening(m, 0)).toBe(0);
+    rematch();
+    const seat = m.player('pilot')!, nav = navFor(m), point = nav.nearest(seat.x, seat.y, seat.z)!;
+    const lanes = openingLanes(m.map, seat.team, 3);
+    let nearest = 0;
+    for (let i = 1; i < lanes.spawns.length; i++) {
+      const distance = (index: number) => Math.hypot(lanes.spawns[index].x - point.x, lanes.spawns[index].z - point.z);
+      if (distance(i) < distance(nearest)) nearest = i;
+    }
+    const count = lanes.fromSpawn.filter(valid => valid[nearest]).length;
+    const draw = (.5 / count) + (.5 / (2 * count - 1));
+    expect(opening(m, draw)).toBeGreaterThan(0);
+    expect(opening(live('suntemple'), 0)).toBe(0);
+  });
+
+  it.each([7, 8])('draws a new team opening in the same room on rematch, release %i', (release) => {
+    const m = live('suntemple');
+    const draws = release === 8 ? [0, .25, .99] : [0, .99];
     let drawn = 0;
-    const model = { ...bundledOpponent, observe: { lanes: 3, memory: 'match' as const } };
+    const model = { ...bundledOpponent, release, observe: { lanes: 3, memory: 'match' as const } };
     m.slots.get('pilot')!.controller = opponentWithLaneRandom(model, () => draws[drawn++]);
     hide(m);
     m.step();
@@ -247,15 +304,39 @@ describe('opening lanes and match memory', () => {
     m.respawnNow('pilot');
     hide(m);
     m.step();
-    expect(drawn).toBe(1);
+    expect(drawn).toBe(draws.length - 1);
     m.phaseT = 1;
     m.step();
     m.rematch();
     while (m.phase !== 'live') m.step();
     hide(m);
     m.step();
-    expect(drawn).toBe(2);
+    expect(drawn).toBe(draws.length);
     expect(teamOpeningLane(m, 'A')).toBeGreaterThan(0);
+  });
+
+  it('draws live perception and action randomness once per round, even for a reused seat', () => {
+    const m = live('sakura');
+    const model = { ...bundledOpponent, observe: undefined, play: { sample: true, axisStd: .2 } };
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(.25).mockReturnValueOnce(.75);
+    try {
+      const actor = learnedOpponent(model);
+      const first = actor.think(m, 'pilot');
+      expect(learnedOpponent(model).think(m, 'pilot')).toEqual(first);
+      m.player('pilot')!.lifeId++;
+      actor.think(m, 'pilot');
+      expect(random).toHaveBeenCalledTimes(1);
+      m.roundKey = {};
+      const other = actor.think(m, 'pilot');
+      expect([other.mx, other.mz]).not.toEqual([first.mx, first.mz]);
+      expect(random).toHaveBeenCalledTimes(2);
+      const pinned = opponentWithLaneRandom(model, () => .25).think(m, 'pilot');
+      m.roundKey = {};
+      expect(opponentWithLaneRandom(model, () => .25).think(m, 'pilot')).toEqual(pinned);
+      expect(random).toHaveBeenCalledTimes(2);
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it('accepts observation options only in their known form', () => {

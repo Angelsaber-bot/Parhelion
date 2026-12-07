@@ -101,10 +101,24 @@ export function applyNeuralAction(input: Input, me: PlayerState, raw: NeuralActi
 }
 
 /** Repeatable per seat: paired evaluations and replays see the same noticing times and sampled keys. */
+const roundSeeds = new WeakMap<object, number>();
+
 function seatSeed(id: string) {
   let seed = 2166136261;
   for (let i = 0; i < id.length; i++) seed = Math.imul(seed ^ id.charCodeAt(i), 16777619);
   return seed >>> 0;
+}
+
+/** A pinned replay uses the same seat seed across matches. Live seats share a fresh round seed
+ * and mix in their own ID so recreating a controller in the same round reproduces its draws. */
+function playSeed(round: object, id: string, pinned: boolean) {
+  if (pinned) return seatSeed(id);
+  let salt = roundSeeds.get(round);
+  if (salt === undefined) {
+    salt = Math.floor(Math.random() * 4294967296);
+    roundSeeds.set(round, salt);
+  }
+  return (salt ^ seatSeed(id)) >>> 0;
 }
 
 /** The observation options a release was trained with. A live seat (no seeded random) draws its opening lane with
@@ -112,8 +126,9 @@ function seatSeed(id: string) {
 function observeSettings(model: NeuralPolicyModel, seeded: (() => number) | undefined, laneRandom?: () => number): ObservationSettings {
   const options = model.observe;
   if (!options) return {};
+  const liveSearchFront = model.release === 8 && options.memory === 'match' && (options.lanes ?? 0) > 1;
   return { ...(options.lanes ? { openingLanes: options.lanes } : {}), ...(options.memory === 'match' ? { matchMemory: true } : {}),
-    laneRandom: laneRandom ?? (seeded ? undefined : Math.random) };
+    lanesPerLife: options.lanesPerLife === true || liveSearchFront, reacquired: options.reacquired === true || liveSearchFront, liveSearchFront, laneRandom: laneRandom ?? (seeded ? undefined : Math.random) };
 }
 
 /** Version 5: the body, route, hearing and HUD observer, at the model's own decision interval. */
@@ -123,7 +138,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
   const interval = decisionTicks(model);
   // Weights of an earlier release read only the inputs that existed when they were trained.
   const inputs = featureCount(model);
-  let random = seeded;
+  let round: object | undefined;
   let choose: SelectAction | undefined, observer: ReturnType<typeof botObserver> | undefined;
   let life = -1, next = -1, first = true;
   let action: NeuralAction = { axes: [0, 0, 0, 0], buttons: 0, weapon: 0 };
@@ -137,8 +152,10 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
     /** The route plan the observer follows and its flank counts (training tools pay progress along the plan). */
     flanks: () => observer?.flanks(),
     apply(match: Match, me: PlayerState, input: Input): Input {
-      if (!observer) {
-        random ??= seededRandom(seatSeed(me.id));
+      if (!observer || round !== match.roundKey) {
+        reset();
+        round = match.roundKey;
+        const random = seeded ?? seededRandom(playSeed(round, me.id, laneRandom !== undefined));
         choose = selectAction ?? (model.play ? playAction(model.play, random) : greedyAction);
         observer = botObserver(random, { ...observeSettings(model, seeded, laneRandom), routes: model.play?.routes ?? 0 });
       }
@@ -148,7 +165,7 @@ function directControlV5(model: NeuralPolicyModel, selectAction: SelectAction | 
       if (deciding) {
         const observed = observer.observe(match, me);
         const features = observed.length > inputs ? observed.slice(0, inputs) : observed;
-        action = choose!(features, policy.think(features), first, observed);
+        action = choose!(features, policy.think(features, observer.reverseFrame()), first, observed);
         first = false;
         next = match.tick + interval;
       }

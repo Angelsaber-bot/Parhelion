@@ -2,7 +2,17 @@
 
 给接手后续训练的人（ChatGPT / Codex）。细节和历次结果在 `docs/arena/ARENA_BOT_POLICY_V5.md`，这份讲：现在的状态、训练流程怎么跑、我这几天做了什么、学到的教训，以及还没解决的问题。
 
-截至 2026-12-06，线上与游戏内置均为 release 8（R8）。云端训练已恢复，核对时正在运行第 140 批。第 1 节保留 12 月 5 日的暂停记录。续训结果见第 8–10 节。[第 140 批训练](https://github.com/Angelsaber-bot/Parhelion/actions/runs/47682803263)
+## 2026 年 12 月 6 日晚（美国中部时间）
+
+本机 run 15 已停止，检查点保留在 `.claude/worktrees/run14/arena-game/.scratch/rl/run15/checkpoint.pt`。会话记录的结束迭代为 3054，最后一条逐轮日志为 3053。GitHub 已取消第 160 批，随后核对 v5 和旧版训练工作流，均无运行中或排队的批次。两个工作流及 v5 的自动续批现在都要求仓库变量 `ARENA_BACKGROUND_TRAINING_ENABLED=true` 才可启动。第 140 批属于此前的续训记录。[第 160 批](https://github.com/Angelsaber-bot/Parhelion/actions/runs/47750758215) · [队列核对](https://github.com/Angelsaber-bot/Parhelion/actions/runs/47752264668)
+
+公网 Worker 已启用 `ARENA_BACKGROUND_TRAINING_PAUSED=true`。定时事件继续清理过期数据，自我对局和排队样本的训练均已暂停。已同意提供的对局数据按原有上限和保留期限保存。账号中的“持续改进 Arena 动态走位”和“守候 Arena 夜间训练”两项自动任务也已暂停。[公网核对](https://github.com/Angelsaber-bot/Parhelion/actions/runs/47751978791)
+
+本次发布保留已批准的 R8 权重，SHA-256 为 `62c39b7ce007b8636f589fe75001a3cadf63dbe01f8127e3edfc5fa4697f34d8`。客户端和服务器在无接敌信息的开局校正地图朝向，复活或重赛时可以重新抽取路线；对手换位再消失时，寻路观测会更新到最近看见的可达位置。移动、转向和操作仍由当前网络输出。
+
+九张地图、双方出生侧的 36 组配对开局均实际走出被掩体隔开的路线，复活测试同样是 36/36。两组独立种子的临场换位测试合计 63 个有效场景，20 个按最后目击方向改道，旧运行时为 10 个。第二组单独为 8/32，未达到其 11 个有效改道的验收线。与原版 R8 对打 72 局取得 37 胜、26 负、9 平。R9 仍是待评估的训练候选。
+
+第 1 节是 12 月 5 日的历史状态，第 8–10 节记录此前的续训结果。
 
 AGENTS.md 的硬规定：Arena 人机的移动、转向、搜敌、射击、换枪与技能只能由训练出的策略决定，不能写死规则；只有玩家同意时才能用玩家数据。规则只能决定“给网络看什么”和“训练时奖励什么”。
 

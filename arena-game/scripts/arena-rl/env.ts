@@ -190,7 +190,7 @@ export function loadModel(path: string): NeuralPolicyModel {
  * release must keep their opening lanes. Only the route observation changes; the weights and actions do not. */
 export function spawnReviewModel(model: NeuralPolicyModel, review: boolean): NeuralPolicyModel {
   if (!review || !model.observe?.lanes) return model;
-  const { lanes: _lanes, ...observe } = model.observe;
+  const { lanes: _lanes, lanesPerLife: _lanesPerLife, ...observe } = model.observe;
   return { ...model, observe: Object.keys(observe).length ? observe : undefined };
 }
 
