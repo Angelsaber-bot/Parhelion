@@ -18,7 +18,10 @@ function browserInput() {
   controls.force = true;
   const send = (type: string, fields: Record<string, unknown> = {}) => {
     const destination = type === 'mousedown' ? canvas : type === 'visibilitychange' ? doc : win;
-    destination.dispatchEvent(Object.assign(new Event(type), fields));
+    const { timeStamp, ...properties } = fields;
+    const event = Object.assign(new Event(type), properties);
+    if (timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+    destination.dispatchEvent(event);
   };
   return { controls, send };
 }
@@ -136,4 +139,26 @@ it('uses legacy held input until an online host advertises its press format', ()
     expect(packet.pressed).toBe(compatible ? BTN.FIRE : undefined);
     expect(Boolean(packet.pressAim)).toBe(compatible);
   }
+});
+
+it('switches once per trackpad swipe, ignores momentum and preserves mouse wheel steps', () => {
+  const { controls, send } = browserInput();
+  const wheel = (timeStamp: number, deltaY: number, deltaX = 0, deltaMode = 0, ctrlKey = false) =>
+    send('wheel', { timeStamp, deltaY, deltaX, deltaMode, ctrlKey });
+  wheel(0, 4); wheel(16, 9);
+  expect(controls.weapon).toBe(0);
+  wheel(32, 21);
+  expect(controls.weapon).toBe(1);
+  for (let i = 0; i < 20; i++) {
+    wheel(48 + 16 * i, 20 - i);
+    expect(controls.weapon).toBe(1);
+  }
+  wheel(600, -35);
+  expect(controls.weapon).toBe(0);
+  wheel(800, 0, 70); wheel(820, 34, 80); wheel(840, 50, 0, 0, true);
+  expect(controls.weapon).toBe(0);
+  wheel(1100, 100); wheel(1160, 100);
+  expect(controls.weapon).toBe(2);
+  wheel(1170, -3, 0, 1); wheel(1180, -3, 0, 1);
+  expect(controls.weapon).toBe(0);
 });

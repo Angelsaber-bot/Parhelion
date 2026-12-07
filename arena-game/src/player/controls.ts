@@ -21,6 +21,10 @@ export class Controls {
   blocked = false;
   private keys = new Set<string>();
   private latched = 0;
+  private wheelAt = -Infinity;
+  private wheelDistance = 0;
+  private wheelUsed = false;
+  private wheelDetent = false;
   private mouseYaw = 0;
   private mousePitch = 0;
   private pressAim?: PressAim;
@@ -71,7 +75,25 @@ export class Controls {
     addEventListener('wheel', (e) => {
       if (!this.locked) return;
       e.preventDefault();
-      const binding = e.deltaY > 0 ? 'WheelDown' : 'WheelUp';
+      const mode = e.deltaMode, dy = e.deltaY;
+      if (e.ctrlKey || !dy || Math.abs(e.deltaX) > Math.abs(dy)) return;
+      const binding = dy > 0 ? 'WheelDown' : 'WheelUp';
+      const action = this.settings.action(binding);
+      if (mode === 0 && (action === 'nextWeapon' || action === 'prevWeapon' || /^weapon[1-3]$/.test(action ?? ''))) {
+        // Pixel-mode trackpads send a stream of input followed by a decaying tail.
+        // A conventional Chromium wheel commonly sends discrete 100px steps instead.
+        const gap = e.timeStamp - this.wheelAt;
+        const detent = Math.abs(dy) === 100 && !e.deltaX;
+        if (gap >= 180 || (detent && this.wheelDetent && gap >= 35)) {
+          this.wheelDistance = 0;
+          this.wheelUsed = false;
+        }
+        this.wheelAt = e.timeStamp;
+        this.wheelDetent = detent;
+        this.wheelDistance = Math.sign(this.wheelDistance) === Math.sign(dy) ? this.wheelDistance + dy : dy;
+        if (this.wheelUsed || Math.abs(this.wheelDistance) < 32) return;
+        this.wheelUsed = true;
+      }
       this.press(binding, false, e.timeStamp); this.release(binding); // wheel actions are pulses, never stuck holds
     }, { passive: false });
   }
@@ -228,7 +250,7 @@ export class Controls {
     }
   }
   clearAim() { for (const binding of this.settings.bindingsFor('aim')) this.keys.delete(binding); this.aimHeld = false; }
-  clearAll() { this.keys.clear(); this.latched = 0; this.firePressedAt = -Infinity; this.mouseYaw = this.mousePitch = 0; this.pressAim = undefined; this.scoreboard = false; this.inspect = false; this.clearAim(); this.resetHand(); }
+  clearAll() { this.wheelAt = -Infinity; this.keys.clear(); this.latched = 0; this.firePressedAt = -Infinity; this.mouseYaw = this.mousePitch = 0; this.pressAim = undefined; this.scoreboard = false; this.inspect = false; this.clearAim(); this.resetHand(); }
   private lockFailed(request: number) {
     if (request !== this.lockRequest || this.failedLockRequest === request || this.blocked || this.locked) return;
     this.failedLockRequest = request; this.clearAll(); this.onLockError();
