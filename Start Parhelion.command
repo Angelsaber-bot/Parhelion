@@ -7,22 +7,19 @@ if [ -z "$NODE" ]; then
     if [ -x "$candidate" ]; then NODE="$candidate"; break; fi
   done
 fi
-language="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
-message() {
-  case "$language" in zh*) printf '%s' "$1" ;; *) printf '%s' "$2" ;; esac
-}
+message() { printf '%s' "$1"; }
 pause_error() {
   if [ -t 0 ]; then
-    message '按回车关闭此窗口…' 'Press Return to close this window…'
+    message 'Press Return to close this window…'
     read -r _
   fi
 }
 if [ -z "$NODE" ]; then
-  message '请安装 22 或更高版本的运行环境：https://nodejs.org' 'Install Node.js 22 or newer from https://nodejs.org.'
+  message 'Install Node.js 22 or newer from https://nodejs.org.'
   printf '\n'; pause_error; exit 1
 fi
 if [ ! -f dist/public/index.html ]; then
-  message '尚未构建网站。请在网站目录运行构建命令：npm run build' 'The website build is missing. Run npm run build in the site directory.'
+  message 'The website build is missing. Run npm run build in the site directory.'
   printf '\n'; pause_error; exit 1
 fi
 "$NODE" scripts/launch.mjs &

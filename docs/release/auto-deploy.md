@@ -28,13 +28,13 @@
 
 ## 本地 Mac 自动同步
 
-在 `Desktop/Parhelion` 里双击 **安装自动同步.command** 一次。之后每 2 分钟（以及开机登录时）静音执行
+在 `Desktop/Parhelion` 里双击 **Install Auto Sync.command** 一次。之后每 2 分钟（以及开机登录时）静音执行
 `site/scripts/mac/sync.sh`：
 
-- `git fetch` + `git merge --ff-only origin/main`，然后重建本地一键网站（`启动 Parhelion.command` 用的 `site/dist`）。
+- `git fetch` + `git merge --ff-only origin/main`，然后重建本地一键网站（`Start Parhelion.command` 用的 `site/dist`）。
 - 有未提交的本地修改、不在 main 分支、或本地有未推送的提交时直接跳过，不覆盖任何东西。
 - `_local/` 等未跟踪文件永远不动。
 - 日志：`~/Library/Logs/Parhelion-sync.log`。卸载：再双击一次安装文件，输入 `u` 回车。
 - 第一次运行如果 macOS 问 “bash 想访问桌面文件夹”，点 “允许”。
 
-`部署Arena服务器.command` 和 `部署到公网.command` 保留为手动备用，正常情况下不再需要。
+`Deploy Arena Server.command` 和 `Deploy Website.command` 保留为手动备用，正常情况下不再需要。

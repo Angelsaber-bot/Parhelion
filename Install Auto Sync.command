@@ -1,14 +1,14 @@
 #!/bin/bash
-# 双击一次即可：让这台 Mac 每 2 分钟自动从 GitHub main 同步 Parhelion，并重建本地一键网站。
-# 静音运行，不弹窗。有未提交的本地修改时会跳过，不会覆盖；_local/ 等未跟踪文件永远不动。
-# 日志：~/Library/Logs/Parhelion-sync.log    卸载：再运行本文件并输入 u
+# Double-click once: this Mac syncs Parhelion from GitHub main every 2 minutes and rebuilds the local one-click website.
+# Runs silently. It skips (never overwrites) when there are uncommitted local changes; untracked files such as _local/ are never touched.
+# Log: ~/Library/Logs/Parhelion-sync.log    Uninstall: run this file again and enter u
 set -u
 REPO="$(cd "$(dirname "$0")" && pwd)"
 LABEL=com.parhelion.sync
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null
-if [ "${1:-}" = u ] || { [ -t 0 ] && [ -f "$PLIST" ] && printf '已安装。直接回车=重新安装，输入 u 回车=卸载：' && read -r a && [ "$a" = u ]; }; then
-  rm -f "$PLIST"; echo "已卸载自动同步。"; exit 0
+if [ "${1:-}" = u ] || { [ -t 0 ] && [ -f "$PLIST" ] && printf 'Already installed. Press Return to reinstall, or enter u to uninstall: ' && read -r a && [ "$a" = u ]; }; then
+  rm -f "$PLIST"; echo "Auto sync uninstalled."; exit 0
 fi
 # macOS does not let background jobs run scripts stored on the Desktop, so the agent runs a copy from here.
 SUPPORT="$HOME/Library/Application Support/Parhelion"
@@ -33,16 +33,16 @@ PL
 LOG="$HOME/Library/Logs/Parhelion-sync.log"
 BEFORE="$(wc -l < "$LOG" 2>/dev/null || echo 0)"
 launchctl bootstrap "gui/$(id -u)" "$PLIST" && launchctl kickstart "gui/$(id -u)/$LABEL"
-echo "已安装：每 2 分钟自动同步 GitHub main → $REPO"
-echo "如果 macOS 询问“bash 想访问桌面文件夹”，请点“允许”。"
+echo "Installed: syncs GitHub main → $REPO every 2 minutes"
+echo "If macOS asks whether bash may access the Desktop folder, click Allow."
 sleep 8
 NEW="$(tail -n +"$((BEFORE + 1))" "$LOG" 2>/dev/null)"
-echo; echo "这次运行的日志："; printf '%s\n' "${NEW:-（没有新日志：已经是最新，无需同步）}"
-if printf '%s' "$NEW" | grep -q -e "Operation not permitted" -e "无法进入" -e "无法读取仓库"; then
+echo; echo "Log from this run:"; printf '%s\n' "${NEW:-(No new log lines: already up to date.)}"
+if printf '%s' "$NEW" | grep -q -e "Operation not permitted" -e "Cannot enter" -e "Cannot read the repository"; then
   echo
-  echo "macOS 还没允许后台程序访问桌面。刚刚打开了「完全磁盘访问权限」设置："
-  echo "  1. 点左下角 +，按 Command+Shift+G，输入 /bin/bash 回车，选中 bash 添加并打开开关"
-  echo "  2. 回到这里再双击一次「安装自动同步.command」"
+  echo "macOS has not yet allowed background jobs to access the Desktop. Full Disk Access settings are now open:"
+  echo "  1. Click + at the bottom left, press Command+Shift+G, type /bin/bash, press Return, add bash and turn it on"
+  echo "  2. Come back and double-click Install Auto Sync.command again"
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
 fi
-printf '\n按回车关闭。'; [ -t 0 ] && read -r _
+printf '\nPress Return to close.'; [ -t 0 ] && read -r _

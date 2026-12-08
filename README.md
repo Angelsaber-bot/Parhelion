@@ -6,7 +6,7 @@
 
 ## 展示与代码导览
 
-- **现场试玩**：双击根目录 `启动 Parhelion.command`，在浏览器打开 `http://127.0.0.1:4173/`。
+- **现场试玩**：双击根目录 `Start Parhelion.command`，在浏览器打开 `http://127.0.0.1:4173/`。
 - **展示代码**：用 VS Code 打开 `Parhelion.code-workspace`，依赖、构建产物和本机备份会自动隐藏。
 - **讲解顺序与文件位置**：见 [项目展示与代码导览](docs/PROJECT_GUIDE.md)，包含地图生成、区域连接、角色、战斗和联机的关键文件。
 - **统一开发命令**：根目录 `npm run setup` 安装依赖，`npm run build` 构建整站，`npm start` 启动，`npm run verify` 构建并测试。
@@ -80,9 +80,9 @@ npm ci --prefix world
 cd site && npm run build      # 构建 Arena + World + 首页 → site/dist
 ```
 
-- 本机：双击 `启动 Parhelion.command`（http://127.0.0.1:4173/），`停止 Parhelion.command` 停止。
+- 本机：双击 `Start Parhelion.command`（http://127.0.0.1:4173/），`Stop Parhelion.command` 停止。
 - 常规发布：推送 main 后由 GitHub Actions 依次构建（含类型检查）、部署 Worker、联机冒烟检查和发布 Pages。Arena、World 与整站全量回归不再作为自动发布门槛，仍可通过下方测试命令手动运行。
-- 手动公网发布：双击 `部署到公网.command`（发布 `site/dist/public` 到 Cloudflare Pages `parhelion-game`）；联机服务器用 `部署Arena服务器.command`。两者都需要本机已登录 wrangler。
+- 手动公网发布：双击 `Deploy Website.command`（发布 `site/dist/public` 到 Cloudflare Pages `parhelion-game`）；联机服务器用 `Deploy Arena Server.command`。两者都需要本机已登录 wrangler。
 - 测试：`npm test --prefix arena-game`、`npm test --prefix world`、`npm test --prefix site`。
 
 部署细节与注意事项见 [发布交接](docs/release/DEPLOYMENT_HANDOFF.md)。

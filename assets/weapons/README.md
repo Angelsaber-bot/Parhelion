@@ -1,6 +1,6 @@
 # Runtime weapon art
 
-This folder contains the 8 final GLBs, byte-for-byte from the authored first collection, plus a **presentation-only** registry. The original Blender/source/preview delivery remains separate; `ART_HANDOFF_中文.md` records that original export's properties, not the current integration status.
+This folder contains the 8 final GLBs, byte-for-byte from the authored first collection, plus a **presentation-only** registry. The original Blender/source/preview delivery remains separate; `ART_HANDOFF.zh-CN.md` records that original export's properties, not the current integration status.
 
 - `lumen` → Dawn AR; `corona` → Afterglow Shotgun; `halo` → Meridian DMR.
 - `firefly` → Firefly SMG; `longnight` → Longnight Sniper; `blade` → Refract Blade; `polearm` → Meteor Polearm; `hammer` → Faultline Hammer. All eight are playable in the validated two-gun/one-melee loadout (prototype tuning, not competitive validation).

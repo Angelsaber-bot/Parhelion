@@ -8,7 +8,7 @@ Musashi_Runtime.glb.gz
 Musashi_Runtime_LOD1.glb
 Musashi_Runtime_LOD1.glb.gz
 README.md
-README_中文.md
+README.zh-CN.md
 qa/FINAL_QA.md
 qa/VERIFIED_MORPHS.md
 qa/animation-metadata.json
