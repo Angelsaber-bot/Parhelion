@@ -1,39 +1,50 @@
 import { bilingual, onLanguageChange } from '../../shared-client/i18n';
 
 type Game = 'arena' | 'world';
-type File = { url: string; bytes: number };
+type File = { url: string; bytes: number; sha: string };
 type Manifest = Record<Game, File[]>;
 type Status = 'idle' | 'loading' | 'ready' | 'unavailable';
 
-const CACHE = 'parhelion-starter-v1';
+// Must match starter-worker.js: the worker serves an entry only when its hash is current.
+const CACHE = 'parhelion-pack-v2';
+const PARALLEL = 4;
+const STALL_MS = 30_000;
 const names = {
   arena: () => bilingual('竞技场', 'Arena'),
   world: () => bilingual('世界主线', 'World'),
 };
 
+const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+
 async function downloadFile(file: File, cache: Cache, signal: AbortSignal, progress: (bytes: number) => void) {
-  if (await cache.match(file.url)) { progress(file.bytes); return; }
-  const response = await fetch(file.url, { signal, redirect: 'error' });
-  if (!response.ok || !response.body) throw new Error('Starter asset unavailable');
-  const stored = response.clone();
+  const cached = await cache.match(file.url);
+  if (cached?.headers.get('x-parhelion-sha') === file.sha) { progress(file.bytes); return; }
+  const response = await fetch(file.url, { signal, redirect: 'error', cache: 'no-cache' });
+  if (!response.ok || !response.body) throw new Error('Game file unavailable');
   const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
   let received = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
+      chunks.push(value);
       received += value.byteLength;
       progress(Math.min(file.bytes, received));
     }
-    // A stale CDN error page or an incomplete file must never poison a hashed URL's cache.
-    if (received !== file.bytes) throw new Error('Starter asset size changed');
-    await cache.put(file.url, stored);
-  } catch (error) {
-    void stored.body?.cancel().catch(() => {});
-    throw error;
   } finally {
     reader.releaseLock();
   }
+  const body = new Blob(chunks);
+  // A stale CDN error page or an incomplete file must never be served as this build's file.
+  if (received !== file.bytes || hex(await crypto.subtle.digest('SHA-256', await body.arrayBuffer())) !== file.sha) {
+    throw new Error('Game file changed');
+  }
+  await cache.put(file.url, new Response(body, { headers: {
+    'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
+    'content-length': String(received),
+    'x-parhelion-sha': file.sha,
+  } }));
 }
 
 export function mountStarterDownload() {
@@ -67,7 +78,7 @@ export function mountStarterDownload() {
     bar.setAttribute('aria-valuetext', percent + '%');
     label.textContent = state === 'loading'
       ? bilingual(`正在准备${names[game]()} · ${percent}%`, `Preparing ${names[game]()} · ${percent}%`)
-      : state === 'ready' ? bilingual(`${names[game]()}启动资源已缓存`, `${names[game]()} starter files ready`)
+      : state === 'ready' ? bilingual(`${names[game]()}已全部下载`, `${names[game]()} fully downloaded`)
         : bilingual('预加载暂不可用，可以直接进入游戏。', 'Preload is unavailable. You can still open the game.');
     skip.hidden = !entry || state !== 'loading';
   }
@@ -90,39 +101,51 @@ export function mountStarterDownload() {
     const signal = controller.signal;
     active = controller;
     game = requested; state = 'loading'; percent = 0; render();
-    const deadline = setTimeout(() => controller.abort(), 30_000);
+    // Large packs take minutes on slow links; give up only when the download stops moving.
+    let lastProgress = Date.now();
+    const watchdog = setInterval(() => { if (Date.now() - lastProgress > STALL_MS) controller.abort(); }, 5_000);
     try {
       await init();
       signal.throwIfAborted();
       const pack = manifest?.[requested];
-      if (!Array.isArray(pack) || !pack.length) throw new Error('Empty starter pack');
+      if (!Array.isArray(pack) || !pack.length) throw new Error('Empty game pack');
+      void caches.delete('parhelion-starter-v1');
       const cache = await caches.open(CACHE);
       const total = pack.reduce((sum, file) => sum + file.bytes, 0);
-      let completed = 0;
-      for (const file of pack) {
-        signal.throwIfAborted();
-        await downloadFile(file, cache, signal, bytes => {
-          if (active !== controller || signal.aborted) return;
-          const next = Math.min(99, Math.floor(100 * (completed + bytes) / total));
-          if (next !== percent) { percent = next; render(); }
-        });
-        completed += file.bytes;
-      }
+      const received = new Map<string, number>();
+      const update = (file: File, bytes: number) => {
+        lastProgress = Date.now();
+        received.set(file.url, bytes);
+        if (active !== controller || signal.aborted) return;
+        let sum = 0;
+        for (const value of received.values()) sum += value;
+        const next = Math.min(99, Math.floor(100 * sum / total));
+        if (next !== percent) { percent = next; render(); }
+      };
+      const queue = [...pack];
+      const worker = async () => {
+        for (let file = queue.shift(); file; file = queue.shift()) {
+          signal.throwIfAborted();
+          await downloadFile(file, cache, signal, bytes => update(file!, bytes));
+        }
+      };
+      await Promise.all(Array.from({ length: PARALLEL }, worker));
       if (active !== controller) return;
       signal.throwIfAborted();
-      // Retain the other game's cache and remove outdated files for the game just refreshed.
+      // Retain the other game's files and remove ones this game's current build no longer uses.
       const keep = new Set(pack.map(file => new URL(file.url, location.origin).href));
       for (const request of await cache.keys()) {
-        if (new URL(request.url).pathname.startsWith('/' + requested + '/assets/') && !keep.has(request.url)) {
+        if (new URL(request.url).pathname.startsWith('/' + requested + '/') && !keep.has(request.url)) {
           await cache.delete(request);
         }
       }
       if (active !== controller) return;
       percent = 100; state = 'ready';
     } catch {
+      controller.abort();
       if (active === controller) state = 'unavailable';
     } finally {
-      clearTimeout(deadline);
+      clearInterval(watchdog);
       if (active === controller) { active = undefined; render(); enter(); }
     }
   }
