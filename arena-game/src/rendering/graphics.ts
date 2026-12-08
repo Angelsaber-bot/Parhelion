@@ -8,13 +8,15 @@ export function initialGraphics(params:URLSearchParams,storage?:StoragePort):Gra
  if(params.has('low'))return 'low';
  try{return storage?.getItem(GRAPHICS_KEY)==='high'?'high':'low';}catch{return 'low';}
 }
-/** Stable drawing resolution. Performance mode reduces effects; neither mode
- * silently drops below one drawing pixel per CSS pixel during combat. */
+/** Stable drawing resolution. Performance mode reduces effects and pixel budget;
+ * neither mode silently drops below one drawing pixel per CSS pixel during combat. */
 export function graphicsPixelRatio(quality:GraphicsQuality,dpr:number,width:number,height:number){
  const ratio=Number.isFinite(dpr)&&dpr>0?dpr:1;
  const area=Math.max(1,(Number.isFinite(width)?width:1)*(Number.isFinite(height)?height:1));
- const budget=Math.max(1,Math.sqrt(2_000_000/area));
- return Math.max(1,Math.min(ratio,quality==='high'?1.25:1,budget));
+ // Retina screens need more than one drawing pixel per CSS pixel or distant
+ // edges and textures smear after FXAA. Each mode caps its total pixel count.
+ const budget=Math.max(1,Math.sqrt((quality==='high'?4_600_000:2_600_000)/area));
+ return Math.max(1,Math.min(ratio,quality==='high'?2:1.5,budget));
 }
 export function mountGraphicsControl(dialog:HTMLElement,quality:GraphicsQuality,apply:(quality:GraphicsQuality)=>void,storage?:StoragePort){
  const label=document.createElement('label');label.className='arena-graphics';label.setAttribute('data-i18n-ignore','');

@@ -9,9 +9,10 @@ import {CameraRenderBudget} from '../src/rendering/cameraRenderBudget.ts';
 import {WEAPONS} from '../shared/content.ts';
 import {refineWeaponMaterial,WEAPON_SURFACES} from '../src/weapons/weaponSurface.ts';
 
-it('detailed rendering has bounded supersampling; default smooth stays at CSS resolution',()=>{
- expect(graphicsPixelRatio('high',2,1280,720)).toBe(1.25);expect(graphicsPixelRatio('low',2,1280,720)).toBe(1);
- for(const q of ['high','low']as const)for(const dpr of [.5,1,1.25,2,3,NaN,Infinity])for(const size of [[1280,720],[3840,2160],[8000,5000],[0,0]]){const ratio=graphicsPixelRatio(q,dpr,...size as[number,number]);expect(Number.isFinite(ratio)).toBe(true);expect(ratio).toBeGreaterThanOrEqual(1);expect(ratio).toBeLessThanOrEqual(1.25);}
+it('both modes use Retina pixels within a bounded budget',()=>{
+ expect(graphicsPixelRatio('high',2,1280,720)).toBe(2);expect(graphicsPixelRatio('low',2,1280,720)).toBe(1.5);expect(graphicsPixelRatio('low',1,1280,720)).toBe(1);
+ expect(graphicsPixelRatio('low',2,1512,982)).toBeCloseTo(Math.sqrt(2_600_000/(1512*982)),6);
+ for(const q of ['high','low']as const)for(const dpr of [.5,1,1.25,2,3,NaN,Infinity])for(const size of [[1280,720],[3840,2160],[8000,5000],[0,0]]){const ratio=graphicsPixelRatio(q,dpr,...size as[number,number]);expect(Number.isFinite(ratio)).toBe(true);expect(ratio).toBeGreaterThanOrEqual(1);expect(ratio).toBeLessThanOrEqual(q==='high'?2:1.5);}
  expect(graphicsPixelRatio('high',2,3840,2160)).toBe(1);
 });
 it('only an explicit current preference enables postprocessing; old/corrupt/missing storage defaults to smooth',()=>{

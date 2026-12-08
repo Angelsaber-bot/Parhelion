@@ -140,7 +140,7 @@ export class ArenaScene {
     r.autoClear = false;
     this.renderer = r;
     // Floors and walls seen at a glancing angle stay sharp (map art only; capped at the device limit).
-    this.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy?.() ?? 1);
+    this.anisotropy = Math.min(16, r.capabilities.getMaxAnisotropy?.() ?? 1);
     this.telemetry=renderTelemetry(r);
     const room = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(r);
     const environment = pmrem.fromScene(room);
