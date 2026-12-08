@@ -5,7 +5,7 @@ import test from 'node:test';
 import { bootWorldWithoutGpu } from './world-dom-boot.fixture';
 
 test('actual World suspends on context loss, rejects stale resume, and requires a fresh click without catch-up or held inputs', async () => {
-  const h = await bootWorldWithoutGpu({ deterministic: true, initialStorage: {
+  const h = await bootWorldWithoutGpu({ deterministic: true, streaming: true, initialStorage: {
     'parhelion.world.progress.v2': JSON.stringify({ done: ['armory_rack'], found: [] }),
   } });
   const w = h.world, d = h.window.document, canvas = d.getElementById('view') as HTMLCanvasElement;
@@ -68,7 +68,7 @@ test('actual World suspends on context loss, rejects stale resume, and requires 
 
 
 test('context loss/restoration during asynchronous boot still requires a deliberate first entry', async () => {
-  const h = await bootWorldWithoutGpu({ deterministic: true, contextLossDuringBoot: true });
+  const h = await bootWorldWithoutGpu({ deterministic: true, streaming: true, contextLossDuringBoot: true });
   try {
     assert.equal(h.world.graphicsRecovery.state, 'awaiting-resume');
     assert.equal(h.window.document.pointerLockElement, null);
@@ -81,7 +81,7 @@ test('context loss/restoration during asynchronous boot still requires a deliber
 
 test('paid native cinematic cancellation cannot replay contact or refund on graphics recovery',async()=>{
  const {getFalseDawnEncounterSpec}=await import('../src/story/falseDawnEncounterCatalog');
- const h=await bootWorldWithoutGpu({deterministic:true,initialStorage:{'parhelion.world.progress.v2':JSON.stringify({done:['armory_rack','saber_contract'],found:[]})}}),w=h.world,d=h.window.document,canvas=d.getElementById('view')!;let now=0;
+ const h=await bootWorldWithoutGpu({deterministic:true,streaming:true,initialStorage:{'parhelion.world.progress.v2':JSON.stringify({done:['armory_rack','saber_contract'],found:[]})}}),w=h.world,d=h.window.document,canvas=d.getElementById('view')!;let now=0;
  const frame=(n=1)=>{for(let i=0;i<n;i++)h.frame(now+=1000/60);};
  const key=(code:string)=>{for(const type of ['keydown','keyup'])d.body.dispatchEvent(new h.window.KeyboardEvent(type,{code,bubbles:true}));};
  const start=async()=>{(d.getElementById('start')as HTMLElement).click();await Promise.resolve();};
@@ -110,7 +110,7 @@ test('paid native cinematic cancellation cannot replay contact or refund on grap
 });
 
 test('loss at a synchronous autosave boundary preserves the accepted write without reopening dialogue',async()=>{
- const KEY='parhelion.world.progress.v2',h=await bootWorldWithoutGpu({deterministic:true}),w=h.world,d=h.window.document;let now=0;
+ const KEY='parhelion.world.progress.v2',h=await bootWorldWithoutGpu({deterministic:true,streaming:true}),w=h.world,d=h.window.document;let now=0;
  try{
   (d.getElementById('start')as HTMLElement).click();await Promise.resolve();const npc=w.campaignSites.sites.find((s:any)=>s.region==='alpha').npc,[x,y,z]=npc.position,g=w.combat.geometry.ground(x,z+.65,y+3);assert.ok(g);w.player.teleport(x,g.point.y+.1,z+.65);
   for(let i=0;i<180&&!w.player.onGround;i++)h.frame(now+=1000/60);assert.ok(w.player.onGround);
