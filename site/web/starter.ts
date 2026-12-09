@@ -157,6 +157,11 @@ export function mountStarterDownload() {
   for (const link of links) link.addEventListener('click', event => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = link.dataset.starter as Game;
+    if (target === 'world') {
+      entry = undefined;
+      active?.abort();
+      return;
+    }
     if (state === 'unavailable' || (game === target && state === 'ready')) return;
     event.preventDefault(); entry = link.href;
     render(); void prepare(target);
