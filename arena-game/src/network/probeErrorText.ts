@@ -1,4 +1,4 @@
-import { bilingual } from '../../../shared-client/i18n.ts';
+import { bilingual } from '../../../shared-client/i18n/i18n.ts';
 import { ROOM_CODE_IN_USE, ROOM_NO_SEAT, ROOM_NOT_OPEN, RULES_MISMATCH } from '../../shared/protocol.ts';
 
 const failures = new Map<string, string>([

@@ -14,7 +14,11 @@ export class ResultsBoard {
 }
 
 /** The HUD is itself a stacking context: raising only its child cannot clear overlays. */
-export function syncResultsBoardLayers(open: boolean, hud: Pick<HTMLElement, 'classList'>, endCard: Pick<HTMLElement, 'classList'>) {
+export function syncResultsBoardLayers(open: boolean,
+  hud: Pick<HTMLElement,
+    'classList'>,
+  endCard: Pick<HTMLElement,
+    'classList'>) {
   hud.classList.toggle('viewing-scores', open);
   endCard.classList.toggle('viewing-scores', open);
 }

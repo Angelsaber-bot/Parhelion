@@ -313,7 +313,7 @@ test('visibility traversal override is confined to enemy visual containers, not 
 
 test('actual combat HUD distinguishes an unaffordable heavy shot and shows boss gun cooling', async () => {
   const { worldGun } = await import('../src/weapons/worldArsenal');
-  const { setLanguage } = await import('../../shared-client/i18n');
+  const { setLanguage } = await import('../../shared-client/i18n/i18n');
   const combat = new WorldCombat({ scene: new THREE.Scene(), colliders: [], layout, done: new Set(), toast() {}, onVictory() {}, onPlayerDefeated() {} });
   const internal = combat as any, rounds = internal.hud.querySelector('.combat-rounds');
   try {

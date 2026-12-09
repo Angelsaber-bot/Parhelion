@@ -8,7 +8,11 @@ import * as THREE from 'three';
 export function createShinobiKit() {
   const geos: THREE.BufferGeometry[] = [];
   const g = <T extends THREE.BufferGeometry>(x: T) => { geos.push(x); return x; };
-  const arc = (r0: number, r1: number, h: number, span: number, start: number) => new THREE.CylinderGeometry(r0, r1, h, 20, 1, true, start, span);
+  const arc = (r0: number,
+    r1: number,
+    h: number,
+    span: number,
+    start: number) => new THREE.CylinderGeometry(r0, r1, h, 20, 1, true, start, span);
   const wrap = g(arc(.118, .125, .105, Math.PI * 1.24, -Math.PI * .62));        // main face wrap
   const wrapFold = g(arc(.124, .128, .035, Math.PI * 1.2, -Math.PI * .6));      // folded top edge, slightly proud
   const wrapLow = g(arc(.113, .119, .05, Math.PI * 1.1, -Math.PI * .55));       // lower layer under the chin
@@ -34,7 +38,15 @@ export function createShinobiKit() {
     stitch: new THREE.MeshStandardMaterial({ name: 'ShinobiStrapEdge', color: 0x5c4634, roughness: .9 }),
     steel: new THREE.MeshStandardMaterial({ name: 'ShinobiKunai', color: 0x9aa4ae, metalness: .85, roughness: .28 }),
   };
-  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
+  const mesh = (geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    parent: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    rot: [number,
+      number,
+      number] = [0, 0, 0]) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); parent.add(m); return m;
   };
   return {
@@ -42,7 +54,10 @@ export function createShinobiKit() {
       const head = actor.getObjectByName('head'), chest = actor.getObjectByName('chest');
       const foreL = actor.getObjectByName('forearmL'), foreR = actor.getObjectByName('forearmR');
       if (!head || !chest) return null;
-      const face = new THREE.Group(), body = new THREE.Group(); face.name = 'ShinobiFaceWrap'; body.name = 'ShinobiScarfAndBandolier';
+      const face = new THREE.Group(),
+        body = new THREE.Group();
+      face.name = 'ShinobiFaceWrap';
+      body.name = 'ShinobiScarfAndBandolier';
       face.userData.visualOnly = body.userData.visualOnly = true;
       // Bind-pose root-space metres (model faces +Z).
       mesh(wrapLow, mats.cloth, face, 0, 1.552, .012);

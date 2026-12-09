@@ -4,7 +4,15 @@ import type { Marker } from '../core/types';
 import type { Collider } from '../player/player';
 import type { AdventureAction } from '../story/adventureSites';
 import { SiteArt } from '../story/campaignSites';
-import { KYOTO_WITNESS as Y, KYOTO_WITNESS_LABELS, kyotoHoistLowered, kyotoOrdersDelivered, kyotoRollStopped, kyotoWitnessActionReady, kyotoWitnessActive } from '../story/kyotoWitness';
+import {
+  KYOTO_WITNESS as Y,
+  KYOTO_WITNESS_LABELS,
+  kyotoHoistLowered,
+  kyotoOrdersDelivered,
+  kyotoRollStopped,
+  kyotoWitnessActionReady,
+  kyotoWitnessActive
+} from '../story/kyotoWitness';
 import { JC } from '../story/kyotoDecreeCourt';
 import { createSettlementNpcs } from '../settlements/npcs';
 import { kyotoStreetReady, kyotoStreetPoint } from '../story/kyotoStreetWorks';
@@ -46,8 +54,10 @@ export function createKyotoWitnessScene(actions: ReadonlyMap<string, AdventureAc
   part(platform, new THREE.BoxGeometry(2.55, .16, 1.3), wood, [0, -.085, 0]);
   part(platform, new THREE.BoxGeometry(2.55, .11, .16), wood, [0, .75, -.59]);
   for (const x of [-1.17, 1.17]) part(platform, new THREE.BoxGeometry(.15, .87, .16), wood, [x, .4, -.58]);
-  const witness = createSettlementNpcs([{ id: 'kyoto_copyist_aki_lift', role: ['抄写人阿纪', 'Aki the copyist'],
-    region: 'kyoto', position: [0, 0, 0], lines: [['我看见了那处改写。', 'I saw where they changed it.']] }]);
+  const witness = createSettlementNpcs([{
+    id: 'kyoto_copyist_aki_lift', role: ['抄写人阿纪', 'Aki the copyist'],
+    region: 'kyoto', position: [0, 0, 0], lines: [['我看见了那处改写。', 'I saw where they changed it.']]
+  }]);
   witness.group.name = 'KyotoCopyistAki';
   platform.add(witness.group);
   const safetyPin = target(Y.pin, 'KyotoPaperLiftPin', [lx - .54, ly + 3.81, lz - 1.25]);
@@ -73,8 +83,22 @@ export function createKyotoWitnessScene(actions: ReadonlyMap<string, AdventureAc
   const [tx, ty, tz] = actions.get(Y.testimony)!.p;
   const sealed = part(root, new THREE.BoxGeometry(.58, .09, .34), red, [sx, sy + .93, sz - 1.05]);
   const officers = createSettlementNpcs([
-    { id: 'kyoto_temple_envoy', role: ['寺方副官', 'Temple officer'], region: 'kyoto', position: [sx - 1.25, sy, sz - 1.35], yaw: 1.25, lines: [] },
-    { id: 'kyoto_camp_envoy', role: ['营方副官', 'Camp officer'], region: 'kyoto', position: [sx + .9, sy, sz - 2], yaw: -.75, lines: [] },
+    {
+      id: 'kyoto_temple_envoy',
+      role: ['寺方副官', 'Temple officer'],
+      region: 'kyoto',
+      position: [sx - 1.25, sy, sz - 1.35],
+      yaw: 1.25,
+      lines: []
+    },
+    {
+      id: 'kyoto_camp_envoy',
+      role: ['营方副官', 'Camp officer'],
+      region: 'kyoto',
+      position: [sx + .9, sy, sz - 2],
+      yaw: -.75,
+      lines: []
+    },
   ]);
   root.add(officers.group);
   const [gx, gy, gz] = actions.get(Y.gate)!.p;
@@ -83,8 +107,20 @@ export function createKyotoWitnessScene(actions: ReadonlyMap<string, AdventureAc
   const screenCollider: Collider = { name: 'COL_KyotoWitnessFireScreen', bvh: new MeshBVH(screenGeometry), enabled: false };
   for (const x of [-2.2, 2.2]) art.box([gx + x, gy + 2.7, gz - 1.6], [.21, 5.4, .29], '#896d59');
   const survivors = createSettlementNpcs([
-    { id: 'kyoto_nobunaga_court', role: ['织田信长', 'Oda Nobunaga'], region: 'kyoto', position: [gx, gy, gz - 3.3], lines: [['我会交出钥匙。', 'I will surrender the keys.']] },
-    { id: 'kyoto_court_witness', role: ['外院证人', 'Court witness'], region: 'kyoto', position: [gx + 1.3, gy, gz - 3.15], lines: [['我还在这里。', 'I am still here.']] },
+    {
+      id: 'kyoto_nobunaga_court',
+      role: ['织田信长', 'Oda Nobunaga'],
+      region: 'kyoto',
+      position: [gx, gy, gz - 3.3],
+      lines: [['我会交出钥匙。', 'I will surrender the keys.']]
+    },
+    {
+      id: 'kyoto_court_witness',
+      role: ['外院证人', 'Court witness'],
+      region: 'kyoto',
+      position: [gx + 1.3, gy, gz - 3.15],
+      lines: [['我还在这里。', 'I am still here.']]
+    },
   ]);
   root.add(survivors.group);
   const courtWitness = survivors.group.getObjectByName('Resident_kyoto_court_witness')!;

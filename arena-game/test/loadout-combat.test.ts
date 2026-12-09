@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
-import { BOT_SKILL, Bot } from '../shared/bot.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
+import { BOT_SKILL, Bot } from '../shared/ai/bot.ts';
 import { DEFAULT_LOADOUT, MELEE_MOVE, SPAWN_PROTECTION_TICKS, GUN_IDS, MELEE_IDS, WEAPONS, botLoadout, isLoadout, loadoutWeapon, validateLoadout, weaponIndex, type Loadout, type MeleeId } from '../shared/content.ts';
-import { buildMap, type MapData } from '../shared/map.ts';
+import { buildMap, type MapData } from '../shared/physics/map.ts';
 import { Match, sanitize, type NetEvent, type PlayerInfo } from '../shared/match.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { aimDir, applyInput, BTN, clonePlayer, newPlayer, type Input } from '../shared/sim.ts';
 import { Game } from '../src/game.ts';
-import { sfx } from '../src/rendering/audio.ts';
+import { sfx } from '../src/audio/audio.ts';
 
 const data: MapData = {
   mapId: 'combat-fixture', version: '1', bounds: { min: [-30, -1, -30], max: [30, 12, 30] },

@@ -15,12 +15,20 @@ const PER = DEFEAT_FX.motes + DEFEAT_FX.ring;
 
 export class DefeatEffects {
   readonly points: THREE.Points;
-  private readonly start: Float32Array; private readonly vel: Float32Array; private readonly birth: Float32Array; private readonly color: Float32Array; private readonly size: Float32Array;
+  private readonly start: Float32Array;
+  private readonly vel: Float32Array;
+  private readonly birth: Float32Array;
+  private readonly color: Float32Array;
+  private readonly size: Float32Array;
   private readonly uniforms = { uTime: { value: 0 }, uScale: { value: 400 } };
   private cursor = 0; private time = 0; private disposed = false; private seed = 1;
   constructor(parent: THREE.Object3D) {
     const n = DEFEAT_FX.slots * PER, g = new THREE.BufferGeometry();
-    this.start = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.birth = new Float32Array(n).fill(-100); this.color = new Float32Array(n * 3); this.size = new Float32Array(n);
+    this.start = new Float32Array(n * 3);
+    this.vel = new Float32Array(n * 3);
+    this.birth = new Float32Array(n).fill(-100);
+    this.color = new Float32Array(n * 3);
+    this.size = new Float32Array(n);
     g.setAttribute('position', new THREE.BufferAttribute(this.start, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aVel', new THREE.BufferAttribute(this.vel, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aBirth', new THREE.BufferAttribute(this.birth, 1).setUsage(THREE.DynamicDrawUsage));
@@ -58,7 +66,10 @@ export class DefeatEffects {
   /** One body breaking into light at `p` (feet). Returns the slot used, or -1. */
   emit(p: Point3, hex: number, scale = 1, reduced = false): number {
     if (this.disposed || ![p.x, p.y, p.z, scale].every(Number.isFinite) || scale <= 0) return -1;
-    const slot = this.cursor++ % DEFEAT_FX.slots, base = slot * PER, c = new THREE.Color(hex), white = new THREE.Color(0xfff6dc);
+    const slot = this.cursor++ % DEFEAT_FX.slots,
+      base = slot * PER,
+      c = new THREE.Color(hex),
+      white = new THREE.Color(0xfff6dc);
     const motes = reduced ? DEFEAT_FX.reducedMotes : DEFEAT_FX.motes;
     for (let i = 0; i < PER; i++) {
       const j = base + i, ring = i >= DEFEAT_FX.motes, live = ring || i < motes;
@@ -71,7 +82,10 @@ export class DefeatEffects {
       } else {
         const r = Math.sqrt(this.rand()) * .32 * scale, h = (.15 + this.rand() * 1.65) * scale;
         this.start.set([p.x + Math.cos(a) * r, p.y + h, p.z + Math.sin(a) * r], j * 3);
-        this.vel.set([Math.cos(a) * (.4 + this.rand()) * scale, (.9 + this.rand() * 1.6) * scale, Math.sin(a) * (.4 + this.rand()) * scale], j * 3);
+        this.vel.set([Math.cos(a) * (.4 + this.rand()) * scale,
+        (.9 + this.rand() * 1.6) * scale,
+        Math.sin(a) * (.4 + this.rand()) * scale],
+          j * 3);
         this.size[j] = (.07 + this.rand() * .09) * scale;
       }
       const tint = c.clone().lerp(white, ring ? .15 : this.rand() * .55);
@@ -93,6 +107,15 @@ export class DefeatEffects {
     this.uniforms.uTime.value = this.time;
     if (pixels && Number.isFinite(pixels)) this.uniforms.uScale.value = pixels * .5;
   }
-  clear() { this.birth.fill(-100); (this.points.geometry.getAttribute('aBirth') as THREE.BufferAttribute).needsUpdate = true; }
-  dispose() { if (this.disposed) return; this.disposed = true; this.points.geometry.dispose(); (this.points.material as THREE.Material).dispose(); this.points.removeFromParent(); }
+  clear() {
+    this.birth.fill(-100);
+    (this.points.geometry.getAttribute('aBirth') as THREE.BufferAttribute).needsUpdate = true;
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.points.geometry.dispose();
+    (this.points.material as THREE.Material).dispose();
+    this.points.removeFromParent();
+  }
 }

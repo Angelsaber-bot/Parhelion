@@ -20,7 +20,13 @@ export const ROOM_HEARTBEAT_MS = 4_000, ROOM_STALE_MS = 15_000;
  * or a room process that a deploy or eviction ended without saying goodbye, would otherwise keep a
  * phantom player count that sends the next two players to different rooms.
  */
-export function assignRoom(rooms: Record<string, OpenRoom>, key: string, cap: number, now: number, newId: () => string, preferred: RoomPlacement = 'auto'): string {
+export function assignRoom(rooms: Record<string,
+  OpenRoom>,
+  key: string,
+  cap: number,
+  now: number,
+  newId: () => string,
+  preferred: RoomPlacement = 'auto'): string {
   for (const r of Object.values(rooms)) if (now - r.at > ROOM_STALE_MS) delete rooms[r.name];
   const available = Object.values(rooms).filter(r => r.key === key && r.humans < r.cap);
   let room = available.find(r => assignedPlacement(r.name) === preferred) ?? available[0];
@@ -35,7 +41,12 @@ export function assignRoom(rooms: Record<string, OpenRoom>, key: string, cap: nu
 }
 
 /** Live rooms can rebuild the lobby after an eviction. Zero closes a room. */
-export function reportRoom(rooms: Record<string, OpenRoom>, name: string, humans: number, now: number, queue?: MatchQueue) {
+export function reportRoom(rooms: Record<string,
+  OpenRoom>,
+  name: string,
+  humans: number,
+  now: number,
+  queue?: MatchQueue) {
   const r = rooms[name];
   if (!r) {
     if (humans <= 0 || !queue || !name.startsWith(`${queue.key}#`)) return false;

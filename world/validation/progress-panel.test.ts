@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { WorldProgress, WORLD_PROGRESS_KEY } from '../src/core/progress';
 import { createProgressPanel } from '../src/ui/progressPanel';
-import { setLanguage } from '../../shared-client/i18n';
+import { setLanguage } from '../../shared-client/i18n/i18n';
 
 function fixture(initialRaw?: string) {
   const previous = new Map(['window', 'document'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));

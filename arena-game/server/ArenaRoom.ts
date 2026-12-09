@@ -7,8 +7,16 @@ import { appendFile } from 'node:fs/promises';
 import { Room, type Client, type Server } from '@colyseus/core';
 import { TICK_HZ, validateLoadout } from '../shared/content.ts';
 import type { Match } from '../shared/match.ts';
-import { assertRulesVersion, normalizeRoomCode, PRIVATE_ROOM_NAME, ROOM_CODE_IN_USE, ROOM_NAME, ROOM_NOT_OPEN, type JoinOptions } from '../shared/protocol.ts';
-import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
+import {
+  assertRulesVersion,
+  normalizeRoomCode,
+  PRIVATE_ROOM_NAME,
+  ROOM_CODE_IN_USE,
+  ROOM_NAME,
+  ROOM_NOT_OPEN,
+  type JoinOptions
+} from '../shared/protocol.ts';
+import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/ai/releasedBotPolicy.ts';
 import { RoomCore } from '../shared/room.ts';
 
 /** Human-only weapon telemetry of local-server matches, one JSON record per line. */
@@ -31,8 +39,14 @@ export class ArenaRoom extends Room {
     this.core = core;
     this.maxClients = core.capacity;
     // Colyseus 0.18 replaces metadata; keep every declared matchmaking filter.
-    this.setMetadata({ layout: core.layout, map: core.mapId, bots: core.fillBots, ...(typeof options.room === 'string' ? { room: options.room } : {}) });
+    this.setMetadata({
+      layout: core.layout,
+      map: core.mapId,
+      bots: core.fillBots,
+      ...(typeof options.room === 'string' ? { room: options.room } : {})
+    });
     this.onMessage('rematch', () => core.rematch());
+    this.onMessage('roomAction', (client: Client, action: unknown) => client.send('roomActionResult', core.roomAction(client.sessionId, action)));
     this.onMessage('input', (client: Client, inputs: unknown) => core.input(client.sessionId, inputs));
     this.onMessage('ping', (client: Client, token: unknown) => {
       if (core.acceptsPing(client.sessionId, token)) client.send('pong', token);
@@ -49,7 +63,8 @@ export class ArenaRoom extends Room {
   }
 
   private saveStats() {
-    for (const r of this.core.match.stats.drain()) void appendFile(STATS_FILE, JSON.stringify(r) + '\n').catch(() => {});
+    for (const r of this.core.match.stats.drain()) void appendFile(STATS_FILE, JSON.stringify(r) + '\n').catch(() => {
+    });
   }
 
   onDispose() {

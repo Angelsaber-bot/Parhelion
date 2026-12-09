@@ -20,7 +20,8 @@ export function weaponAmmoPresentation(state: WeaponAmmoState): {
     : insufficient ? [`${ammo} · 不足`, `${ammo} · NEED ${gun.ammoCost}`] : [`${ammo}`, `${ammo}`];
   const description: Localized = bossStarted
     ? [`${gun.name[0]} · 无限弹药`, `${gun.name[1]} · Unlimited ammunition`]
-    : [`${gun.name[0]} · 现有 ${ammo} 发 · 每次射击需要 ${gun.ammoCost} 发`, `${gun.name[1]} · ${ammo} rounds available · ${gun.ammoCost} rounds per shot`];
+    : [`${gun.name[0]} · 现有 ${ammo} 发 · 每次射击需要 ${gun.ammoCost} 发`,
+    `${gun.name[1]} · ${ammo} rounds available · ${gun.ammoCost} rounds per shot`];
   if (insufficient) {
     description[0] += ammo > 0 ? ' · 弹药不足，可换低耗弹武器或近战' : ' · 弹药耗尽，可近战或前往安全据点补给';
     description[1] += ammo > 0 ? ' · Insufficient ammunition; switch to a lower-cost gun or use melee' : ' · Out of ammunition; use melee or resupply at a safe settlement';
@@ -31,7 +32,11 @@ export function weaponAmmoPresentation(state: WeaponAmmoState): {
     text[0] += ` · 散热 ${seconds}s`; text[1] += ` · COOL ${seconds}s`;
     description[0] += ` · 散热剩余 ${seconds} 秒`; description[1] += ` · Cooling for ${seconds} more seconds`;
   }
-  return { text, description, tone: bossStarted ? 'boss' : insufficient ? 'empty' : ammo <= WORLD_RIFLE.ammoMax / 6 ? 'low' : 'ok' };
+  return {
+    text,
+    description,
+    tone: bossStarted ? 'boss' : insufficient ? 'empty' : ammo <= WORLD_RIFLE.ammoMax / 6 ? 'low' : 'ok'
+  };
 }
 
 /** Call when the combat state reports a dry trigger pull; controls are supplied
@@ -42,5 +47,6 @@ export function weaponDryFireHint(state: WeaponAmmoState, meleeLabel: string): L
     `弹药不足 · 当前武器需要 ${state.gun.ammoCost} 发，现有 ${state.ammo} 发 · 可换低耗弹武器或 [${meleeLabel}] 近战`,
     `Insufficient ammo · This gun needs ${state.gun.ammoCost} rounds; ${state.ammo} available · Switch to a lower-cost gun or [${meleeLabel}] melee`,
   ];
-  return [`弹药耗尽 · [${meleeLabel}] 近战，或回安全据点补给`, `Out of ammo · [${meleeLabel}] melee, or resupply at a safe settlement`];
+  return [`弹药耗尽 · [${meleeLabel}] 近战，或回安全据点补给`,
+  `Out of ammo · [${meleeLabel}] melee, or resupply at a safe settlement`];
 }

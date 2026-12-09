@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { MODEL_CHARACTER_KITS, MODEL_COMPANION_CLEARANCE, isModelCompanionId, type ModelCompanionId } from '../characters/catalog';
+import {
+  MODEL_CHARACTER_KITS,
+  MODEL_COMPANION_CLEARANCE,
+  isModelCompanionId,
+  type ModelCompanionId
+} from '../characters/catalog';
 import { loadCharacterKit, type CharacterKit } from '../characters/characterKit';
 import type { Collider } from '../player/player';
 import { CompanionNavigation } from './companionNavigation';
@@ -26,10 +31,31 @@ export interface ModelCompanionOptions {
   combat?: {
     range: number;
     damage: number;
-    target: (position: THREE.Vector3, range: number, targetId?: string) => { id: string; position: THREE.Vector3 } | null;
-    track: (position: THREE.Vector3, range: number, targetId: string) => { id: string; position: THREE.Vector3 } | null;
-    strike: (position: THREE.Vector3, range: number, damage: number, targetId: string) => { id: string; position: THREE.Vector3 } | null;
-    engage: (player: THREE.Vector3, from?: THREE.Vector3, skip?: (id: string) => boolean) => { id: string; position: THREE.Vector3 } | null;
+    target: (position: THREE.Vector3,
+      range: number,
+      targetId?: string) => {
+        id: string;
+        position: THREE.Vector3
+      } | null;
+    track: (position: THREE.Vector3,
+      range: number,
+      targetId: string) => {
+        id: string;
+        position: THREE.Vector3
+      } | null;
+    strike: (position: THREE.Vector3,
+      range: number,
+      damage: number,
+      targetId: string) => {
+        id: string;
+        position: THREE.Vector3
+      } | null;
+    engage: (player: THREE.Vector3,
+      from?: THREE.Vector3,
+      skip?: (id: string) => boolean) => {
+        id: string;
+        position: THREE.Vector3
+      } | null;
   };
 }
 
@@ -43,7 +69,13 @@ export class ModelCompanion {
   private generation = 0;
   private disposed = false;
   private placed = false;
-  private pose?: { command: SkillPoseCommand; definition: SkillDefinition; elapsed: number; next: number; forward: THREE.Vector3 };
+  private pose?: {
+    command: SkillPoseCommand;
+    definition: SkillDefinition;
+    elapsed: number;
+    next: number;
+    forward: THREE.Vector3
+  };
   private readonly navigation: CompanionNavigation;
   private readonly follow: KitCompanion;
   private readonly clearanceBox = new THREE.Box3();
@@ -79,12 +111,16 @@ export class ModelCompanion {
     for (const collider of this.options.colliders) {
       if (!collider.enabled) continue;
       let bounds = this.colliderBounds.get(collider.bvh);
-      if (!bounds) { bounds = collider.bvh.getBoundingBox(new THREE.Box3()); this.colliderBounds.set(collider.bvh, bounds); }
+      if (!bounds) {
+        bounds = collider.bvh.getBoundingBox(new THREE.Box3());
+        this.colliderBounds.set(collider.bvh, bounds);
+      }
       if (!bounds.intersectsBox(this.clearanceBox)) continue;
       for (const band of bands) {
         this.clearanceBand.min.set(point.x - band.radius, point.y + band.bottom, point.z - band.radius);
         this.clearanceBand.max.set(point.x + band.radius, point.y + band.top, point.z + band.radius);
-        if (bounds.intersectsBox(this.clearanceBand) && collider.bvh.intersectsBox(this.clearanceBand, this.identityMatrix)) return false;
+        if (bounds.intersectsBox(this.clearanceBand) &&
+          collider.bvh.intersectsBox(this.clearanceBand, this.identityMatrix)) return false;
       }
     }
     return true;
@@ -110,7 +146,7 @@ export class ModelCompanion {
   startSkillPose(id: ModelCompanionId, command: SkillPoseCommand, player: THREE.Vector3) {
     const actor = this.current;
     if (id !== this.chosen || !actor?.root.visible || !this.placed || this.pose || !validSkillPose(command) ||
-        actor.root.position.distanceTo(player) >= 16 || !this.canPlace(actor.root.position)) return false;
+      actor.root.position.distanceTo(player) >= 16 || !this.canPlace(actor.root.position)) return false;
     const slot = command.slot ?? 'skill', definition = CONTRACT_SKILLS[id][slot];
     if (command.contacts !== definition.pulses.length || !actor.definition.clips.presentation) return false;
     this.follow.release(actor);
@@ -155,7 +191,15 @@ export class ModelCompanion {
     // Normalize synchronous loader/environment errors into the same recoverable state.
     const pending = Promise.resolve().then(() => {
       controller.signal.throwIfAborted();
-      return (this.options.load ?? loadCharacterKit)(MODEL_CHARACTER_KITS[id], { signal: controller.signal, environment: this.options.environment?.(), onEvent: (event) => { if (this.current) this.follow.onEvent(this.current, event); } });
+      return (this.options.load ??
+        loadCharacterKit)(MODEL_CHARACTER_KITS[id],
+          {
+            signal: controller.signal,
+            environment: this.options.environment?.(),
+            onEvent: (event) => {
+              if (this.current) this.follow.onEvent(this.current, event);
+            }
+          });
     }).then(actor => {
       if (this.disposed || generation !== this.generation || controller.signal.aborted) { actor.dispose(); return; }
       this.current = actor;

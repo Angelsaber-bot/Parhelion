@@ -16,7 +16,7 @@ import { regionLoader, bakeQuantized } from '../../src/rendering/glb';
 import { GRID, REGIONS, mergeLayouts, placeRegion } from '../../src/map/regions';
 import * as miniRules from '../../src/map/minimapMarkers';
 import * as regionRules from '../../src/map/regions';
-import { localizeText, setLanguage } from '../../../shared-client/i18n';
+import { localizeText, setLanguage } from '../../../shared-client/i18n/i18n';
 import type { Layout } from '../../src/core/types';
 
 const output = new URL('../../../docs/world-full-map/', import.meta.url);
@@ -80,7 +80,7 @@ const compiled = transformSync(oldSource, { loader: 'ts', format: 'cjs', target:
 const legacyModule: { exports: Record<string, unknown> } = { exports: {} };
 runInNewContext(compiled, { module: legacyModule, exports: legacyModule.exports, require: (name: string) => {
   if (name === 'three') return THREE;
-  if (name === '../../shared-client/i18n') return { localizeText };
+  if (name === '../../shared-client/i18n/i18n') return { localizeText };
   if (name === './minimapMarkers') return miniRules;
   if (name === './regions') return regionRules;
   throw new Error(`Unexpected baseline import: ${name}`);

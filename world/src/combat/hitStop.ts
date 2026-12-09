@@ -3,7 +3,16 @@
  * so a strike reads as weight instead of a number. Melee and skills only (the rifle stays fluid);
  * heavier hits, several targets and kills hold a little longer. Reduced effects turn it off.
  */
-export const HIT_STOP = Object.freeze({ scale: .08, melee: .045, skill: .035, heavy: 30, heavyExtra: .025, multiExtra: .015, kill: .04, max: .11 });
+export const HIT_STOP = Object.freeze({
+  scale: .08,
+  melee: .045,
+  skill: .035,
+  heavy: 30,
+  heavyExtra: .025,
+  multiExtra: .015,
+  kill: .04,
+  max: .11
+});
 
 export function hitStopSeconds(source: string, hits: readonly { damage: number }[], kills: number): number {
   if (!hits.length || (source !== 'melee' && source !== 'skill')) return 0;

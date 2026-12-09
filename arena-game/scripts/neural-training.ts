@@ -6,9 +6,9 @@ import path from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
+import { parseNeuralPolicy } from '../shared/ai/neuralPolicy.ts';
 import { PUBLIC_SERVER, RULES_VERSION } from '../shared/protocol.ts';
-import { parseTrainingBatch } from '../shared/trainingData.ts';
+import { parseTrainingBatch } from '../shared/training/trainingData.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { values } = parseArgs({ options: {

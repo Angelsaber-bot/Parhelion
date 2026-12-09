@@ -40,7 +40,8 @@ test('finished spaces: both hold entrances and exits walk on actual carved hull;
   }
   for(const route of w.flagshipInterior.rampRoutes){walk(route);walk([...route].reverse());}
   const leisureDone=new Set<string>(),crossing=createResidentEventRuntime({done:leisureDone,reachable:()=>true,save(){},changed(){},toast(){}});
-  crossing.interact('resident_kyoto_cross_start');walk([[592,q.ground(592,-1500)!.point.y,-1500],[544,1.8,-1500]],p=>crossing.update(p,false,true));assert.equal(crossing.crossing,true,'actual turtle stones keep shoes dry');crossing.interact('resident_kyoto_cross_finish');assert.ok(leisureDone.has('resident_kyoto_dry_shoes'));
+  // Keep the complete bank-to-bank crossing, then walk around the paper gallery's support at (547.6, -1500).
+  crossing.interact('resident_kyoto_cross_start');walk([[592,q.ground(592,-1500)!.point.y,-1500],[550,q.ground(550,-1500)!.point.y,-1500],[550,q.ground(550,-1501)!.point.y,-1501],[544,1.8,-1500]],p=>crossing.update(p,false,true));assert.equal(crossing.crossing,true,'actual turtle stones keep shoes dry');crossing.interact('resident_kyoto_cross_finish');assert.ok(leisureDone.has('resident_kyoto_dry_shoes'));
   crossing.interact('resident_kyoto_cross_start');walk([[592,q.ground(592,-1504)!.point.y,-1504],[544,1.8,-1504]],p=>crossing.update(p,false,true));assert.equal(crossing.crossing,false,'wading alongside the stones invalidates the challenge');
   const edge=flagshipPoint(10,4.3,3.4);w.player.teleport(...edge,Math.PI/2);frame(90);const cameraV=(w.camera.position.x-1016)*Math.cos(.15)-(w.camera.position.z+616)*Math.sin(.15);assert.ok(cameraV<5.02,`camera stays inside the new hold wall: ${cameraV}`);
   const sequence:Record<string,string[]>={alpha:['ground','rhythm','tune'],britain:['order','witness_a','witness_b','stamp'],blacksail:['manifest_a','manifest_b','manifest_c','hood'],winter:['blanket','underlay','strap_a','strap_b'],kyoto:['page','rack','page','rack','page','rack','weight_a','weight_b']};
@@ -60,9 +61,14 @@ test('production region streaming starts with one visual payload and evicts real
  const frame=(n=1)=>{for(let i=0;i<n;i++)h.frame(time+=1000/60);};
  try{
   assert.deepEqual(Array.from(w.regionVisuals.diagnostics.resident),['alpha']);assert.equal(w.regionVisuals.diagnostics.downloads,1);
-  const original=[...w.done];w.player.teleport(520,10,-570);frame();assert.equal(w.regionVisuals.ready('blacksail'),false);await h.settleAssets();frame();assert.ok(w.regionVisuals.ready('blacksail'));
+  const original=[...w.done];w.player.teleport(520,10,-570);frame();assert.equal(w.regionVisuals.ready('blacksail'),false);
+  assert.ok(w.regionVisuals.diagnostics.pending.includes('blacksail'), 'arrival starts the real streaming request');
+  assert.equal(await w.regionVisuals.ensure('blacksail'),true);await h.settleAssets();frame();assert.ok(w.regionVisuals.ready('blacksail'));
   frame(900);const d=w.regionVisuals.diagnostics;assert.equal(d.resident.includes('alpha'),false);assert.ok(d.evictions>=1&&d.disposedGeometries>0&&d.disposedMaterials>0,JSON.stringify(d));
-  w.player.teleport(-90,10,240);frame();await h.settleAssets();frame();assert.ok(w.regionVisuals.ready('alpha'));assert.ok(w.regionVisuals.diagnostics.downloads>=3);assert.deepEqual([...w.done],original);assert.equal(h.errors.length,0);
+  w.player.teleport(-90,10,240);frame();
+  assert.ok(w.regionVisuals.diagnostics.pending.includes('alpha'), 'revisiting starts the real reload request');
+  // Fetch/GLTF quiescence precedes sliced installation; await the request already started by update().
+  assert.equal(await w.regionVisuals.ensure('alpha'),true);await h.settleAssets();frame();assert.ok(w.regionVisuals.ready('alpha'));assert.ok(w.regionVisuals.diagnostics.downloads>=3);assert.deepEqual([...w.done],original);assert.equal(h.errors.length,0);
  }finally{await h.close();}
 });
 

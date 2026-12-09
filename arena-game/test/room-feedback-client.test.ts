@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { DT } from '../shared/content.ts';
 import { Match, type NetEvent } from '../shared/match.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';
-import { sfx } from '../src/rendering/audio.ts';
+import { sfx } from '../src/audio/audio.ts';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -101,5 +101,20 @@ it('shows the reported number of queued inputs on the HUD, keeping unavailable d
     expect(game['networkLabel'](false)).toMatch(/^(?:直连房主|P2P host)$/);
     Object.assign(session, { online: false });
     expect(game['networkLabel'](true)).toBe('');
+  } finally { game.stop(); }
+});
+
+it('does not send or predict gameplay inputs during room preparation and resumes after Start', () => {
+  const { game, session, match } = startRoom();
+  session.send = vi.fn();
+  try {
+    match.tick++;
+    session.onSnapshot({ ...match.snapshot(), roomLobby: { hostId: 'a', ready: [], slots: { a: 0, b: 1 } } });
+    game['advance'](DT);
+    expect(session.send).not.toHaveBeenCalled();
+    expect(game['pending']).toHaveLength(0);
+    match.tick++; session.onSnapshot(match.snapshot());
+    game['advance'](DT);
+    expect(session.send).toHaveBeenCalledOnce();
   } finally { game.stop(); }
 });

@@ -4,15 +4,15 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { MAPS, getMap } from '../../shared/arenaMap.ts';
-import { enemyFront, teamOpeningLane } from '../../shared/botObservation.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { MAPS, getMap } from '../../shared/maps/arenaMap.ts';
+import { enemyFront, teamOpeningLane } from '../../shared/ai/botObservation.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { TICK_HZ, type Team } from '../../shared/content.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
-import { lineOfSight, type ArenaMap } from '../../shared/map.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
+import { lineOfSight, type ArenaMap } from '../../shared/physics/map.ts';
 import type { Controller } from '../../shared/match.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { createMatch } from './env.ts';
 
 const TIMES = [8, 16, 24];

@@ -7,7 +7,7 @@ import type { Point3, HitContext } from './combat';
 import type { StrikeRequest, StrikeResult } from './combatActions';
 import type { ResolvedSkillAim } from './skillAim';
 import type { SkillPoseCommand } from './skillPose';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 export interface ActionPoseCommand extends SkillPoseCommand {}
 export interface WorldActionContext {
  enabled: boolean; clockRunning?: boolean; grounded: boolean; armed: boolean; bladeReady: boolean; bladeFailed?: boolean;

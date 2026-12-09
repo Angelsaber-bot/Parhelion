@@ -1,28 +1,28 @@
 import { rememberPersonalSmoke } from './player/personalSmoke.ts';
-import {rayTactical} from '../shared/heroes.ts';
+import {rayTactical} from '../shared/characters/heroes.ts';
 import {predictAbility} from './player/abilityPrediction.ts';
 import type { HeroLesson } from './ui/heroLesson.ts';
-import { smokeAllowsGlimpse, smokeBlocks } from '../shared/grenade.ts';
-import { bilingual } from '../../shared-client/i18n.ts';
+import { smokeAllowsGlimpse, smokeBlocks } from '../shared/combat/grenade.ts';
+import { bilingual } from '../../shared-client/i18n/i18n.ts';
 // Client game loop: fixed 60 Hz input ticks with local prediction of the own player, server
 // reconciliation (replay unacknowledged inputs), and ~100 ms interpolation of everyone else.
 
 import { DT, WEAPONS } from '../shared/content.ts';
 import { hiddenFromView } from './rendering/edictReveal.ts';
-import { humanObservation, type CombatContact } from '../shared/humanCombat.ts';
-import { explorationScene, visibleSmokeDepths } from '../shared/exploration.ts';
-import { rayPlayer, rayShield } from '../shared/hit.ts';
-import { tacticalArea, raycastMap, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
+import { humanObservation, type CombatContact } from '../shared/combat/humanCombat.ts';
+import { explorationScene, visibleSmokeDepths } from '../shared/ai/exploration.ts';
+import { rayPlayer, rayShield } from '../shared/combat/hit.ts';
+import { tacticalArea, raycastMap, lineOfSight, type ArenaMap, type Vec3 } from '../shared/physics/map.ts';
 import { type NetEvent, type PlayerSnap, type Snapshot } from '../shared/match.ts';
 import type { RoomFeedback } from '../shared/protocol.ts';
 import { SnapshotInterpolation, type RemotePose } from './network/snapshotInterpolation.ts';
 import { BackgroundTicker } from './network/backgroundTicker.ts';
 import { InputQueuePacer } from './network/inputQueuePacer.ts';
 import { BTN, aimDir, applyInput, clonePlayer, playerEye, quantAngle, type Input, type PlayerState, type SimEvent } from '../shared/sim.ts';
-import { remoteShotMix, sfx } from './rendering/audio.ts';
+import { remoteShotMix, sfx } from './audio/audio.ts';
 import { ReloadAudioTimeline } from './weapons/reloadTimeline.ts';
 import { reloadProgress } from './weapons/reloadMotion.ts';
-import type { Controls } from './player/controls.ts';
+import type { Controls } from './input/controls.ts';
 import type { Hud } from './ui/hud.ts';
 import { Feel } from './player/feel.ts';
 import { AimState, aimSensitivity, canAimWeapon, isScopedWeapon } from './player/aim.ts';
@@ -489,6 +489,7 @@ export class Game {
   }
 
   private tickInput(tickTime: number, now = performance.now()) {
+    if (this.latest?.roomLobby) return;
     const c = this.controls;
     const s = c.sample(now);
     const active = c.locked && !this.ended;

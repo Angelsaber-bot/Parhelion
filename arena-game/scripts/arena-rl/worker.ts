@@ -5,10 +5,10 @@ import { midfightSmokePractice } from './midfight-smoke.ts';
 import { exchangeDecision, LiveExchange, type ExchangeDecision } from './live-exchange.ts';
 import { WaitingSearchTurn } from './waiting-search-turn.ts';
 import { createInterface } from 'node:readline';
-import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
-import { cameraObservation, distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/botObservation.ts';
-import { createNeuralPolicy, featureCount } from '../../shared/neuralPolicy.ts';
-import { wrapAngle } from '../../shared/humanCombat.ts';
+import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/ai/botNeuralControl.ts';
+import { cameraObservation, distanceField, botObserver, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, V5_RING } from '../../shared/ai/botObservation.ts';
+import { createNeuralPolicy, featureCount } from '../../shared/ai/neuralPolicy.ts';
+import { wrapAngle } from '../../shared/combat/humanCombat.ts';
 
 const FRONT_DISTANCE = V5_FEATURES.indexOf('front.distance');
 const FRONT_COS = V5_FEATURES.indexOf('front.cos');
@@ -18,16 +18,16 @@ const MEMORY_DISTANCE = V5_FEATURES.indexOf('memory.distance'), MEMORY_RECENCY =
 import { FRAG_KILL, type Team } from '../../shared/content.ts';
 import { type Controller, type Match } from '../../shared/match.ts';
 import { aimDir, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
-import { playerHitbox } from '../../shared/hit.ts';
-import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { playerHitbox } from '../../shared/combat/hit.ts';
+import { lineOfSight, raycastMap, type Vec3 } from '../../shared/physics/map.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import {
   createMatch, DEFAULT_REWARDS, retreatController, frozenController, loadModel, nearestEnemyDistance, privileged, PRIV_SIZE, sampler,
   scriptedController, spawnReviewModel, TICK, wrongWeapon, type MatchSpec, type Rewards,
 } from './env.ts';
 import { respawnMemoryCredit } from './respawn-memory-credit.ts';
 import { openingFork, type OpeningFork } from './opening-fork.ts';
-import { teamOpeningLane } from '../../shared/botObservation.ts';
+import { teamOpeningLane } from '../../shared/ai/botObservation.ts';
 import { readFileSync } from 'node:fs';
 
 const ACT = 12;

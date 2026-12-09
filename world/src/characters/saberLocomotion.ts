@@ -22,7 +22,9 @@ export function publishedSaberIdleClip(model: THREE.Object3D, idle: THREE.Animat
   const pose = hierarchy(model);
   const bone = (name: string) => pose.getObjectByName(`mixamorig${name}`) ?? pose.getObjectByName(`mixamorig:${name}`);
   const spine = bone('Spine');
-  if (!spine || [...RELAXED, 'LeftHand'].some(name => !bone(name)) || RELAXED.some(name => !idle.tracks.some(track => track.name === `${bone(name)!.name}.quaternion`))) return source;
+  if (!spine ||
+    [...RELAXED, 'LeftHand'].some(name => !bone(name)) ||
+    RELAXED.some(name => !idle.tracks.some(track => track.name === `${bone(name)!.name}.quaternion`))) return source;
   const mixer = new THREE.AnimationMixer(pose), action = mixer.clipAction(idle);
   action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
   mixer.update(0); pose.updateMatrixWorld(true);
@@ -30,7 +32,8 @@ export function publishedSaberIdleClip(model: THREE.Object3D, idle: THREE.Animat
   const bladeLocal = new THREE.Vector3(0, 1, 0).applyQuaternion(bone('RightHand')!.getWorldQuaternion(new THREE.Quaternion()).invert());
   const originals = new Map(RELAXED.map(name => {
     const track = idle.tracks.find(track => track.name === `${bone(name)!.name}.quaternion`)!;
-    return [name, (track as THREE.QuaternionKeyframeTrack & { createInterpolant(): THREE.Interpolant }).createInterpolant()];
+    return [name,
+      (track as THREE.QuaternionKeyframeTrack & { createInterpolant(): THREE.Interpolant }).createInterpolant()];
   }));
   function aim(name: string, child: string | null, target: THREE.Vector3) {
     const joint = bone(name)!; joint.updateWorldMatrix(true, true);
@@ -60,7 +63,10 @@ export function publishedSaberIdleClip(model: THREE.Object3D, idle: THREE.Animat
   const samples = Math.ceil(idle.duration * 120);
   for (let frame = 0; frame <= samples; frame++) timeSet.add(idle.duration * frame / samples);
   const times = [...timeSet].sort((a, b) => a - b), values = new Map(RELAXED.map(name => [name, [] as number[]]));
-  for (const time of times) { publishedIdle(time); for (const name of RELAXED) values.get(name)!.push(...bone(name)!.quaternion.toArray()); }
+  for (const time of times) {
+    publishedIdle(time);
+    for (const name of RELAXED) values.get(name)!.push(...bone(name)!.quaternion.toArray());
+  }
   const replaced = new Set(RELAXED.map(name => `${bone(name)!.name}.quaternion`));
   const tracks = source.tracks.filter(track => !replaced.has(track.name)).map(track => track.clone());
   for (const name of RELAXED) tracks.push(new THREE.QuaternionKeyframeTrack(`${bone(name)!.name}.quaternion`, times, values.get(name)!));
@@ -84,14 +90,19 @@ export class SaberIdleCarry {
     this.action = mixer.clipAction(new THREE.AnimationClip('PublishedIdleUpperBody', restored.duration,
       restored.tracks.filter(track => this.isUpper(track)).map(track => track.clone()))).play();
   }
-  private isUpper(track: THREE.KeyframeTrack) { return this.upper.has(track.name.slice(0, track.name.lastIndexOf('.'))); }
+  private isUpper(track: THREE.KeyframeTrack) {
+    return this.upper.has(track.name.slice(0, track.name.lastIndexOf('.')));
+  }
   locomotionClip(source: THREE.AnimationClip) {
     if (!this.action || !['Idle', 'Walk', 'Run'].includes(source.name)) return source;
-    return new THREE.AnimationClip(source.name, source.duration, source.tracks.filter(track => !this.isUpper(track)).map(track => track.clone()));
+    return new THREE.AnimationClip(source.name,
+      source.duration,
+      source.tracks.filter(track => !this.isUpper(track)).map(track => track.clone()));
   }
   updateWeight(idle?: THREE.AnimationAction, walk?: THREE.AnimationAction, run?: THREE.AnimationAction) {
     if (!this.action) return;
-    const weight = (action?: THREE.AnimationAction) => action?.enabled && action.isScheduled() ? action.getEffectiveWeight() : 0;
+    const weight = (action?: THREE.AnimationAction) => action?.enabled &&
+      action.isScheduled() ? action.getEffectiveWeight() : 0;
     this.action.setEffectiveWeight(Math.min(1, weight(idle) + weight(walk) + weight(run)));
   }
 }

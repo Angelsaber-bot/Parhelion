@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
-import { lanePath, openingLanes } from '../shared/botObservation.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
+import { lanePath, openingLanes } from '../shared/ai/botObservation.ts';
 import { openingFork } from '../scripts/arena-rl/opening-fork.ts';
 
 describe('training credit for a cover-separated opening', () => {

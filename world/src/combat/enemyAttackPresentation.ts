@@ -26,7 +26,11 @@ export function enemyAttackPose(e: Enemy, model: EnemyPoseModel): EnemyAttackPos
   if (e.mode === 'windup') {
     if (ranged) return { clip: 'Aim', sample: clamp(1 - e.timer / timing.windup), stage: 'anticipation' };
     const forward = Math.min(.2, timing.windup * .25);
-    if (e.timer > forward) return { clip: 'Attack_Windup', sample: clamp((timing.windup - e.timer) / (timing.windup - forward)), stage: 'anticipation' };
+    if (e.timer > forward) return {
+      clip: 'Attack_Windup',
+      sample: clamp((timing.windup - e.timer) / (timing.windup - forward)),
+      stage: 'anticipation'
+    };
     return { clip: 'Attack', sample: contact * clamp(1 - e.timer / forward), stage: 'commit' };
   }
   if (e.mode === 'recover' && e.contactSequence === e.attackCount && e.attackCount > 0) {
@@ -35,8 +39,10 @@ export function enemyAttackPose(e: Enemy, model: EnemyPoseModel): EnemyAttackPos
     // Hold the authored end pose, then blend naturally to locomotion next state.
     const follow = Math.min(ranged ? .5 : .45, timing.recovery * .8);
     const phase = clamp(elapsed / follow);
-    return { clip: ranged ? 'FirePreview' : 'Attack', sample: contact + (1 - contact) * phase,
-      stage: elapsed <= 1e-7 ? 'contact' : phase < 1 ? 'followThrough' : 'settle' };
+    return {
+      clip: ranged ? 'FirePreview' : 'Attack', sample: contact + (1 - contact) * phase,
+      stage: elapsed <= 1e-7 ? 'contact' : phase < 1 ? 'followThrough' : 'settle'
+    };
   }
   if (e.mode === 'stagger') return { clip: 'Hit', sample: clamp(1 - e.timer / .9), stage: 'stagger' };
   return e.mode === 'chase' && e.walking !== false ? { clip: 'Walk', stage: 'move' } : { clip: 'Idle', stage: 'idle' };

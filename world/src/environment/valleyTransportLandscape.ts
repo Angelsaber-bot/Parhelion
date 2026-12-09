@@ -26,8 +26,9 @@ export function createValleyTransportLandscape(terrain: (x: number, z: number) =
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], dx = b[0] - a[0], dz = b[2] - a[2], run = Math.hypot(dx, dz);
       const corners = [[a[0] - dz / run * 1.8, a[2] + dx / run * 1.8], [a[0] + dz / run * 1.8, a[2] - dx / run * 1.8],
-        [b[0] + dz / run * 1.8, b[2] - dx / run * 1.8], [b[0] - dz / run * 1.8, b[2] + dx / run * 1.8]];
-      const vertices = [0, 2, 1, 0, 3, 2].flatMap(n => [corners[n][0], floor(...corners[n] as [number, number]) + .045, corners[n][1]]);
+      [b[0] + dz / run * 1.8, b[2] - dx / run * 1.8], [b[0] - dz / run * 1.8, b[2] + dx / run * 1.8]];
+      const vertices = [0, 2, 1, 0, 3, 2].flatMap(n => [corners[n][0], floor(...corners[n] as [number,
+        number]) + .045, corners[n][1]]);
       const surface = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       art.add(surface, '#a3a18a', [0, 0, 0], [1, 1, 1], false, 'ground'); surface.dispose();
       if (i % 8 === 0) for (const side of [-1, 1]) {
@@ -35,7 +36,13 @@ export function createValleyTransportLandscape(terrain: (x: number, z: number) =
         art.box([x, floor(x, z) + .13, z], [.45, .26, .7], stone, false, 'body', [0, Math.atan2(dx, dz), 0]);
       }
     }
-    return { region: 'alpha' as const, points, length: points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[2] - points[i][2]), 0) };
+    return {
+      region: 'alpha' as const,
+      points,
+      length: points.slice(1).reduce((sum,
+        p,
+        i) => sum + Math.hypot(p[0] - points[i][0], p[2] - points[i][2]), 0)
+    };
   });
   // Small freight store with two 4 m opposing doors; cargo stays to the sides.
   const y = Math.max(...[141, 158].flatMap(x => [-25, -12].map(z => floor(x, z)))) + .16;
@@ -49,7 +56,12 @@ export function createValleyTransportLandscape(terrain: (x: number, z: number) =
     for (const z of [-23.1, -14.9]) art.box([x, y + 1.9, z], [.3, 3.8, 4.2], wood, true);
     art.box([x, y + 4, -19], [.35, .5, 12.3], metal, true);
   }
-  for (const side of [-1, 1]) art.box([150, y + 4.95, -19 + side * 3.1], [18, .23, 6.65], '#677779', true, 'body', [side * -.15, 0, 0]);
+  for (const side of [-1, 1]) art.box([150, y + 4.95, -19 + side * 3.1],
+    [18, .23, 6.65],
+    '#677779',
+    true,
+    'body',
+    [side * -.15, 0, 0]);
   for (const x of [144, 147, 153, 156]) {
     art.box([x, y + .6, -23.4], [2.1, 1.2, 1.6], wood, true);
     for (const dx of [-.7, .7]) art.box([x + dx, y + .62, -23.4], [.08, 1.26, 1.66], brass);
@@ -58,15 +70,19 @@ export function createValleyTransportLandscape(terrain: (x: number, z: number) =
   art.paper(154, y + .96, -14.5, 1.7, .75);
   for (const x of [142.5, 157.5]) art.lantern(x, y + 2.7, -16.4);
   landscapeWalkway(art, [[141, y, -19], at(133, -17)], { width: 4, floor: stone, edge: metal, steps: true });
-  landscapeWalkway(art, [[159, y, -19], [162, y, -19], at(162, -7), at(156, -4)], { width: 4, floor: stone, edge: metal, steps: true });
+  landscapeWalkway(art,
+    [[159, y, -19], [162, y, -19], at(162, -7), at(156, -4)],
+    { width: 4, floor: stone, edge: metal, steps: true });
   // Low quay sits over the river, below the bank. Two long approaches
   // climb the actual 5–9 m bank; no slab is buried inside that bank.
   const dockY = 2.25;
   const dock = (x: number, y: number, z: number): Point => [128 + x, dockY + y, -48 + z];
   art.box(dock(0, -.18, 0), [16, .36, 7], wood, true);
   landscapeWalkway(art, [at(101, -23), [114, dockY, -43], [128, dockY, -44], [128, dockY, -51]],
-    { width: 3.8, floor: wood, edge: metal, rails: true, steps: true, supports: (x, z) => floor(x, z),
-      railOpenings: [{ p: [128, dockY, -46], radius: 4.2 }] });
+    {
+      width: 3.8, floor: wood, edge: metal, rails: true, steps: true, supports: (x, z) => floor(x, z),
+      railOpenings: [{ p: [128, dockY, -46], radius: 4.2 }]
+    });
   landscapeWalkway(art, [[120, dockY, -48], [105, dockY, -44], at(94, -20), at(101, -23)],
     { width: 3, floor: wood, edge: metal, rails: true, steps: true, supports: (x, z) => floor(x, z) });
   for (const x of [-7, 7]) {
@@ -110,8 +126,13 @@ export function createValleyTransportLandscape(terrain: (x: number, z: number) =
   const geometry = mergeParts(art.solids); art.solids.forEach(g => g.dispose());
   const collider: Collider = { name: 'COL_ValleyFreightWharfAndOldRoad', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('alpha'); art.root.name = 'ValleyFreightWharfAndOldRoad';
-  return { root: art.root, collider, markers, routes,
-    update(player: THREE.Vector3) { art.root.visible = Math.abs(player.x) < 520 && Math.abs(player.z) < 520 && player.y < 125; },
+  return {
+    root: art.root, collider, markers, routes,
+    update(player: THREE.Vector3) {
+      art.root.visible = Math.abs(player.x) < 520 &&
+        Math.abs(player.z) < 520 &&
+        player.y < 125;
+    },
     dispose() {
       collider.enabled = false; geometry.dispose(); for (const mesh of art.layers.values()) mesh.geometry.dispose();
       for (const material of Object.values(art.materials)) material.dispose(); art.root.removeFromParent();

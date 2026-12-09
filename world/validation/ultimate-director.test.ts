@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { UltimateClock, UltimateDirector, ULTIMATE_MODE_KEY, saberCutInPresentation, type UltimateMode } from '../src/cinematics/ultimateDirector';
-import { setLanguage } from '../../shared-client/i18n';
+import { setLanguage } from '../../shared-client/i18n/i18n';
 function advance(clock: { tick(dt: number): void }, seconds: number) { for (let i = 0; i < Math.round(seconds * 100); i++) clock.tick(.01); }
 function fixture(options: ConstructorParameters<typeof UltimateDirector>[0] = {}) {
   const dom = new JSDOM('<body><button id="before">Before</button><div class="hud" style="display:none">Hidden HUD</div></body>', { url: 'https://example.com' });

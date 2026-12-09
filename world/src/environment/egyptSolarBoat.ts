@@ -117,7 +117,13 @@ export function createEgyptSolarBoat() {
   ], 8);
   const bladeAxis = new THREE.Vector3(-.30, -.45, -.38).normalize();
   const bladeEuler = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, bladeAxis));
-  art.add(blade, '#ad8250', [-.98, .46, -1.67], [1, 1, .26], false, 'body', [bladeEuler.x, bladeEuler.y, bladeEuler.z]);
+  art.add(blade,
+    '#ad8250',
+    [-.98, .46, -1.67],
+    [1, 1, .26],
+    false,
+    'body',
+    [bladeEuler.x, bladeEuler.y, bladeEuler.z]);
   blade.dispose();
   art.beam([-.95, .79, -1.30], [-.78, .79, -1.48], .10, brass);
   art.box([0, .96, 1.29], [1.48, .69, .16], brass, true);
@@ -172,14 +178,37 @@ export function createEgyptSolarBoat() {
   };
   const landings = landingLocal.map(p => new THREE.Vector3(...p).applyMatrix4(frame));
   const markers: Marker[] = [
-    ...landings.map((p, i): Marker => { const id = i ? B.temple : B.lower; return { id, type: 'interact', p: [p.x, p.y + 1.1, p.z], radius: 2.8, label: SOLAR_BOAT_LABELS.get(id)![0] }; }),
+    ...landings.map((p,
+      i): Marker => {
+      const id = i ? B.temple : B.lower;
+      return {
+        id,
+        type: 'interact',
+        p: [p.x, p.y + 1.1, p.z],
+        radius: 2.8,
+        label: SOLAR_BOAT_LABELS.get(id)![0]
+      };
+    }),
     { id: B.helm, type: 'interact', p: [0, 0, 0], radius: 2.45, label: SOLAR_BOAT_LABELS.get(B.helm)![0] },
-    { id: B.survey, type: 'interact', p: new THREE.Vector3(4.1, 37.4, -146).applyMatrix4(frame).toArray(), radius: 2.4, label: SOLAR_BOAT_LABELS.get(B.survey)![0] },
+    {
+      id: B.survey,
+      type: 'interact',
+      p: new THREE.Vector3(4.1, 37.4, -146).applyMatrix4(frame).toArray(),
+      radius: 2.4,
+      label: SOLAR_BOAT_LABELS.get(B.survey)![0]
+    },
     { id: B.shield, type: 'interact', p: [0, 0, 0], radius: 1.15, label: SOLAR_BOAT_LABELS.get(B.shield)![0] },
   ];
   type Side = 0 | 1;
-  type Leg = { to: Side; route: SolarBoatRoute | null; path: THREE.Vector3[]; section: number; distance: number; called: boolean;
-    atFork: boolean; mooring: boolean; idle: number };
+  type Leg = {
+    to: Side;
+    route: SolarBoatRoute | null;
+    path: THREE.Vector3[];
+    section: number;
+    distance: number;
+    called: boolean;
+    atFork: boolean; mooring: boolean; idle: number
+  };
   let dock: Side = 0, leg: Leg | null = null;
   let arrival: { point: THREE.Vector3; side: Side; route: SolarBoatRoute } | null = null;
   const seat = new THREE.Vector3(), forward = new THREE.Vector3(), deckFoot = new THREE.Vector3();
@@ -235,7 +264,12 @@ export function createEgyptSolarBoat() {
   reset();
   return {
     root, collider, shieldCollider, markers, seat, aboard, reset, chooseRoute,
-    showRepairedShield(repaired: boolean, raised = false) { repairedShield = repaired; raisedShield = raised; placeShield(); },
+    showRepairedShield(repaired: boolean,
+      raised = false) {
+      repairedShield = repaired;
+      raisedShield = raised;
+      placeShield();
+    },
     get sailing() { return !!leg; },
     get moored() { return !!leg?.mooring; },
     get atFork() { return !!leg?.atFork; },
@@ -245,8 +279,10 @@ export function createEgyptSolarBoat() {
       if (leg) return 'busy';
       const called = dock !== side;
       const path = pathFromDock('main');
-      leg = { to: dock === 0 ? 1 : 0, route: called ? 'main' : null, path, section: 0, distance: 0,
-        called, atFork: false, mooring: false, idle: 0 };
+      leg = {
+        to: dock === 0 ? 1 : 0, route: called ? 'main' : null, path, section: 0, distance: 0,
+        called, atFork: false, mooring: false, idle: 0
+      };
       arrival = null;
       place(path[0], path[1], 0, 0);
       return called ? 'called' : 'boarding';
@@ -290,7 +326,10 @@ export function createEgyptSolarBoat() {
     },
     dispose() {
       collider.enabled = false; shieldCollider.enabled = false; geometry.dispose(); shieldGeometry.dispose();
-      for (const a of [art, landmarks, shield]) { for (const mesh of a.layers.values()) mesh.geometry.dispose(); Object.values(a.materials).forEach(m => m.dispose()); }
+      for (const a of [art, landmarks, shield]) {
+        for (const mesh of a.layers.values()) mesh.geometry.dispose();
+        Object.values(a.materials).forEach(m => m.dispose());
+      }
       root.removeFromParent();
     },
   };

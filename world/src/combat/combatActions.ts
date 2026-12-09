@@ -7,7 +7,14 @@ export interface StrikeOriginGeometry {
   /** Required for socket origins, so a raised weapon cannot extend the allowed floor-to-floor hit band. */
   casterFeetY?: number;
 }
-export interface StrikeRequest extends StrikeOriginGeometry { origin: Point3; direction: Point3; range: number; halfWidth: number; damage: number; maxTargets: number }
+export interface StrikeRequest extends StrikeOriginGeometry {
+  origin: Point3;
+  direction: Point3;
+  range: number;
+  halfWidth: number;
+  damage: number;
+  maxTargets: number
+}
 export interface StrikeResult { damage: number; kills: string[]; hits: { id: string; damage: number }[] }
 const finitePoint = (p: Point3) => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
 interface StrikeCorridor { ux: number; uz: number; feetY: number; losOffset: 0 | 1 }
@@ -24,8 +31,10 @@ function corridor(strike: StrikeRequest): StrikeCorridor | null {
     (losOffset === 0 && strike.casterFeetY === undefined)) return null;
   const length = Math.hypot(strike.direction.x, strike.direction.z);
   if (!Number.isFinite(length) || length < .001) return null;
-  return { ux: strike.direction.x / length, uz: strike.direction.z / length,
-    feetY: strike.casterFeetY ?? strike.origin.y, losOffset };
+  return {
+    ux: strike.direction.x / length, uz: strike.direction.z / length,
+    feetY: strike.casterFeetY ?? strike.origin.y, losOffset
+  };
 }
 function contains(strike: StrikeRequest, shape: StrikeCorridor, point: Point3): boolean {
   if (!finitePoint(point) || Math.abs(point.y - shape.feetY) > 2.6) return false;
@@ -39,7 +48,9 @@ export function strikeContains(strike: StrikeRequest, point: Point3): boolean {
   return !!shape && contains(strike, shape, point);
 }
 /** Contact-only work, never run for ambient enemies per frame. Stable nearest-first selection. */
-export function collectStrikeTargets(enemies: readonly Enemy[], strike: StrikeRequest, terrain: CombatTerrain): Enemy[] {
+export function collectStrikeTargets(enemies: readonly Enemy[],
+  strike: StrikeRequest,
+  terrain: CombatTerrain): Enemy[] {
   const shape = corridor(strike);
   if (!shape) return [];
   const from = { ...strike.origin, y: strike.origin.y + shape.losOffset };

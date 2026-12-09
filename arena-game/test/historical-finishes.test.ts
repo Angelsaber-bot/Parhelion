@@ -3,7 +3,7 @@ import { WEAPONS } from '../shared/content.ts';
 import { RoomCore } from '../shared/room.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { readSkinSelection, withSkinSelection } from '../src/cosmetics/skinSelection.ts';
-import { signatureModelOf } from '../shared/signatureSkins.ts';
+import { signatureModelOf } from '../shared/characters/signatureSkins.ts';
 
 const historical = { firefly: 'guard-sash', corona: 'sealed-passage', halo: 'night-nacre' } as const;
 const selected = () => WEAPONS.map(w => w.id in historical ? w.skins.findIndex(s => s.id === historical[w.id as keyof typeof historical]) : 0);

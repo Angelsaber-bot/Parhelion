@@ -2,11 +2,11 @@ import {it,expect} from 'vitest';
 import * as THREE from 'three';
 import {ArenaCombatEffects} from '../src/rendering/combatEffects.ts';
 import {skinEffect} from '../src/cosmetics/skinEffects.ts';
-import {SIGNATURE_SKINS} from '../shared/signatureSkins.ts';
+import {SIGNATURE_SKINS} from '../shared/characters/signatureSkins.ts';
 import {WEAPONS} from '../shared/content.ts';
 import {attachGunArt} from '../src/weapons/gunArt.ts';
 import {WeaponArtPool} from '../src/weapons/weaponArt.ts';
-import {ACTIONS} from '../../shared-client/settings.ts';
+import {ACTIONS} from '../../shared-client/settings/settings.ts';
 
 const sprites=(parent:THREE.Object3D)=>parent.children.filter((o):o is THREE.Sprite=>o instanceof THREE.Sprite);
 for(const trail of['wave','pulse','fork','straight']as const)it(`${trail} tracers carry a skin accent only near the muzzle, never at the aim point`,()=>{

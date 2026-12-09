@@ -3,7 +3,7 @@ import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-import {SIGNATURE_SKINS,signatureModelOf} from '../shared/signatureSkins.ts';
+import {SIGNATURE_SKINS,signatureModelOf} from '../shared/characters/signatureSkins.ts';
 import {combatArt,disposeTree} from '../src/weapons/weaponArt.ts';
 import {buildSignatureModel} from '../src/cosmetics/signatureModels.ts';
 (globalThis as any).FileReader??=class{result:unknown;onloadend?:()=>void;readAsArrayBuffer(blob:Blob){blob.arrayBuffer().then(b=>{this.result=b;this.onloadend?.();});}readAsDataURL(blob:Blob){blob.arrayBuffer().then(b=>{this.result=`data:${blob.type};base64,${Buffer.from(b).toString('base64')}`;this.onloadend?.();});}};

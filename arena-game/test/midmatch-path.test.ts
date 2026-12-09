@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareMidmatchPaths, midmatchCase } from '../scripts/arena-rl/midmatch-path-audit.ts';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent } from '../shared/ai/learnedOpponent.ts';
 import { TICK_HZ } from '../shared/content.ts';
 
 const p = (x: number, z = 0) => ({ x, z, y: 0 });

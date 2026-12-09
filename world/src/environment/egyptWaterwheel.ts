@@ -85,12 +85,20 @@ export function createEgyptWaterwheel() {
   const liftLow = 17.9, liftHigh = 24.3, liftX = -18.6, liftZ = 94;
   const liftFrame = new SiteArt();
   landscapeWalkway(liftFrame, EGYPT_WATER_LIFT_APPROACH.map(p => [...p]),
-    { width: 3.2, floor: stone, edge: brass, rails: true, railOpenings: [
-      ...EGYPT_WATER_LIFT_APPROACH.map(p => ({ p: [...p] as [number, number, number], radius: 3 })),
-      { p: [-10, liftLow, 66], radius: 3.3 },
-    ] });
+    {
+      width: 3.2, floor: stone, edge: brass, rails: true, railOpenings: [
+        ...EGYPT_WATER_LIFT_APPROACH.map(p => ({ p: [...p] as [number, number, number], radius: 3 })),
+        { p: [-10, liftLow, 66], radius: 3.3 },
+      ]
+    });
   landscapeWalkway(liftFrame, [[liftX, liftHigh, 92.2], [liftX, liftHigh, 86.7]],
-    { width: 3.2, floor: stone, edge: brass, rails: true, railOpenings: [{ p: [liftX, liftHigh, 92.2], radius: 2 }, { p: [liftX, liftHigh, 86.7], radius: 3 }] });
+    {
+      width: 3.2,
+      floor: stone,
+      edge: brass,
+      rails: true,
+      railOpenings: [{ p: [liftX, liftHigh, 92.2], radius: 2 }, { p: [liftX, liftHigh, 86.7], radius: 3 }]
+    });
   for (const x of [liftX - 2.05, liftX + 2.05]) for (const z of [liftZ - 1.9, liftZ + 1.9]) {
     liftFrame.box([x, 21.5, z], [.24, 8.4, .24], dark, true);
     liftFrame.box([x, 25.8, z], [.6, .28, .6], brass);
@@ -118,7 +126,10 @@ export function createEgyptWaterwheel() {
   const [liftWorldX, liftWorldZ] = egyptToWorld(liftX, liftZ);
   let liftHeight = liftLow, liftTarget = liftLow;
 
-  const wheel = new SiteArt(), wheelGroup = new THREE.Group(); wheelGroup.position.copy(at(-44.2, 12.35, 43.6)); root.add(wheelGroup);
+  const wheel = new SiteArt(),
+    wheelGroup = new THREE.Group();
+  wheelGroup.position.copy(at(-44.2, 12.35, 43.6));
+  root.add(wheelGroup);
   for (const z of [-.3, .3]) {
     const rim = new THREE.TorusGeometry(1.65, .13, 6, 24);
     wheel.add(rim, wood, [0, 0, z]); rim.dispose();
@@ -134,11 +145,17 @@ export function createEgyptWaterwheel() {
   const pinMaterial = new THREE.MeshStandardMaterial({ color: '#ad593b', roughness: .7 });
   const pin = new THREE.Mesh(pinGeometry, pinMaterial); pin.position.copy(at(-34.8, 11.08, 44.02));
   pin.name = 'EgyptWaterwheelSluicePin'; pin.userData.target = W.pin; root.add(pin);
-  const gate = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.1, .19), new THREE.MeshStandardMaterial({ color: '#77624b' }));
+  const gate = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.1, .19),
+    new THREE.MeshStandardMaterial({ color: '#77624b' }));
   gate.position.copy(at(-34.8, 9.2, 44.2)); root.add(gate);
   const water = new THREE.MeshBasicMaterial({ color: '#96d3cc', transparent: true, opacity: .74, depthWrite: false });
   const foamGeometry = new THREE.BoxGeometry(.16, .035, .65);
-  const foam = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(foamGeometry, water); root.add(m); return m; });
+  const foam = Array.from({ length: 9 },
+    () => {
+      const m = new THREE.Mesh(foamGeometry, water);
+      root.add(m);
+      return m;
+    });
   const marker = (id: string, x: number, y: number, z: number, radius: number): Marker => ({
     id, type: 'interact', p: at(x, y, z).toArray(), radius, label: EGYPT_WHEEL_LABELS.get(id)![0],
   });
@@ -160,17 +177,23 @@ export function createEgyptWaterwheel() {
     get liftMoving() { return Math.abs(liftHeight - liftTarget) > .01; },
     hold() { timer = 12; },
     reset() { timer = 0; initialized = false; },
-    apply(done: ReadonlySet<string>, dt: number, player?: Pick<Player, 'pos' | 'vel' | 'onGround' | 'flying' | 'swimming' | 'gliding'>) {
+    apply(done: ReadonlySet<string>,
+      dt: number,
+      player?: Pick<Player,
+        'pos' | 'vel' | 'onGround' | 'flying' | 'swimming' | 'gliding'>) {
       const fixed = done.has(W.latch), diverted = done.has(W.pin);
       dt = Math.max(0, Math.min(dt, .05));
       liftTarget = diverted && done.has(W.liftRaised) ? liftHigh : liftLow;
       const beforeLift = liftHeight;
-      const inLift = !!player && Math.abs(player.pos.x - liftWorldX) < 1.65 && Math.abs(player.pos.z - liftWorldZ) < 1.8;
+      const inLift = !!player &&
+        Math.abs(player.pos.x - liftWorldX) < 1.65 &&
+        Math.abs(player.pos.z - liftWorldZ) < 1.8;
       const ridingLift = inLift && !player.flying && !player.swimming && !player.gliding
         && player.vel.y <= .5 && Math.abs(player.pos.y - liftHeight) < .17;
       const underLift = inLift && player.pos.y < liftHeight - .2 && player.pos.y + 1.95 > liftHeight - .5;
       if (!initialized) liftHeight = liftTarget;
-      else if (liftTarget >= liftHeight || !underLift) liftHeight += Math.sign(liftTarget - liftHeight) * Math.min(Math.abs(liftTarget - liftHeight), dt * 1.5);
+      else if (liftTarget >= liftHeight ||
+        !underLift) liftHeight += Math.sign(liftTarget - liftHeight) * Math.min(Math.abs(liftTarget - liftHeight), dt * 1.5);
       if (!initialized || beforeLift !== liftHeight) {
         liftArt.root.position.y = liftHeight - liftLow;
         for (let i = 0; i < liftPosition.count; i++) liftPosition.setY(i, liftBaseY[i] + liftHeight - liftLow);
@@ -184,7 +207,12 @@ export function createEgyptWaterwheel() {
       timer = Math.max(0, timer - dt);
       const target = fixed || timer > 0 ? HIGH : LOW;
       const onDeck = player && Math.abs(player.pos.x - crossingX) < 4.05 && Math.abs(player.pos.z - crossingZ) < 1.8
-        && !player.flying && !player.gliding && !player.swimming && player.vel.y <= .5 && Math.abs(player.pos.y - height) < .16;
+        &&
+        !player.flying &&
+        !player.gliding &&
+        !player.swimming &&
+        player.vel.y <= .5 &&
+        Math.abs(player.pos.y - height) < .16;
       const previous = height;
       height = initialized ? THREE.MathUtils.damp(height, target, 5, dt) : target;
       if (Math.abs(height - target) < .015) height = target;
@@ -218,7 +246,12 @@ export function createEgyptWaterwheel() {
         for (const layer of art.layers.values()) layer.geometry.dispose();
         Object.values(art.materials).forEach(material => material.dispose());
       }
-      pinGeometry.dispose(); pinMaterial.dispose(); gate.geometry.dispose(); gate.material.dispose(); foamGeometry.dispose(); water.dispose();
+      pinGeometry.dispose();
+      pinMaterial.dispose();
+      gate.geometry.dispose();
+      gate.material.dispose();
+      foamGeometry.dispose();
+      water.dispose();
       root.removeFromParent();
     },
   };

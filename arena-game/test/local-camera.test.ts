@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { CHARACTERS, DT, WEAPONS, type Loadout } from '../shared/content.ts';
-import { buildMap } from '../shared/map.ts';
+import { buildMap } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
 import { BTN, quant, quantAngle, type Input } from '../shared/sim.ts';
-import { applyPracticeLoadout } from '../shared/trainingRange.ts';
+import { applyPracticeLoadout } from '../shared/maps/trainingRange.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';
-import { sfx } from '../src/rendering/audio.ts';
+import { sfx } from '../src/audio/audio.ts';
 import { reloadBeats } from '../src/weapons/reloadMotion.ts';
 
 const map = buildMap({

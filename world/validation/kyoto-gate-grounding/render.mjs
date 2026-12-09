@@ -1,6 +1,6 @@
 /** Actual decoded Kyoto asset + production toon materials. Cropped inspection
  * scene; no substitute geometry, texture generation or gameplay/FPS claim. */
-import { chromium } from '/Users/lejiazhang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const out=fileURLToPath(new URL('.',import.meta.url));await mkdir(out,{recursive:true});
@@ -20,7 +20,7 @@ let triangles=0;for(const name of['Terrain','Higashiyama','Kyoto_RoofCraft','Kyo
 }
 window.review={draw:(eye,target)=>{camera.position.fromArray(eye);camera.lookAt(...target);renderer.render(scene,camera);},triangles};await renderer.compileAsync(scene,camera);window.review.draw([198,10.1,-29],[212,11,-20]);window.review.ready=true;
 </script></body></html>`;
-const browser=await chromium.launch({headless:true,executablePath:'/Users/lejiazhang/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[],consoleErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
 try{
  await page.route('**/yasaka-gate-review',route=>route.fulfill({contentType:'text/html',body:html}));await page.goto('http://127.0.0.1:5173/yasaka-gate-review');await page.waitForFunction(()=>window.review?.ready,null,{timeout:90000});

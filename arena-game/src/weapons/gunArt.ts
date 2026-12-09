@@ -1,8 +1,16 @@
 import * as THREE from 'three';
 import { WEAPONS } from '../../shared/content.ts';
-import {updateFinishClock} from '../cosmetics/weaponFinishes.ts';
-import {spinSignatureParts} from '../cosmetics/signatureMotion.ts';
-import { artPoint, combatArt, disposeTree, makeArtMount, weaponArtPool, type ArtInstance, type WeaponArtPool } from './weaponArt.ts';
+import { updateFinishClock } from '../cosmetics/weaponFinishes.ts';
+import { spinSignatureParts } from '../cosmetics/signatureMotion.ts';
+import {
+  artPoint,
+  combatArt,
+  disposeTree,
+  makeArtMount,
+  weaponArtPool,
+  type ArtInstance,
+  type WeaponArtPool
+} from './weaponArt.ts';
 import { bindHeldReloadParts } from './heldReloadParts.ts';
 import { reloadMotion, type ReloadMotion } from './reloadMotion.ts';
 export interface GunPresentation {
@@ -20,7 +28,14 @@ let artWarmer: ((root: THREE.Object3D, firstPerson: boolean) => Promise<unknown>
 /** The scene compiles loaded gun art against the pass it is really drawn in (see ArenaScene). */
 export function setGunArtWarmer(warm: typeof artWarmer) { artWarmer = warm; }
 /** Fallback is visible immediately; the successful async load swaps only visuals and anchors. */
-export function attachGunArt(weapon: number, skin: number, fallback: { group: THREE.Group; muzzle: THREE.Object3D }, firstPerson = false, pool: WeaponArtPool = weaponArtPool): GunPresentation {
+export function attachGunArt(weapon: number,
+  skin: number,
+  fallback: {
+    group: THREE.Group;
+    muzzle: THREE.Object3D
+  },
+  firstPerson = false,
+  pool: WeaponArtPool = weaponArtPool): GunPresentation {
   const group = new THREE.Group(), muzzle = new THREE.Object3D();
   muzzle.name = 'Muzzle'; muzzle.position.copy(fallback.muzzle.position);
   group.add(fallback.group, muzzle);
@@ -31,7 +46,8 @@ export function attachGunArt(weapon: number, skin: number, fallback: { group: TH
   const reloadContact = supportContact.clone();
   const firearm = WEAPONS[weapon].kind === 'gun';
   const fallbackParts: Record<string, THREE.Object3D> = {};
-  if (firearm) for (const [role, name] of Object.entries({ magazine: 'Reload magazine', fore_end: 'Reload fore-end', bolt: 'Reload bolt' })) {
+  if (firearm) for (const [role,
+    name] of Object.entries({ magazine: 'Reload magazine', fore_end: 'Reload fore-end', bolt: 'Reload bolt' })) {
     const part = fallback.group.getObjectByName(name);
     if (part) fallbackParts[role] = part;
   }
@@ -58,7 +74,11 @@ export function attachGunArt(weapon: number, skin: number, fallback: { group: TH
     });
     // Compile the art's shaders off the frame while the fallback is still showing, so a rival's
     // freshly loaded gun never stalls the match on the frame it first appears.
-    if (artWarmer) { const warm = artWarmer; await Promise.resolve().then(() => warm(loaded.root, firstPerson)).catch(() => undefined); if (dead) return; }
+    if (artWarmer) {
+      const warm = artWarmer;
+      await Promise.resolve().then(() => warm(loaded.root, firstPerson)).catch(() => undefined);
+      if (dead) return;
+    }
     art = loaded;
     group.add(makeArtMount(def, art.root));
     if (def.muzzle) muzzle.position.copy(artPoint(def, def.muzzle));
@@ -71,17 +91,29 @@ export function attachGunArt(weapon: number, skin: number, fallback: { group: TH
       heldParts.animate(latestKick, latestMotion);
     }
     group.remove(fallback.group); disposeTree(fallback.group, false); fallbackLive = false;
-    art.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) { const std = m as THREE.MeshStandardMaterial; if (std.isMeshStandardMaterial && /glow/i.test(std.name) && !glows.some(g => g.material === std)) glows.push({ material: std, base: std.emissiveIntensity }); } });
+    art.root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        const std = m as THREE.MeshStandardMaterial;
+        if (std.isMeshStandardMaterial &&
+          /glow/i.test(std.name) &&
+          !glows.some(g => g.material === std)) glows.push({ material: std, base: std.emissiveIntensity });
+      }
+    });
     flare = 1.1;
     group.userData.artState = 'ready'; group.userData.artId = def.id;
   }).catch((error: unknown) => {
     handle?.release();
-    if (!dead) { group.userData.artState = 'fallback'; console.warn('Weapon art unavailable; procedural fallback retained.', error); }
+    if (!dead) {
+      group.userData.artState = 'fallback';
+      console.warn('Weapon art unavailable; procedural fallback retained.', error);
+    }
   });
   return {
     group, muzzle, sight, gripContact, supportContact, reloadContact, ready,
     animate(kick, reload, motion) {
-      const now = performance.now()/1000;
+      const now = performance.now() / 1000;
       updateFinishClock(now);
       if (heldParts) {
         latestKick = kick;

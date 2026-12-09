@@ -1,20 +1,20 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { buildMap } from '../shared/map.ts';
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import { EXPLORATION_TICKS, SCENE_DEPTH_OFFSET } from '../shared/exploration.ts';
-import { getMap } from '../shared/arenaMap.ts';
-import { botGunRecoil, recoverRecoil, shotRecoil } from '../shared/aimRecoil.ts';
-import { greedyAction, neuralBotControl } from '../shared/botNeuralControl.ts';
+import { buildMap } from '../shared/physics/map.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
+import { EXPLORATION_TICKS, SCENE_DEPTH_OFFSET } from '../shared/ai/exploration.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { botGunRecoil, recoverRecoil, shotRecoil } from '../shared/combat/aimRecoil.ts';
+import { greedyAction, neuralBotControl } from '../shared/ai/botNeuralControl.ts';
 import { abilityFor, CHARACTERS, PLAYABLE_HERO_INDICES } from '../shared/content.ts';
 import { HeroDemo } from '../src/ui/heroDemo.ts';
 import { Match } from '../shared/match.ts';
 import { BTN, type Input } from '../shared/sim.ts';
 import { ArenaRoom } from '../server/ArenaRoom.ts';
-import { bundledOpponent, learnedOpponent } from '../shared/learnedOpponent.ts';
-import { createNeuralPolicy, NEURAL_FEATURE_COUNT, NEURAL_OUTPUT_COUNT, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { bundledOpponent, learnedOpponent } from '../shared/ai/learnedOpponent.ts';
+import { createNeuralPolicy, NEURAL_FEATURE_COUNT, NEURAL_OUTPUT_COUNT, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
-import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
-import { V5_FEATURE_COUNT } from '../shared/botObservation.ts';
+import { LOCAL_TRAINER, PUBLIC_TRAINER, releasedBotPolicies } from '../shared/ai/releasedBotPolicy.ts';
+import { V5_FEATURE_COUNT } from '../shared/ai/botObservation.ts';
 import { releaseUrl } from '../src/network/training.ts';
 import { startOffline } from '../src/network/session.ts';
 
@@ -302,7 +302,7 @@ it('uses the bundled learned actions on cold start, an old assisted release, or 
   match.addPlayer('pilot', { name: 'pilot', team: 'A', char: 2, skins: [], bot: true });
   match.phase = 'live';
   const reference = learnedOpponent(bundledOpponent);
-  const alternatives = [undefined, legacy, { ...fixture(), synthetic: true as const }].map(learnedOpponent);
+  const alternatives = [undefined, legacy, { ...fixture(), synthetic: true as const }].map(model => learnedOpponent(model));
   for (match.tick = 1; match.tick < 39; match.tick++) {
     const expected = reference.think(match,'pilot');
     for (const driver of alternatives) expect(driver.think(match,'pilot')).toEqual(expected);

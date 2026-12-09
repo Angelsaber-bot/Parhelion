@@ -3,13 +3,13 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {WEAPONS} from '../shared/content.ts';
-import {SIGNATURE_SKINS,signaturesFor,signatureModelOf} from '../shared/signatureSkins.ts';
+import {SIGNATURE_SKINS,signaturesFor,signatureModelOf} from '../shared/characters/signatureSkins.ts';
 import {finishOf} from '../src/cosmetics/weaponFinishes.ts';
 import {addSignatureArt} from '../src/cosmetics/signatureFinishes.ts';
 import {WeaponArtPool,combatArt,artPoint} from '../src/weapons/weaponArt.ts';
 import {sanitizedSkins} from '../src/ui/loadout.ts';
 import {Match} from '../shared/match.ts';
-import {ARENA_MAP} from '../shared/arenaMap.ts';
+import {ARENA_MAP} from '../shared/maps/arenaMap.ts';
 it('the curated catalog appends new finishes without moving any previous index',()=>{
  const expected={lumen:['tidal-engine','amber-apiary','graviton-crucible','cloudline','stormcoil'],corona:['abyssal-maw','cinder-express','sealed-passage','lantern-warden','bastion-breaker'],halo:['celadon-atlas','owl-canticle','brass-horizon','night-nacre','petal-scabbard'],firefly:['mint-arcade','koi-current','mixtape','guard-sash','hummingbird'],longnight:['abyssal-requiem','velvet-thorn','meridian-key','glacier-survey','void-lance'],blade:['prismwing','crescent-sabre','clockwork-cleaver','serpent-kris','frost-fang'],polearm:['vermilion-plume','ink-bamboo','reef-regalia','tide-moon','storm-halberd'],hammer:['foundry-bell','sugar-crash','cathedral-chime','comet-thruster','amethyst-geode']};
  expect(SIGNATURE_SKINS).toHaveLength(40);expect(new Set(SIGNATURE_SKINS.map(s=>s.id)).size).toBe(40);

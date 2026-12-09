@@ -15,15 +15,60 @@ export const worldToEgypt = (x: number, z: number): [number, number] => [EGYPT_O
 
 /** Spring lake at the oasis and the river it feeds, falling to the southern shore. */
 export const EGYPT_LAKE = { x: -205, z: 150, rx: 38, rz: 26, surface: 12.4 } as const;
-export const EGYPT_RIVER: readonly EgyptPoint[] = [[-178, 11.8, 168], [-140, 10.6, 182], [-95, 9.4, 176], [-48, 8.2, 158], [-5, 7, 152], [0, 6.7, 171], [26, 5.4, 193], [52, 3.8, 210], [62, 1.2, 252], [66, -1.5, 300]];
+export const EGYPT_RIVER: readonly EgyptPoint[] = [[-178, 11.8, 168],
+[-140, 10.6, 182],
+[-95, 9.4, 176],
+[-48, 8.2, 158],
+[-5, 7, 152],
+[0, 6.7, 171],
+[26, 5.4, 193],
+[52, 3.8, 210],
+[62, 1.2, 252],
+[66, -1.5, 300]];
 
 /** Sandstone plateau: a polygon of the escarpment edge, top height and how sharp the cliffs are. */
 export const EGYPT_PLATEAU = {
-  edge: [[-250, -40], [-210, -52], [-150, -40], [-120, -50], [-60, -70], [-10, -64], [30, -60], [130, -60], [160, -60], [176, -63], [214, -63], [232, -60], [260, -60], [310, -90], [300, -230], [262, -258], [230, -292], [192, -270], [150, -300], [100, -284], [40, -282], [2, -302], [-60, -296], [-108, -272], [-150, -300], [-200, -278], [-235, -270], [-246, -218], [-268, -186], [-262, -160], [-238, -112]] as [number, number][],
+  edge: [[-250, -40],
+  [-210, -52],
+  [-150, -40],
+  [-120, -50],
+  [-60, -70],
+  [-10, -64],
+  [30, -60],
+  [130, -60],
+  [160, -60],
+  [176, -63],
+  [214, -63],
+  [232, -60],
+  [260, -60],
+  [310, -90],
+  [300, -230],
+  [262, -258],
+  [230, -292],
+  [192, -270],
+  [150, -300],
+  [100, -284],
+  [40, -282],
+  [2, -302],
+  [-60, -296],
+  [-108, -272],
+  [-150, -300],
+  [-200, -278],
+  [-235, -270],
+  [-246, -218],
+  [-268, -186],
+  [-262, -160],
+  [-238, -112]] as [number,
+    number][],
   top: 36, cliff: 7,
 };
 /** 裂日峡谷: the canyon floor polyline from the desert up onto the plateau. */
-export const EGYPT_CANYON: readonly EgyptPoint[] = [[-128, 14.2, -38], [-112, 16, -70], [-92, 19, -104], [-66, 24, -126], [-36, 29.5, -128], [-6, 35.8, -122]];
+export const EGYPT_CANYON: readonly EgyptPoint[] = [[-128, 14.2, -38],
+[-112, 16, -70],
+[-92, 19, -104],
+[-66, 24, -126],
+[-36, 29.5, -128],
+[-6, 35.8, -122]];
 /** Surveyed mouths of the rock-cut tombs, with +Z facing into the canyon. */
 export const EGYPT_TOMB_FRONTS = EGYPT_CANYON.slice(1, -1).flatMap((a, index) => {
   const b = EGYPT_CANYON[index + 2], dx = b[0] - a[0], dz = b[2] - a[2], length = Math.hypot(dx, dz);
@@ -62,7 +107,15 @@ export const EGYPT_MIRRORS = {
 };
 
 /** Underground: the incline behind the sanctuary and the solar-barque tomb under the plateau. */
-export interface EgyptRoom { id: string; x0: number; x1: number; z0: number; z1: number; floor: number; height: number }
+export interface EgyptRoom {
+  id: string;
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  floor: number;
+  height: number
+}
 export interface EgyptCorridor { id: string; a: EgyptPoint; b: EgyptPoint; width: number; height: number }
 export const EGYPT_ROOMS: readonly EgyptRoom[] = [
   { id: 'barque-tomb', x0: 62, x1: 98, z0: -268, z1: -236, floor: 14, height: 11 },
@@ -103,7 +156,12 @@ export const EGYPT_MORTUARY = {
   peak: { x: 198, z: -96, radius: 44, height: 30 },
 } as const;
 /** 圣湖: the stone-rimmed basin beside the Sun Temple, on a paved precinct level with its terrace. */
-export const EGYPT_SACRED_LAKE = { precinct: [128, 170, -138, -94, 30] as const, basin: [137, 163, -131, -101] as const, surface: 28.7, bed: 27.2 } as const;
+export const EGYPT_SACRED_LAKE = {
+  precinct: [128, 170, -138, -94, 30] as const,
+  basin: [137, 163, -131, -101] as const,
+  surface: 28.7,
+  bed: 27.2
+} as const;
 /** 方尖碑采石场: a pit cut into the western plateau, with the unfinished obelisk still in its trench. */
 export const EGYPT_QUARRY = { pit: [-202, -160, -170, -136, 27] as const, obelisk: { x: -184, z: -156, length: 30, yaw: .32 } } as const;
 /** 工匠村: the walled village of the tomb builders on the plain below the canyon. */
@@ -115,11 +173,22 @@ export const EGYPT_FALLEN = { x: 214, z: 50 } as const;
 export const EGYPT_CAPS: readonly (readonly [number, number, number, number, number, number])[] = [
   [...EGYPT_MORTUARY.upper, 3],
   [...EGYPT_SACRED_LAKE.precinct, 10],
-  [EGYPT_SACRED_LAKE.basin[0], EGYPT_SACRED_LAKE.basin[1], EGYPT_SACRED_LAKE.basin[2], EGYPT_SACRED_LAKE.basin[3], EGYPT_SACRED_LAKE.bed + .35, 1.5],
+  [EGYPT_SACRED_LAKE.basin[0],
+  EGYPT_SACRED_LAKE.basin[1],
+  EGYPT_SACRED_LAKE.basin[2],
+  EGYPT_SACRED_LAKE.basin[3],
+  EGYPT_SACRED_LAKE.bed + .35,
+    1.5],
   [...EGYPT_QUARRY.pit, 5],
 ];
 
-export function egyptDistanceToPolyline(x: number, z: number, line: readonly EgyptPoint[]): { d: number; y: number; t: number } {
+export function egyptDistanceToPolyline(x: number,
+  z: number,
+  line: readonly EgyptPoint[]): {
+    d: number;
+    y: number;
+    t: number
+  } {
   let best = { d: Infinity, y: line[0][1], t: 0 };
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], dx = b[0] - a[0], dz = b[2] - a[2];

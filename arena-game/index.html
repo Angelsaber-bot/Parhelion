@@ -47,6 +47,7 @@
 
   <div id="pause" class="overlay hidden">
     <div class="card small">
+      <button id="room-home" class="arena-brand" type="button" data-no-i18n><i aria-hidden="true"></i><span>PARHELION<small>← Arena</small></span></button>
       <h2 id="pause-title" data-no-i18n>已暂停</h2>
       <p class="muted onlineOnly" id="pausenote">联机对局仍在继续。</p>
       <div id="range-panel" class="rangeOnly" data-no-i18n></div>
@@ -56,6 +57,7 @@
           <div id="room-card-state" role="status"></div>
           <p id="room-wait-note" hidden data-ui-zh="两队都有人时，对局将自动倒计时。" data-ui-en="The countdown starts when both teams have a player.">两队都有人时，对局将自动倒计时。</p>
         </header>
+        <div class="room-map-row"><p id="room-map-summary"></p><button id="room-map-change" type="button" hidden data-ui-zh="更换地图" data-ui-en="Change map">更换地图</button></div>
         <div class="room-waiting-body">
           <div class="room-ticket">
             <span data-ui-zh="房间码" data-ui-en="Room code">房间码</span>
@@ -68,6 +70,8 @@
             <section class="room-team tB" aria-labelledby="room-team-b"><h3 id="room-team-b" data-ui-zh="B 队" data-ui-en="Team B">B 队</h3><ul></ul></section>
           </div>
         </div>
+        <div id="room-controls"><button id="room-edit" type="button"></button><button id="room-ready" type="button"></button><button id="room-start" type="button" class="primary"></button></div>
+        <p id="room-action-status" role="status" aria-live="polite"></p>
         <p id="room-arrivals" role="status" aria-atomic="true"></p>
         <small id="room-copy-status" role="status"></small>
       </section>
@@ -108,7 +112,10 @@
               <button data-mode="range" class="tab"><b data-ui-zh="训练场" data-ui-en="Practice">训练场</b><span data-ui-zh="测试武器与移动靶" data-ui-en="Try weapons against moving targets">测试武器与移动靶</span></button>
             </div>
           </section>
-          <div id="stage-context" hidden><img id="context-map-art" alt=""><b id="context-map"></b><img id="context-avatar" alt=""><b id="context-hero"></b></div>
+          <div id="stage-context" hidden data-no-i18n>
+            <button id="context-map-button" class="context-card" type="button" aria-controls="pane-battlefield"><img id="context-map-art" alt=""><span><small data-ui-zh="当前战场" data-ui-en="BATTLEFIELD">当前战场</small><b id="context-map"></b></span><i aria-hidden="true">›</i></button>
+            <button id="context-hero-button" class="context-card" type="button" aria-controls="pane-heroes"><img id="context-avatar" alt=""><span><small data-ui-zh="出战从者" data-ui-en="YOUR HERO">出战从者</small><b id="context-hero"></b></span><i aria-hidden="true">›</i></button>
+          </div>
           <section id="pane-battlefield" class="arena-pane" hidden>
             <h1 data-ui-zh="选择地图" data-ui-en="Choose a battlefield">选择地图</h1>
             <h2 id="title" hidden></h2>
@@ -118,6 +125,7 @@
               <h2 class="rangeOnly" data-ui-zh="或在对战地图上练习" data-ui-en="Or practice on a battlefield">或在对战地图上练习</h2>
               <span id="field-count" hidden></span>
               <div id="maps" class="maps"></div>
+              <button id="map-confirm" class="primary" type="button" hidden data-ui-zh="确认战场 ✓" data-ui-en="Confirm battlefield ✓">确认战场 ✓</button>
             </div>
           </section>
           <section id="pane-heroes" class="arena-pane" aria-label="选择从者" tabindex="0" hidden>
@@ -133,6 +141,7 @@
             <h1 data-ui-zh="选择武器" data-ui-en="Choose weapons">选择武器</h1>
             <p class="pane-intro" data-ui-zh="两把枪械，一件近战，一种投掷物。" data-ui-en="Two firearms. One melee weapon. One utility.">两把枪械，一件近战，一种投掷物。</p>
             <div id="loadout" class="loadout" aria-label="出战配装"></div><p id="loadout-status" class="muted" role="status" aria-live="polite"></p>
+            <div class="weapon-section-heading"><div><h2 id="weapon-slot-title"></h2><p id="weapon-slot-hint" class="muted"></p></div></div>
             <div id="weapon-choices"></div>
           </section>
         </main>
@@ -143,8 +152,9 @@
             <label class="onlineOnly connection-field" data-no-i18n><span id="peer-mode-label">联机方式</span>
               <select id="peer-mode"><option value="server">公网服务器</option><option value="direct">P2P 好友直连</option></select>
             </label>
-            <label class="notRange">对局<select id="layout"><option>1v1</option><option>1v2</option><option selected>2v2</option></select></label>
-            <label class="notRange">队伍<select id="team"><option value="A">西 · 青</option><option value="B">东 · 橙</option><option value="auto" class="onlineOnly">自动</option></select></label>
+            <label class="notRange layout-field">对局<select id="layout"><option>1v1</option><option>1v2</option><option selected>2v2</option></select></label>
+            <label class="notRange team-field">队伍<select id="team"><option value="A">西 · 青</option><option value="B">东 · 橙</option><option value="auto" class="onlineOnly">自动</option></select></label>
+            <label id="solo-difficulty-field"><span data-ui-zh="人机难度" data-ui-en="AI difficulty">人机难度</span><select id="solo-difficulty"><option value="easy" data-ui-zh="简单" data-ui-en="Easy">简单</option><option value="hard" selected data-ui-zh="困难" data-ui-en="Hard">困难</option></select></label>
             <details class="onlineOnly server-field"><summary data-ui-zh="服务器设置" data-ui-en="Server settings">服务器设置</summary><label>服务器<input id="server" /></label></details>
             <label class="onlineOnly check"><input type="checkbox" id="bots" /> <span data-ui-zh="空位由人机补齐" data-ui-en="Fill empty slots with bots">空位由人机补齐</span></label>
           </div>
@@ -170,8 +180,8 @@
     <section id="multiplayer-lobby" hidden aria-labelledby="multiplayer-lobby-title">
       <div class="multiplayer-wrap">
         <header class="multiplayer-top">
-          <div class="arena-brand" aria-hidden="true"><i></i><span>PARHELION<small data-ui-zh="竞技场" data-ui-en="Arena">竞技场</small></span></div>
-          <button id="online-lobby-back" type="button"><span aria-hidden="true">←</span> <span data-ui-zh="返回出战整备" data-ui-en="Back to preparation">返回出战整备</span></button>
+          <button id="online-home" type="button" class="arena-brand"><i aria-hidden="true"></i><span>PARHELION<small data-ui-zh="竞技场" data-ui-en="Arena">竞技场</small></span></button>
+          <button id="online-lobby-back" type="button"><span aria-hidden="true">←</span> <span data-ui-zh="返回" data-ui-en="Back">返回</span></button>
         </header>
         <div class="multiplayer-hero">
           <img id="multiplayer-map" alt="" />
@@ -180,6 +190,12 @@
             <p><span data-ui-zh="已选战场" data-ui-en="Selected field">已选战场</span><strong id="multiplayer-map-name"></strong></p>
           </div>
         </div>
+        <div class="online-paths" role="group" aria-label="Room entry">
+          <button id="online-host" type="button"><span aria-hidden="true">＋</span><b data-ui-zh="创建房间" data-ui-en="Host Room">创建房间</b><small data-ui-zh="选择地图，邀请好友一起准备" data-ui-en="Choose a map and prepare with friends">选择地图，邀请好友一起准备</small></button>
+          <button id="online-join" type="button"><span aria-hidden="true">↗</span><b data-ui-zh="加入房间" data-ui-en="Join Room">加入房间</b><small data-ui-zh="输入房间码，即刻加入" data-ui-en="Enter a code and join directly">输入房间码，即刻加入</small></button>
+        </div>
+        <div class="online-summary-row"><p id="online-summary" data-no-i18n></p><button id="online-edit" type="button" data-ui-zh="编辑从者与配装" data-ui-en="Edit hero & loadout">编辑从者与配装</button></div>
+        <button id="online-quick" type="button" data-ui-zh="快速匹配 →" data-ui-en="Quick match →">快速匹配 →</button>
         <div class="multiplayer-grid">
           <div class="multiplayer-actions">
             <section class="room-field multiplayer-join" aria-labelledby="room-label">

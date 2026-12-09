@@ -1,7 +1,7 @@
 import { isEnemySkinnedMesh, isEnemyMesh, isEnemyTexture } from './enemyMeshTypes';
 import * as THREE from 'three';
-import {nativeMusketeerContactMuzzle,transformEnemyContactMuzzle} from './enemyShotSocket';
-import {createEchoWardenVisual} from './echoWardenVisual';
+import { nativeMusketeerContactMuzzle, transformEnemyContactMuzzle } from './enemyShotSocket';
+import { createEchoWardenVisual } from './echoWardenVisual';
 import { createShieldKit } from './shieldbearerVisual';
 import { createShinobiKit } from './shinobiVisual';
 import { createPowderKit } from './powderVisual';
@@ -23,13 +23,28 @@ import { isMusketeer, type Enemy, type EnemyMode, type Point3 } from './combat';
 export type EnemyModel = 'samurai' | 'ashigaru' | 'musketeer' | 'officer' | 'sunward_guard' | 'deck_raider';
 export const ENEMY_VISUAL_BUDGET = 24;
 /** Stable appearance: moving across an era seam must never change an enemy's uniform. */
-export function enemyModel(e: Pick<Enemy, 'id' | 'home' | 'kind'> & { miniboss?: string; role?: EnemyRole; appearance?: EnemyModel }): EnemyModel | null {
+export function enemyModel(e: Pick<Enemy,
+  'id' | 'home' | 'kind'> & {
+    miniboss?: string;
+    role?: EnemyRole;
+    appearance?: EnemyModel
+  }): EnemyModel | null {
   if (e.appearance) return e.appearance;
-  if (e.kind === 'king') return ({ boss_vacant_king: 'sunward_guard', boss_drowned_admiral: 'deck_raider', boss_winter_warden: 'officer', boss_hellfire_lord: 'samurai' } as Record<string, EnemyModel>)[e.id] ?? 'sunward_guard';
+  if (e.kind === 'king') return ({
+    boss_vacant_king: 'sunward_guard',
+    boss_drowned_admiral: 'deck_raider',
+    boss_winter_warden: 'officer',
+    boss_hellfire_lord: 'samurai'
+  } as Record<string,
+    EnemyModel>)[e.id] ??
+    'sunward_guard';
   const region = regionAt(e.home.x, e.home.z).id;
   const role = e.role ?? selectEnemyRole(e);
   // Yari spear geometry belongs to the thrust role; sword duelists use the actual samurai kit.
-  if (region === 'kyoto') return e.miniboss || role === 'duelist' || role === 'breaker' || role === 'shinobi' ? 'samurai' : 'ashigaru';
+  if (region === 'kyoto') return e.miniboss ||
+    role === 'duelist' ||
+    role === 'breaker' ||
+    role === 'shinobi' ? 'samurai' : 'ashigaru';
   if (region === 'winter') return isMusketeer(e as Enemy) ? 'musketeer' : 'officer';
   return region === 'britain' ? 'sunward_guard' : region === 'blacksail' ? 'deck_raider' : null;
 }
@@ -41,7 +56,9 @@ export function enemyClip(model: EnemyModel, mode: EnemyMode, available: readonl
   return available.includes(requested) ? requested : available.includes('Idle') ? 'Idle' : available[0];
 }
 function disposeTemplate(gltf: GLTF) {
-  const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), textures = new Set<THREE.Texture>();
+  const geometries = new Set<THREE.BufferGeometry>(),
+    materials = new Set<THREE.Material>(),
+    textures = new Set<THREE.Texture>();
   gltf.scene.traverse(o => {
     if (!(isEnemyMesh(o))) return;
     geometries.add(o.geometry);
@@ -51,9 +68,36 @@ function disposeTemplate(gltf: GLTF) {
     }
     if (isEnemySkinnedMesh(o)) o.skeleton.dispose();
   });
-  geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); textures.forEach(t => { t.dispose(); const image = t.source.data as { close?: () => void } | undefined; if (typeof image?.close === 'function') image.close(); });
+  geometries.forEach(g => g.dispose());
+  materials.forEach(m => m.dispose());
+  textures.forEach(t => {
+    t.dispose();
+    const image = t.source.data as { close?: () => void } | undefined;
+    if (typeof image?.close === 'function') image.close();
+  });
 }
-interface Instance { shield?: THREE.Object3D | null; kit?: { remove(): void } | null; gear?: { remove(): void; update?(e: Enemy, t: number): void } | null; insignia?: ReturnType<typeof createEchoWardenVisual>; acting: ReturnType<typeof createEnemyAttackActing>; root: THREE.Object3D; mixer: THREE.AnimationMixer; gltf: GLTF; key: string; state: string; action?: THREE.AnimationAction; base?: { z: number; rx: number }; flashing?: boolean }
+interface Instance {
+  shield?: THREE.Object3D | null;
+  kit?: { remove(): void } | null;
+  gear?: {
+    remove(): void;
+    update?(e: Enemy,
+      t: number): void
+  } | null;
+  insignia?: ReturnType<typeof createEchoWardenVisual>;
+  acting: ReturnType<typeof createEnemyAttackActing>;
+  root: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  gltf: GLTF;
+  key: string;
+  state: string;
+  action?: THREE.AnimationAction;
+  base?: {
+    z: number;
+    rx: number
+  };
+  flashing?: boolean
+}
 /** Cache lifetime is one world. Templates own geometry/materials/textures; clones own skeletons.
  * Requests are lazy and nonblocking; failures retry at most twice with backoff. Safe after world disposal. */
 export class EnemyVisuals {
@@ -67,7 +111,13 @@ export class EnemyVisuals {
     let f = this.flashMaterials.get(m);
     if (!f) {
       f = m.clone(); const e = (f as THREE.MeshStandardMaterial).emissive;
-      if (e?.isColor) { e.set('#fff3e0'); (f as THREE.MeshStandardMaterial).emissiveIntensity = .9; } else { f.dispose(); f = m; }
+      if (e?.isColor) {
+        e.set('#fff3e0');
+        (f as THREE.MeshStandardMaterial).emissiveIntensity = .9;
+      } else {
+        f.dispose();
+        f = m;
+      }
       this.flashMaterials.set(m, f);
     }
     return f;
@@ -81,15 +131,35 @@ export class EnemyVisuals {
   private breakerKit?: ReturnType<typeof createBreakerKit>;
   private bossKits = new Map<BossRegaliaId, ReturnType<typeof createBossRegaliaKit>>();
   /** One regalia kit per champion id, built the first time that champion is seen. */
-  private bossKit(id: BossRegaliaId) { let kit = this.bossKits.get(id); if (!kit) { kit = createBossRegaliaKit(id); this.bossKits.set(id, kit); } return kit; }
+  private bossKit(id: BossRegaliaId) {
+    let kit = this.bossKits.get(id);
+    if (!kit) {
+      kit = createBossRegaliaKit(id);
+      this.bossKits.set(id, kit);
+    } return kit;
+  }
   private troopKit?: ReturnType<typeof createTroopKit>;
   private eliteKits = new Map<string, ReturnType<typeof createEliteCrestKit>>();
   /** One sashimono kit per roaming elite, built the first time that elite is seen. */
-  private eliteKit(id: string) { let kit = this.eliteKits.get(id); if (!kit) { kit = createEliteCrestKit(id); this.eliteKits.set(id, kit); } return kit; }
+  private eliteKit(id: string) {
+    let kit = this.eliteKits.get(id);
+    if (!kit) {
+      kit = createEliteCrestKit(id);
+      this.eliteKits.set(id, kit);
+    } return kit;
+  }
   private retries = new Map<string, { attempts: number; after: number }>();
   private now = 0;
   get activeMixers() { return this.instances.size; }
-  get diagnostics() { return { activeMixers: this.instances.size, loaded: [...this.cache.values()].filter(Boolean).length, failed: [...this.cache.values()].filter(v => !v).length, pending: this.pending.size, exhausted: [...this.retries.values()].filter(v => v.attempts >= 3).length }; }
+  get diagnostics() {
+    return {
+      activeMixers: this.instances.size,
+      loaded: [...this.cache.values()].filter(Boolean).length,
+      failed: [...this.cache.values()].filter(v => !v).length,
+      pending: this.pending.size,
+      exhausted: [...this.retries.values()].filter(v => v.attempts >= 3).length
+    };
+  }
   private request(key: string) {
     if (this.cache.get(key) || this.pending.has(key) || this.disposed) return;
     const retry = this.retries.get(key);
@@ -114,18 +184,29 @@ export class EnemyVisuals {
 
   release(id: string) {
     const instance = this.instances.get(id); if (!instance) return;
-    instance.insignia?.dispose(); disposeBakedKits(instance.root); instance.shield?.removeFromParent(); instance.kit?.remove(); instance.gear?.remove();
+    instance.insignia?.dispose();
+    disposeBakedKits(instance.root);
+    instance.shield?.removeFromParent();
+    instance.kit?.remove();
+    instance.gear?.remove();
     instance.mixer.stopAllAction(); instance.mixer.uncacheRoot(instance.root);
     instance.root.traverse(o => { if (isEnemySkinnedMesh(o)) o.skeleton.dispose(); });
     instance.root.removeFromParent(); this.instances.delete(id);
   }
-  contactMuzzle(id:string,origin:Point3,target:Point3):THREE.Vector3|null {
-    const instance=this.instances.get(id);if(!instance||!instance.key.startsWith('musketeer'))return null;
-    const socket=nativeMusketeerContactMuzzle(instance.gltf);return socket?transformEnemyContactMuzzle(socket,origin,target):null;
+  contactMuzzle(id: string, origin: Point3, target: Point3): THREE.Vector3 | null {
+    const instance = this.instances.get(id); if (!instance || !instance.key.startsWith('musketeer')) return null;
+    const socket = nativeMusketeerContactMuzzle(instance.gltf);
+    return socket ? transformEnemyContactMuzzle(socket, origin, target) : null;
   }
   /** Advance wall-clock loading backoff once per frame, not once per enemy. */
   tick(dt: number) { this.now += Math.max(0, Math.min(dt, 1)); }
-  update(e: Enemy, model: EnemyModel, parent: THREE.Group, fallback: THREE.Group, dt: number, distance: number, allowed: boolean) {
+  update(e: Enemy,
+    model: EnemyModel,
+    parent: THREE.Group,
+    fallback: THREE.Group,
+    dt: number,
+    distance: number,
+    allowed: boolean) {
     if (this.disposed) return false;
     if (!allowed || e.mode === 'dead') { this.release(e.id); fallback.visible = true; return false; }
     const prior = this.instances.get(e.id);
@@ -145,9 +226,32 @@ export class EnemyVisuals {
         if (isEnemySkinnedMesh(o)) o.frustumCulled = false;
       });
       // Prime immutable contact sockets in presentation, never in a fixed AI tick.
-      if(model==='musketeer')nativeMusketeerContactMuzzle(gltf);
+      if (model === 'musketeer') nativeMusketeerContactMuzzle(gltf);
       parent.add(root);
-      instance = { kit: e.kind === 'king' || e.miniboss || e.storyPattern ? undefined : (this.troopKit ??= createTroopKit()).attach(root, e.id), shield: e.role === 'shieldbearer' && model === 'sunward_guard' ? (this.shieldKit ??= createShieldKit()).attach(root) : undefined, gear: e.kind === 'king' && hasBossRegalia(e.id) ? this.bossKit(e.id).attach(root) : hasEliteCrest(e.miniboss) ? this.eliteKit(e.miniboss).attach(root) : e.role === 'shinobi' && model === 'samurai' ? (this.shinobiKit ??= createShinobiKit()).attach(root) : e.role === 'powder' && model === 'deck_raider' ? (this.powderKit ??= createPowderKit()).attach(root) : e.role === 'jaeger' && model === 'musketeer' ? (this.jaegerKit ??= createJaegerKit()).attach(root) : e.role === 'bombardier' && !e.miniboss && e.kind !== 'king' ? (this.bombardierKit ??= createBombardierKit()).attach(root) : e.role === 'breaker' && model === 'sunward_guard' && !e.miniboss && e.kind !== 'king' ? (this.breakerKit ??= createBreakerKit()).attach(root) : undefined, insignia:e.storyPattern==='echo-warden'?createEchoWardenVisual(root):undefined, root, mixer: new THREE.AnimationMixer(root), gltf, key, state: '', acting: createEnemyAttackActing(root, gltf.scene, model) };
+      instance = {
+        kit: e.kind === 'king' ||
+          e.miniboss ||
+          e.storyPattern ? undefined : (this.troopKit ??= createTroopKit()).attach(root, e.id),
+        shield: e.role === 'shieldbearer' &&
+          model === 'sunward_guard' ? (this.shieldKit ??= createShieldKit()).attach(root) : undefined,
+        gear: e.kind === 'king' &&
+          hasBossRegalia(e.id) ? this.bossKit(e.id).attach(root) : hasEliteCrest(e.miniboss) ? this.eliteKit(e.miniboss).attach(root) : e.role === 'shinobi' &&
+            model === 'samurai' ? (this.shinobiKit ??= createShinobiKit()).attach(root) : e.role === 'powder' &&
+              model === 'deck_raider' ? (this.powderKit ??= createPowderKit()).attach(root) : e.role === 'jaeger' &&
+                model === 'musketeer' ? (this.jaegerKit ??= createJaegerKit()).attach(root) : e.role === 'bombardier' &&
+                  !e.miniboss &&
+                  e.kind !== 'king' ? (this.bombardierKit ??= createBombardierKit()).attach(root) : e.role === 'breaker' &&
+                    model === 'sunward_guard' &&
+                    !e.miniboss &&
+                    e.kind !== 'king' ? (this.breakerKit ??= createBreakerKit()).attach(root) : undefined,
+        insignia: e.storyPattern === 'echo-warden' ? createEchoWardenVisual(root) : undefined,
+        root,
+        mixer: new THREE.AnimationMixer(root),
+        gltf,
+        key,
+        state: '',
+        acting: createEnemyAttackActing(root, gltf.scene, model)
+      };
       // Gear is authored as many small meshes; bake each kit down to one draw per material.
       bakeAttachedKits(root);
       this.instances.set(e.id, instance);
@@ -176,7 +280,8 @@ export class EnemyVisuals {
       // Free locomotion retains its soft transition; native assets remain immutable.
       if (pose.sample !== undefined) instance.mixer.stopAllAction();
       else if (action !== priorAction) priorAction?.fadeOut(.12);
-      action.reset().setLoop(pose.sample !== undefined ? THREE.LoopOnce : THREE.LoopRepeat, pose.sample !== undefined ? 1 : Infinity);
+      action.reset().setLoop(pose.sample !== undefined ? THREE.LoopOnce : THREE.LoopRepeat,
+        pose.sample !== undefined ? 1 : Infinity);
       action.clampWhenFinished = pose.sample !== undefined;
       action.setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       if (pose.sample === undefined && priorAction && action !== priorAction) action.fadeIn(.12);
@@ -201,6 +306,28 @@ export class EnemyVisuals {
     if (this.disposed) return; this.disposed = true;
     for (const id of this.instances.keys()) this.release(id);
     for (const gltf of this.cache.values()) if (gltf) disposeTemplate(gltf);
-    this.cache.clear(); this.retries.clear(); this.pending.clear(); this.shieldKit?.dispose(); this.shieldKit = undefined; this.shinobiKit?.dispose(); this.shinobiKit = undefined; this.powderKit?.dispose(); this.powderKit = undefined; this.jaegerKit?.dispose(); this.jaegerKit = undefined; this.bombardierKit?.dispose(); this.bombardierKit = undefined; this.breakerKit?.dispose(); this.breakerKit = undefined; for (const f of new Set(this.flashMaterials.values())) if (!this.flashMaterials.has(f)) f.dispose(); this.flashMaterials.clear(); for (const kit of this.bossKits.values()) kit.dispose(); this.bossKits.clear(); for (const kit of this.eliteKits.values()) kit.dispose(); this.eliteKits.clear(); this.troopKit?.dispose(); this.troopKit = undefined;
+    this.cache.clear();
+    this.retries.clear();
+    this.pending.clear();
+    this.shieldKit?.dispose();
+    this.shieldKit = undefined;
+    this.shinobiKit?.dispose();
+    this.shinobiKit = undefined;
+    this.powderKit?.dispose();
+    this.powderKit = undefined;
+    this.jaegerKit?.dispose();
+    this.jaegerKit = undefined;
+    this.bombardierKit?.dispose();
+    this.bombardierKit = undefined;
+    this.breakerKit?.dispose();
+    this.breakerKit = undefined;
+    for (const f of new Set(this.flashMaterials.values())) if (!this.flashMaterials.has(f)) f.dispose();
+    this.flashMaterials.clear();
+    for (const kit of this.bossKits.values()) kit.dispose();
+    this.bossKits.clear();
+    for (const kit of this.eliteKits.values()) kit.dispose();
+    this.eliteKits.clear();
+    this.troopKit?.dispose();
+    this.troopKit = undefined;
   }
 }

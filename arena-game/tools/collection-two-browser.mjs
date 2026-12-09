@@ -11,7 +11,7 @@ await page.click('#armory-close');
 await page.goto('http://127.0.0.1:5174/?low&test&autostart');await page.waitForFunction(()=>window.arena?.scene?.combatEffects,null,{timeout:120000});
 // Exercise every live sprite shader and shaped tracer through the actual renderer.
 const result=await page.evaluate(async()=>{
- const {SIGNATURE_SKINS}=await import('/shared/signatureSkins.ts'),scene=window.arena.scene;
+ const {SIGNATURE_SKINS}=await import('/shared/characters/signatureSkins.ts'),scene=window.arena.scene;
  const c=scene.camera,p=c.position,d=c.getWorldDirection(new (c.position.constructor)());
  const at=[p.x+d.x*3,p.y+d.y*3,p.z+d.z*3],from=[p.x+.3,p.y-.3,p.z];
  for(const s of SIGNATURE_SKINS){scene.skinTracer(from,at,s.id);scene.skinImpact(at,false,s.id);scene.muzzleFlash(from,.6,s.id);await new Promise(r=>requestAnimationFrame(r));}

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { FirstContract } from '../src/companions/contracts.ts';
 import { ContractServant, SERVANT_CLIPS } from '../src/companions/servant.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 registerHooks({load(url,context,next){return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,context);}});
 class Element {
   id='';type='';className='';textContent='';value='';hidden=false;disabled=false;open=false;removed=false;

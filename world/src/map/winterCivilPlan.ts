@@ -14,7 +14,10 @@ export const WINTER_FLAG_RAIL = { x: -4, z: 226.56, deck: 2.44, halfLength: 2.45
 
 /** Reject the whole tree, including its snow tiers and collision proxy. */
 export function winterCivilClearance(x: number, z: number, crown = 0) {
-  if (WINTER_CIVIL_CLEARANCE.some(r => x > r[0] - crown && x < r[2] + crown && z > r[1] - crown && z < r[3] + crown)) return true;
+  if (WINTER_CIVIL_CLEARANCE.some(r => x > r[0] - crown &&
+    x < r[2] + crown &&
+    z > r[1] - crown &&
+    z < r[3] + crown)) return true;
   return WINTER_CIVIL_PATHS.some(path => path.slice(1).some((b, i) => {
     const a = path[i], dx = b[0] - a[0], dz = b[1] - a[1];
     const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));

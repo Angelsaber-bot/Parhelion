@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { WEAPONS } from '../shared/content.ts';
-import { EXPLORATION_TICKS } from '../shared/exploration.ts';
-import { NEURAL_FEATURE_COUNT } from '../shared/neuralPolicy.ts';
+import { EXPLORATION_TICKS } from '../shared/ai/exploration.ts';
+import { NEURAL_FEATURE_COUNT } from '../shared/ai/neuralPolicy.ts';
 
 it.each([false, true])('records observations before every candidate action (history=%s)', withHistory => {
   const temp = mkdtempSync(join(tmpdir(), 'arena-practice-'));

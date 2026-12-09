@@ -18,7 +18,9 @@ const around = ([x, y, z]: Point, dx: number, dy: number, dz: number): Point => 
 function place(ground: Ground, clear: Clear, x: number, y: number, z: number): Point | null {
   for (const [dx, dz] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6], [3.2, 0], [-3.2, 0]]) {
     const floor = ground(x + dx, z + dz, y + 1.6);
-    if (floor !== null && Math.abs(floor - y) < 2 && clear(new THREE.Vector3(x + dx, floor + .06, z + dz))) return [x + dx, floor, z + dz];
+    if (floor !== null &&
+      Math.abs(floor - y) < 2 &&
+      clear(new THREE.Vector3(x + dx, floor + .06, z + dz))) return [x + dx, floor, z + dz];
   }
   return null;
 }
@@ -95,7 +97,9 @@ export function createOrleansShadowPlay(ground: Ground, clear: Clear) {
     const beat = THREE.MathUtils.smoothstep(t, .12, .78);
     const settled = !playing;
     swallow.visible = playing ? blueFlag : done.has(O.swallowtail); pennant.visible = !swallow.visible;
-    carrier.position.set(x - 1.22 + beat * 1.25, y + 1.22 + Math.abs(Math.sin(t * 8 * Math.PI)) * .1 * Math.sin(t * Math.PI), z + .738);
+    carrier.position.set(x - 1.22 + beat * 1.25,
+      y + 1.22 + Math.abs(Math.sin(t * 8 * Math.PI)) * .1 * Math.sin(t * Math.PI),
+      z + .738);
     actor.position.set(x + 1.15 - beat * .75, y + 1.22, z + .738);
     actor.rotation.z = siege ? -.44 * Math.sin(t * Math.PI) : .66 * Math.sin(t * Math.PI * 2);
     staff.rotation.z = siege ? -.56 * Math.sin(t * Math.PI) : .58 * Math.sin(t * Math.PI);
@@ -111,7 +115,13 @@ export function createOrleansShadowPlay(ground: Ground, clear: Clear) {
   }
   return {
     root, collider: collision, markers: [marker(O.discover, door), marker(O.rope, rope), marker(O.encore, rope)],
-    start(afterSiege: boolean, swallowtail: boolean) { elapsed = 0; siege = afterSiege; blueFlag = swallowtail; playing = true; },
+    start(afterSiege: boolean,
+      swallowtail: boolean) {
+      elapsed = 0;
+      siege = afterSiege;
+      blueFlag = swallowtail;
+      playing = true;
+    },
     update(done: ReadonlySet<string>, dt: number, p: THREE.Vector3) {
       root.visible = (p.x - x) ** 2 + (p.z - z) ** 2 < 110 ** 2;
       puppets.visible = playing || done.has(O.rope);
@@ -177,9 +187,13 @@ export function createQinCrookedEffigy(ground: Ground, clear: Clear) {
     }
     piece(effigy, new THREE.CircleGeometry(.039, 10), groove, [side * .115, .346, -.167]).rotation.y = Math.PI;
   }
-  const people = createSettlementNpcs([{ id: 'qin_kiln_potter_lu_rong', role: ['陶工路容', 'Lu Rong, potter'], region: 'alpha',
+  const people = createSettlementNpcs([{
+    id: 'qin_kiln_potter_lu_rong',
+    role: ['陶工路容', 'Lu Rong, potter'],
+    region: 'alpha',
     worldRegion: 'qin', position: maker, yaw: -.45, appearance: { coat: 0x7c5746, trim: 0xc4ac88, accent: 0x598078 },
-    lines: [['这尊还有两道没修的接缝。', 'This one still has two seams to finish.']] }]);
+    lines: [['这尊还有两道没修的接缝。', 'This one still has two seams to finish.']]
+  }]);
   root.add(people.group);
   let first = true;
   return {
@@ -197,7 +211,11 @@ export function createQinCrookedEffigy(ground: Ground, clear: Clear) {
       first = false;
     },
     dispose() {
-      people.dispose(); collision.bvh.geometry.dispose(); effigy.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+      people.dispose();
+      collision.bvh.geometry.dispose();
+      effigy.traverse(o => {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+      });
       for (const mat of [clay, groove, pine]) mat.dispose();
       disposeArt(art);
     },

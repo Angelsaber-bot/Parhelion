@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { Match, type PlayerSnap } from '../shared/match.ts';
 import { SnapshotInterpolation } from '../src/network/snapshotInterpolation.ts';
 

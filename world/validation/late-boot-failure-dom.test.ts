@@ -9,7 +9,8 @@ test('a late initialization failure cannot enter pointer lock or invoke partial 
   const d = h.window.document;
   try {
     assert.ok(d.getElementById('retry'));
-    assert.match(d.getElementById('loading')!.textContent!, /Injected late initialization failure/);
+    assert.equal(d.getElementById('loading')!.textContent, '世界加载失败。请重新加载。');
+    assert.equal((h.errors[0][1] as Error).message, 'Injected late initialization failure');
     assert.equal(h.errors.length, 1, 'Only the deliberately injected boot failure');
     const original = d.getElementById('loading')!.textContent;
     (d.getElementById('start') as HTMLElement).click(); await Promise.resolve();

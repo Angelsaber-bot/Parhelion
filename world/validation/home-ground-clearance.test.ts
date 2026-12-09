@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_BUILDINGS, HOME_ROUTES, HOME_GRASS_PATHS } from '../src/map/homePlan';
+import { HOME_BUILDINGS, HOME_ROUTES, HOME_GRASS_PATHS, HOME_SHELTERS } from '../src/map/homePlan';
 import { settlementGrassClearance } from '../src/map/grassClearance';
 test('town streets and all twenty front ramps exclude grass across their actual paved width',()=>{
  const grid={nx:721,nz:721,x0:360,z0:-360,cell:1};
  const mask=settlementGrassClearance(grid,[],HOME_GRASS_PATHS);
- assert.equal(HOME_GRASS_PATHS.length,HOME_BUILDINGS.length+HOME_ROUTES.length);
+ assert.equal(HOME_GRASS_PATHS.length,HOME_BUILDINGS.length+HOME_ROUTES.length+Object.keys(HOME_SHELTERS).length+1);
  for(const route of HOME_GRASS_PATHS)for(let i=1;i<route.points.length;i++){
   const a=route.points[i-1],b=route.points[i],dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
   if(length<.1)continue;

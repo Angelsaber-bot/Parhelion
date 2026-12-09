@@ -7,7 +7,7 @@
 <body><canvas id="c"></canvas>
 <script type="module">
 import { ArenaScene } from '/src/rendering/scene.ts';
-import { MAPS } from '/shared/arenaMap.ts';
+import { MAPS } from '/shared/maps/arenaMap.ts';
 const q = new URLSearchParams(location.search), id = q.get('map') ?? 'aster', info = MAPS.find(m => m.id === id);
 const num = (k, d) => (q.get(k) ?? d).split(',').map(Number);
 const scene = new ArenaScene(document.getElementById('c'), q.get('q') === 'low' ? 'low' : 'high');

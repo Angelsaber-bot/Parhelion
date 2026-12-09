@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
-import {localizeText,setLanguage} from '../../shared-client/i18n';
+import {localizeText,setLanguage} from '../../shared-client/i18n/i18n';
 
 test('Relay B objective and marker describe activation, not a nonexistent kill prerequisite, in both languages',()=>{
  const layout=JSON.parse(readFileSync(new URL('../public/assets/world_alpha.layout.json',import.meta.url),'utf8'));

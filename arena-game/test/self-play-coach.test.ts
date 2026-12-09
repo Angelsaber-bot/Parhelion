@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { decisionCoach } from '../scripts/self-play-coach.ts';
-import { getMap } from '../shared/arenaMap.ts';
-import { buildMap, type MapObject } from '../shared/map.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { buildMap, type MapObject } from '../shared/physics/map.ts';
 import { newPlayer } from '../shared/sim.ts';
 
 it('labels visible aim and trigger, and withholds fire on smoke glimpses and lost contacts', () => {

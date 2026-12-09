@@ -24,10 +24,13 @@ export function getCampaignClosureState(done: ReadonlySet<string>): CampaignClos
 export interface CampaignClosureGuide { title: Localized; text: Localized; targetId: string; }
 /** A local optional invitation only. Never send a player across a 720m region to satisfy it. */
 export function getCampaignClosureGuide(region: string, done: ReadonlySet<string>): CampaignClosureGuide | null {
-  if (region !== 'alpha' || !done.has(CAMPAIGN_CLOSURE.terminal) || getCampaignClosureState(done).stage !== 'ready') return null;
+  if (region !== 'alpha' ||
+    !done.has(CAMPAIGN_CLOSURE.terminal) ||
+    getCampaignClosureState(done).stage !== 'ready') return null;
   return {
     title: ['可选收束 · 灯火相连', 'Optional Epilogue · Lights Connected'],
-    text: ['四处时层的核心已复原。路过观测所时，在终端留下这趟旅程的记录。', 'All four era cores are restored. When you pass the Observatory, leave an account of your journey at the terminal.'],
+    text: ['四处时层的核心已复原。路过观测所时，在终端留下这趟旅程的记录。',
+      'All four era cores are restored. When you pass the Observatory, leave an account of your journey at the terminal.'],
     targetId: CAMPAIGN_CLOSURE.terminal,
   };
 }
@@ -55,7 +58,13 @@ export function getCampaignClosingText(done: ReadonlySet<string>): Localized {
   }
   return text;
 }
-export function interactCampaignClosure(id: string, done: Set<string>): { handled: boolean; changed: boolean; dialogue: Localized | null; state: CampaignClosureState } {
+export function interactCampaignClosure(id: string,
+  done: Set<string>): {
+    handled: boolean;
+    changed: boolean;
+    dialogue: Localized | null;
+    state: CampaignClosureState
+  } {
   const state = getCampaignClosureState(done);
   // The original HQ quest owns first activation. This never invents its completion or equipment.
   if (id !== CAMPAIGN_CLOSURE.terminal || !done.has(CAMPAIGN_CLOSURE.terminal) || state.stage === 'journey') {
@@ -64,14 +73,21 @@ export function interactCampaignClosure(id: string, done: Set<string>): { handle
   // Re-reading includes later saved deeds without another reward or progress write.
   if (state.stage === 'recorded') return { handled: true, changed: false, dialogue: getCampaignClosingText(done), state };
   done.add(CAMPAIGN_CLOSURE.recorded);
-  return { handled: true, changed: true, dialogue: getCampaignClosingText(done), state: getCampaignClosureState(done) };
+  return {
+    handled: true,
+    changed: true,
+    dialogue: getCampaignClosingText(done),
+    state: getCampaignClosureState(done)
+  };
 }
 export function getCampaignResidentReaction(id: string, done: ReadonlySet<string>): Localized | null {
   const state = getCampaignClosureState(done);
   if (state.stage === 'journey') return null;
   if (id === CAMPAIGN_CLOSURE.archivist) return state.stage === 'ready'
-    ? ['四处回声终于分得清了。路过终端时，把这一程记下来吧。我想知道，你在那些地方见到了谁。', 'I can tell the four echoes apart at last. Leave an account at the terminal when you pass. I would like to know whom you met out there.']
-    : ['这次不是失踪者的名册，是归来者的记录。谢谢你把那盏灯接通，也把四条路走了回来。', 'This time the record lists those who returned, not those missing. Thank you for restoring that first light—and for returning from all four roads.'];
+    ? ['四处回声终于分得清了。路过终端时，把这一程记下来吧。我想知道，你在那些地方见到了谁。',
+      'I can tell the four echoes apart at last. Leave an account at the terminal when you pass. I would like to know whom you met out there.']
+    : ['这次不是失踪者的名册，是归来者的记录。谢谢你把那盏灯接通，也把四条路走了回来。',
+      'This time the record lists those who returned, not those missing. Thank you for restoring that first light—and for returning from all four roads.'];
   if (id === CAMPAIGN_CLOSURE.steward) return [
     '生活馆一直给你们留着位置。先歇歇脚，路上没赴完的约定，等收拾好行装再去。',
     'There is still a place for you all at the residence. Rest your feet. Those unfinished promises will wait while you pack for the next road.',

@@ -14,7 +14,9 @@ export const SKY_LIFT_FLOORS = [156, 208] as const;
 // Shifted 4 m east / 1 m north (2026-11-13) so the shaft clears the throat→back stair flight,
 // which used to catch a descending passenger at 182 m.
 export const SKY_LIFT_CENTER = [267, 245] as const;
-export const SKY_LIFT_LOWER_ROUTE: [number, number, number][] = [[157, 156, 216], [181, 156, 231], [236, 156, 253], [267, 156, 253], [267, 156, 247.9]];
+export const SKY_LIFT_LOWER_ROUTE: [number,
+  number,
+  number][] = [[157, 156, 216], [181, 156, 231], [236, 156, 253], [267, 156, 253], [267, 156, 247.9]];
 export const SKY_LIFT_UPPER_ROUTE: [number, number, number][] = [[269.9, 208, 245], [274, 208, 245]];
 
 /** The J–C service connection is a traversable 52 m hoist. Calling it never
@@ -32,8 +34,10 @@ export function createSkyServiceLift() {
   }
   const frame = new SiteArt();
   for (const points of [SKY_LIFT_LOWER_ROUTE, SKY_LIFT_UPPER_ROUTE]) landscapeWalkway(frame, points,
-    { width: 4.7, floor: steel, edge: brass, rails: true, continuousCorners: true,
-      railOpenings: points.map(p => ({ p, radius: 3 })) });
+    {
+      width: 4.7, floor: steel, edge: brass, rails: true, continuousCorners: true,
+      railOpenings: points.map(p => ({ p, radius: 3 }))
+    });
   for (const dx of [-3.15, 3.15]) for (const dz of [-3.15, 3.15]) {
     frame.box([x + dx, (low + high) / 2 + 1.5, z + dz], [.24, high - low + 4.5, .24], steel, true);
     for (let y = low + 7; y < high; y += 9) frame.box([x + dx, y, z + dz], [.5, .35, .5], brass);
@@ -61,12 +65,48 @@ export function createSkyServiceLift() {
   const pos = cabin.bvh.geometry.getAttribute('position') as THREE.BufferAttribute;
   const base = Float32Array.from(pos.array);
   const gates = [
-    { floor: low, p: [x, low + .65, z + 3] as [number, number, number], size: [6, 1.3, .16] as [number, number, number] },
-    { floor: high, p: [x + 3, high + .65, z] as [number, number, number], size: [.16, 1.3, 6] as [number, number, number] },
-  ].map(g => { const art = new SiteArt(); art.box(g.p, g.size, brass, true); return { ...g, art, collider: finish(art, 'COL_SkyLiftLandingGate') }; });
+    {
+      floor: low,
+      p: [x, low + .65, z + 3] as [number,
+        number,
+        number],
+      size: [6, 1.3, .16] as [number,
+        number,
+        number]
+    },
+    {
+      floor: high,
+      p: [x + 3, high + .65, z] as [number,
+        number,
+        number],
+      size: [.16, 1.3, 6] as [number,
+        number,
+        number]
+    },
+  ].map(g => {
+    const art = new SiteArt();
+    art.box(g.p, g.size, brass, true);
+    return { ...g, art, collider: finish(art, 'COL_SkyLiftLandingGate') };
+  });
   const doors = [
-    { floor: low, p: [x, low + .65, z + 2.87] as [number, number, number], size: [5.7, 1.3, .12] as [number, number, number] },
-    { floor: high, p: [x + 2.87, low + .65, z] as [number, number, number], size: [.12, 1.3, 5.7] as [number, number, number] },
+    {
+      floor: low,
+      p: [x, low + .65, z + 2.87] as [number,
+        number,
+        number],
+      size: [5.7, 1.3, .12] as [number,
+        number,
+        number]
+    },
+    {
+      floor: high,
+      p: [x + 2.87, low + .65, z] as [number,
+        number,
+        number],
+      size: [.12, 1.3, 5.7] as [number,
+        number,
+        number]
+    },
   ].map(g => {
     const art = new SiteArt(); art.box(g.p, g.size, brass, true);
     const collider = finish(art, 'COL_SkyLiftCabinDoor');
@@ -96,7 +136,8 @@ export function createSkyServiceLift() {
     root.updateMatrixWorld(true);
   }
   sync();
-  return { root, markers, colliders,
+  return {
+    root, markers, colliders,
     get height() { return y; }, get moving() { return moving(); },
     unlock(value: boolean) { unlocked = value; },
     operate(id: string) {
@@ -107,7 +148,12 @@ export function createSkyServiceLift() {
     update(dt: number, player: Pick<Player, 'pos' | 'vel' | 'onGround' | 'flying' | 'swimming' | 'gliding'>) {
       if (dt <= 0 || !moving()) return;
       const inside = Math.abs(player.pos.x - x) < 2.8 && Math.abs(player.pos.z - z) < 2.8;
-      const aboard = inside && !player.flying && !player.swimming && !player.gliding && player.vel.y <= .5 && Math.abs(player.pos.y - y) < .18;
+      const aboard = inside &&
+        !player.flying &&
+        !player.swimming &&
+        !player.gliding &&
+        player.vel.y <= .5 &&
+        Math.abs(player.pos.y - y) < .18;
       if (target < y && inside && player.pos.y < y - .18 && player.pos.y + 2 > y - .4) return;
       const before = y;
       y += Math.sign(target - y) * Math.min(Math.abs(target - y), Math.min(dt, .05) * 4);
@@ -117,7 +163,10 @@ export function createSkyServiceLift() {
     },
     dispose() {
       colliders.forEach(c => { c.enabled = false; c.bvh.geometry.dispose(); });
-      for (const art of arts) { art.layers.forEach(m => m.geometry.dispose()); Object.values(art.materials).forEach(m => m.dispose()); }
+      for (const art of arts) {
+        art.layers.forEach(m => m.geometry.dispose());
+        Object.values(art.materials).forEach(m => m.dispose());
+      }
       root.removeFromParent();
     },
   };

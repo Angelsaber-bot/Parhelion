@@ -1,5 +1,5 @@
 import { INTERP_TICKS, TICK_HZ } from '../../shared/content.ts';
-import type { Vec3 } from '../../shared/map.ts';
+import type { Vec3 } from '../../shared/physics/map.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 
 export interface RemotePose {

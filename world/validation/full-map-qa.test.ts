@@ -10,7 +10,7 @@ import { WorldMap } from '../src/map/map';
 import * as regions from '../src/map/regions';
 import * as mini from '../src/map/minimapMarkers';
 import { fullMapPresentation, projectFullMapTarget } from '../src/map/fullMapPresentation';
-import { getLanguage, localizeText, setLanguage } from '../../shared-client/i18n';
+import { getLanguage, localizeText, setLanguage } from '../../shared-client/i18n/i18n';
 import type { Layout } from '../src/core/types';
 const layout = regions.mergeLayouts(regions.REGIONS.map(def => ({ def,
   layout: JSON.parse(readFileSync(new URL(`../public/assets/${def.file}.layout.json`, import.meta.url), 'utf8')) as Layout,
@@ -22,7 +22,7 @@ function historical(file: string) {
     : '7cd631f6c00ac9deb50229911eab331f9a2b75a982df085f63d5c03ce5e50de8', 'historical sources remain verbatim');
   const module = { exports: {} as Record<string, unknown> };
   runInNewContext(transformSync(source, { loader: 'ts', format: 'cjs' }).code, { module, exports: module.exports,
-    require: (name: string) => ({ three: THREE, '../../shared-client/i18n': { localizeText }, './regions': regions, './minimapMarkers': mini })[name] ?? (() => { throw new Error(name); })(),
+    require: (name: string) => ({ three: THREE, '../../shared-client/i18n/i18n': { localizeText }, './regions': regions, './minimapMarkers': mini })[name] ?? (() => { throw new Error(name); })(),
     performance: { now: () => 123 } });
   return module.exports.WorldMap as typeof WorldMap;
 }

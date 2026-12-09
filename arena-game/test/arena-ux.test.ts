@@ -1,14 +1,14 @@
 import { playerName } from '../src/ui/playerName.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Controls } from '../src/player/controls.ts';
+import { Controls } from '../src/input/controls.ts';
 import { ResultsBoard, syncResultsBoardLayers } from '../src/ui/resultsBoard.ts';
 import { readFileSync } from 'node:fs';
-import { SettingsStore, defaultSettings } from '../../shared-client/settings.ts';
+import { SettingsStore, defaultSettings } from '../../shared-client/settings/settings.ts';
 import { BTN } from '../shared/sim.ts';
 import { meleeMotion, meleeRecoverySeconds } from '../src/weapons/meleeArt.ts';
 import { WEAPONS } from '../shared/content.ts';
 import { displayWeaponName } from '../src/ui/loadout.ts';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 function storage() { const values = new Map<string,string>(); return { values, getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k,v); } }; }
 afterEach(() => { vi.unstubAllGlobals(); setLanguage('zh'); });
 for (const mode of ['arena', 'world'] as const) describe(`${mode} both Shift aliases`, () => {
@@ -114,7 +114,7 @@ for (const weapon of [5,6,7]) it(`melee ${weapon} prepares, reaches continuous i
 
 it('game rejects stale/duplicate end snapshots, clears round UI once and coalesces repeat rematch clicks', async () => {
   const { Game } = await import('../src/game.ts');
-  const { getMap } = await import('../shared/arenaMap.ts');
+  const { getMap } = await import('../shared/maps/arenaMap.ts');
   const { Match } = await import('../shared/match.ts');
   const match = new Match(getMap('aster'), '1v1');
   match.addPlayer('a', { name: 'A', team: 'A', char: 0, skins: [], bot: false });

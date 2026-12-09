@@ -27,7 +27,10 @@ export class AdaptiveResolution {
       return Math.max(Math.min(1, maximum), Math.round((current - .1) * 100) / 100);
     }
     if (fps > 58) {
-      if (++this.healthyWindows >= 3) { this.healthyWindows = 0; return Math.min(maximum, Math.round((current + .05) * 100) / 100); }
+      if (++this.healthyWindows >= 3) {
+        this.healthyWindows = 0;
+        return Math.min(maximum, Math.round((current + .05) * 100) / 100);
+      }
     } else this.healthyWindows = 0;
     return current;
   }

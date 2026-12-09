@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || '/Users/lejiazhang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const out = fileURLToPath(new URL('../test/historical-finish-review/', import.meta.url));
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true,
-  executablePath: process.env.CHROMIUM_EXECUTABLE || '/Users/lejiazhang/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const base = process.env.ARENA_URL || 'http://127.0.0.1:5174';

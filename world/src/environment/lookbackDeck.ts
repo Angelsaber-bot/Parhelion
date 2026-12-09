@@ -4,7 +4,11 @@ import type { Collider } from '../player/player';
 import { mergeParts } from '../settlements/merge';
 import { SiteArt } from '../story/campaignSites';
 
-export function createLookbackDeck(id: 'North' | 'South', start: number, end: number, z: number, ground: (x: number) => number) {
+export function createLookbackDeck(id: 'North' | 'South',
+  start: number,
+  end: number,
+  z: number,
+  ground: (x: number) => number) {
   const deck = new SiteArt();
   const width = 2.45;
   const height = Math.max(...[start + 1.6, start + 3.8, end - 1.6].map(ground)) + .22;
@@ -19,13 +23,20 @@ export function createLookbackDeck(id: 'North' | 'South', start: number, end: nu
     const delta = to.clone().sub(from), center = from.clone().lerp(to, .5);
     const length = delta.length();
     const tilt = Math.atan2(delta.y, delta.x);
-    const surface = new THREE.PlaneGeometry(length + .04, width).rotateX(-Math.PI / 2).rotateZ(tilt).translate(center.x, center.y, z);
+    const surface = new THREE.PlaneGeometry(length + .04, width).rotateX(-Math.PI / 2).rotateZ(tilt).translate(center.x,
+      center.y,
+      z);
     deck.solids.push(surface.toNonIndexed());
     surface.dispose();
     const count = Math.ceil(length / .32);
     for (let plank = 0; plank < count; plank++) {
       const point = from.clone().lerp(to, (plank + .5) / count);
-      deck.box([point.x, point.y - .074, z], [length / count - .018, .145, width], plank % 3 === 0 ? '#8b7662' : '#ac9274', false, 'body', [0, 0, tilt]);
+      deck.box([point.x, point.y - .074, z],
+        [length / count - .018, .145, width],
+        plank % 3 === 0 ? '#8b7662' : '#ac9274',
+        false,
+        'body',
+        [0, 0, tilt]);
     }
     for (const side of [-1, 1]) {
       const railZ = z + side * (width / 2 - .08);

@@ -29,7 +29,8 @@ export function bakeKitGroup(group: THREE.Object3D): number {
       // Non-indexed with a uv channel: the kits mix extrusions, lathes and hand-built strips,
       // and mergeGeometries refuses a set whose attributes do not line up.
       const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
-      if (!geo.getAttribute('uv')) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.getAttribute('position').count * 2), 2));
+      if (!geo.getAttribute('uv')) geo.setAttribute('uv',
+        new THREE.BufferAttribute(new Float32Array(geo.getAttribute('position').count * 2), 2));
       if (!geo.getAttribute('normal')) geo.computeVertexNormals();
       geo.deleteAttribute('color'); geo.deleteAttribute('tangent');
       geo.applyMatrix4(mesh.matrix);

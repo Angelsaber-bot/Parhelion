@@ -2,7 +2,7 @@ import { InputQueuePacer } from '../src/network/inputQueuePacer.ts';
 import {afterEach,it,expect,vi} from 'vitest';
 import * as THREE from 'three';
 import {HeroDemo} from '../src/ui/heroDemo.ts';
-import {quickAbilityPlacement} from '../shared/heroes.ts';
+import {quickAbilityPlacement} from '../shared/characters/heroes.ts';
 import {CHARACTERS,PLAYABLE_HERO_INDICES} from '../shared/content.ts';
 import {BTN,applyInput,clonePlayer} from '../shared/sim.ts';
 import {predictAbility} from '../src/player/abilityPrediction.ts';

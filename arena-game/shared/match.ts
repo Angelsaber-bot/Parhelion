@@ -1,7 +1,7 @@
-import type { SmokeExample } from './utilityImitation.ts';
-import { HeroSystem } from './heroes.ts';
+import type { SmokeExample } from './training/utilityImitation.ts';
+import { HeroSystem } from './characters/heroes.ts';
 import { HERO_COMBAT, abilityFor, heroIndex } from './content.ts';
-import type { HeroEvent, TacticalEntity, ReconMark } from './heroState.ts';
+import type { HeroEvent, TacticalEntity, ReconMark } from './characters/heroState.ts';
 // Authoritative match simulation. Transport-agnostic: the Colyseus room and the offline
 // in-browser host both drive this same class. Owns players, input queues, hit resolution with
 // lag compensation, shields, scoring, respawns and match phases.
@@ -11,12 +11,12 @@ import {
   MELEE_MOVE, SHIELD, SPAWN_PROTECTION_TICKS, TEAM_CAPACITY, WEAPONS, falloff, validateLoadout, loadoutWeapon, type Loadout, type Team, type TeamLayout,
   DASH, FRAG, FRAG_KILL, GRENADE, SMOKE, SNAPSHOT_EVERY, TICK_HZ, UTILITY_CHARGES, validateUtility, type UtilityId,
 } from './content.ts';
-import { fragReaches, settleSmoke, smokeBlocks, launchGrenade, stepGrenade, type Grenade, type Smoke } from './grenade.ts';
+import { fragReaches, settleSmoke, smokeBlocks, launchGrenade, stepGrenade, type Grenade, type Smoke } from './combat/grenade.ts';
 import { RULES_VERSION } from './protocol.ts';
-import { playerHitbox, rayPlayer, rayShield } from './hit.ts';
-import { lineOfSight, raycastMap, spawnAnchors, type ArenaMap, type MapAnchor, type Vec3 } from './map.ts';
+import { playerHitbox, rayPlayer, rayShield } from './combat/hit.ts';
+import { lineOfSight, raycastMap, spawnAnchors, type ArenaMap, type MapAnchor, type Vec3 } from './physics/map.ts';
 import { AIMED_BUTTONS, PRESS_BUTTONS, aimDir, applyInput, clonePlayer, newPlayer, playerEye, quant, type Input, type PlayerState, type PressAim, type SimEvent } from './sim.ts';
-import { AIM_CONE, StatsCollector, type StatsPlayer } from './weaponStats.ts';
+import { AIM_CONE, StatsCollector, type StatsPlayer } from './combat/weaponStats.ts';
 
 export type Phase = 'waiting' | 'countdown' | 'live' | 'ended';
 /** Fallback spawn facing for maps without an authored exit direction: toward the map centre. */
@@ -101,6 +101,7 @@ export interface Snapshot {
   tick: number;
   layout: TeamLayout;
   phase: Phase;
+  roomLobby?: { hostId: string; ready: string[]; slots: Record<string, number> };
   phaseT: number; // ticks left in the current phase (0 when untimed)
   score: Record<Team, number>;
   players: PlayerSnap[];

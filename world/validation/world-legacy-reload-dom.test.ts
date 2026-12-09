@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { bootWorldWithoutGpu } from './world-dom-boot.fixture';
 import { WORLD_PROGRESS_KEY, LEGACY_WORLD_PROGRESS_KEYS, INITIAL_SPAWN_ID } from '../src/core/progress';
 import { CONTRACT_STORAGE_KEY } from '../src/companions/contracts';
-import { defaultSettings } from '../../shared-client/settings';
+import { defaultSettings } from '../../shared-client/settings/settings';
 
 const legacyAlpha = JSON.stringify({ done: ['hq_terminal', 'armory_rack', 'summon_circle'], found: ['travel_alpha'] });
 const legacyCoast = JSON.stringify({ done: ['blackbeard_contract', 'blacksail_harbor_signal'], found: ['travel_blacksail'] });

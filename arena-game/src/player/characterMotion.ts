@@ -1,5 +1,5 @@
 // Presentation-only motion filters. No authoritative movement, aim or combat values are changed.
-import type { Vec3 } from '../../shared/map.ts';
+import type { Vec3 } from '../../shared/physics/map.ts';
 
 export const motionDt = (dt: number) => Number.isFinite(dt) ? Math.max(0, Math.min(.1, dt)) : 0;
 export const motionBlend = (dt: number, rate: number) => 1 - Math.exp(-motionDt(dt) * rate);

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { WEAPONS } from '../shared/content.ts';
-import { SIGNATURE_SKINS } from '../shared/signatureSkins.ts';
+import { SIGNATURE_SKINS } from '../shared/characters/signatureSkins.ts';
 import { FLASH_SHAPES, MARK_SHAPES, SIGNATURE_FX, SWING_STYLES, TRACER_STYLES, signatureFx } from '../src/cosmetics/signatureFx.ts';
 import { SWING_GLSL } from '../src/rendering/weaponFx.ts';
 

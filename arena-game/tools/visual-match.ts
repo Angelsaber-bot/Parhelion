@@ -1,13 +1,13 @@
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { Bot, navFor } from '../shared/bot.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { Bot, navFor } from '../shared/ai/bot.ts';
 import { SMOKE, TICK_HZ } from '../shared/content.ts';
-import { EXPLORATION_TICKS } from '../shared/exploration.ts';
-import { settleSmoke } from '../shared/grenade.ts';
-import { lineOfSight } from '../shared/map.ts';
+import { EXPLORATION_TICKS } from '../shared/ai/exploration.ts';
+import { settleSmoke } from '../shared/combat/grenade.ts';
+import { lineOfSight } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { applyNeuralAction, greedyAction } from '../shared/botNeuralControl.ts';
+import { applyNeuralAction, greedyAction } from '../shared/ai/botNeuralControl.ts';
 import { playerEye, type Input } from '../shared/sim.ts';
-import { encodeDetailFrame } from '../shared/trainingView.ts';
+import { encodeDetailFrame } from '../shared/training/trainingView.ts';
 import { ArenaScene } from '../src/rendering/scene.ts';
 import { readArenaCamera } from '../src/player/humanDemo.ts';
 

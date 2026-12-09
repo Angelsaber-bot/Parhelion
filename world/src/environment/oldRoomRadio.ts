@@ -21,7 +21,12 @@ export function buildOldRoomRadio() {
   const cabinet = '#596b61', heel = '#394d44', trim = '#b59c6e', shadow = '#413d32';
   const ivory = '#d7c6a1', leather = '#714c36', charcoal = '#38372f';
   const front: Point = [Math.PI / 2, 0, 0];
-  function stamp(shape: THREE.Shape, position: Point, depth: number, bevel: number, color: string, layer: Layer = 'body') {
+  function stamp(shape: THREE.Shape,
+    position: Point,
+    depth: number,
+    bevel: number,
+    color: string,
+    layer: Layer = 'body') {
     const part = new THREE.ExtrudeGeometry(shape, {
       depth, curveSegments: 5, bevelEnabled: bevel > 0, bevelSegments: 2, bevelSize: bevel, bevelThickness: bevel,
     });
@@ -93,7 +98,7 @@ export function buildOldRoomRadio() {
   for (const [x, radius, pointer] of [[.061, .028, -.52], [.177, .038, .66]]) {
     const y = -.037;
     turned([[.0001, 0], [radius + .005, 0], [radius + .005, .006], [radius, .009],
-      [radius * .95, .023], [radius * .79, .028], [.0001, .028]], [x, y, .166], charcoal, 'body');
+    [radius * .95, .023], [radius * .79, .028], [.0001, .028]], [x, y, .166], charcoal, 'body');
     turned([[radius * .71, .027], [radius * .73, .029], [radius * .64, .03], [.0001, .03]],
       [x, y, .166], '#b3996b', 'metal');
     art.beam([x, y, .198], [x + Math.sin(pointer) * radius * .74, y + Math.cos(pointer) * radius * .74, .198],

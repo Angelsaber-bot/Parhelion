@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { parseExplorationModel, type ExplorationModel } from '../shared/exploration.ts';
+import { parseExplorationModel, type ExplorationModel } from '../shared/ai/exploration.ts';
 
 export interface PublicFallback { exploration?: ExplorationModel; digest?: string }
 

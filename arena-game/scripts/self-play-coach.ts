@@ -1,6 +1,6 @@
 import { WEAPONS } from '../shared/content.ts';
-import { HUMAN_FEATURES, wrapAngle } from '../shared/humanCombat.ts';
-import { groundAt, insideMovementBounds, type ArenaMap } from '../shared/map.ts';
+import { HUMAN_FEATURES, wrapAngle } from '../shared/combat/humanCombat.ts';
+import { groundAt, insideMovementBounds, type ArenaMap } from '../shared/physics/map.ts';
 import { canSlideTo, forward, type PlayerState } from '../shared/sim.ts';
 
 // Targets are in actuator space (after tanh). Null leaves the decision to PPO.

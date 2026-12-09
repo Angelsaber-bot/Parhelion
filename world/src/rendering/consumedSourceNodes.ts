@@ -32,21 +32,47 @@ function buffers(geometries: Iterable<THREE.BufferGeometry>) {
 export function detachConsumedSourceNodes(world: THREE.Object3D,
   protectedGeometries: Iterable<THREE.BufferGeometry> = []): ConsumedSourceReceipt {
   const candidates: THREE.Object3D[] = [];
-  world.traverse(node => { if (node !== world && (node.name === 'COLLISION' || node.name === 'MARKERS')) candidates.push(node); });
+  world.traverse(node => {
+    if (node !== world &&
+      (node.name === 'COLLISION' ||
+        node.name === 'MARKERS')) candidates.push(node);
+  });
   const candidateSet = new Set(candidates);
-  const roots = candidates.filter(node => { for (let p = node.parent; p && p !== world; p = p.parent) if (candidateSet.has(p)) return false; return true; });
+  const roots = candidates.filter(node => {
+    for (let p = node.parent;
+      p &&
+      p !== world;
+      p = p.parent) if (candidateSet.has(p)) return false;
+    return true;
+  });
   const sourceObjects = new Set<THREE.Object3D>(), sourceGeometries = new Set<THREE.BufferGeometry>();
   const detail = roots.map(root => {
     let objects = 0, meshes = 0;
-    root.traverse(node => { objects++; sourceObjects.add(node); if ((node as THREE.Mesh).isMesh) { meshes++; sourceGeometries.add((node as THREE.Mesh).geometry); } });
+    root.traverse(node => {
+      objects++;
+      sourceObjects.add(node);
+      if ((node as THREE.Mesh).isMesh) {
+        meshes++;
+        sourceGeometries.add((node as THREE.Mesh).geometry);
+      }
+    });
     return { name: root.name as 'COLLISION' | 'MARKERS', objects, meshes };
   });
   const artGeometries = new Set<THREE.BufferGeometry>();
-  world.traverse(node => { if (!sourceObjects.has(node) && (node as THREE.Mesh).isMesh) artGeometries.add((node as THREE.Mesh).geometry); });
+  world.traverse(node => {
+    if (!sourceObjects.has(node) &&
+      (node as THREE.Mesh).isMesh) artGeometries.add((node as THREE.Mesh).geometry);
+  });
   const protectedSet = new Set(protectedGeometries);
-  const sourceBuffers = buffers(sourceGeometries), artBuffers = buffers(artGeometries), protectedBuffers = buffers(protectedSet);
+  const sourceBuffers = buffers(sourceGeometries),
+    artBuffers = buffers(artGeometries),
+    protectedBuffers = buffers(protectedSet);
   const receipt: ConsumedSourceReceipt = {
-    roots: detail, objects: sourceObjects.size, meshes: detail.reduce((n, r) => n + r.meshes, 0), geometries: sourceGeometries.size,
+    roots: detail,
+    objects: sourceObjects.size,
+    meshes: detail.reduce((n,
+      r) => n + r.meshes, 0),
+    geometries: sourceGeometries.size,
     backingBytes: [...sourceBuffers].reduce((n, b) => n + b.byteLength, 0),
     sharedArtGeometryReferences: [...sourceGeometries].filter(g => artGeometries.has(g)).length,
     sharedProtectedGeometryReferences: [...sourceGeometries].filter(g => protectedSet.has(g)).length,

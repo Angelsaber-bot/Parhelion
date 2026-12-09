@@ -85,3 +85,18 @@ describe('joining a private room', () => {
     expect(Socket.instances).toHaveLength(0);
   });
 });
+
+it('negotiates preparation commands with Worker rooms and handles authority responses', async () => {
+  vi.stubGlobal('WebSocket', Socket);
+  const pending = joinOnline('wss://mock.invalid/arena', { layout: '2v2', team: 'auto', name: 'Guest', char: 2, skins: [], lobby: true });
+  const socket = Socket.instances[0];
+  socket.message({ t: 'welcome', d: { id: 'guest', rulesVersion: RULES_VERSION, contentManifest: CONTENT_MANIFEST, map: 'sakura', roomLobby: true } });
+  const session = await pending;
+  const result = vi.fn(); session.onRoomActionResult = result;
+  session.roomAction!({ kind: 'ready', ready: true });
+  expect(JSON.parse(socket.sent.at(-1)!)).toEqual({ t: 'roomAction', d: { kind: 'ready', ready: true } });
+  socket.message({ t: 'roomActionResult', d: { ok: true } });
+  expect(result).toHaveBeenCalledWith({ ok: true });
+  session.close();
+  const count = socket.sent.length; session.roomAction!({ kind: 'start' }); expect(socket.sent).toHaveLength(count);
+});

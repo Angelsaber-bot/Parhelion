@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CROUCH, MELEE_MOVE, WEAPONS, loadoutWeapon } from '../shared/content.ts';
-import { buildMap, blockedAt, type MapData } from '../shared/map.ts';
+import { buildMap, blockedAt, type MapData } from '../shared/physics/map.ts';
 import { applyInput, BTN, clonePlayer, newPlayer, playerEye, playerHeight, type Input } from '../shared/sim.ts';
-import { rayPlayer } from '../shared/hit.ts';
+import { rayPlayer } from '../shared/combat/hit.ts';
 import { Match, sanitize } from '../shared/match.ts';
 import { RoomCore } from '../shared/room.ts';
 import { RULES_VERSION, assertRulesVersion } from '../shared/protocol.ts';

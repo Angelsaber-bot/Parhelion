@@ -30,11 +30,18 @@ export class PeerSignaling {
   private host?: string;
   private capacity = 2;
   private readonly members = new Map<string, Connection>();
-  private readonly waiting = new Map<string, Pick<Connection, 'send' | 'close'> & { timer: ReturnType<typeof setTimeout> }>();
+  private readonly waiting = new Map<string, Pick<Connection,
+    'send' | 'close'> & { timer: ReturnType<typeof setTimeout> }>();
 
   get occupied(): boolean { return this.members.size > 0 || this.waiting.size > 0; }
 
-  add(id: string, host: boolean, capacity: number, send: Connection['send'], close: Connection['close'], supportsRelay = false, code?: string) {
+  add(id: string,
+    host: boolean,
+    capacity: number,
+    send: Connection['send'],
+    close: Connection['close'],
+    supportsRelay = false,
+    code?: string) {
     if (host && this.host) throw new Error('host already connected');
     if (!host && !this.host) {
       if (!supportsRelay) throw new Error('host is not available');
@@ -46,10 +53,33 @@ export class PeerSignaling {
     }
     if (!host && this.members.size >= this.capacity) throw new Error('room full');
     if (host) { this.host = id; this.capacity = capacity; }
-    this.members.set(id, { send, close, supportsRelay, relaying: false, frames: 0, signals: 0, gameBytes: 0, since: Date.now() });
+    this.members.set(id,
+      {
+        send,
+        close,
+        supportsRelay,
+        relaying: false,
+        frames: 0,
+        signals: 0,
+        gameBytes: 0,
+        since: Date.now()
+      });
     const hostSupportsRelay = this.members.get(this.host!)!.supportsRelay;
-    this.send(id, { kind: 'ready', id, host: this.host, ...(host && code ? { code } : {}), ...(supportsRelay && !hostSupportsRelay ? { directOnly: true } : {}) });
-    if (!host) this.send(this.host!, { kind: 'guest', id, ...(hostSupportsRelay && !supportsRelay ? { directOnly: true } : {}) });
+    this.send(id,
+      {
+        kind: 'ready',
+        id,
+        host: this.host,
+        ...(host &&
+          code ? { code } : {}),
+        ...(supportsRelay &&
+          !hostSupportsRelay ? { directOnly: true } : {})
+      });
+    if (!host) this.send(this.host!,
+      {
+        kind: 'guest', id, ...(hostSupportsRelay &&
+          !supportsRelay ? { directOnly: true } : {})
+      });
     else for (const [guestId, guest] of this.waiting) {
       if (this.members.size >= this.capacity) { this.rejectWaiting(guestId, 'room full'); continue; }
       this.remove(guestId);
@@ -89,7 +119,8 @@ export class PeerSignaling {
     }
     const hosting = from === this.host;
     const links = hosting ? this.capacity - 1 : 1;
-    if (++member.frames > SIGNALS_PER_SECOND + links * GAME_FRAMES_PER_LINK || !fitsBytes(raw, MAX_WIRE_BYTES)) return false;
+    if (++member.frames > SIGNALS_PER_SECOND + links * GAME_FRAMES_PER_LINK ||
+      !fitsBytes(raw, MAX_WIRE_BYTES)) return false;
     let msg;
     try { msg = JSON.parse(raw); } catch { return false; }
     if (!msg || typeof msg.to !== 'string' || msg.to === from || (!hosting && msg.to !== this.host)) return false;
@@ -121,11 +152,15 @@ export class PeerSignaling {
       this.send(msg.to, { kind: 'description', from, data: { type: msg.data.type, sdp: msg.data.sdp } });
       return true;
     }
-    if (msg.kind !== 'candidate' || typeof msg.data?.candidate !== 'string' || msg.data.candidate.length > 2048) return false;
+    if (msg.kind !== 'candidate' ||
+      typeof msg.data?.candidate !== 'string' ||
+      msg.data.candidate.length > 2048) return false;
     const { candidate, sdpMid, sdpMLineIndex, usernameFragment } = msg.data;
     if ((sdpMid != null && (typeof sdpMid !== 'string' || sdpMid.length > 64)) ||
-        (sdpMLineIndex != null && (!Number.isInteger(sdpMLineIndex) || sdpMLineIndex < 0 || sdpMLineIndex > 16)) ||
-        (usernameFragment != null && (typeof usernameFragment !== 'string' || usernameFragment.length > 256))) return false;
+      (sdpMLineIndex != null && (!Number.isInteger(sdpMLineIndex) || sdpMLineIndex < 0 || sdpMLineIndex > 16)) ||
+      (usernameFragment != null &&
+        (typeof usernameFragment !== 'string' ||
+          usernameFragment.length > 256))) return false;
     this.send(msg.to, { kind: 'candidate', from, data: { candidate, sdpMid, sdpMLineIndex, usernameFragment } });
     return true;
   }

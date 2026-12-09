@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test, afterEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { LANGUAGE_KEY, MESSAGES, bilingual, createLanguageToggle, getLanguage, localizedChinese, localizedName, localizeText, onLanguageChange, readLanguage, setLanguage, t } from '../../shared-client/i18n';
-import { TEXT_PAIRS } from '../../shared-client/locales';
-import { ACTIONS, bindingLabel, SettingsStore } from '../../shared-client/settings';
+import { LANGUAGE_KEY, MESSAGES, bilingual, createLanguageToggle, getLanguage, localizedChinese, localizedName, localizeText, onLanguageChange, readLanguage, setLanguage, t } from '../../shared-client/i18n/i18n';
+import { TEXT_PAIRS } from '../../shared-client/i18n/locales';
+import { ACTIONS, bindingLabel, SettingsStore } from '../../shared-client/settings/settings';
 
 const chinese = /[\u3400-\u9fff]/;
 afterEach(() => setLanguage('zh'));
@@ -125,7 +125,7 @@ test('language selector options and accessible name follow the selected language
 });
 
 test('explicit DOM localization restores source text and never rewrites usernames or input values', async () => {
-  const { localizeDom } = await import('../../shared-client/i18n');
+  const { localizeDom } = await import('../../shared-client/i18n/i18n');
   const previous = { document: globalThis.document, Element: globalThis.Element, NodeFilter: globalThis.NodeFilter };
   class ElementFixture {
     attrs = new Map<string, string>();
@@ -173,9 +173,9 @@ test('legacy control migrations, recovery notices and English-source catalog lab
 test('shared-client explicit and extensionless imports retain one locale singleton', async () => {
   // Node 22 + tsx can split an unscoped TS module into preparse and ordinary CJS
   // cache entries. The shared package must explicitly be ESM, like both clients.
-  const explicit = await import('../../shared-client/i18n.ts');
-  const emitted = await import('../../shared-client/i18n.js');
-  const settings = await import('../../shared-client/settings.ts');
+  const explicit = await import('../../shared-client/i18n/i18n.ts');
+  const emitted = await import('../../shared-client/i18n/i18n.js');
+  const settings = await import('../../shared-client/settings/settings.ts');
   assert.equal(explicit.getLanguage, getLanguage);
   assert.equal(emitted.getLanguage, getLanguage);
   assert.equal(settings.bindingLabel, bindingLabel);

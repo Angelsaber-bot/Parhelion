@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS, TICK_HZ, WEAPONS, weaponIndex } from '../shared/content.ts';
-import { BARRAGE_KILL } from '../shared/heroes.ts';
-import { blockedAt, groundAt, insideMovementBounds, lineOfSight } from '../shared/map.ts';
+import { BARRAGE_KILL } from '../shared/characters/heroes.ts';
+import { blockedAt, groundAt, insideMovementBounds, lineOfSight } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { MAPS, getMap } from '../shared/arenaMap.ts';
-import { POSTS, POST_YAW, DUMMY_RESPAWN_TICKS, RANGE_DATA, RANGE_MAP_ID, applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange } from '../shared/trainingRange.ts';
+import { MAPS, getMap } from '../shared/maps/arenaMap.ts';
+import { POSTS, POST_YAW, DUMMY_RESPAWN_TICKS, RANGE_DATA, RANGE_MAP_ID, applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange } from '../shared/maps/trainingRange.ts';
 import { startRange } from '../src/network/session.ts';
 import { RangeStats } from '../src/ui/rangeStats.ts';
 

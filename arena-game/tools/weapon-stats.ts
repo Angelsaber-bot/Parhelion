@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { CHARACTERS, TICK_HZ, WEAPONS } from '../shared/content.ts';
 import { PUBLIC_SERVER } from '../shared/protocol.ts';
-import { STAT_BUCKETS, STAT_DIST, type MatchRecord, type WeaponLine } from '../shared/weaponStats.ts';
+import { STAT_BUCKETS, STAT_DIST, type MatchRecord, type WeaponLine } from '../shared/combat/weaponStats.ts';
 
 const args = process.argv.slice(2);
 const opt = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };

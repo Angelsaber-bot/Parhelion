@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMOKE, TICK_HZ } from '../../shared/content.ts';
-import { smokeHoleRadius, smokeScale, type Smoke } from '../../shared/grenade.ts';
+import { smokeHoleRadius, smokeScale, type Smoke } from '../../shared/combat/grenade.ts';
 
 export function smokeEnvelope(s: Smoke, since = 0): number {
   if (s.life <= 0 || (s.delay ?? 0) > 0) return 0;
@@ -190,12 +190,17 @@ export class SmokeVolumePass extends ShaderPass {
       const envelope = smokeEnvelope(s, since);
       if (envelope <= 0) continue;
       const box = s.box;
-      this.uniforms.centres.value[count].set(s.x, box ? s.y+box.height/2 : s.y, s.z, envelope);
-      if (box) this.uniforms.shapes.value[count].set(box.width/2, box.height/2, box.depth/2, box.yaw);
+      this.uniforms.centres.value[count].set(s.x, box ? s.y + box.height / 2 : s.y, s.z, envelope);
+      if (box) this.uniforms.shapes.value[count].set(box.width / 2, box.height / 2, box.depth / 2, box.yaw);
       else {
         const reach = s.reach?.length === SMOKE.rays ? s.reach : Array(SMOKE.rays).fill(SMOKE.radius);
         this.uniforms.shapes.value[count].set(0, smokeScale(s), s.top ?? SMOKE.height, Math.max(...reach));
-        for (let j = 0; j < 4; j++) this.uniforms.reach.value[count*4+j].set(reach[j*4], reach[j*4+1], reach[j*4+2], reach[j*4+3]);
+        for (let j = 0;
+          j < 4;
+          j++) this.uniforms.reach.value[count * 4 + j].set(reach[j * 4],
+            reach[j * 4 + 1],
+            reach[j * 4 + 2],
+            reach[j * 4 + 3]);
         const hole = smokeHoleRadius(s.hole);
         this.uniforms.holes.value[count].set(s.hole?.x ?? 0, s.hole?.y ?? 0, s.hole?.z ?? 0, hole);
       }
@@ -205,11 +210,15 @@ export class SmokeVolumePass extends ShaderPass {
     this.enabled = count > 0;
   }
 
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean) {
+  render(renderer: THREE.WebGLRenderer,
+    writeBuffer: THREE.WebGLRenderTarget,
+    readBuffer: THREE.WebGLRenderTarget,
+    deltaTime: number,
+    maskActive: boolean) {
     this.uniforms.tDepth.value = readBuffer.depthTexture;
     this.uniforms.inverseProjection.value.copy(this.camera.projectionMatrixInverse);
     this.uniforms.cameraWorld.value.copy(this.camera.matrixWorld);
-    this.uniforms.time.value = performance.now()/1000;
+    this.uniforms.time.value = performance.now() / 1000;
     super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
   }
 }

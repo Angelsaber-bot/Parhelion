@@ -24,15 +24,26 @@ export function fieldPropShape(size: readonly number[]): FieldPropShape {
 /** Axis-aligned parts in prop-local space (layer 0 body, 1 darker trim, 2 iron). */
 export function fieldPropParts(size: readonly number[], shape: FieldPropShape = fieldPropShape(size)): Part[] {
   const [sx, sy, sz] = size, parts: Part[] = [];
-  const put = (s: Vec, at: Vec, layer: 0 | 1 | 2) => { if (s.every(v => v > 1e-4)) parts.push({ size: s, at, layer }); };
+  const put = (s: Vec,
+    at: Vec,
+    layer: 0 | 1 | 2) => {
+    if (s.every(v => v > 1e-4)) parts.push({ size: s, at, layer });
+  };
   const axis = (v: number, i: number): Vec => { const out: Vec = [0, 0, 0]; out[i] = v; return out; };
   const compose = (values: Record<number, number>): Vec => [values[0] ?? 0, values[1] ?? 0, values[2] ?? 0];
   if (shape === 'sheet') { put([sx, sy, sz], [0, 0, 0], 0); return parts; }
   if (shape === 'ladder') {
     const wideX = sx >= sz, width = wideX ? sx : sz, depth = wideX ? sz : sx, rail = Math.min(.08, width * .16);
-    for (const side of [-1, 1]) put(wideX ? [rail, sy, depth] : [depth, sy, rail], wideX ? [side * (width - rail) / 2, 0, 0] : [0, 0, side * (width - rail) / 2], 1);
+    for (const side of [-1, 1]) put(wideX ? [rail, sy, depth] : [depth, sy, rail],
+      wideX ? [side * (width - rail) / 2, 0, 0] : [0, 0, side * (width - rail) / 2],
+      1);
     const rungs = Math.max(3, Math.floor(sy / .34));
-    for (let i = 0; i < rungs; i++) { const y = -sy / 2 + sy * (i + .5) / rungs; put(wideX ? [width - rail, .05, depth * .6] : [depth * .6, .05, width - rail], [0, y, 0], 0); }
+    for (let i = 0;
+      i < rungs;
+      i++) {
+      const y = -sy / 2 + sy * (i + .5) / rungs;
+      put(wideX ? [width - rail, .05, depth * .6] : [depth * .6, .05, width - rail], [0, y, 0], 0);
+    }
     return parts;
   }
   if (shape === 'panel') {
@@ -48,14 +59,23 @@ export function fieldPropParts(size: readonly number[], shape: FieldPropShape = 
       const c = -inner / 2 + plank * (i + .5), shorten = (i % 3 === 1 ? .03 : 0) * length;
       // A deck keeps its walking surface flush with its collision top; standing boards are inset.
       const d = flat ? depth : depth * .72;
-      put(compose({ [along]: length - (flat ? .02 : shorten + .02), [across]: plank * .9, [thin]: d }), compose({ [along]: flat ? 0 : -shorten / 2, [across]: c, [thin]: 0 }), 0);
+      put(compose({ [along]: length - (flat ? .02 : shorten + .02), [across]: plank * .9, [thin]: d }),
+        compose({ [along]: flat ? 0 : -shorten / 2, [across]: c, [thin]: 0 }),
+        0);
     }
     // End posts along both long edges and two battens across the back.
-    for (const side of [-1, 1]) put(compose({ [along]: length, [across]: frame, [thin]: depth }), compose({ [across]: side * (width / 2 - frame / 2) }), 1);
+    for (const side of [-1, 1]) put(compose({ [along]: length, [across]: frame, [thin]: depth }),
+      compose({ [across]: side * (width / 2 - frame / 2) }),
+      1);
     const batten = Math.min(.16, length * .1);
     // Battens on the back (under a deck); big standing gates and barricades get iron straps on the face.
-    if (!flat) for (const k of length > 1.2 ? [-.32, .32] : [0]) put(compose({ [along]: batten, [across]: inner, [thin]: depth * .3 }), compose({ [along]: k * length, [thin]: -depth * .35 }), 1);
-    if (!flat && length * width > 4) for (const k of [-.32, .32]) put(compose({ [along]: batten * .55, [across]: inner, [thin]: depth * .12 }), compose({ [along]: k * length, [thin]: depth * .4 }), 2);
+    if (!flat) for (const k of length > 1.2 ? [-.32, .32] : [0]) put(compose({ [along]: batten, [across]: inner, [thin]: depth * .3 }),
+      compose({ [along]: k * length, [thin]: -depth * .35 }),
+      1);
+    if (!flat &&
+      length * width > 4) for (const k of [-.32, .32]) put(compose({ [along]: batten * .55, [across]: inner, [thin]: depth * .12 }),
+        compose({ [along]: k * length, [thin]: depth * .4 }),
+        2);
     return parts;
   }
   if (shape === 'beam') {
@@ -65,7 +85,12 @@ export function fieldPropParts(size: readonly number[], shape: FieldPropShape = 
     timber[long] = length;
     put(timber, [0, 0, 0], 0);
     const band = Math.min(.1, length * .06);
-    for (const k of [-.4, .4]) { const s: Vec = [sx, sy, sz]; s[long] = band; const at = axis(k * length, long); put(s, at, 2); }
+    for (const k of [-.4, .4]) {
+      const s: Vec = [sx, sy, sz];
+      s[long] = band;
+      const at = axis(k * length, long);
+      put(s, at, 2);
+    }
     return parts;
   }
   // Crate or block: a framed body with corner posts and top and bottom rims.
@@ -76,14 +101,19 @@ export function fieldPropParts(size: readonly number[], shape: FieldPropShape = 
     for (const z of [-1, 1]) put([sx - 2 * edge, edge, edge], [0, y * (sy - edge) / 2, z * (sz - edge) / 2], 1);
     for (const x of [-1, 1]) put([edge, edge, sz - 2 * edge], [x * (sx - edge) / 2, y * (sy - edge) / 2, 0], 1);
   }
-  if (sy > .5 && sx > .5 && sz > .5) for (const z of [-1, 1]) put([sx - edge * 2, edge * .7, edge * .5], [0, 0, z * (sz / 2 - edge * .25)], 1);
+  if (sy > .5 &&
+    sx > .5 &&
+    sz > .5) for (const z of [-1, 1]) put([sx - edge * 2, edge * .7, edge * .5], [0, 0, z * (sz / 2 - edge * .25)], 1);
   return parts;
 }
 
 export interface FieldPropMaterials { body: THREE.Material; trim: THREE.Material; iron: THREE.Material }
 
 /** One group with at most three merged meshes; the caller owns geometry disposal through `geometries`. */
-export function buildFieldProp(size: readonly number[], materials: FieldPropMaterials, geometries: Set<THREE.BufferGeometry>, shape?: FieldPropShape): THREE.Group {
+export function buildFieldProp(size: readonly number[],
+  materials: FieldPropMaterials,
+  geometries: Set<THREE.BufferGeometry>,
+  shape?: FieldPropShape): THREE.Group {
   const group = new THREE.Group(), layers: THREE.BufferGeometry[][] = [[], [], []];
   for (const part of fieldPropParts(size, shape)) {
     const g = new THREE.BoxGeometry(...part.size); g.translate(...part.at); layers[part.layer].push(g);
@@ -94,8 +124,11 @@ export function buildFieldProp(size: readonly number[], materials: FieldPropMate
     if (merged && merged !== list[0]) list.forEach(g => g.dispose());
     for (const geometry of merged ? [merged] : list) {
       geometries.add(geometry);
-      const mesh = new THREE.Mesh(geometry, layer === 0 ? materials.body : layer === 1 ? materials.trim : materials.iron);
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = ['FieldPropBody', 'FieldPropTrim', 'FieldPropIron'][layer];
+      const mesh = new THREE.Mesh(geometry,
+        layer === 0 ? materials.body : layer === 1 ? materials.trim : materials.iron);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.name = ['FieldPropBody', 'FieldPropTrim', 'FieldPropIron'][layer];
       group.add(mesh);
     }
   });
@@ -103,8 +136,24 @@ export function buildFieldProp(size: readonly number[], materials: FieldPropMate
 }
 
 /** Ground-standing posts for a prop whose lowest pose still hangs in the air (a raised rack, a lifted gate). */
-export function supportPosts(prop: { size: readonly number[]; off: readonly number[]; rot?: readonly number[]; moved?: { off: readonly number[]; rot?: readonly number[] } },
-  at: readonly number[], ground: (x: number, z: number, ceiling: number) => number | null): { x: number; z: number; bottom: number; top: number }[] {
+export function supportPosts(prop: {
+  size: readonly number[];
+  off: readonly number[];
+  rot?: readonly number[];
+  moved?: {
+    off: readonly number[];
+    rot?: readonly number[]
+  }
+},
+  at: readonly number[],
+  ground: (x: number,
+    z: number,
+    ceiling: number) => number | null): {
+      x: number;
+      z: number;
+      bottom: number;
+      top: number
+    }[] {
   // Judged on the prop's starting pose: a rack that later falls leaves its posts standing, a gate that later
   // lifts straight up keeps them as its frame.
   if (prop.rot && (Math.abs(prop.rot[0]) > .05 || Math.abs(prop.rot[2]) > .05)) return [];

@@ -1,8 +1,8 @@
 // Outcome-based fine tuning of the released actor. Only this offline exercise sees the
 // scoreboard and the path traveled. The actor uses its regular player-visible sensors.
 import fs from 'node:fs';
-import { MAPS } from '../shared/arenaMap.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { MAPS } from '../shared/maps/arenaMap.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import { evaluateSmokeEdge } from './evaluation/evaluate-smoke-edge.ts';
 import { assess, fixtures, rng } from './evaluation/evaluate-spawn-search.ts';
 

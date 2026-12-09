@@ -15,7 +15,10 @@ export const WINTER_MILL_BRIDGE = {
 
 export const winterWithdrawalSelected = (done: ReadonlySet<string>) => done.has(W.redoubt) || done.has(W.mill);
 export const winterWithdrawalRequired = (done: ReadonlySet<string>) => winterWithdrawalSelected(done) ||
-  (done.has(VALLEY_PROLOGUE.room) && !done.has('winter_core') && !done.has('napoleon_contract') && !done.has('adventure_winter_convoy'));
+  (done.has(VALLEY_PROLOGUE.room) &&
+    !done.has('winter_core') &&
+    !done.has('napoleon_contract') &&
+    !done.has('adventure_winter_convoy'));
 export const winterWithdrawalReady = (done: ReadonlySet<string>) =>
   !winterWithdrawalRequired(done) || (winterWithdrawalSelected(done) && done.has(W.retreat));
 export const WINTER_CART_PREFIX = 'adventure_cart_leg_';

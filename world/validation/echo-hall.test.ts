@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { ARENA_HERO, ECHO_HALL_ID, ECHO_RETURN_KEY, createEchoHall, echoHallHref, markEchoDeparture, takeEchoReturn } from '../src/story/echoHall';
 import { ECHO_DESTINATIONS, echoMarkerId } from '../src/story/echoDestinations';
 import { WORLD_REGION_IDS } from '../src/core/regionIdentity';
-import { MAPS } from '../../arena-game/shared/arenaMap';
+import { MAPS } from '../../arena-game/shared/maps/arenaMap';
 import { regionAt } from '../src/map/regions';
 import { COMPANIONS } from '../src/companions/contracts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES } from '../../arena-game/shared/content';

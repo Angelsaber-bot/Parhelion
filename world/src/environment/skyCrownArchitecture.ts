@@ -3,15 +3,36 @@ import { SiteArt } from '../story/campaignSites';
 
 type Point = [number, number, number];
 export interface CrownDeck { p: Point; w: number; d: number; }
-type Decks = Record<'dock' | 'range' | 'hall' | 'anchor' | 'light' | 'service' | 'throat' | 'archive' | 'back' | 'court', CrownDeck>;
-const C = { steel: '#293f52', plate: '#bfc6bc', edge: '#d4b881', blue: '#4c677c', dark: '#1c2b39', warm: '#e6b469', teal: '#76c6b1', cloth: '#7f6275' };
+type Decks = Record<'dock' | 'range' | 'hall' | 'anchor' | 'light' | 'service' | 'throat' | 'archive' | 'back' | 'court',
+  CrownDeck>;
+const C = {
+  steel: '#293f52',
+  plate: '#bfc6bc',
+  edge: '#d4b881',
+  blue: '#4c677c',
+  dark: '#1c2b39',
+  warm: '#e6b469',
+  teal: '#76c6b1',
+  cloth: '#7f6275'
+};
 
 /** The crown is one working instrument: ribs, supply trunks and maintenance rooms
  * join its platforms. All small fittings are batched; only usable cover collides.
  * Broad central paths and every existing interaction socket remain unobstructed. */
 export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
-  const at = (deck: CrownDeck, x: number, y: number, z: number): Point => [deck.p[0] + x, deck.p[1] + y, deck.p[2] + z];
-  function box(d: CrownDeck, x: number, y: number, z: number, w: number, h: number, depth: number, color = C.steel, solid = false) {
+  const at = (deck: CrownDeck,
+    x: number,
+    y: number,
+    z: number): Point => [deck.p[0] + x, deck.p[1] + y, deck.p[2] + z];
+  function box(d: CrownDeck,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    depth: number,
+    color = C.steel,
+    solid = false) {
     a.box(at(d, x, y, z), [w, h, depth], color, solid);
   }
   function arc(p: Point, radius: number, start: number, end: number, thick: number, color: string, tilt = 0) {
@@ -19,7 +40,9 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
     const points: Point[] = [];
     for (let i = 0; i <= steps; i++) {
       const t = start + (end - start) * i / steps;
-      points.push([p[0] + Math.cos(t) * radius, p[1] + Math.sin(t) * radius * Math.cos(tilt), p[2] + Math.sin(t) * radius * Math.sin(tilt)]);
+      points.push([p[0] + Math.cos(t) * radius,
+      p[1] + Math.sin(t) * radius * Math.cos(tilt),
+      p[2] + Math.sin(t) * radius * Math.sin(tilt)]);
     }
     for (let i = 1; i < points.length; i++) a.beam(points[i - 1], points[i], thick, color, false, 'metal');
   }
@@ -74,12 +97,25 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
       box(d, eave + side * .15, height, z, .075, .22, depth + 1, C.edge);
     }
   }
-  function enclosure(d: CrownDeck, x: number, z: number, width: number, depth: number, height: number, door = 5, sideDoorOffset = 0) {
+  function enclosure(d: CrownDeck,
+    x: number,
+    z: number,
+    width: number,
+    depth: number,
+    height: number,
+    door = 5,
+    sideDoorOffset = 0) {
     // Four open doorways preserve circulation around the instrument desks.
     // The windows are actual openings with sills and mullions, not painted walls.
     for (const axis of [0, 1]) for (const side of [-1, 1]) {
       const length = axis === 0 ? width : depth, opening = axis === 0 ? 0 : sideDoorOffset;
-      const face = (offset: number, y: number, w: number, h: number, thickness: number, color: string, solid = false) =>
+      const face = (offset: number,
+        y: number,
+        w: number,
+        h: number,
+        thickness: number,
+        color: string,
+        solid = false) =>
         box(d, axis === 0 ? x + offset : x + side * width / 2, y, axis === 0 ? z + side * depth / 2 : z + offset,
           axis === 0 ? w : thickness, h, axis === 0 ? thickness : w, color, solid);
       for (const end of [-1, 1]) {
@@ -90,7 +126,9 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
         face(center, height - 1, span, 2, .32, C.plate, true);
         face(center, 1.35, span + .1, .15, .45, C.edge);
         const posts = Math.ceil(span / 3);
-        for (let i = 0; i <= posts; i++) face(inner + end * i * span / posts, height / 2, .18, height, .38, C.steel, true);
+        for (let i = 0;
+          i <= posts;
+          i++) face(inner + end * i * span / posts, height / 2, .18, height, .38, C.steel, true);
         face(center, height / 2, span, .13, .19, C.edge);
       }
       face(opening, height - .4, door, .8, .45, C.plate, true);
@@ -106,7 +144,9 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
   for (let i = 0; i < 18; i++) {
     const theta = .08 + i * (Math.PI - .16) / 17;
     const r = 56;
-    const p: Point = [instrument[0] + Math.cos(theta) * r, instrument[1] + Math.sin(theta) * r * Math.cos(.28), instrument[2] + Math.sin(theta) * r * Math.sin(.28)];
+    const p: Point = [instrument[0] + Math.cos(theta) * r,
+    instrument[1] + Math.sin(theta) * r * Math.cos(.28),
+    instrument[2] + Math.sin(theta) * r * Math.sin(.28)];
     a.box(p, [.32, i % 3 ? 1.8 : 3.1, .5], C.edge, false, 'metal', [0, 0, theta - Math.PI / 2]);
     // Porcelain-clad instrument sectors give the crown a readable engineered
     // mass. Calibration gaps remain open instead of filling its viewing aperture.
@@ -120,9 +160,9 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
   // The decks are carried by a connected instrument chassis. Lower triangular
   // ribs and longitudinal service trunks link the rooms into one building.
   const chassis: [CrownDeck, CrownDeck][] = [[decks.dock, decks.range], [decks.range, decks.hall],
-    [decks.anchor, decks.hall], [decks.hall, decks.light], [decks.hall, decks.service],
-    [decks.service, decks.archive], [decks.service, decks.throat], [decks.light, decks.throat],
-    [decks.throat, decks.back], [decks.back, decks.court]];
+  [decks.anchor, decks.hall], [decks.hall, decks.light], [decks.hall, decks.service],
+  [decks.service, decks.archive], [decks.service, decks.throat], [decks.light, decks.throat],
+  [decks.throat, decks.back], [decks.back, decks.court]];
   for (const [first, last] of chassis) {
     const start: Point = [first.p[0], first.p[1] - 3, first.p[2]];
     const end: Point = [last.p[0], last.p[1] - 3, last.p[2]];
@@ -140,7 +180,7 @@ export function addSkyCrownArchitecture(a: SiteArt, decks: Decks) {
         const t = i / sections, t1 = (i + .5) / sections, t2 = (i + 1) / sections;
         const lower: Point = [start[0] + dx * t1, start[1] + (end[1] - start[1]) * t1 - 7.5, start[2] + dz * t1];
         for (const u of [t, t2]) a.beam([upperStart[0] + dx * u,
-          start[1] + (end[1] - start[1]) * u, upperStart[2] + dz * u], lower, .28, C.blue);
+        start[1] + (end[1] - start[1]) * u, upperStart[2] + dz * u], lower, .28, C.blue);
       }
     }
   }

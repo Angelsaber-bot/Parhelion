@@ -1,5 +1,5 @@
 import { campaignSourceContext } from './campaign-source-context';
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import {FortCannon, FORT_CANNON} from '../src/environment/fortCannon.ts';
 import assert from 'node:assert/strict';
@@ -16,8 +16,8 @@ import * as eraStory from '../src/story/eraStories.ts';
 import { WorldCombatState, COMBAT } from '../src/combat/combat.ts';
 import { KitCompanion } from '../src/companions/kitCompanion.ts';
 import { ShoulderAim } from '../src/player/aim.ts';
-import { SettingsStore } from '../../shared-client/settings.ts';
-import { LANGUAGE_KEY, readLanguage } from '../../shared-client/i18n.ts';
+import { SettingsStore } from '../../shared-client/settings/settings.ts';
+import { LANGUAGE_KEY, readLanguage } from '../../shared-client/i18n/i18n.ts';
 import { SERVANT_APPEARANCE_KEY, ServantAppearance } from '../src/companions/servantAppearance.ts';
 import { SkinnedCharacterAnimator, buildSkinnedCharacter } from '../src/player/skinnedCharacter.ts';
 import { attachExplorerRifle } from '../src/weapons/weaponArt.ts';

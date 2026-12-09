@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {createQuestJournal} from '../src/ui/questJournal';
 import type {QuestEntry} from '../src/story/questGuideCatalog';
-import {setLanguage} from '../../shared-client/i18n';
+import {setLanguage} from '../../shared-client/i18n/i18n';
 const entry=(id='main:alpha'):QuestEntry=>({id,region:'alpha',category:'main',title:['主线测试','Main test'],complete:false,guide:{title:['主线测试','Main test'],text:['到记录员身边交谈。','Speak with the archivist.'],targetId:'archivist',targetKind:'npc',region:'alpha',position:[3,0,4],targetLabel:['记录员','Archivist']}});
 function fixture(){const old=new Map(['document','getComputedStyle'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));const dom=new JSDOM('<!doctype html><body><button id="opener">open</button><button id="other">other</button></body>',{pretendToBeVisual:true});Object.defineProperty(globalThis,'document',{configurable:true,value:dom.window.document});Object.defineProperty(globalThis,'getComputedStyle',{configurable:true,value:dom.window.getComputedStyle.bind(dom.window)});setLanguage('zh');return{dom,d:dom.window.document,close(){setLanguage('zh');dom.window.close();for(const[k,v]of old){if(v)Object.defineProperty(globalThis,k,v);else Reflect.deleteProperty(globalThis,k);}}};}
 test('read-only journal shows concrete target/distance; locale retains focus and stale controls cannot pin',()=>{

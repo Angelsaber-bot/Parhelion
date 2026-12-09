@@ -113,7 +113,16 @@ export class KingdomTwilight {
     this.color.direction.lerp(p.direction, t);
   }
 
-  update(dt: number, x: number, restored: boolean, stormRestored = false, z = 0, snowRestored = false, fireRestored = false, valleyTrial = false, kingdomEvening = false, inSkyCourt = false) {
+  update(dt: number,
+    x: number,
+    restored: boolean,
+    stormRestored = false,
+    z = 0,
+    snowRestored = false,
+    fireRestored = false,
+    valleyTrial = false,
+    kingdomEvening = false,
+    inSkyCourt = false) {
     const region = regionAt(x, z, this.weights).id;
     // Mix actual neighbours at seams, even where four realms meet. Restored realms
     // recover their daylight while retaining a little of their own atmosphere.

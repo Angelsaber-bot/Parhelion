@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { MapPresentation } from '../../shared/map.ts';
+import type { MapPresentation } from '../../shared/physics/map.ts';
 
 /** Fixed world-space light dressing authored in a map's `presentation` block:
  * flickering flame/lamp halos, warm light pools on the ground, embers rising from
@@ -113,8 +113,17 @@ export class ChapterEffects {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.setIndex(idx);
-      const m = new THREE.MeshBasicMaterial({ map: this.poolTex, vertexColors: true, transparent: true, depthWrite: false,
-        blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
+      const m = new THREE.MeshBasicMaterial({
+        map: this.poolTex,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        fog: true
+      });
       this.pools = new THREE.Mesh(g, m);
       this.pools.name = 'CHAPTER_light_pools';
       this.pools.renderOrder = 2;
@@ -153,7 +162,11 @@ export class ChapterEffects {
     if (f && n) {
       const c = linear(f.color);
       for (let i = 0; i < n; i++) {
-        this.fieldSeed.set([f.min[0] + r() * (f.max[0] - f.min[0]), f.min[1] + r() * (f.max[1] - f.min[1]), f.min[2] + r() * (f.max[2] - f.min[2]), r() * Math.PI * 2], i * 4);
+        this.fieldSeed.set([f.min[0] + r() * (f.max[0] - f.min[0]),
+        f.min[1] + r() * (f.max[1] - f.min[1]),
+        f.min[2] + r() * (f.max[2] - f.min[2]),
+        r() * Math.PI * 2],
+          i * 4);
         this.field!.color.setXYZW(i, c.r, c.g, c.b, 0);
         this.field!.size.setX(i, f.size * (.6 + r() * .8));
       }
@@ -170,7 +183,14 @@ export class ChapterEffects {
     const m = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      uniforms: { uMap: { value: map }, uScale: { value: 400 }, uFogColor: { value: new THREE.Color() }, uFogNear: { value: 80 }, uFogFar: { value: 220 }, uAdditive: { value: additive ? 1 : 0 } },
+      uniforms: {
+        uMap: { value: map },
+        uScale: { value: 400 },
+        uFogColor: { value: new THREE.Color() },
+        uFogNear: { value: 80 },
+        uFogFar: { value: 220 },
+        uAdditive: { value: additive ? 1 : 0 }
+      },
     });
     const points = new THREE.Points(g, m);
     points.name = name;
@@ -188,7 +208,11 @@ export class ChapterEffects {
     for (const l of this.layers) {
       const u = l.points.material.uniforms;
       u.uScale.value = scale;
-      if (fog) { (u.uFogColor.value as THREE.Color).copy(fog.color); u.uFogNear.value = fog.near; u.uFogFar.value = fog.far; }
+      if (fog) {
+        (u.uFogColor.value as THREE.Color).copy(fog.color);
+        u.uFogNear.value = fog.near;
+        u.uFogFar.value = fog.far;
+      }
     }
   }
 
@@ -225,7 +249,10 @@ export class ChapterEffects {
       for (let i = 0; i < this.smokeSeed.length / 4; i++) {
         const k = i * 4, scale = this.smokeSeed[k + 3];
         const a = ((t / 14 + (i % per) / per) % 1);
-        this.smoke.pos.setXYZ(i, this.smokeSeed[k] + a * a * 6 * scale, this.smokeSeed[k + 1] + a * 16 * scale, this.smokeSeed[k + 2] + a * 2 * scale);
+        this.smoke.pos.setXYZ(i,
+          this.smokeSeed[k] + a * a * 6 * scale,
+          this.smokeSeed[k + 1] + a * 16 * scale,
+          this.smokeSeed[k + 2] + a * 2 * scale);
         this.smoke.size.setX(i, scale * (2 + a * 7));
         this.smoke.color.setW(i, .38 * Math.min(1, a * 5) * (1 - a));
       }

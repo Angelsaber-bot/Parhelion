@@ -21,8 +21,10 @@ export const arenaAssetStub: Plugin = {
 export const arenaHeroStub: Plugin = {
   name: 'arena-world-hero-boundary',
   setup(b) {
-    b.onResolve({ filter: /^\.\/(?:player\/worldHero|ui\/heroPreview)\.ts$/ }, args => args.importer.endsWith('/src/main.ts') ? { path: args.path, namespace: 'arena-hero-stub' } : undefined);
-    b.onLoad({ filter: /.*/, namespace: 'arena-hero-stub' }, args => ({ loader: 'js', contents: args.path.includes('heroPreview')
+    b.onResolve({ filter: /^\.\/(?:player\/worldHero|ui\/heroPreview|ui\/weaponThumbnails)\.ts$/ }, args => args.importer.endsWith('/src/main.ts') ? { path: args.path, namespace: 'arena-hero-stub' } : undefined);
+    b.onLoad({ filter: /.*/, namespace: 'arena-hero-stub' }, args => ({ loader: 'js', contents: args.path.includes('weaponThumbnails')
+      ? 'export function showWeaponThumbnail() {}'
+      : args.path.includes('heroPreview')
       ? 'export class HeroPreview { constructor(host) { this.host = host; } choose() {} dispose() {} }'
       : 'export async function prepareWorldHeroes() {}' }));
   },

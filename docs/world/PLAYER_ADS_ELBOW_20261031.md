@@ -32,7 +32,7 @@ The new v3-only zero-stock assertion was replaced with a truthful measured parti
 
 Full validation now includes all existing `validation/player*.test.ts` and `validation/character*.test.ts`, plus the independent ADS boundary matrix and original wrist assertion. The archived uncapped temporal and CPU profiles below are explicitly **historical v3 evidence**, not acceptance proof for the corrected pose.
 
-World has no crouch action/state: crouch is defined for Arena only in `shared-client/settings.ts`. No crouch controls were invented for this pass.
+World has no crouch action/state: crouch is defined for Arena only in `shared-client/settings/settings.ts`. No crouch controls were invented for this pass.
 
 ## Corrected preview and historical temporal evidence
 

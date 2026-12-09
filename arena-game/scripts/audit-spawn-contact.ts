@@ -3,8 +3,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { MAPS } from '../shared/arenaMap.ts';
-import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
+import { MAPS } from '../shared/maps/arenaMap.ts';
+import { parseNeuralPolicy } from '../shared/ai/neuralPolicy.ts';
 import { passesCloseMovingDamage, passesCloseStationaryDamage } from './evaluation/evaluate-self-play.ts';
 import { closeContact, decemberContactReferences } from './evaluation/evaluate-close-contact.ts';
 import { compareSpawnSearch, fixtures, playSpawnTrial, summarizeSpawnTrials } from './evaluation/evaluate-spawn-search.ts';

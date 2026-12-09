@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
 import { GUN_IDS, WEAPONS, weaponIndex } from '../shared/content.ts';
 import { applyInput, BTN, newPlayer, type Input } from '../shared/sim.ts';
 import { reloadBeats } from '../src/weapons/reloadMotion.ts';

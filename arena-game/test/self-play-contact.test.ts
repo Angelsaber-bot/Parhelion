@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { HUMAN_FEATURES, humanObservation } from '../shared/humanCombat.ts';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
+import { HUMAN_FEATURES, humanObservation } from '../shared/combat/humanCombat.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
 import { Match } from '../shared/match.ts';
 import { escapeFor, openingDamageCredit, waitingApproach, rivalCourse, scoreContactDrill, sightlineDamageCredit } from '../scripts/self-play-contact.ts';
 

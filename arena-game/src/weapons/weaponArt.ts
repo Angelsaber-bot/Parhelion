@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import registry from '../../../assets/weapons/registry.json';
-import {finishOf,finishMaterial} from '../cosmetics/weaponFinishes.ts';
-import {signatureOf} from '../../shared/signatureSkins.ts';
-import {addSignatureArt} from '../cosmetics/signatureFinishes.ts';
-import {buildSignatureModel} from '../cosmetics/signatureModels.ts';
+import { finishOf, finishMaterial } from '../cosmetics/weaponFinishes.ts';
+import { signatureOf } from '../../shared/characters/signatureSkins.ts';
+import { addSignatureArt } from '../cosmetics/signatureFinishes.ts';
+import { buildSignatureModel } from '../cosmetics/signatureModels.ts';
 export const WEAPON_ART = registry;
 export type ArtDef = typeof registry[number];
 // Explicit static URLs are fingerprinted by Vite; no download until acquire().
@@ -22,7 +22,9 @@ export const ART_URLS: Record<string, string> = {
 export const combatArt = (weaponId: string) => WEAPON_ART.find((a) => a.combat === weaponId);
 /** Dispose unique owned resources only once; never use on borrowed geometry clones. */
 export function disposeTree(root: THREE.Object3D, textures = true) {
-  const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>(), maps = new Set<THREE.Texture>();
+  const geometries = new Set<THREE.BufferGeometry>(),
+    materials = new Set<THREE.Material>(),
+    maps = new Set<THREE.Texture>();
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (m.geometry) geometries.add(m.geometry);
@@ -38,41 +40,91 @@ export interface ArtHandle { ready: Promise<ArtInstance | null>; release(): void
 type Entry = { refs: number; promise: Promise<THREE.Group>; source?: THREE.Group };
 /** One geometry per active model, instance-owned materials/poses, no unbounded cache. */
 /** Clone CPU-authored art, including callbacks Three's Material.clone intentionally omits. */
-function cloneArt(def:ArtDef,instance:ArtInstance):ArtInstance{
- const root=instance.root.clone(true),materials=new Map<THREE.Material,THREE.Material>(),geometries=new Map<THREE.BufferGeometry,THREE.BufferGeometry>();
- const copyMaterial=(source:THREE.Material)=>{let m=materials.get(source);if(!m){m=source.clone();m.onBeforeCompile=source.onBeforeCompile;m.customProgramCacheKey=source.customProgramCacheKey;materials.set(source,m);}return m;};
- root.traverse(o=>{if(!(o instanceof THREE.Mesh))return;const sourceGeometry=o.geometry as THREE.BufferGeometry;const g=geometries.get(sourceGeometry)??sourceGeometry.clone();geometries.set(sourceGeometry,g);o.geometry=g;o.material=Array.isArray(o.material)?o.material.map(copyMaterial):copyMaterial(o.material);});
- const asset=root.children.find(o=>o.name===`${def.file}_ROOT`)!,parts:Record<string,THREE.Object3D>={};
- for(const child of asset.children)if(child.name.startsWith(`${def.file}__`))parts[child.name.slice(`${def.file}__`.length)]=child;
- return{root,parts};
+function cloneArt(def: ArtDef, instance: ArtInstance): ArtInstance {
+  const root = instance.root.clone(true),
+    materials = new Map<THREE.Material, THREE.Material>(),
+    geometries = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
+  const copyMaterial = (source: THREE.Material) => {
+    let m = materials.get(source);
+    if (!m) {
+      m = source.clone();
+      m.onBeforeCompile = source.onBeforeCompile;
+      m.customProgramCacheKey = source.customProgramCacheKey;
+      materials.set(source, m);
+    } return m;
+  };
+  root.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const sourceGeometry = o.geometry as THREE.BufferGeometry;
+    const g = geometries.get(sourceGeometry) ??
+      sourceGeometry.clone();
+    geometries.set(sourceGeometry, g);
+    o.geometry = g;
+    o.material = Array.isArray(o.material) ? o.material.map(copyMaterial) : copyMaterial(o.material);
+  });
+  const asset = root.children.find(o => o.name === `${def.file}_ROOT`)!, parts: Record<string, THREE.Object3D> = {};
+  for (const child of asset.children) if (child.name.startsWith(`${def.file}__`)) parts[child.name.slice(`${def.file}__`.length)] = child;
+  return { root, parts };
 }
 export class WeaponArtPool {
   private entries = new Map<string, Entry>();
-  private templates=new Map<string,ArtInstance>();
-  constructor(private load: (url: string) => Promise<THREE.Group> = async (url) => (await new GLTFLoader().loadAsync(url)).scene, private templateLimit=0) {}
-  get size() { return this.entries.size; }
-  acquire(def: ArtDef, colors?: { id?:string; body: number; accent: number }): ArtHandle {
-    if(!this.templateLimit||!colors?.id)return this.acquireFresh(def,colors);
-    const key=`${def.id}:${colors.id}`,cached=this.templates.get(key);
-    if(cached){
-      this.templates.delete(key);this.templates.set(key,cached);
-      let released=false,instance:ArtInstance|null=null;
-      return{ready:Promise.resolve().then(()=>released?null:(instance=cloneArt(def,cached))),release(){if(released)return;released=true;if(instance){instance.root.removeFromParent();disposeTree(instance.root,false);}}};
-    }
-    const handle=this.acquireFresh(def,colors);
-    return{release:()=>handle.release(),ready:handle.ready.then(instance=>{
-      if(instance&&!this.templates.has(key)){
-        this.templates.set(key,cloneArt(def,instance));
-        if(this.templates.size>this.templateLimit){const oldest=this.templates.keys().next().value!;disposeTree(this.templates.get(oldest)!.root,false);this.templates.delete(oldest);}
-      }
-      return instance;
-    })};
+  private templates = new Map<string, ArtInstance>();
+  constructor(private load: (url: string) => Promise<THREE.Group> = async (url) => (await new GLTFLoader().loadAsync(url)).scene,
+    private templateLimit = 0) {
   }
-  clearTemplates(){for(const template of this.templates.values())disposeTree(template.root,false);this.templates.clear();}
-  get templateCount(){return this.templates.size;}
-  private acquireFresh(def:ArtDef,colors?:{id?:string;body:number;accent:number}):ArtHandle{
-    const sculpture=buildSignatureModel(def,colors?.id);
-    if(sculpture){let released=false;return{ready:Promise.resolve().then(()=>released?null:sculpture),release(){if(released)return;released=true;sculpture.root.removeFromParent();disposeTree(sculpture.root);}};}
+  get size() { return this.entries.size; }
+  acquire(def: ArtDef, colors?: { id?: string; body: number; accent: number }): ArtHandle {
+    if (!this.templateLimit || !colors?.id) return this.acquireFresh(def, colors);
+    const key = `${def.id}:${colors.id}`, cached = this.templates.get(key);
+    if (cached) {
+      this.templates.delete(key); this.templates.set(key, cached);
+      let released = false, instance: ArtInstance | null = null;
+      return {
+        ready: Promise.resolve().then(() => released ? null : (instance = cloneArt(def, cached))),
+        release() {
+          if (released) return;
+          released = true;
+          if (instance) {
+            instance.root.removeFromParent();
+            disposeTree(instance.root, false);
+          }
+        }
+      };
+    }
+    const handle = this.acquireFresh(def, colors);
+    return {
+      release: () => handle.release(), ready: handle.ready.then(instance => {
+        if (instance && !this.templates.has(key)) {
+          this.templates.set(key, cloneArt(def, instance));
+          if (this.templates.size > this.templateLimit) {
+            const oldest = this.templates.keys().next().value!;
+            disposeTree(this.templates.get(oldest)!.root, false);
+            this.templates.delete(oldest);
+          }
+        }
+        return instance;
+      })
+    };
+  }
+  clearTemplates() {
+    for (const template of this.templates.values()) disposeTree(template.root, false);
+    this.templates.clear();
+  }
+  get templateCount() { return this.templates.size; }
+  private acquireFresh(def: ArtDef, colors?: { id?: string; body: number; accent: number }): ArtHandle {
+    const sculpture = buildSignatureModel(def, colors?.id);
+    if (sculpture) {
+      let released = false;
+      return {
+        ready: Promise.resolve().then(() => released ? null : sculpture),
+        release() {
+          if (released) return;
+          released = true;
+          sculpture.root.removeFromParent();
+          disposeTree(sculpture.root);
+        }
+      };
+    }
     let entry = this.entries.get(def.id);
     if (!entry) {
       entry = { refs: 0, promise: Promise.resolve(null as unknown as THREE.Group) };
@@ -88,12 +140,16 @@ export class WeaponArtPool {
     e.refs++;
     let released = false, instance: ArtInstance | undefined;
     const owned = new Set<THREE.Material>();
-    const inlays: {dispose():void}[]=[];
+    const inlays: { dispose(): void }[] = [];
     const release = () => {
       if (released) return;
       released = true;
-      instance?.root.removeFromParent();inlays.forEach(inlay=>inlay.dispose()); owned.forEach((m) => m.dispose());
-      if (--e.refs === 0 && e.source) { disposeTree(e.source); if (this.entries.get(def.id) === e) this.entries.delete(def.id); }
+      instance?.root.removeFromParent(); inlays.forEach(inlay => inlay.dispose()); owned.forEach((m) => m.dispose());
+      if (--e.refs === 0 &&
+        e.source) {
+        disposeTree(e.source);
+        if (this.entries.get(def.id) === e) this.entries.delete(def.id);
+      }
     };
     const ready = e.promise.then((source) => {
       if (released) return null;
@@ -106,10 +162,18 @@ export class WeaponArtPool {
           const pbr = m as THREE.MeshStandardMaterial;
           if (colors && pbr.isMeshStandardMaterial) {
             if (/^PH_ivory(?:[._]?\d+)?$/.test(m.name)) pbr.color.setHex(colors.body);
-            if (/^PH_glow(?:[._]?\d+)?$/.test(m.name)) { pbr.color.setHex(colors.accent); pbr.emissive.setHex(colors.accent); }
+            if (/^PH_glow(?:[._]?\d+)?$/.test(m.name)) {
+              pbr.color.setHex(colors.accent);
+              pbr.emissive.setHex(colors.accent);
+            }
           }
-          const finish=finishOf(colors?.id,def.combat);if(finish&&pbr.isMeshStandardMaterial){m=finishMaterial(pbr,finish);pbr.dispose();}
-          cloned.set(mat,m);owned.add(m);
+          const finish = finishOf(colors?.id, def.combat);
+          if (finish &&
+            pbr.isMeshStandardMaterial) {
+            m = finishMaterial(pbr, finish);
+            pbr.dispose();
+          }
+          cloned.set(mat, m); owned.add(m);
         }
         return m;
       };
@@ -124,19 +188,22 @@ export class WeaponArtPool {
       if (!asset) { release(); throw new Error(`武器资产缺少 ${def.file}_ROOT`); }
       const parts: Record<string, THREE.Object3D> = {};
       for (const node of asset.children) if (node.name.startsWith(`${def.file}__`)) parts[node.name.slice(`${def.file}__`.length)] = node;
-      const finish=finishOf(colors?.id,def.combat),signature=signatureOf(finish??undefined,def.combat);
-      if(signature)inlays.push(addSignatureArt(parts,signature.id));
+      const finish = finishOf(colors?.id, def.combat), signature = signatureOf(finish ?? undefined, def.combat);
+      if (signature) inlays.push(addSignatureArt(parts, signature.id));
       instance = { root, parts };
       return instance;
     });
     return { ready, release };
   }
 }
-export const weaponArtPool = new WeaponArtPool(undefined,8);
+export const weaponArtPool = new WeaponArtPool(undefined, 8);
 /** glTF +X forward/+Y up -> game -Z forward/+Y up: rotate Y exactly once. */
 export function makeArtMount(def: ArtDef, root: THREE.Object3D) {
   const mount = new THREE.Group(); mount.name = `Art_${def.id}`;
-  mount.rotation.y = Math.PI / 2; mount.scale.setScalar(def.scale); mount.position.fromArray(def.offset); mount.add(root);
+  mount.rotation.y = Math.PI / 2;
+  mount.scale.setScalar(def.scale);
+  mount.position.fromArray(def.offset);
+  mount.add(root);
   return mount;
 }
 export function artPoint(def: ArtDef, raw: number[]) {

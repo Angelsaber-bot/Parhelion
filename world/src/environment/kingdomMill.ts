@@ -3,7 +3,13 @@ import type { GatePoint } from '../story/kingdomGate';
 
 /** Undershot street mill. The masonry race and the two bearing caps are fixed;
  * only the axle, wheel and buckets rotate around the shared bearing centre. */
-export function buildKingdomMill(site: SiteArt, [x, floorY, approachZ]: GatePoint, floor: (x: number, z: number, ceiling: number) => number | null) {
+export function buildKingdomMill(site: SiteArt,
+  [x,
+    floorY,
+    approachZ]: GatePoint,
+  floor: (x: number,
+    z: number,
+    ceiling: number) => number | null) {
   const timber = '#79543c', oak = '#a17b50', stone = '#897e6c', iron = '#525956';
   const z = approachZ - 1.65, axleY = floorY + 1.12;
   const waterY = floorY + .22;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { RIM_STRENGTH, RIM_UNIFORMS, applyRimLight, rimLightCharacter } from '../../shared-client/rimLight';
+import { RIM_STRENGTH, RIM_UNIFORMS, applyRimLight, rimLightCharacter } from '../../shared-client/rendering/rimLight';
 
 test('rim light chains onto lit materials once and leaves unlit ones alone', () => {
   const lit = new THREE.MeshStandardMaterial(), toon = new THREE.MeshToonMaterial(), basic = new THREE.MeshBasicMaterial();

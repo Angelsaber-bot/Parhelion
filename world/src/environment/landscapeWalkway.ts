@@ -25,7 +25,7 @@ export function landscapeWalkway(art: SiteArt, points: readonly LandscapePoint[]
     if (run < .05) continue;
     const side = new THREE.Vector3(d.z / run, 0, -d.x / run);
     const corners = [a.clone().addScaledVector(side, -half), a.clone().addScaledVector(side, half),
-      b.clone().addScaledVector(side, half), b.clone().addScaledVector(side, -half)];
+    b.clone().addScaledVector(side, half), b.clone().addScaledVector(side, -half)];
     for (const index of [0, 2, 1, 0, 3, 2]) vertices.push(...corners[index].toArray());
     const yaw = Math.atan2(d.x, d.z), slope = -Math.atan2(d.y, run);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(slope, yaw, 0, 'YXZ'));
@@ -53,7 +53,11 @@ export function landscapeWalkway(art: SiteArt, points: readonly LandscapePoint[]
       for (let n = 0; n < sections; n++) {
         const start = p.clone().lerp(q, n / sections), end = p.clone().lerp(q, (n + 1) / sections);
         if (opening(start.clone().lerp(end, .5), run / sections / 2)) continue;
-        for (const height of [.5, 1.08]) art.beam([start.x, start.y + height, start.z], [end.x, end.y + height, end.z], .12, style.edge, true);
+        for (const height of [.5, 1.08]) art.beam([start.x, start.y + height, start.z],
+          [end.x, end.y + height, end.z],
+          .12,
+          style.edge,
+          true);
       }
       for (let length = .6; length < run; length += 3) {
         const foot = p.clone().lerp(q, length / run);

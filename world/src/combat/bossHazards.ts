@@ -24,17 +24,53 @@ export interface BossHazardDef {
 }
 
 export const BOSS_HAZARDS: Readonly<Record<string, BossHazardDef>> = Object.freeze({
-  boss_vacant_king: { every: 7, first: 2.4, color: '#ffd77a', name: ['誓剑雨', 'Oath Blade Rain'], counter: ['别停也别直跑，横向换线', 'Don’t stand or run straight: change lanes'] },
-  boss_drowned_admiral: { every: 8, first: 2.6, color: '#ff8a3c', name: ['侧舷齐射', 'Broadside'], counter: ['看清两条炮线，向空着的一侧横移', 'Read both lanes and sidestep to the open side'] },
-  boss_winter_warden: { every: 7.5, first: 2.4, color: '#9fe4ff', name: ['冻土绽放', 'Frost Bloom'], counter: ['先守在中心，冰环碎后立刻离开', 'Hold the centre, then leave once the ring shatters'] },
-  boss_hellfire_lord: { every: 7, first: 2.2, color: '#ff4a3a', name: ['业火追迹', 'Hellfire Trail'], counter: ['火柱沿你的跑线追来：急停或折返', 'Pillars chase your running line: stop short or double back'] },
+  boss_vacant_king: {
+    every: 7,
+    first: 2.4,
+    color: '#ffd77a',
+    name: ['誓剑雨', 'Oath Blade Rain'],
+    counter: ['别停也别直跑，横向换线', 'Don’t stand or run straight: change lanes']
+  },
+  boss_drowned_admiral: {
+    every: 8,
+    first: 2.6,
+    color: '#ff8a3c',
+    name: ['侧舷齐射', 'Broadside'],
+    counter: ['看清两条炮线，向空着的一侧横移', 'Read both lanes and sidestep to the open side']
+  },
+  boss_winter_warden: {
+    every: 7.5,
+    first: 2.4,
+    color: '#9fe4ff',
+    name: ['冻土绽放', 'Frost Bloom'],
+    counter: ['先守在中心，冰环碎后立刻离开', 'Hold the centre, then leave once the ring shatters']
+  },
+  boss_hellfire_lord: {
+    every: 7,
+    first: 2.2,
+    color: '#ff4a3a',
+    name: ['业火追迹', 'Hellfire Trail'],
+    counter: ['火柱沿你的跑线追来：急停或折返', 'Pillars chase your running line: stop short or double back']
+  },
 });
 
-const norm = (x: number, z: number): [number, number] => { const l = Math.hypot(x, z); return l > 1e-6 ? [x / l, z / l] : [1, 0]; };
+const norm = (x: number,
+  z: number): [number,
+    number] => {
+  const l = Math.hypot(x, z);
+  return l > 1e-6 ? [x / l, z / l] : [1, 0];
+};
 const at = (p: P3, dx = 0, dz = 0): P3 => ({ x: p.x + dx, y: p.y, z: p.z + dz });
 
 /** One volley for a boss. `velocity` is the player's ground velocity (m/s); `volley` counts from 0. */
-export function planBossHazards(bossId: string, boss: P3, player: P3, velocity: { x: number; z: number }, volley: number): HazardPlan[] {
+export function planBossHazards(bossId: string,
+  boss: P3,
+  player: P3,
+  velocity: {
+    x: number;
+    z: number
+  },
+  volley: number): HazardPlan[] {
   const [ax, az] = norm(player.x - boss.x, player.z - boss.z); // boss → player
   const side = volley % 2 ? 1 : -1;
   const speed = Math.hypot(velocity.x, velocity.z);
@@ -54,7 +90,15 @@ export function planBossHazards(bossId: string, boss: P3, player: P3, velocity: 
       const dir: [number, number] = [-az, ax];
       return [
         { shape: 'strip', dir, length: 30, width: 3.2, at: at(player), delay: 1.5, damage: 20 },
-        { shape: 'strip', dir, length: 30, width: 3.2, at: at(player, ax * 4 * side, az * 4 * side), delay: 1.5, damage: 20 },
+        {
+          shape: 'strip',
+          dir,
+          length: 30,
+          width: 3.2,
+          at: at(player, ax * 4 * side, az * 4 * side),
+          delay: 1.5,
+          damage: 20
+        },
       ];
     }
     case 'boss_winter_warden':
@@ -64,7 +108,13 @@ export function planBossHazards(bossId: string, boss: P3, player: P3, velocity: 
       ];
     case 'boss_hellfire_lord': {
       const step = Math.max(2.4, Math.min(4, speed * .5));
-      return [0, 1, 2, 3, 4].map(k => ({ shape: 'circle' as const, r: 2, at: at(player, hx * step * k, hz * step * k), delay: 1 + k * .28, damage: 16 }));
+      return [0, 1, 2, 3, 4].map(k => ({
+        shape: 'circle' as const,
+        r: 2,
+        at: at(player, hx * step * k, hz * step * k),
+        delay: 1 + k * .28,
+        damage: 16
+      }));
     }
   }
   return [];

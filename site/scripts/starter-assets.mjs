@@ -29,12 +29,19 @@ async function gamePack(base, game) {
     let bytes;
     try { bytes = await fs.readFile(path.join(base, file)); }
     catch (error) { if (error.code === 'ENOENT') continue; throw error; }
-    result.push({ url: '/' + game + '/' + file, bytes: bytes.length, sha: createHash('sha256').update(bytes).digest('hex') });
+    result.push({
+      url: '/' + game + '/' + file,
+      bytes: bytes.length,
+      sha: createHash('sha256').update(bytes).digest('hex')
+    });
   }
   return result;
 }
 
-export async function writeStarterAssets(root, { arenaRoot = path.join(root, 'arena'), worldRoot = path.join(root, 'world') } = {}) {
+export async function writeStarterAssets(root,
+  {
+    arenaRoot = path.join(root, 'arena'),
+    worldRoot = path.join(root, 'world') } = {}) {
   const [arena, world] = await Promise.all([gamePack(arenaRoot, 'arena'), gamePack(worldRoot, 'world')]);
   await fs.writeFile(path.join(root, 'site', 'starter-assets.json'), JSON.stringify({ arena, world }) + '\n');
 }

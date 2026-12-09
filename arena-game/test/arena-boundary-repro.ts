@@ -1,5 +1,5 @@
-import { getMap } from '../shared/arenaMap.ts';
-import { groundAt } from '../shared/map.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { groundAt } from '../shared/physics/map.ts';
 import { applyInput, BTN, newPlayer } from '../shared/sim.ts';
 for (const [id, x, z, yaw] of [['camlann', 28, 0, -Math.PI / 2], ['blackflag', -29, 12, Math.PI]] as const) {
   for (const mode of ['walk', 'jump-dash', 'crouch'] as const) {

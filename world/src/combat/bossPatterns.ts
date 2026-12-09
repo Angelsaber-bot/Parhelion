@@ -15,11 +15,16 @@ export function bossAttackTiming(e: Enemy): Timing {
   const phase = e.phase - 1;
   if (e.id === 'boss_drowned_admiral') return (e.attack === 'shot' ? CANNON : BROADSIDE)[phase];
   if (e.id === 'boss_winter_warden') return (e.attack === 'thrust' ? ICE_THRUST : ICE_BURST)[phase];
-  if (e.id === 'boss_hellfire_lord') return (e.attack === 'thrust' || e.attack === 'burst' ? FIRE_THRUST : e.attackCount % 3 === 1 ? FIRE_FIRST : FIRE_SECOND)[phase];
+  if (e.id === 'boss_hellfire_lord') return (e.attack === 'thrust' ||
+    e.attack === 'burst' ? FIRE_THRUST : e.attackCount % 3 === 1 ? FIRE_FIRST : FIRE_SECOND)[phase];
   return KING[phase];
 }
 /** 1–3: Meyrick's command-deck stage from remaining strength. */
-export function meyrickStage(e: Pick<Enemy, 'hp' | 'maxHp'>): 1 | 2 | 3 { const f = e.hp / e.maxHp; return f > 2 / 3 ? 1 : f > 1 / 3 ? 2 : 3; }
+export function meyrickStage(e: Pick<Enemy,
+  'hp' | 'maxHp'>): 1 | 2 | 3 {
+  const f = e.hp / e.maxHp;
+  return f > 2 / 3 ? 1 : f > 1 / 3 ? 2 : 3;
+}
 export function chooseBossAttack(e: Enemy, distance: number): Enemy['attack'] {
   // B08 梅瑞克 at the command deck, three stages by strength: (1) reads as a firing rhythm,
   // (2) lift covers rise and boarders press, so he fires every other beat, (3) cornered at the helm:

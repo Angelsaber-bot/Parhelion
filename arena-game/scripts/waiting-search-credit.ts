@@ -1,5 +1,5 @@
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import type { MapData } from '../shared/map.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
+import type { MapData } from '../shared/physics/map.ts';
 
 interface ObservationStep { obs: readonly number[]; reset: boolean; reward: number }
 

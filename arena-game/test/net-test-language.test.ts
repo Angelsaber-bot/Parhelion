@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 import { probeErrorText } from '../src/network/probeErrorText.ts';
 
 afterEach(() => { setLanguage('zh'); vi.unstubAllGlobals(); });

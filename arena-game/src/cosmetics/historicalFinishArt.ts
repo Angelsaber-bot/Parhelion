@@ -22,12 +22,33 @@ function seal(a: FinishPainter, x: number, y: number, radius: number) {
     const t = i / 24 * Math.PI * 2, r = radius * (i % 3 ? .95 : 1);
     return [x + Math.cos(t) * r, y + Math.sin(t) * r] as const;
   }), 1);
-  for (let segment = 0; segment < 4; segment++) a.arc(x, y, radius * .72, segment * Math.PI / 2 + .12, (segment + 1) * Math.PI / 2 - .12, radius * .085, 0);
-  a.path([[x - radius * .26, y - radius * .3], [x - radius * .26, y + radius * .3], [x + radius * .28, y + radius * .3]], radius * .085, 2);
-  a.path([[x + radius * .26, y + radius * .1], [x + radius * .26, y - radius * .3], [x - radius * .06, y - radius * .3]], radius * .085, 2);
+  for (let segment = 0;
+    segment < 4;
+    segment++) a.arc(x,
+      y,
+      radius * .72,
+      segment * Math.PI / 2 + .12,
+      (segment + 1) * Math.PI / 2 - .12,
+      radius * .085,
+      0);
+  a.path([[x - radius * .26, y - radius * .3],
+  [x - radius * .26, y + radius * .3],
+  [x + radius * .28, y + radius * .3]],
+    radius * .085,
+    2);
+  a.path([[x + radius * .26, y + radius * .1],
+  [x + radius * .26, y - radius * .3],
+  [x - radius * .06, y - radius * .3]],
+    radius * .085,
+    2);
 }
 function shell(a: FinishPainter, x: number, y: number, width: number, height: number, bin: number, lean = .015) {
-  a.polygon([[x - width / 2, y - height / 2 + .012], [x - width / 2 + .014, y - height / 2], [x + width / 2, y - height / 2 + lean], [x + width / 2 - .012, y + height / 2], [x - width / 2, y + height / 2 - .014]], bin);
+  a.polygon([[x - width / 2, y - height / 2 + .012],
+  [x - width / 2 + .014, y - height / 2],
+  [x + width / 2, y - height / 2 + lean],
+  [x + width / 2 - .012, y + height / 2],
+  [x - width / 2, y + height / 2 - .014]],
+    bin);
 }
 
 /** Return true for handled themes, even where that part intentionally stays plain. */
@@ -43,7 +64,8 @@ export function paintHistoricalFinish(id: string, role: string, top: boolean, a:
       for (let i = 0; i < 7; i++) {
         const x = .24 + i * .085, y = .193 + i * .014;
         a.polygon([[x, y], [x + .025, y + .052], [x + .066, y + .058], [x + .041, y + .016]], 0);
-        if (i < 6) a.polygon([[x + .036, y + .009], [x + .074, y - .024], [x + .111, y - .025], [x + .076, y + .012]], 0);
+        if (i < 6) a.polygon([[x + .036, y + .009], [x + .074, y - .024], [x + .111, y - .025], [x + .076, y + .012]],
+          0);
       }
       for (let i = 0; i < 7; i++) a.path([[.2 + i * .11, .355], [.245 + i * .11, .355]], .0045, 2);
     } else if (role === 'body' && top) {

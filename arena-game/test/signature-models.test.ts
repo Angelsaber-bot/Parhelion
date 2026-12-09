@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {SIGNATURE_SKINS,signatureModelOf} from '../shared/signatureSkins.ts';
+import {SIGNATURE_SKINS,signatureModelOf} from '../shared/characters/signatureSkins.ts';
 import {WEAPONS} from '../shared/content.ts';
 import {WeaponArtPool,artPoint,combatArt,makeArtMount} from '../src/weapons/weaponArt.ts';
 import {attachGunArt} from '../src/weapons/gunArt.ts';

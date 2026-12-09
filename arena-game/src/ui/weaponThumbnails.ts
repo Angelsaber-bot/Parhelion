@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
-import {combatArt, weaponArtPool} from '../weapons/weaponArt.ts';
-import {lightWeaponScene} from '../weapons/weaponLighting.ts';
-import {WEAPONS, weaponIndex, type WeaponId} from '../../shared/content.ts';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { combatArt, weaponArtPool } from '../weapons/weaponArt.ts';
+import { lightWeaponScene } from '../weapons/weaponLighting.ts';
+import { WEAPONS, weaponIndex, type WeaponId } from '../../shared/content.ts';
 
 const thumbnails = new Map<string, string>();
 let renderer: THREE.WebGLRenderer | undefined;
@@ -19,7 +19,7 @@ export function showWeaponThumbnail(image: HTMLImageElement, id: WeaponId, skinI
     const art = combatArt(id);
     if (!art) return;
     if (!renderer) {
-      renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
       renderer.setSize(400, 160);
       renderer.toneMapping = THREE.NeutralToneMapping;
       scene = new THREE.Scene();

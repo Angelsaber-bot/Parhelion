@@ -6,8 +6,10 @@ type Stage = 'advance' | 'scene' | 'render' | 'capture' | 'hud';
 const stages: Stage[] = ['advance', 'scene', 'render', 'capture', 'hud'];
 const windowSize = 240;
 type Frame = Record<Stage, number> & { interval: number; total: number };
-type ShotTrace = { kind: 'press' | 'predicted' | 'presented' | 'shot' | 'hit' | 'kill'; input?: number;
-  shot?: number; event?: number; tick?: number; weapon?: number; life?: number; view?: number };
+type ShotTrace = {
+  kind: 'press' | 'predicted' | 'presented' | 'shot' | 'hit' | 'kill'; input?: number;
+  shot?: number; event?: number; tick?: number; weapon?: number; life?: number; view?: number
+};
 
 /** Optional QA overlay. All times are CPU wall times on this browser's clock. */
 export function renderTelemetry(renderer: WebGLRenderer) {
@@ -55,7 +57,15 @@ export function renderTelemetry(renderer: WebGLRenderer) {
     },
     begin() {
       start = boundary = performance.now();
-      active = { interval: previous === undefined ? 0 : start - previous, total: 0, advance: 0, scene: 0, render: 0, capture: 0, hud: 0 };
+      active = {
+        interval: previous === undefined ? 0 : start - previous,
+        total: 0,
+        advance: 0,
+        scene: 0,
+        render: 0,
+        capture: 0,
+        hud: 0
+      };
       previous = start;
     },
     end() {
@@ -72,9 +82,11 @@ export function renderTelemetry(renderer: WebGLRenderer) {
       const percentile = (fraction: number) => sorted[Math.ceil(sorted.length * fraction) - 1].toFixed(1);
       const fps = (1000 / mean('interval')).toFixed(1), p95 = percentile(.95), p99 = percentile(.99);
       const cpu = mean('total').toFixed(2);
-      Object.assign(output.dataset, { fps, p95, p99, samples: String(frames.length), frameCpuMs: cpu,
+      Object.assign(output.dataset, {
+        fps, p95, p99, samples: String(frames.length), frameCpuMs: cpu,
         over50ms: String(frames.filter(f => f.interval > 50).length), snapshotCount: String(snapshots),
-        snapshotMs: (snapshots ? snapshotMs / snapshots : 0).toFixed(2) });
+        snapshotMs: (snapshots ? snapshotMs / snapshots : 0).toFixed(2)
+      });
       for (const name of stages) output.dataset[name + 'Ms'] = mean(name).toFixed(2);
       output.dataset.shots = JSON.stringify(shots);
       snapshots = 0;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { creditWaitingSearch } from '../scripts/waiting-search-credit.ts';
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import type { MapData } from '../shared/map.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
+import type { MapData } from '../shared/physics/map.ts';
 
 const bounds: MapData['bounds'] = { min: [0, 0, 0], max: [40, 10, 40] };
 function view(x: number, contact = 0, reset = false) {

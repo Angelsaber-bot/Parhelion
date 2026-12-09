@@ -23,21 +23,33 @@ type CulturalStory = {
 
 export const CULTURAL_STORIES: readonly CulturalStory[] = [
   {
-    id: 'shadow-play', region: 'orleans', title: ['被藏起的小剧场', 'The Hidden Shadow Theatre'], opensWith: JOURNEY.orleansRead,
+    id: 'shadow-play',
+    region: 'orleans',
+    title: ['被藏起的小剧场', 'The Hidden Shadow Theatre'],
+    opensWith: JOURNEY.orleansRead,
     steps: [
-      { id: SHADOW_PLAY.discover, label: ['集市侧巷 · 敲剧场的门', 'Market lane · Knock on the theatre door'],
-        hint: ['到布摊后的侧巷，找笑声和亮着的纸窗。', 'Look behind the cloth stalls for laughter and a lit paper window.'] },
-      { id: SHADOW_PLAY.rope, label: ['幕后牵绳 · 选旗样并开演', 'Backstage rope · Choose a flag and start the play'],
-        hint: ['绕到纸幕后，替演员拉旗绳。', 'Go behind the screen and take the actor’s flag rope.'] },
+      {
+        id: SHADOW_PLAY.discover, label: ['集市侧巷 · 敲剧场的门', 'Market lane · Knock on the theatre door'],
+        hint: ['到布摊后的侧巷，找笑声和亮着的纸窗。', 'Look behind the cloth stalls for laughter and a lit paper window.']
+      },
+      {
+        id: SHADOW_PLAY.rope, label: ['幕后牵绳 · 选旗样并开演', 'Backstage rope · Choose a flag and start the play'],
+        hint: ['绕到纸幕后，替演员拉旗绳。', 'Go behind the screen and take the actor’s flag rope.']
+      },
     ],
   },
   {
     id: 'crooked-effigy', region: 'qin', title: ['歪脸的半成品', 'The Crooked Face'], opensWith: JOURNEY.qinRead,
     steps: [
-      { id: CROOKED_EFFIGY.turn, label: ['窑场 · 转动制俑台', 'Kiln yard · Turn the figure stand'],
-        hint: ['窑场里有一尊歪着头的半成品，转动木台看看背面。', 'Look for the tilted figure in the kiln yard and turn its stand to see the back.'] },
-      { id: CROOKED_EFFIGY.maker, label: ['陶工路容 · 询问背面刻痕', 'Potter Lu Rong · Ask about the marks'],
-        hint: ['问旁边的陶工，背上为什么刻着不同手印。', 'Ask the potter why different handprints are cut into its back.'] },
+      {
+        id: CROOKED_EFFIGY.turn, label: ['窑场 · 转动制俑台', 'Kiln yard · Turn the figure stand'],
+        hint: ['窑场里有一尊歪着头的半成品，转动木台看看背面。',
+          'Look for the tilted figure in the kiln yard and turn its stand to see the back.']
+      },
+      {
+        id: CROOKED_EFFIGY.maker, label: ['陶工路容 · 询问背面刻痕', 'Potter Lu Rong · Ask about the marks'],
+        hint: ['问旁边的陶工，背上为什么刻着不同手印。', 'Ask the potter why different handprints are cut into its back.']
+      },
     ],
   },
 ];

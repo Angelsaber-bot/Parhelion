@@ -5,7 +5,10 @@ type Pose = { position: [number, number, number]; rotation: [number, number, num
 const pose = (position: Pose['position'], rotation: Pose['rotation']): Pose => ({ position, rotation });
 const smooth = (value: number) => { const t = Math.max(0, Math.min(1, value)); return t * t * (3 - 2 * t); };
 /** Strikes speed up into contact rather than easing in, so the hit lands with weight. */
-const accelerate = (value: number) => { const t = Math.max(0, Math.min(1, value)); return t * t * (2 - t * .9) / 1.1; };
+const accelerate = (value: number) => {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (2 - t * .9) / 1.1;
+};
 const mix = (a: Pose, b: Pose, alpha: number): Pose => ({
   position: a.position.map((v, i) => v + (b.position[i] - v) * alpha) as Pose['position'],
   rotation: a.rotation.map((v, i) => v + (b.rotation[i] - v) * alpha) as Pose['rotation'],

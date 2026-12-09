@@ -1,9 +1,9 @@
-import { visibleSmokeDepths } from '../../shared/exploration.ts';
+import { visibleSmokeDepths } from '../../shared/ai/exploration.ts';
 import { SMOKE, TICK_HZ } from '../../shared/content.ts';
-import { settleSmoke } from '../../shared/grenade.ts';
-import { raycastMap, type Vec3 } from '../../shared/map.ts';
+import { settleSmoke } from '../../shared/combat/grenade.ts';
+import { raycastMap, type Vec3 } from '../../shared/physics/map.ts';
 import type { Match } from '../../shared/match.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { playerEye, type PlayerState } from '../../shared/sim.ts';
 
 type Point = { x: number; y: number; z: number };

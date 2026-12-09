@@ -18,7 +18,11 @@ export const GUIDE_EDGE = Object.freeze({
 export interface GuideEdge { edge: boolean; x: number; y: number; side: -1 | 0 | 1 }
 
 /** `lastSide` is the side returned on the previous frame (0 when the marker was not being held aside). */
-export function guideEdgePosition(sx: number, sy: number, behind: boolean, viewportWidth = 1440, lastSide: -1 | 0 | 1 = 0): GuideEdge {
+export function guideEdgePosition(sx: number,
+  sy: number,
+  behind: boolean,
+  viewportWidth = 1440,
+  lastSide: -1 | 0 | 1 = 0): GuideEdge {
   const G = GUIDE_EDGE, b = sy >= 0 ? G.top : G.bottom, r = Math.hypot(sx / G.a, sy / b);
   if (!behind && r <= 1.05) return { edge: false, x: sx, y: sy, side: 0 };
   const k = 1 / Math.max(r, 1e-3); let x = sx * k, y = sy * k;

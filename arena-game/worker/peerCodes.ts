@@ -15,18 +15,30 @@ export class PeerCodeDirectory {
 
   reserve(invite: string, host: string, now = Date.now(), nextCode: () => string | null = randomCode): string {
     this.sql.exec('DELETE FROM peer_codes WHERE expires <= ?', now);
-    const previous = this.sql.exec<{ code: string }>('SELECT code FROM peer_codes WHERE invite = ? AND host = ?', invite, host).toArray()[0];
+    const previous = this.sql.exec<{ code: string }>('SELECT code FROM peer_codes WHERE invite = ? AND host = ?',
+      invite,
+      host).toArray()[0];
     if (previous) return previous.code;
     for (let attempt = 0; attempt < 16; attempt++) {
       const code = nextCode();
       if (!code) continue;
-      const inserted = this.sql.exec('INSERT OR IGNORE INTO peer_codes (code, invite, host, expires) VALUES (?, ?, ?, ?) RETURNING code', code, invite, host, now + PEER_ROOM_LIFETIME_MS);
+      const inserted = this.sql.exec('INSERT OR IGNORE INTO peer_codes (code, invite, host, expires) VALUES (?, ?, ?, ?) RETURNING code',
+        code,
+        invite,
+        host,
+        now + PEER_ROOM_LIFETIME_MS);
       if (inserted.toArray().length) return code;
     }
     throw new Error('Could not reserve a room code. Please try opening the room again.');
   }
 
   resolve(code: string, now = Date.now()) {
-    return this.sql.exec<{ invite: string; host: string }>('SELECT invite, host FROM peer_codes WHERE code = ? AND expires > ?', code, now).toArray()[0] ?? null;
+    return this.sql.exec<{
+      invite: string;
+      host: string
+    }>('SELECT invite, host FROM peer_codes WHERE code = ? AND expires > ?',
+      code,
+      now).toArray()[0] ??
+      null;
   }
 }

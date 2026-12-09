@@ -5,11 +5,16 @@ import { weaponFinish, type WeaponFinishId } from './weaponFinishes';
 // GLTF loaders/embedding hosts may use a distinct Three constructor. Brand flags
 // avoid a silent 'selected but no materials changed' cosmetic fallback.
 const isMaterial = (value: unknown): value is THREE.Material => !!value && typeof value === 'object'
-  && (value as THREE.Material).isMaterial === true && typeof (value as THREE.Material).clone === 'function' && typeof (value as THREE.Material).dispose === 'function';
+  &&
+  (value as THREE.Material).isMaterial === true &&
+  typeof (value as THREE.Material).clone === 'function' &&
+  typeof (value as THREE.Material).dispose === 'function';
 const isMesh = (value: THREE.Object3D): value is THREE.Mesh => {
   const mesh = value as THREE.Mesh;
   return mesh.isMesh === true && mesh.geometry?.isBufferGeometry === true
-    && (Array.isArray(mesh.material) ? mesh.material.length > 0 && mesh.material.every(isMaterial) : isMaterial(mesh.material));
+    &&
+    (Array.isArray(mesh.material) ? mesh.material.length > 0 &&
+      mesh.material.every(isMaterial) : isMaterial(mesh.material));
 };
 const isStandard = (value: THREE.Material): value is THREE.MeshStandardMaterial => {
   const material = value as THREE.MeshStandardMaterial, color = material.color;
@@ -26,7 +31,12 @@ const isStandard = (value: THREE.Material): value is THREE.MeshStandardMaterial 
 export function createWeaponFinishMaterials(root: THREE.Object3D, options: { patterns?: boolean } = {}) {
   const entries: { mesh: THREE.Mesh; original: THREE.Material | THREE.Material[] }[] = [];
   const copies = new Map<THREE.Material, THREE.Material>();
-  const colored: { material: THREE.MeshStandardMaterial; base: THREE.Color; map: THREE.Texture | null; channel: 'ivory' | 'dark' | 'copper' | 'glow' | 'amber' }[] = [];
+  const colored: {
+    material: THREE.MeshStandardMaterial;
+    base: THREE.Color;
+    map: THREE.Texture | null;
+    channel: 'ivory' | 'dark' | 'copper' | 'glow' | 'amber'
+  }[] = [];
   const patterns = new Map<string, THREE.DataTexture>();
   let disposed = false, current: WeaponFinishId = 'original';
   root.traverse(o => {
@@ -53,13 +63,21 @@ export function createWeaponFinishMaterials(root: THREE.Object3D, options: { pat
         let map = entry.map;
         if (finish.colors) entry.material.color.set(finish.colors[entry.channel]);
         else entry.material.color.copy(entry.base);
-        if (options.patterns !== false && finish.colors && !entry.map && (entry.channel === 'ivory' || entry.channel === 'dark')) {
-          const key=`${finish.id}:${entry.channel}`;
-          let pattern=patterns.get(key);
-          if (!pattern) { pattern=makeWeaponFinishPattern(finish.id,entry.channel);patterns.set(key,pattern); }
-          map=pattern;entry.material.color.set('#ffffff'); // palette lives in the sRGB albedo
+        if (options.patterns !== false &&
+          finish.colors &&
+          !entry.map &&
+          (entry.channel === 'ivory' ||
+            entry.channel === 'dark')) {
+          const key = `${finish.id}:${entry.channel}`;
+          let pattern = patterns.get(key);
+          if (!pattern) { pattern = makeWeaponFinishPattern(finish.id, entry.channel); patterns.set(key, pattern); }
+          map = pattern; entry.material.color.set('#ffffff'); // palette lives in the sRGB albedo
         }
-        if (entry.material.map !== map) { const shaderChange = !!entry.material.map !== !!map; entry.material.map = map; if (shaderChange) entry.material.needsUpdate = true; }
+        if (entry.material.map !== map) {
+          const shaderChange = !!entry.material.map !== !!map;
+          entry.material.map = map;
+          if (shaderChange) entry.material.needsUpdate = true;
+        }
       }
       current = finish.id; return true;
     },

@@ -38,10 +38,14 @@ export function createFalseDawnRuntime(hooks: FalseDawnRuntimeHooks) {
     const saved = commit(result);
     if (result.changed && (FALSE_DAWN.emitters as readonly string[]).includes(origin)) hooks.physicalFeedback?.();
     if (result.encounter) {
-      if (!FALSE_DAWN_ENCOUNTERS.includes(result.encounter) || getExpectedFalseDawnEncounter(hooks.done) !== result.encounter || !hooks.reachable(origin)) return true;
+      if (!FALSE_DAWN_ENCOUNTERS.includes(result.encounter) ||
+        getExpectedFalseDawnEncounter(hooks.done) !== result.encounter ||
+        !hooks.reachable(origin)) return true;
       const started = hooks.startEncounter(result.encounter);
       if (!started.ok) {
-        hooks.toast(started.reason ?? ['当前无法开始遭遇。请离开其他战斗、落到安全地面后重试。', 'The encounter cannot start now. Leave other combat, reach safe ground, and retry.']);
+        hooks.toast(started.reason ??
+          ['当前无法开始遭遇。请离开其他战斗、落到安全地面后重试。',
+            'The encounter cannot start now. Leave other combat, reach safe ground, and retry.']);
         return true;
       }
       const accepted = confirmFalseDawnEncounterStart(result.encounter, hooks.done);
@@ -64,7 +68,10 @@ export function createFalseDawnRuntime(hooks: FalseDawnRuntimeHooks) {
       hooks.choices(line, result.speaker, result.choices, selected => {
         if (disposed || current !== revision) return;
         revision++;
-        if (!hooks.reachable(origin)) { hooks.toast(['请回到现场后重新查看。', 'Return to the site and inspect it again.']); return; }
+        if (!hooks.reachable(origin)) {
+          hooks.toast(['请回到现场后重新查看。', 'Return to the site and inspect it again.']);
+          return;
+        }
         present(chooseFalseDawn(origin, selected, hooks.done, context()), origin);
       });
     } else hooks.dialogue(line, result.speaker);

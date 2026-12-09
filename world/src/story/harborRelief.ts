@@ -18,7 +18,10 @@ export const HARBOR_WORKBOAT_ENCOUNTER = 'adventure_harbor_workboat';
 
 const R = HARBOR_RELIEF;
 export const harborReliefRequired = (done: ReadonlySet<string>) => done.has(R.reserve) ||
-  (done.has(VALLEY_PROLOGUE.room) && !done.has('adventure_harbor_records') && !done.has('sea_core') && !done.has('blackbeard_contract'));
+  (done.has(VALLEY_PROLOGUE.room) &&
+    !done.has('adventure_harbor_records') &&
+    !done.has('sea_core') &&
+    !done.has('blackbeard_contract'));
 export const harborReliefPassage = (done: ReadonlySet<string>) => done.has(R.lookout) && done.has(R.crossing);
 export const harborReliefReady = (done: ReadonlySet<string>) => !harborReliefRequired(done) || done.has(R.delivered);
 export const HARBOR_RELIEF_STAGE_SECONDS = 5;

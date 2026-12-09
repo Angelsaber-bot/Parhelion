@@ -23,7 +23,8 @@ function* prepareChunks(mesh: THREE.Mesh, cell: number, triangleBudget: number):
       const c = index ? index.getX(first + 2) : first + 2;
       const x = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3, z = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
       const ix = Math.floor(x / cell), iz = Math.floor(z / cell);
-      const key = Math.abs(ix) < 1048576 && Math.abs(iz) < 1048576 ? (ix + 1048576) * 2097152 + (iz + 1048576) : `${ix},${iz}`;
+      const key = Math.abs(ix) < 1048576 &&
+        Math.abs(iz) < 1048576 ? (ix + 1048576) * 2097152 + (iz + 1048576) : `${ix},${iz}`;
       let list = buckets.get(key);
       if (!list) buckets.set(key, (list = []));
       list.push(a, b, c);
@@ -86,7 +87,10 @@ export function chunkMesh(mesh: THREE.Mesh, cell: number): THREE.Mesh[] {
 }
 
 /** Split the same geometry during play. A yielded task can cancel before any scene mutation. */
-export async function chunkMeshSliced(mesh: THREE.Mesh, cell: number, slice: FrameSlice, signal?: AbortSignal): Promise<THREE.Mesh[]> {
+export async function chunkMeshSliced(mesh: THREE.Mesh,
+  cell: number,
+  slice: FrameSlice,
+  signal?: AbortSignal): Promise<THREE.Mesh[]> {
   signal?.throwIfAborted();
   const work = prepareChunks(mesh, cell, TRIANGLES_PER_SLICE);
   try {
@@ -106,14 +110,29 @@ export async function chunkMeshSliced(mesh: THREE.Mesh, cell: number, slice: Fra
 
 /** Hides chunks (and their outlines) past a per-mesh draw distance. */
 export class DistanceCuller {
-  items: { mesh: THREE.Mesh; c: THREE.Vector3; r: number; max: number; outline: THREE.Object3D | null; outlineMax: number }[] = [];
-  constructor(public outlineDist = 150) {}
+  items: {
+    mesh: THREE.Mesh;
+    c: THREE.Vector3;
+    r: number;
+    max: number;
+    outline: THREE.Object3D | null;
+    outlineMax: number
+  }[] = [];
+  constructor(public outlineDist = 150) { }
   /** `outlineMax` caps this mesh's ink line closer than the shared outline distance (dense foliage). */
   add(mesh: THREE.Mesh, max: number, outlineMax = Infinity) {
     mesh.updateWorldMatrix(true, false);
     const s = (mesh.geometry as THREE.BufferGeometry).boundingSphere!;
     const c = s.center.clone().applyMatrix4(mesh.matrixWorld);
-    this.items.push({ mesh, c, r: s.radius * mesh.matrixWorld.getMaxScaleOnAxis(), max, outline: mesh.children.find((o) => o.name.endsWith('__outline')) ?? null, outlineMax: Math.min(this.outlineDist, outlineMax) });
+    this.items.push({
+      mesh,
+      c,
+      r: s.radius * mesh.matrixWorld.getMaxScaleOnAxis(),
+      max,
+      outline: mesh.children.find((o) => o.name.endsWith('__outline')) ??
+        null,
+      outlineMax: Math.min(this.outlineDist, outlineMax)
+    });
   }
   update(eye: THREE.Vector3, scale = 1) {
     for (const it of this.items) {
@@ -129,7 +148,9 @@ export class DistanceCuller {
 export function isStaticArtEligible(root: THREE.Object3D): boolean {
   const dynamic = (object: THREE.Object3D) => object.name === 'Water' || object.name.startsWith('TGT_') ||
     ['spin', 'bob', 'dynamic', 'showWhen', 'hideWhen', 'opensWhen'].some(key => !!object.userData[key]);
-  for (let ancestor: THREE.Object3D | null = root; ancestor; ancestor = ancestor.parent) if (dynamic(ancestor)) return false;
+  for (let ancestor: THREE.Object3D | null = root;
+    ancestor;
+    ancestor = ancestor.parent) if (dynamic(ancestor)) return false;
   let eligible = true;
   root.traverse(object => { if (dynamic(object)) eligible = false; });
   return eligible;

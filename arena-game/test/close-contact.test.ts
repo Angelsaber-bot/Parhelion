@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { bundledOpponent as directOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent as directOpponent } from '../shared/ai/learnedOpponent.ts';
 import { closeContact } from '../scripts/evaluation/evaluate-close-contact.ts';
-import { legacyOpponent as bundledOpponent } from '../shared/legacyOpponent.ts';
+import { legacyOpponent as bundledOpponent } from '../shared/ai/legacyOpponent.ts';
 
 import { passesCloseMovingDamage, passesCloseStationaryDamage } from '../scripts/evaluation/evaluate-self-play.ts';
 

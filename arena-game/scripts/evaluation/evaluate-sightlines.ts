@@ -1,14 +1,14 @@
 // Paired sightlines in the actual match simulation. A shot only counts when its target is still visible and in band.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { seededRandom } from '../../shared/botNeuralControl.ts';
-import { getMap } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { seededRandom } from '../../shared/ai/botNeuralControl.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { TICK_HZ } from '../../shared/content.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { directPolicy, opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { directPolicy, opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
 
 type SightlineRow = { low: number; high: number; trials: number; fired: number; hit: number; blindShots: number; missedShots: number };

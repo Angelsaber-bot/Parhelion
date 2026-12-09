@@ -1,7 +1,7 @@
-import { bilingual, getLanguage, onLanguageChange } from '../../../shared-client/i18n.ts';
+import { bilingual, getLanguage, onLanguageChange } from '../../../shared-client/i18n/i18n.ts';
 import { recentTrainingReceipts } from '../network/trainingReceipts.ts';
 import { releaseUrl } from '../network/training.ts';
-import type { EvaluationReport } from '../../shared/evaluationReport.ts';
+import type { EvaluationReport } from '../../shared/training/evaluationReport.ts';
 
 interface Evaluation {
   generation: number;
@@ -101,7 +101,7 @@ export function mountTrainingStatus() {
     for (const receipt of recentTrainingReceipts().slice(0, 5)) {
       const state = receipt.submitted > receipt.completed ? bilingual('等待回执', 'Awaiting receipt') :
         receipt.status === 202 ? bilingual('最近批次已收到', 'Latest batch received') :
-        bilingual('最近批次未确认', 'Latest batch unconfirmed');
+          bilingual('最近批次未确认', 'Latest batch unconfirmed');
       const accepted = receipt.acceptedAt === null ? '' : bilingual(' · 回执 ', ' · Receipt ') + time(receipt.acceptedAt);
       row('本机训练对局', 'Training round on this device',
         time(receipt.startedAt) + ' · ' + receipt.map + ' · ' + state + accepted + ' · ' + receipt.capture);
@@ -140,9 +140,11 @@ export function mountTrainingStatus() {
     }
     const report = evaluation?.report;
     if (report) {
-      const opponents = { baseline: bilingual('战术基线', 'tactical baseline'), incumbent: bilingual('正式模型', 'live model'),
+      const opponents = {
+        baseline: bilingual('战术基线', 'tactical baseline'), incumbent: bilingual('正式模型', 'live model'),
         'public-scripted': bilingual('公网基础 Bot', 'live scripted bot'),
-        'public-exploration': bilingual('公网探索模型', 'live exploration model') };
+        'public-exploration': bilingual('公网探索模型', 'live exploration model')
+      };
       const opponent = opponents[report.opponent];
       const formatSeconds = (n: number) => number.format(Math.round(n * 100) / 100) + ' s';
       const comparison = formatSeconds(report.rearSeconds) + ' / ' + formatSeconds(report.referenceRearSeconds);
@@ -166,8 +168,12 @@ export function mountTrainingStatus() {
       }
     }
     row('本代对局 / 累计', 'Matches this gen / total', count(generation.episodes) + ' / ' + count(generation.totalEpisodes));
-    row('本代环境步 / 累计', 'Env. steps this gen / total', count(generation.environmentSteps) + ' / ' + count(generation.totalEnvironmentSteps));
-    row('本代权重更新 / 累计', 'Updates this gen / total', count(generation.optimizerSteps) + ' / ' + count(generation.totalOptimizerSteps));
+    row('本代环境步 / 累计',
+      'Env. steps this gen / total',
+      count(generation.environmentSteps) + ' / ' + count(generation.totalEnvironmentSteps));
+    row('本代权重更新 / 累计',
+      'Updates this gen / total',
+      count(generation.optimizerSteps) + ' / ' + count(generation.totalOptimizerSteps));
     row('真人参考版本', 'Human data revision', count(generation.humanRevision));
     row('最近提交', 'Last commit', time(generation.at));
   }

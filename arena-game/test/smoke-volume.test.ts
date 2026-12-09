@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SMOKE, TICK_HZ } from '../shared/content.ts';
-import type { Smoke } from '../shared/grenade.ts';
+import type { Smoke } from '../shared/combat/grenade.ts';
 import { GrenadeView } from '../src/rendering/grenades.ts';
 import { SmokeNameplate, SmokeVolumePass, smokeEnvelope } from '../src/rendering/smokeVolume.ts';
 

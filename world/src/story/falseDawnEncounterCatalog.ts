@@ -27,15 +27,24 @@ const CAST: Record<FalseDawnEncounterId, readonly Actor[]> = {
     { role: 'musketeer', title: ['伪频哨兵', 'False-Channel Sentry'] },
     { role: 'bombardier', title: ['回声投射手', 'Echo Projector'] },
   ],
-  false_dawn_winter_1: [{ role: 'stalker', title: ['雪线追讯者', 'Snowline Pursuer'] }, { role: 'lancer', title: ['中继突击手', 'Repeater Lancer'] }],
-  false_dawn_winter_2: [{ role: 'breaker', title: ['断频重卫', 'Signal Breaker'] }, { role: 'duelist', title: ['回声刃卫', 'Echo Duelist'] }, { role: 'stalker', title: ['雪线追讯者', 'Snowline Pursuer'] }],
-  false_dawn_array: [{ role: 'lancer', title: ['收讯守卫', 'Receiver Guard'] }, { role: 'musketeer', title: ['转发守卫', 'Relay Guard'] }, { role: 'duelist', title: ['播送守卫', 'Transmitter Guard'] }],
+  false_dawn_winter_1: [{ role: 'stalker', title: ['雪线追讯者', 'Snowline Pursuer'] },
+  { role: 'lancer', title: ['中继突击手', 'Repeater Lancer'] }],
+  false_dawn_winter_2: [{ role: 'breaker', title: ['断频重卫', 'Signal Breaker'] },
+  { role: 'duelist', title: ['回声刃卫', 'Echo Duelist'] },
+  { role: 'stalker', title: ['雪线追讯者', 'Snowline Pursuer'] }],
+  false_dawn_array: [{ role: 'lancer', title: ['收讯守卫', 'Receiver Guard'] },
+  { role: 'musketeer', title: ['转发守卫', 'Relay Guard'] },
+  { role: 'duelist', title: ['播送守卫', 'Transmitter Guard'] }],
   false_dawn_warden: [{ role: 'breaker', title: ['回声守门者', 'Echo Warden'], pattern: 'echo-warden' }],
 };
 export function getFalseDawnEncounterSpec(id: string): StoryEncounterSpec | null {
   if (!Object.hasOwn(FIELD, id)) return null;
   const key = id as FalseDawnEncounterId, [x, y, z] = FALSE_DAWN_CENTERS[FIELD[key]];
-  return { id: key, anchor: { x, y, z }, actors: CAST[key].map((actor, index) => ({ ...actor,
-    title: actor.title ? [...actor.title] : undefined, offset: [...FALSE_DAWN_FIELD_ACTOR_OFFSETS[FIELD[key]][index]],
-  })) };
+  return {
+    id: key, anchor: { x, y, z }, actors: CAST[key].map((actor, index) => ({
+      ...actor,
+      title: actor.title ? [...actor.title] : undefined,
+      offset: [...FALSE_DAWN_FIELD_ACTOR_OFFSETS[FIELD[key]][index]],
+    }))
+  };
 }

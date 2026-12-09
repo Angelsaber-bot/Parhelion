@@ -1,4 +1,4 @@
-import { bilingual, onLanguageChange } from '../../shared-client/i18n';
+import { bilingual, onLanguageChange } from '../../shared-client/i18n/i18n';
 
 type Game = 'arena' | 'world';
 type File = { url: string; bytes: number; sha: string };
@@ -40,11 +40,13 @@ async function downloadFile(file: File, cache: Cache, signal: AbortSignal, progr
   if (received !== file.bytes || hex(await crypto.subtle.digest('SHA-256', await body.arrayBuffer())) !== file.sha) {
     throw new Error('Game file changed');
   }
-  await cache.put(file.url, new Response(body, { headers: {
-    'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
-    'content-length': String(received),
-    'x-parhelion-sha': file.sha,
-  } }));
+  await cache.put(file.url, new Response(body, {
+    headers: {
+      'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
+      'content-length': String(received),
+      'x-parhelion-sha': file.sha,
+    }
+  }));
 }
 
 export function mountStarterDownload() {
@@ -66,7 +68,8 @@ export function mountStarterDownload() {
   let initialized: Promise<void> | undefined;
   const init = () => initialized ??= (async () => {
     await navigator.serviceWorker.register('/starter-worker.js', { scope: '/' });
-    const response = await fetch('/site/starter-assets.json', { cache: 'no-store', signal: AbortSignal.timeout(10_000), redirect: 'error' });
+    const response = await fetch('/site/starter-assets.json',
+      { cache: 'no-store', signal: AbortSignal.timeout(10_000), redirect: 'error' });
     if (!response.ok) throw new Error('Starter pack unavailable');
     manifest = await response.json();
   })().catch(error => { initialized = undefined; throw error; });

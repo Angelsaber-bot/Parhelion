@@ -12,20 +12,32 @@ type Point = [number, number, number];
 type Ground = (x: number, z: number, ceiling: number) => number | null;
 const slate = '#425869', bronze = '#a88650', timber = '#836953', glass = '#7ab9a6';
 
-export function createValleyFieldScene(residence: SettlementPlacement, ground: Ground, clear: (point: THREE.Vector3) => boolean) {
+export function createValleyFieldScene(residence: SettlementPlacement,
+  ground: Ground,
+  clear: (point: THREE.Vector3) => boolean) {
   const art = new SiteArt(), markers: Marker[] = [], gates: Collider[] = [];
   const [ox, oy, oz] = residence.position;
   const town = (x: number, y: number, z: number): Point => [ox + x, oy + y, oz + z];
   function floor([x, y, z]: Point): Point {
-    for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [4, 1], [-4, 1], [1, 4], [1, -4], [5, 5], [-5, -5]]) {
+    for (const [dx,
+      dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [4, 1], [-4, 1], [1, 4], [1, -4], [5, 5], [-5, -5]]) {
       const px = x + dx, pz = z + dz, py = ground(px, pz, y + 2.4);
-      if (py !== null && py > 1.15 && Math.abs(py - y) < 3 && clear(new THREE.Vector3(px, py + .04, pz))) return [px, py, pz];
+      if (py !== null &&
+        py > 1.15 &&
+        Math.abs(py - y) < 3 &&
+        clear(new THREE.Vector3(px, py + .04, pz))) return [px, py, pz];
     }
     return [x, ground(x, z, y + 2.4) ?? y, z];
   }
   function station(id: string, preferred: Point, props = true, knownFloor = false) {
     const [x, y, z] = knownFloor ? preferred : floor(preferred);
-    markers.push({ id, p: [x, y + .92, z], type: 'interact', label: VALLEY_FIELD_BY_ID.get(id)!.label[0], radius: 2.12 });
+    markers.push({
+      id,
+      p: [x, y + .92, z],
+      type: 'interact',
+      label: VALLEY_FIELD_BY_ID.get(id)!.label[0],
+      radius: 2.12
+    });
     if (props) {
       art.box([x, y + .46, z - .8], [.59, .92, .49], slate);
       art.box([x, y + .98, z - .8], [1.04, .12, .69], timber);
@@ -46,15 +58,30 @@ export function createValleyFieldScene(residence: SettlementPlacement, ground: G
   art.paper(paper[0], paper[1] + 1.09, paper[2] - .72, .62, .4);
   for (const x of [-1.1, 1.1]) art.box([start[0] + x, start[1] + 1.45, start[2] - 1.45], [.15, 2.9, .15], timber);
   art.box([start[0], start[1] + 2.95, start[2] - 1.45], [2.72, .12, 1.42], slate, false, 'briefed');
-  art.box([start[0] + .23, start[1] + 2.65, start[2] - 1.5], [2.19, .12, 1.33], slate, false, 'resolved', [0, .13, -.31]);
+  art.box([start[0] + .23, start[1] + 2.65, start[2] - 1.5],
+    [2.19, .12, 1.33],
+    slate,
+    false,
+    'resolved',
+    [0, .13, -.31]);
   art.box([start[0] - .67, start[1] + 2.8, start[2] - 1.45], [.44, .11, 1.54], timber, false, 'choiceA');
 
   // The observation deck is reached by a continuous collision-backed ramp outside the hall.
   const roofHeight = 4.55, slope = Math.atan2(roofHeight, 20);
-  art.box(town(18.25, roofHeight / 2 - .13, 4.5), [2.9, .26, Math.hypot(20, roofHeight)], timber, true, 'body', [slope, 0, 0]);
+  art.box(town(18.25, roofHeight / 2 - .13, 4.5),
+    [2.9, .26, Math.hypot(20, roofHeight)],
+    timber,
+    true,
+    'body',
+    [slope, 0, 0]);
   art.box(town(18.25, roofHeight - .14, -9), [5.8, .28, 7.4], slate, true);
   for (const x of [15.5, 21]) art.box(town(x, roofHeight + .53, -9.3), [.14, .13, 6.4], bronze, true);
-  for (const x of [16.84, 19.66]) art.box(town(x, roofHeight / 2 + .76, 4.5), [.12, .13, Math.hypot(20, roofHeight)], bronze, true, 'metal', [slope, 0, 0]);
+  for (const x of [16.84, 19.66]) art.box(town(x, roofHeight / 2 + .76, 4.5),
+    [.12, .13, Math.hypot(20, roofHeight)],
+    bronze,
+    true,
+    'metal',
+    [slope, 0, 0]);
   for (const x of [16.3, 20.2]) for (const z of [-11.9, -6.1]) art.box(town(x, roofHeight / 2 - .1, z), [.21, roofHeight + .24, .21], timber, true);
   const roof = station(F.roofSight, town(18.35, roofHeight, -9), false, true);
   art.box([roof[0], roof[1] + .5, roof[2] - .85], [.29, 1, .39], slate);
@@ -107,8 +134,14 @@ export function createValleyFieldScene(residence: SettlementPlacement, ground: G
   const localDoor = dynamicGate('ValleyDoubleSidedDoor', [door[0], door[1] + 1.1, door[2]], [4.06, 2.2, .26]);
   const watch = box(art.root, [lamp[0], lamp[1] + 1.34, lamp[2] - .81], [.31, .38, .26], amber);
   watch.name = 'ValleyWatchlamp';
-  const replayLight = box(art.root, [disconnect[0] - .24, disconnect[1] + 1.19, disconnect[2] - .86], [.25, .09, .23], green);
-  const relayLight = box(art.root, [disconnect[0] + .25, disconnect[1] + 1.19, disconnect[2] - .86], [.25, .09, .23], amber);
+  const replayLight = box(art.root,
+    [disconnect[0] - .24, disconnect[1] + 1.19, disconnect[2] - .86],
+    [.25, .09, .23],
+    green);
+  const relayLight = box(art.root,
+    [disconnect[0] + .25, disconnect[1] + 1.19, disconnect[2] - .86],
+    [.25, .09, .23],
+    amber);
   const gatePower = box(art.root, [door[0] - .36, door[1] + 2.67, door[2] + .3], [.23, .13, .18], green);
   const remoteRequest = box(art.root, [door[0] + .36, door[1] + 2.67, door[2] + .3], [.23, .13, .18], amber);
   const chair = new THREE.Group(); chair.name = 'ValleyEveningChair'; art.root.add(chair);
@@ -125,8 +158,22 @@ export function createValleyFieldScene(residence: SettlementPlacement, ground: G
   }
 
   const crew = createSettlementNpcs([
-    { id: 'valley_night_worker', role: ['末班工人','Last worker'], region: 'alpha', position: brace, appearance: { coat: 0x676e56, carry: 'sack' }, lines: [] },
-    { id: 'valley_drill_observer', role: ['外勤观测员','Field observer'], region: 'alpha', position: drill, appearance: { coat: 0x846147, carry: 'sack' }, lines: [] },
+    {
+      id: 'valley_night_worker',
+      role: ['末班工人', 'Last worker'],
+      region: 'alpha',
+      position: brace,
+      appearance: { coat: 0x676e56, carry: 'sack' },
+      lines: []
+    },
+    {
+      id: 'valley_drill_observer',
+      role: ['外勤观测员', 'Field observer'],
+      region: 'alpha',
+      position: drill,
+      appearance: { coat: 0x846147, carry: 'sack' },
+      lines: []
+    },
   ]);
   art.root.add(crew.group);
   const worker = crew.group.getObjectByName('Resident_valley_night_worker')!;
@@ -154,15 +201,22 @@ export function createValleyFieldScene(residence: SettlementPlacement, ground: G
     if (!done.has(F.drillBeacon)) { cartTravel = 0; observerTravel = 0; }
     else if (done.has(F.drillDone)) { cartTravel = 1; observerTravel = 1; }
     bridgeGate.model.visible = bridgeGate.collider.enabled = done.has(F.nightStart) && !nightAuthorityOpen(done);
-    localDoor.model.visible = localDoor.collider.enabled = done.has(F.doorPower) && !done.has(F.doorLoad) && (!done.has(F.doorNear) || done.has(F.doorFar));
+    localDoor.model.visible = localDoor.collider.enabled = done.has(F.doorPower) &&
+      !done.has(F.doorLoad) &&
+      (!done.has(F.doorNear) ||
+        done.has(F.doorFar));
     watch.visible = !done.has(F.dimWatch);
-    gatePower.visible = done.has(F.doorPower); remoteRequest.visible = done.has(F.doorRequest) && !done.has(F.doorLoad);
+    gatePower.visible = done.has(F.doorPower);
+    remoteRequest.visible = done.has(F.doorRequest) &&
+      !done.has(F.doorLoad);
     replayLight.visible = done.has(F.replay); relayLight.visible = done.has(F.replay) && !done.has(F.disconnect);
     art.layers.get('briefed')!.visible = !done.has(F.nightDone);
     art.layers.get('resolved')!.visible = done.has(F.nightDone);
     art.layers.get('choiceA')!.visible = done.has(F.roofSight);
     drillCart.visible = done.has(F.drillBeacon);
-    chair.position.set(chairSpot[0] + (done.has(F.chair) ? 2.1 : .9), chairSpot[1], chairSpot[2] - (done.has(F.chair) ? 1.35 : .45));
+    chair.position.set(chairSpot[0] + (done.has(F.chair) ? 2.1 : .9),
+      chairSpot[1],
+      chairSpot[2] - (done.has(F.chair) ? 1.35 : .45));
     placeCrew();
   }
   function update(dt: number, player: THREE.Vector3) {
@@ -182,7 +236,9 @@ export function createValleyFieldScene(residence: SettlementPlacement, ground: G
   }
 
   return {
-    root: art.root, markers, colliders: [{ name: 'ValleyFieldworkFixtures', bvh: new MeshBVH(fixed), enabled: true }, ...gates],
+    root: art.root,
+    markers,
+    colliders: [{ name: 'ValleyFieldworkFixtures', bvh: new MeshBVH(fixed), enabled: true }, ...gates],
     patrol, apply, update,
     workerSafe: () => escape >= 1,
     drillReady: () => cartTravel >= 1 && observerTravel >= 1,

@@ -17,7 +17,12 @@ export function createEgyptWaterPlanLandscape(ground: (x: number, z: number, cei
   const stone = '#bd9d6f', pale = '#e1c99a', timber = '#74543b', bronze = '#b29559';
   const floor = (x: number, z: number) => { const [wx, wz] = egyptToWorld(x, z); return ground(wx, wz, 25) ?? 12; };
   const at = (x: number, z: number): Point => [x, floor(x, z) + .16, z];
-  const pieces: { art: SiteArt; geometry?: THREE.BufferGeometry; collider?: Collider; option?: EgyptWaterOption | 'west' | 'east' | 'smallBoat' }[] = [];
+  const pieces: {
+    art: SiteArt;
+    geometry?: THREE.BufferGeometry;
+    collider?: Collider;
+    option?: EgyptWaterOption | 'west' | 'east' | 'smallBoat'
+  }[] = [];
   function finish(art: SiteArt, name: string, option?: typeof pieces[number]['option']) {
     art.relocate(frame);
     let geometry: THREE.BufferGeometry | undefined, collider: Collider | undefined;
@@ -140,7 +145,8 @@ export function createEgyptWaterPlanLandscape(ground: (x: number, z: number, cei
       part.art.root.visible = on; if (part.collider) part.collider.enabled = on;
     }
   }
-  return { root, markers, colliders: pieces.flatMap(p => p.collider ? [p.collider] : []), preview, apply,
+  return {
+    root, markers, colliders: pieces.flatMap(p => p.collider ? [p.collider] : []), preview, apply,
     update(player: THREE.Vector3) { root.visible = Math.hypot(player.x, player.z + 1610) < 400; },
     blocksSurge(source: { x: number; y: number; z: number }, player: THREE.Vector3) {
       if (selected !== 'eastBaffle') return false;

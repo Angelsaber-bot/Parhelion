@@ -1,15 +1,23 @@
 import type { BufferGeometry } from 'three';
 import { EGYPT_TOMB_FRONTS } from './egyptPlan';
 
-function terrace(x: number, y: number, z: number, yaw: number, halfWidth: number, halfDepth: number, shoulder: number) {
-  return { x, y, z, cos: Math.cos(yaw), sin: Math.sin(yaw), halfWidth, halfDepth, shoulder,
-    radius: Math.hypot(halfWidth, halfDepth) + shoulder };
+function terrace(x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  halfWidth: number,
+  halfDepth: number,
+  shoulder: number) {
+  return {
+    x, y, z, cos: Math.cos(yaw), sin: Math.sin(yaw), halfWidth, halfDepth, shoulder,
+    radius: Math.hypot(halfWidth, halfDepth) + shoulder
+  };
 }
 const sites = {
   // The rotated stone base is 62 × 34 m. Its bottom is at 15.08 m.
   britain: [terrace(-215, 15.45, -305, .6, 34, 20, 9)],
   // Recess a small forecourt at the sill. The cliff still encloses the back of each tomb.
-  egypt: EGYPT_TOMB_FRONTS.map(({x, y, z, yaw}) =>
+  egypt: EGYPT_TOMB_FRONTS.map(({ x, y, z, yaw }) =>
     terrace(x + Math.sin(yaw), y + .06, z + Math.cos(yaw), yaw, 5.5, 3.1, 3.4)),
 };
 

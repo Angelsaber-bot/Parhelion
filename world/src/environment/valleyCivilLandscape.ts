@@ -14,8 +14,8 @@ export function createValleyCivilLandscape(ground: Ground) {
   const floor = (x: number, z: number, ceiling = 45) => ground(x, z, ceiling) ?? 5;
   const p = (x: number, z: number, lift = .15): Point => [x, floor(x, z) + lift, z];
   const stairs: Point[] = [[154, floor(154, -108) + .15, -108], [154, 13.5, -148], [147, 13.5, -148],
-    [147, 21.5, -108], [158, 21.5, -108], [158, 29.5, -148], [165, 29.5, -148],
-    [165, 38, -108], [180, 38, -108], [190, 38, -108]];
+  [147, 21.5, -108], [158, 21.5, -108], [158, 29.5, -148], [165, 29.5, -148],
+  [165, 38, -108], [180, 38, -108], [190, 38, -108]];
   landscapeWalkway(art, stairs, { width: 3.4, floor: timber, edge: steel, rails: true, steps: true, supports: floor });
   // A transparent scaffold, with each landing visible from the next flight.
   // No switchback is hidden in a sealed tower or replaced by a teleport.
@@ -33,18 +33,23 @@ export function createValleyCivilLandscape(ground: Ground) {
     for (const side of [-1, 1]) art.box([191 + side * 1.16, y + .3, z], [.2, .5, 2.55], steel);
   }
   const crest: Point[] = [[190, 38, -108], [198, 37, -108], p(204, -96, .5), p(203, -80, .5),
-    p(202, -61, .5), p(204, -40, .5), p(215, -24, .5), p(227, -8, .5), p(235, 10, .5), p(225, 30, .2)];
+  p(202, -61, .5), p(204, -40, .5), p(215, -24, .5), p(227, -8, .5), p(235, 10, .5), p(225, 30, .2)];
   landscapeWalkway(art, crest, { width: 3.4, floor: timber, edge: steel, rails: true, steps: true, supports: floor });
   const intakeY = floor(186, -81) + .2;
   art.box([186, intakeY + 1.05, -81], [1.5, 2.1, 1], steel, true);
   art.ring([186, intakeY + 1.4, -80.4], .55, .065, bronze);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4;
-    art.beam([186, intakeY + 1.4, -80.4], [186 + Math.cos(a) * .51, intakeY + 1.4 + Math.sin(a) * .51, -80.4], .04, bronze);
+    art.beam([186, intakeY + 1.4, -80.4],
+      [186 + Math.cos(a) * .51, intakeY + 1.4 + Math.sin(a) * .51, -80.4],
+      .04,
+      bronze);
   }
   const terrace: Point[] = [p(134, -73), p(146, -80), p(146, -96), stairs[0]];
-  landscapeWalkway(art, terrace, { width: 3.4, floor: stone, edge: steel, rails: true, supports: floor,
-    railOpenings: [{ p: terrace[1], radius: 3.6 }] });
+  landscapeWalkway(art, terrace, {
+    width: 3.4, floor: stone, edge: steel, rails: true, supports: floor,
+    railOpenings: [{ p: terrace[1], radius: 3.6 }]
+  });
   // Lower water channel is visible below the upper channel, with measuring
   // marks and a refuge beside the existing waterfall cave entrance.
   const lowerY = floor(148, -72, 8) + .15;
@@ -71,11 +76,16 @@ export function createValleyCivilLandscape(ground: Ground) {
   }
   for (const end of [rail[0], rail[rail.length - 1]]) {
     art.box([end[0], end[1] + .6, end[2]], [2.2, .22, .24], steel, true);
-    for (const side of [-1, 1]) art.beam([end[0] + side * .8, end[1], end[2] + 1], [end[0] + side * .8, end[1] + .6, end[2]], .16, timber);
+    for (const side of [-1, 1]) art.beam([end[0] + side * .8, end[1], end[2] + 1],
+      [end[0] + side * .8, end[1] + .6, end[2]],
+      .16,
+      timber);
   }
   const yardY = Math.max(floor(-105, -260), floor(-105, -270), floor(-97, -260), floor(-97, -270)) + .2;
   art.box([-101, yardY - .45, -265], [11, .9, 14], stone, true);
-  landscapeWalkway(art, [p(-91, -252), [-96, yardY, -258], [-101, yardY, -258]], { width: 3.2, floor: timber, edge: bronze });
+  landscapeWalkway(art,
+    [p(-91, -252), [-96, yardY, -258], [-101, yardY, -258]],
+    { width: 3.2, floor: timber, edge: bronze });
   landscapeWalkway(art, [[-101, yardY, -272], p(-94, -280)], { width: 3.2, floor: timber, edge: bronze });
   for (const z of [-270.8, -259.2]) for (const x of [-105.7, -96.3]) art.box([x, yardY + 2, z], [.25, 4, .25], timber, true);
   art.box([-105.7, yardY + 1.6, -265], [.22, 3.2, 12], timber, true);
@@ -95,8 +105,13 @@ export function createValleyCivilLandscape(ground: Ground) {
   const geometry = mergeParts(art.solids); art.solids.forEach(g => g.dispose());
   const collider: Collider = { name: 'COL_ValleyCivilLandscape', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('alpha'); art.root.name = 'ValleyFallsAndNorthernFreight';
-  return { root: art.root, collider,
-    update(player: THREE.Vector3) { art.root.visible = Math.abs(player.x) < 520 && Math.abs(player.z) < 520 && player.y < 125; },
+  return {
+    root: art.root, collider,
+    update(player: THREE.Vector3) {
+      art.root.visible = Math.abs(player.x) < 520 &&
+        Math.abs(player.z) < 520 &&
+        player.y < 125;
+    },
     dispose() {
       collider.enabled = false; geometry.dispose(); for (const mesh of art.layers.values()) mesh.geometry.dispose();
       for (const material of Object.values(art.materials)) material.dispose(); art.root.removeFromParent();

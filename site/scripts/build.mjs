@@ -30,7 +30,12 @@ async function thirdPartyNotices() {
   const notices = new Map();
   async function inspectModules(directory) {
     let entries;
-    try { entries = await fs.readdir(directory, { withFileTypes: true }); } catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    try {
+      entries = await fs.readdir(directory, { withFileTypes: true });
+    } catch (error) {
+      if (error.code === 'ENOENT') return;
+      throw error;
+    }
     for (const item of entries) {
       if (!item.isDirectory() || item.name.startsWith('.')) continue;
       const folder = path.join(directory, item.name);
@@ -40,7 +45,8 @@ async function thirdPartyNotices() {
       const id = `${pkg.name}@${pkg.version}`;
       if (!notices.has(id)) {
         const licenseFiles = (await fs.readdir(folder)).filter(name => /^(license|licence|notice|copying|copyright)(\.|$|-)/i.test(name)).sort();
-        let content = `${id}\nLicense declaration: ${typeof pkg.license === 'object' ? JSON.stringify(pkg.license) : pkg.license ?? 'not declared'}\n`;
+        let content = `${id}\nLicense declaration: ${typeof pkg.license === 'object' ? JSON.stringify(pkg.license) : pkg.license ??
+          'not declared'}\n`;
         for (const name of licenseFiles) {
           const file = path.join(folder, name);
           if ((await fs.stat(file)).isFile()) content += `\n--- ${name} ---\n${await fs.readFile(file, 'utf8')}\n`;
@@ -52,7 +58,9 @@ async function thirdPartyNotices() {
   }
   for (const app of ['arena-game', 'world']) await inspectModules(path.join(repo, app, 'node_modules'));
   const original = await fs.readFile(path.join(repo, 'arena/THIRD_PARTY_NOTICES.md'), 'utf8');
-  return 'Parhelion website — third-party notices\n\nThe bundle uses Colyseus, Three.js, Express, ws and their dependencies.\nThis file also includes installed build-tool notices; inclusion does not imply every package is shipped as executable code.\n\n' + original + '\n\n' + [...notices].sort(([a], [b]) => a < b ? -1 : 1).map(([, text]) => '='.repeat(72) + '\n' + text).join('\n');
+  return 'Parhelion website — third-party notices\n\nThe bundle uses Colyseus, Three.js, Express, ws and their dependencies.\nThis file also includes installed build-tool notices; inclusion does not imply every package is shipped as executable code.\n\n' + original + '\n\n' + [...notices].sort(([a],
+    [b]) => a < b ? -1 : 1).map(([,
+      text]) => '='.repeat(72) + '\n' + text).join('\n');
 }
 
 async function main() {
@@ -84,7 +92,8 @@ async function main() {
   }
   const buildId = hash.digest('hex');
   const commit = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout?.trim() || 'unknown';
-  await fs.writeFile(path.join(dist, 'build.json'), JSON.stringify({ schema: 1, commit, buildId, node: '>=22', files: hashes }, null, 2) + '\n');
+  await fs.writeFile(path.join(dist, 'build.json'),
+    JSON.stringify({ schema: 1, commit, buildId, node: '>=22', files: hashes }, null, 2) + '\n');
   console.log(`\nBuilt Parhelion ${buildId.slice(0, 12)} → site/dist`);
 }
 

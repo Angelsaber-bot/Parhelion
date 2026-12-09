@@ -11,7 +11,10 @@ export function createTrackedStoryHud(container: HTMLElement) {
   const root = document.createElement('section'); root.id = 'world-tracked-story';
   root.setAttribute('aria-label', 'Tracked story');
   Object.assign(root.style, { borderBottom: '1px solid #8c9eb255', paddingBottom: '9px', marginBottom: '9px' });
-  const title = document.createElement('h3'), instruction = document.createElement('div'), status = document.createElement('div'), hint = document.createElement('div');
+  const title = document.createElement('h3'),
+    instruction = document.createElement('div'),
+    status = document.createElement('div'),
+    hint = document.createElement('div');
   instruction.className = 'cur'; status.className = hint.className = 'tracked-story-note';
   Object.assign(hint.style, { opacity: '.75', fontSize: '11px', marginTop: '4px' });
   Object.assign(status.style, { color: '#79521f', marginTop: '4px' });

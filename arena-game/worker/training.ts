@@ -1,14 +1,21 @@
 import { DurableObject } from 'cloudflare:workers';
-import { MAX_TRAINING_BODY, newTrainingCheckpoint, parseTrainingBatch, trainArenaBatch, type TrainingBatch, type TrainingCheckpoint } from '../shared/trainingData.ts';
+import {
+  MAX_TRAINING_BODY,
+  newTrainingCheckpoint,
+  parseTrainingBatch,
+  trainArenaBatch,
+  type TrainingBatch,
+  type TrainingCheckpoint
+} from '../shared/training/trainingData.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { ARENA_PUBLIC_ORIGIN } from '../shared/peerInvite.ts';
-import { parseExplorationModel } from '../shared/exploration.ts';
-import { NEURAL_POLICY_VERSION, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { parseExplorationModel } from '../shared/ai/exploration.ts';
+import { NEURAL_POLICY_VERSION, parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import type { Env } from './index.ts';
-import { bundledOpponent, currentRelease as current, directPolicy } from '../shared/learnedOpponent.ts';
+import { bundledOpponent, currentRelease as current, directPolicy } from '../shared/ai/learnedOpponent.ts';
 import playerDemos from '../tools/player-demos.json';
 import { makeSelfPlayBatch } from './trainingSelfPlay.ts';
-import { parseEvaluationReport, type EvaluationReport } from '../shared/evaluationReport.ts';
+import { parseEvaluationReport, type EvaluationReport } from '../shared/training/evaluationReport.ts';
 
 const QUEUE_LIMIT = 96;
 const BATCHES_PER_ALARM = 8;
@@ -22,7 +29,9 @@ const CORPUS_READ_LIMIT = 8;
 const WITHDRAWN_BOOTSTRAP = '5070318ab15e277f6b342b0c5d2769b3c694f03141493f3824cb9ef5c22a45bd';
 // Upgrade only the previously served public actor. Later champions keep their own release.
 const PREVIOUS_PLAYER_RELEASE = '82ffe52b0035b0046f2f9483b1ec9acfd6ccd5d1ebcf4e8718f4a72fe8f8f54c';
-const keepRelease = (digest?: string) => !!digest && digest !== WITHDRAWN_BOOTSTRAP && digest !== PREVIOUS_PLAYER_RELEASE;
+const keepRelease = (digest?: string) => !!digest &&
+  digest !== WITHDRAWN_BOOTSTRAP &&
+  digest !== PREVIOUS_PLAYER_RELEASE;
 const MAX_MODEL_BODY = 12 * 1024 ** 2;
 const MODEL_CHUNK = 240 * 1024;
 const MAX_CHECKPOINT_BODY = 8 * 1024 ** 2;
@@ -42,12 +51,26 @@ interface ReinforcementCommit {
   lastEvaluation: ReinforcementEvaluation | null;
 }
 
-function completedEvaluation({ generation, at, reason, failedGates, published, report }: ReinforcementEvaluation): ReinforcementEvaluation | null {
-  return reason === 'shadow' || reason === 'evaluating' ? null : { generation, at, reason, failedGates, published, ...(report && { report }) };
+function completedEvaluation({
+  generation,
+  at,
+  reason,
+  failedGates,
+  published,
+  report }: ReinforcementEvaluation): ReinforcementEvaluation | null {
+  return reason === 'shadow' ||
+    reason === 'evaluating' ? null : {
+    generation, at, reason, failedGates, published, ...(report &&
+      { report })
+  };
 }
 
-const counter = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-const base64Artifact = (value: unknown, max: number): value is string => typeof value === 'string' && value.length > 0 &&
+const counter = (value: unknown): value is number => typeof value === 'number' &&
+  Number.isSafeInteger(value) &&
+  value >= 0;
+const base64Artifact = (value: unknown,
+  max: number): value is string => typeof value === 'string' &&
+  value.length > 0 &&
   value.length <= max && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
 async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -57,7 +80,15 @@ const PUBLIC_ORIGINS = new Set([ARENA_PUBLIC_ORIGIN, 'https://parhelion-game.pag
 const PUBLIC_TRAINER = 'parhelion-arena.lejiazhang-us.workers.dev';
 const RUN_STATES = ['training', 'evaluating', 'ready', 'error'] as const;
 type RunState = typeof RUN_STATES[number];
-interface TrainingRun { revision: number; state: RunState; at: number; completedRevision: number; trainWindows?: number; holdoutWindows?: number; published?: boolean }
+interface TrainingRun {
+  revision: number;
+  state: RunState;
+  at: number;
+  completedRevision: number;
+  trainWindows?: number;
+  holdoutWindows?: number;
+  published?: boolean
+}
 
 const loopback = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 function localOrigin(origin: string | null): boolean {
@@ -76,7 +107,11 @@ export class ArenaTraining extends DurableObject<Env> {
   /** /training/status is polled by every open lobby panel and every training job. Serve repeats from memory
    * for 30 s so the store's daily row quota is not spent re-reading the same tables; writes that change what
    * status reports clear it. */
-  private statusCache: { key: string; at: number; value: Awaited<ReturnType<ArenaTraining['computeStatus']>> } | null = null;
+  private statusCache: {
+    key: string;
+    at: number;
+    value: Awaited<ReturnType<ArenaTraining['computeStatus']>>
+  } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -119,7 +154,8 @@ export class ArenaTraining extends DurableObject<Env> {
   }
 
   private async schedulePendingBatches() {
-    if (this.pending() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 3000);
+    if (this.pending() &&
+      await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 3000);
   }
 
   private pruneCorpus(now: number) {
@@ -128,7 +164,8 @@ export class ArenaTraining extends DurableObject<Env> {
     this.statusCache = null;
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM corpus WHERE at < ?', now - CORPUS_RETENTION);
-    sql.exec('DELETE FROM corpus WHERE id IN (SELECT id FROM corpus ORDER BY id DESC LIMIT -1 OFFSET ?)', CORPUS_LIMIT);
+    sql.exec('DELETE FROM corpus WHERE id IN (SELECT id FROM corpus ORDER BY id DESC LIMIT -1 OFFSET ?)',
+      CORPUS_LIMIT);
   }
 
   async corpusRows(after = 0, through = Number.MAX_SAFE_INTEGER) {
@@ -188,12 +225,15 @@ export class ArenaTraining extends DurableObject<Env> {
     await this.schedulePendingBatches();
     const interval = Math.floor(scheduledTime / SELF_PLAY_INTERVAL);
     const sql = this.ctx.storage.sql;
-    const last = sql.exec<{ interval: number }>('SELECT interval FROM checkpoint WHERE id=2').toArray()[0]?.interval ?? -1;
+    const last = sql.exec<{ interval: number }>('SELECT interval FROM checkpoint WHERE id=2').toArray()[0]?.interval ??
+      -1;
     if (last >= interval) return;
     this.pruneCorpus(Date.now());
     const model = this.checkpoint(2), batch = makeSelfPlayBatch(interval, await this.botNeuralModel());
     if (batch.rows.length) trainArenaBatch(model, batch);
-    sql.exec('INSERT OR REPLACE INTO checkpoint (id, model, interval) VALUES (2, ?, ?)', JSON.stringify(model), interval);
+    sql.exec('INSERT OR REPLACE INTO checkpoint (id, model, interval) VALUES (2, ?, ?)',
+      JSON.stringify(model),
+      interval);
   }
 
   async status(rulesVersion = RULES_VERSION, collecting = false) {
@@ -208,19 +248,37 @@ export class ArenaTraining extends DurableObject<Env> {
     const { trained, heldOut, recentLoss, recentHoldoutLoss, exploration } = this.checkpoint();
     if (rulesVersion === RULES_VERSION) await this.botNeuralModel();
     const neural = this.release();
-    const dataset = this.corpusSummary ??= this.ctx.storage.sql.exec<{ batches: number; matches: number; revision: number }>(
+    const dataset = this.corpusSummary ??= this.ctx.storage.sql.exec<{
+      batches: number;
+      matches: number;
+      revision: number
+    }>(
       'SELECT COUNT(*) AS batches, COUNT(DISTINCT substr(batch,1,32)) AS matches, COALESCE(MAX(id),0) AS revision FROM corpus',
     ).one();
     const playableRuntime = await this.ctx.storage.get('playableRuntime') ?? null;
-    return { rulesVersion, neuralPolicyVersion: NEURAL_POLICY_VERSION, playableRuntime, backgroundTrainingPaused: this.backgroundTrainingPaused, queuedBatches: this.pending(), trainedTicks: trained, holdoutTicks: heldOut, recentLoss, recentHoldoutLoss,
-      selfPlayTicks: this.checkpoint(2).trained, shadow: !neural, neural, pendingNeuralBatches: dataset.batches, dataset,
+    return {
+      rulesVersion,
+      neuralPolicyVersion: NEURAL_POLICY_VERSION,
+      playableRuntime,
+      backgroundTrainingPaused: this.backgroundTrainingPaused,
+      queuedBatches: this.pending(),
+      trainedTicks: trained,
+      holdoutTicks: heldOut,
+      recentLoss,
+      recentHoldoutLoss,
+      selfPlayTicks: this.checkpoint(2).trained,
+      shadow: !neural,
+      neural,
+      pendingNeuralBatches: dataset.batches,
+      dataset,
       transformer: this.trainingRun(), reinforcement: this.reinforcementCommit()?.metadata ?? null,
       reinforcementJob: this.reinforcementJob(), neuralCollection: collecting,
       neuralExportConfigured: !!this.env.ARENA_NEURAL_CORPUS_TOKEN, exploration: {
         trainedWindows: exploration?.trained ?? 0, holdoutWindows: exploration?.heldOut ?? 0,
         yawError: exploration?.heldOut ? exploration.yawError / exploration.heldOut : null,
         stillYawError: exploration?.heldOut ? exploration.stillYawError / exploration.heldOut : null,
-      } };
+      }
+    };
   }
 
   private trainingRun(): TrainingRun | null {
@@ -233,8 +291,11 @@ export class ArenaTraining extends DurableObject<Env> {
     const { revision, state, trainWindows, holdoutWindows, published } = input as Partial<TrainingRun>;
     const numeric = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
     if (!numeric(revision) || !revision || !state || !RUN_STATES.includes(state) ||
-        (trainWindows !== undefined && !numeric(trainWindows)) || (holdoutWindows !== undefined && !numeric(holdoutWindows)) ||
-        (published !== undefined && typeof published !== 'boolean')) return false;
+      (trainWindows !== undefined &&
+        !numeric(trainWindows)) ||
+      (holdoutWindows !== undefined &&
+        !numeric(holdoutWindows)) ||
+      (published !== undefined && typeof published !== 'boolean')) return false;
     const previous = this.trainingRun();
     if (previous && revision < previous.revision) return false;
     const completedRevision = state === 'ready' ? revision : previous?.completedRevision ?? 0;
@@ -250,11 +311,18 @@ export class ArenaTraining extends DurableObject<Env> {
 
   async botExplorationModel() {
     const state = this.checkpoint().exploration;
-    return state && state.heldOut >= 240 && state.yawError < state.stillYawError ? parseExplorationModel(state) ?? null : null;
+    return state &&
+      state.heldOut >= 240 &&
+      state.yawError < state.stillYawError ? parseExplorationModel(state) ??
+    null : null;
   }
 
   private release() {
-    return this.ctx.storage.sql.exec<{ digest: string; at: number }>('SELECT digest, at FROM neural_release WHERE id=1').toArray()[0] ?? null;
+    return this.ctx.storage.sql.exec<{
+      digest: string;
+      at: number
+    }>('SELECT digest, at FROM neural_release WHERE id=1').toArray()[0] ??
+      null;
   }
 
   private reinforcementCommit() {
@@ -279,8 +347,10 @@ export class ArenaTraining extends DurableObject<Env> {
     try { job = JSON.parse(text); } catch { return new Response(null, { status: 400 }); }
     if (job?.rulesVersion !== RULES_VERSION || !counter(job.parent) || !RL_JOB_STATES.includes(job.state))
       return new Response(null, { status: 400 });
-    if ((this.reinforcementCommit()?.metadata.generation ?? 0) !== job.parent) return new Response(null, { status: 409 });
-    this.ctx.storage.sql.exec('INSERT OR REPLACE INTO rl_job VALUES (1,?)', JSON.stringify({ parent: job.parent, state: job.state, at: Date.now() }));
+    if ((this.reinforcementCommit()?.metadata.generation ??
+      0) !== job.parent) return new Response(null, { status: 409 });
+    this.ctx.storage.sql.exec('INSERT OR REPLACE INTO rl_job VALUES (1,?)',
+      JSON.stringify({ parent: job.parent, state: job.state, at: Date.now() }));
     this.statusCache = null;
     return new Response(null, { status: 204 });
   }
@@ -292,7 +362,10 @@ export class ArenaTraining extends DurableObject<Env> {
       if (!saved) return new Response(null, { status: 404 });
       const artifact = (kind: string) => sql.exec<{ body: string }>('SELECT body FROM rl_artifacts WHERE kind=? ORDER BY part', kind)
         .toArray().map(row => row.body).join('');
-      return Response.json({ ...saved.metadata, checkpoint: artifact('checkpoint'), history: artifact('history') || undefined },
+      return Response.json({
+        ...saved.metadata, checkpoint: artifact('checkpoint'), history: artifact('history') ||
+          undefined
+      },
         { headers: { 'cache-control': 'no-store' } });
     }
     const text = await readText(req, MAX_RL_BODY);
@@ -305,20 +378,37 @@ export class ArenaTraining extends DurableObject<Env> {
     const reason = input.reason ?? (promote === undefined ? 'shadow' : 'passed');
     const failedGates = input.failedGates ?? [];
     const report = parseEvaluationReport(input.evaluationReport);
-    if (input.evaluationReport !== undefined && (!report || reason === 'shadow' || reason === 'evaluating')) return new Response(null, { status: 400 });
+    if (input.evaluationReport !== undefined &&
+      (!report ||
+        reason === 'shadow' ||
+        reason === 'evaluating')) return new Response(null, { status: 400 });
     if (rulesVersion !== RULES_VERSION || !counter(parent) || !counter(generation) || generation !== parent + 1 ||
-        !counter(humanRevision) || !counter(episodes) || !episodes || !counter(environmentSteps) || environmentSteps < episodes ||
-        !counter(optimizerSteps) || !optimizerSteps || typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
-        !base64Artifact(checkpoint, 12 * 1024 ** 2) || (history !== undefined && !base64Artifact(history, 8 * 1024 ** 2)) ||
-        !RL_REASONS.includes(reason) || !Array.isArray(failedGates) || failedGates.length > 24 ||
-        !failedGates.every((s: unknown) => typeof s === 'string' && /^[a-zA-Z0-9_.-]{1,64}$/.test(s)) ||
-        (promote !== undefined && (typeof promote !== 'string' || promote.length > MAX_MODEL_BODY || reason !== 'passed' ||
-          failedGates.length || !(expectedReleaseDigest === null || (typeof expectedReleaseDigest === 'string' && /^[a-f0-9]{64}$/.test(expectedReleaseDigest))))))
+      !counter(humanRevision) ||
+      !counter(episodes) ||
+      !episodes ||
+      !counter(environmentSteps) ||
+      environmentSteps < episodes ||
+      !counter(optimizerSteps) || !optimizerSteps || typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest) ||
+      !base64Artifact(checkpoint, 12 * 1024 ** 2) ||
+      (history !== undefined &&
+        !base64Artifact(history, 8 * 1024 ** 2)) ||
+      !RL_REASONS.includes(reason) || !Array.isArray(failedGates) || failedGates.length > 24 ||
+      !failedGates.every((s: unknown) => typeof s === 'string' && /^[a-zA-Z0-9_.-]{1,64}$/.test(s)) ||
+      (promote !== undefined &&
+        (typeof promote !== 'string' ||
+          promote.length > MAX_MODEL_BODY ||
+          reason !== 'passed' ||
+          failedGates.length ||
+          !(expectedReleaseDigest === null ||
+            (typeof expectedReleaseDigest === 'string' &&
+              /^[a-f0-9]{64}$/.test(expectedReleaseDigest))))))
       return new Response(null, { status: 400 });
     let model: NeuralPolicyModel | undefined;
     if (promote !== undefined) {
       try { model = parseNeuralPolicy(JSON.parse(promote)); } catch { /* rejected below */ }
-      if (!directPolicy(model) || digest === WITHDRAWN_BOOTSTRAP || await sha256(promote) !== digest) return new Response(null, { status: 400 });
+      if (!directPolicy(model) ||
+        digest === WITHDRAWN_BOOTSTRAP ||
+        await sha256(promote) !== digest) return new Response(null, { status: 400 });
       // An older policy version may still train in the cloud, but it can no longer replace the release.
       if (!current(model)) return new Response(null, { status: 409 });
     }
@@ -327,14 +417,30 @@ export class ArenaTraining extends DurableObject<Env> {
     const saved = this.reinforcementCommit();
     if (saved?.requestHash === requestHash) return Response.json(saved.metadata);
     const previous = saved?.metadata;
-    if (parent !== (previous?.generation ?? 0) || (previous && (digest === previous.digest || humanRevision < previous.humanRevision)) ||
-        (model && (this.release()?.digest ?? null) !== expectedReleaseDigest)) return new Response(null, { status: 409 });
+    if (parent !== (previous?.generation ??
+      0) ||
+      (previous &&
+        (digest === previous.digest ||
+          humanRevision < previous.humanRevision)) ||
+      (model &&
+        (this.release()?.digest ??
+          null) !== expectedReleaseDigest)) return new Response(null, { status: 409 });
     const at = Date.now();
-    const metadata: ReinforcementCommit = { rulesVersion, parent, generation, humanRevision, episodes, environmentSteps, optimizerSteps,
+    const metadata: ReinforcementCommit = {
+      rulesVersion,
+      parent,
+      generation,
+      humanRevision,
+      episodes,
+      environmentSteps,
+      optimizerSteps,
       digest, reason, failedGates, published: !!model, at, totalEpisodes: (previous?.totalEpisodes ?? 0) + episodes,
       totalEnvironmentSteps: (previous?.totalEnvironmentSteps ?? 0) + environmentSteps,
       totalOptimizerSteps: (previous?.totalOptimizerSteps ?? 0) + optimizerSteps,
-      lastEvaluation: completedEvaluation({ generation, at, reason, failedGates, published: !!model, report }) ?? previous?.lastEvaluation ?? null };
+      lastEvaluation: completedEvaluation({ generation, at, reason, failedGates, published: !!model, report }) ??
+        previous?.lastEvaluation ??
+        null
+    };
     if (![metadata.totalEpisodes, metadata.totalEnvironmentSteps, metadata.totalOptimizerSteps].every(counter)) return new Response(null, { status: 400 });
     this.ctx.storage.transactionSync(() => {
       sql.exec('DELETE FROM rl_artifacts');
@@ -355,7 +461,9 @@ export class ArenaTraining extends DurableObject<Env> {
     this.statusCache = null;
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM neural_model');
-    for (let start = 0; start < weights.length; start += MODEL_CHUNK) sql.exec('INSERT INTO neural_model VALUES (?, ?)', start, weights.slice(start, start + MODEL_CHUNK));
+    for (let start = 0;
+      start < weights.length;
+      start += MODEL_CHUNK) sql.exec('INSERT INTO neural_model VALUES (?, ?)', start, weights.slice(start, start + MODEL_CHUNK));
     sql.exec('INSERT OR REPLACE INTO neural_release VALUES (1, ?, ?)', digest, at);
   }
 
@@ -395,12 +503,18 @@ export class ArenaTraining extends DurableObject<Env> {
     const version = Number(new URL(req.url).searchParams.get('revision'));
     const body = await readText(req, MAX_CHECKPOINT_BODY);
     if (!Number.isSafeInteger(version) || version <= 0 || typeof body !== 'string' || !body.length ||
-        body.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body)) return new Response(null, { status: 400 });
+      body.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body)) return new Response(null, { status: 400 });
     const current = sql.exec<{ revision: number }>('SELECT revision FROM optimizer_revision WHERE id=1').toArray()[0];
-    if ((current?.revision ?? 0) > version || this.trainingRun()?.revision !== version) return new Response(null, { status: 409 });
+    if ((current?.revision ??
+      0) > version ||
+      this.trainingRun()?.revision !== version) return new Response(null, { status: 409 });
     this.ctx.storage.transactionSync(() => {
       sql.exec('DELETE FROM optimizer_checkpoint');
-      for (let start = 0; start < body.length; start += MODEL_CHUNK) sql.exec('INSERT INTO optimizer_checkpoint VALUES (?, ?)', start, body.slice(start, start + MODEL_CHUNK));
+      for (let start = 0;
+        start < body.length;
+        start += MODEL_CHUNK) sql.exec('INSERT INTO optimizer_checkpoint VALUES (?, ?)',
+          start,
+          body.slice(start, start + MODEL_CHUNK));
       sql.exec('INSERT OR REPLACE INTO optimizer_revision VALUES (1, ?)', version);
     });
     return new Response(null, { status: 204 });
@@ -414,7 +528,9 @@ export class ArenaTraining extends DurableObject<Env> {
       try {
         const { rulesVersion, neuralPolicyVersion, commit } = JSON.parse(body);
         if (rulesVersion !== RULES_VERSION || !Number.isInteger(neuralPolicyVersion) || neuralPolicyVersion < 1 ||
-            neuralPolicyVersion > NEURAL_POLICY_VERSION || typeof commit !== 'string' || !/^[a-f0-9]{40}$/.test(commit))
+          neuralPolicyVersion > NEURAL_POLICY_VERSION ||
+          typeof commit !== 'string' ||
+          !/^[a-f0-9]{40}$/.test(commit))
           return new Response(null, { status: 400 });
         await this.ctx.storage.put('playableRuntime', { rulesVersion, neuralPolicyVersion, commit });
         this.statusCache = null;
@@ -465,7 +581,8 @@ function allowedOrigin(origin: string): boolean {
   if (PUBLIC_ORIGINS.has(origin)) return true;
   try {
     const url = new URL(origin);
-    return /^https?:$/.test(url.protocol) && /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(url.hostname);
+    return /^https?:$/.test(url.protocol) &&
+      /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(url.hostname);
   } catch { return false; }
 }
 
@@ -474,30 +591,40 @@ async function readText(req: Request, limit: number): Promise<string | false | n
   if (!req.body) return null;
   const reader = req.body.getReader(), decoder = new TextDecoder();
   let n = 0, body = '';
-  for (;;) {
+  for (; ;) {
     const { value, done } = await reader.read();
     if (done) break;
     n += value.length;
-    if (n > limit) { void reader.cancel().catch(() => {}); return false; }
+    if (n > limit) { void reader.cancel().catch(() => { }); return false; }
     body += decoder.decode(value, { stream: true });
   }
   return body + decoder.decode();
 }
 
-export async function trainingRequest(req: Request, storage: DurableObjectNamespace<ArenaTraining>, corpusToken?: string): Promise<Response> {
+export async function trainingRequest(req: Request,
+  storage: DurableObjectNamespace<ArenaTraining>,
+  corpusToken?: string): Promise<Response> {
   const url = new URL(req.url);
   const origin = req.headers.get('origin');
   const local = loopback(url.hostname);
   const publicService = url.hostname === PUBLIC_TRAINER && url.protocol === 'https:';
-  const administrator = !origin && (local || publicService) && !!corpusToken && req.headers.get('authorization') === `Bearer ${corpusToken}`;
+  const administrator = !origin &&
+    (local ||
+      publicService) &&
+    !!corpusToken &&
+    req.headers.get('authorization') === `Bearer ${corpusToken}`;
   if (url.pathname === '/training/corpus') {
     if (!administrator) return new Response(null, { status: 404 });
     const object = trainingStore(storage);
     if (req.method === 'GET') {
       const after = Number(url.searchParams.get('after') ?? 0);
       const through = Number(url.searchParams.get('through') ?? Number.MAX_SAFE_INTEGER);
-      if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(through) || through < after) return new Response(null, { status: 400 });
-      return Response.json({ records: await object.corpusRows(after, through) }, { headers: { 'cache-control': 'no-store' } });
+      if (!Number.isSafeInteger(after) ||
+        after < 0 ||
+        !Number.isSafeInteger(through) ||
+        through < after) return new Response(null, { status: 400 });
+      return Response.json({ records: await object.corpusRows(after, through) },
+        { headers: { 'cache-control': 'no-store' } });
     }
     const through = Number(url.searchParams.get('through'));
     if (req.method !== 'DELETE') return new Response(null, { status: 405 });
@@ -509,7 +636,8 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
     if (!administrator || req.method !== 'PUT') return new Response(null, { status: 404 });
     const body = await readText(req, 4096);
     try {
-      if (typeof body === 'string' && await trainingStore(storage).reportTrainingRun(JSON.parse(body))) return new Response(null, { status: 204 });
+      if (typeof body === 'string' &&
+        await trainingStore(storage).reportTrainingRun(JSON.parse(body))) return new Response(null, { status: 204 });
     } catch { /* invalid JSON */ }
     return new Response(null, { status: 400 });
   }
@@ -517,14 +645,28 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
     if (!administrator || req.method !== 'PUT') return new Response(null, { status: 404 });
     return trainingStore(storage).fetch(req);
   }
-  if (url.pathname === '/training/checkpoint' || url.pathname === '/training/selfplay' || url.pathname === '/training/selfplay/job') {
+  if (url.pathname === '/training/checkpoint' ||
+    url.pathname === '/training/selfplay' ||
+    url.pathname === '/training/selfplay/job') {
     if (!administrator || !['GET', 'PUT'].includes(req.method)) return new Response(null, { status: 404 });
     if (url.pathname.endsWith('/job') && req.method !== 'PUT') return new Response(null, { status: 405 });
     return trainingStore(storage).fetch(req);
   }
-  const headers: HeadersInit = origin && allowedOrigin(origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {};
-  if ((origin && !allowedOrigin(origin)) || (req.method === 'POST' && !origin)) return new Response(null, { status: 403 });
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' } });
+  const headers: HeadersInit = origin &&
+    allowedOrigin(origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {};
+  if ((origin &&
+    !allowedOrigin(origin)) ||
+    (req.method === 'POST' &&
+      !origin)) return new Response(null, { status: 403 });
+  if (req.method === 'OPTIONS') return new Response(null,
+    {
+      status: 204,
+      headers: {
+        ...headers,
+        'access-control-allow-methods': 'GET, POST',
+        'access-control-allow-headers': 'content-type'
+      }
+    });
   const object = trainingStore(storage);
   const pathname = url.pathname;
   if (pathname === '/training/neural') {
@@ -545,11 +687,16 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
   }
   if (pathname === '/training/status' && req.method === 'GET') {
     const version = url.searchParams.has('rules') ? Number(url.searchParams.get('rules')) : RULES_VERSION;
-    if (!Number.isInteger(version) || version < 41 || version > RULES_VERSION) return new Response(null, { status: 404, headers });
+    if (!Number.isInteger(version) ||
+      version < 41 ||
+      version > RULES_VERSION) return new Response(null, { status: 404, headers });
     const selected = version === RULES_VERSION ? object : trainingStore(storage, version);
     const statusHeaders = { ...headers, 'cache-control': 'no-store' };
     try {
-      const status = await selected.status(version, version === RULES_VERSION && (publicService || (local && !!corpusToken)));
+      const status = await selected.status(version, version === RULES_VERSION &&
+        (publicService ||
+          (local &&
+            !!corpusToken)));
       return Response.json(status, { headers: statusHeaders });
     } catch (error) {
       // Never expose raw storage errors or report an empty checkpoint as healthy.
@@ -560,13 +707,20 @@ export async function trainingRequest(req: Request, storage: DurableObjectNamesp
         { status: 503, headers: statusHeaders });
     }
   }
-  if (pathname === '/training/exploration' && req.method === 'GET') return Response.json(await (url.searchParams.has('active') ? object.botExplorationModel() : object.explorationModel()), { headers: { ...headers, 'cache-control': 'no-store' } });
+  if (pathname === '/training/exploration' &&
+    req.method === 'GET') return Response.json(await (url.searchParams.has('active') ? object.botExplorationModel() : object.explorationModel()),
+      { headers: { ...headers, 'cache-control': 'no-store' } });
   if (pathname !== '/training' || req.method !== 'POST') return new Response(null, { status: 405, headers });
   const body = await readText(req, MAX_TRAINING_BODY);
   if (body === false) return new Response(null, { status: 413, headers });
   let result: TrainingBatch | null = null;
   try { if (body) result = parseTrainingBatch(JSON.parse(body)); } catch { /* invalid JSON */ }
   if (!result) return new Response(null, { status: 400, headers });
-  const retain = (publicService && origin !== null && PUBLIC_ORIGINS.has(origin)) || (!!corpusToken && local && localOrigin(origin));
+  const retain = (publicService &&
+    origin !== null &&
+    PUBLIC_ORIGINS.has(origin)) ||
+    (!!corpusToken &&
+      local &&
+      localOrigin(origin));
   return new Response(null, { status: await object.enqueue(result, retain) ? 202 : 429, headers });
 }

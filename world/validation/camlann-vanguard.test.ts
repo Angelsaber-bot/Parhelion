@@ -14,7 +14,11 @@ test('the road to Camlann: three story fights in order, from the hearth towards 
   road.slice(1).forEach((c, i) => assert.ok(c.anchor[1] > road[i].anchor[1]));
   assert.ok(Math.hypot(road[2].anchor[0] + 926, road[2].anchor[1] - 212) < 120, 'the last stand is the approach to the Sun Core');
   for (const c of road) {
-    assert.ok(c.lines && c.lines.start[0].startsWith('Saber') && c.lines.end[1].startsWith('Saber'), c.id);
+    assert.ok(c.lines, c.id);
+    for (const line of [c.lines.start, c.lines.end]) {
+      assert.ok(line[0].startsWith('阿尔托莉雅：'), c.id);
+      assert.ok(line[1].startsWith('Saber:'), c.id);
+    }
     for (const a of c.waves.flat()) assert.ok(Math.hypot(...a.offset) <= 7.6, `${c.id} socket stays on the cleared footing`);
   }
   const last = road[2].waves.at(-1)!;

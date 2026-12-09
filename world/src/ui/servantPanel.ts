@@ -1,4 +1,4 @@
-import { bilingual, onLanguageChange, getLanguage } from '../../../shared-client/i18n';
+import { bilingual, onLanguageChange, getLanguage } from '../../../shared-client/i18n/i18n';
 import { COMPANIONS, type FirstContract, type CompanionId } from '../companions/contracts';
 import { ContractServant, outfitLabel } from '../companions/servant';
 import type { ModelCompanion } from '../companions/modelCompanion';

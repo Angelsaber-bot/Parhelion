@@ -8,7 +8,14 @@ export const SETTLEMENT_SITES = {
   blacksail: { c: [-202, -124], footprint: [26, 36], entry: 13 },
   winter: { c: [8, 116], footprint: [0, 0], entry: 0 },
   kyoto: { c: [-172, 92], footprint: [0, 0], entry: 0 },
-} as const satisfies Record<string, { c: readonly [number, number]; footprint: readonly [number, number]; entry: number }>;
+} as const satisfies Record<string,
+  {
+    c: readonly [number,
+      number];
+    footprint: readonly [number,
+      number];
+    entry: number
+  }>;
 
 /** True inside a hub's footprint, its 10 m entry ramp, or `pad` metres around them. */
 export function insideSettlementSite(region: keyof typeof SETTLEMENT_SITES, x: number, z: number, pad = 1.5) {

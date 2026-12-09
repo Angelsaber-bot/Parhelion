@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { Match, type ImmediateDamage, type NetEvent } from '../shared/match.ts';
 import { BTN } from '../shared/sim.ts';
 import { RULES_VERSION, type JoinOptions, type RoomFeedback } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';
-import { sfx } from '../src/rendering/audio.ts';
+import { sfx } from '../src/audio/audio.ts';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 

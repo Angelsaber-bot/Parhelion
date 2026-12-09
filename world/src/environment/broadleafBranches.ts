@@ -9,7 +9,7 @@ type Knot = [x: number, y: number, z: number, radius: number];
 // tree. Use the referenced faces, so removing a trunk also removes its forks.
 function trunkAxes(geometry: THREE.BufferGeometry) {
   const p = geometry.getAttribute('position'), n = geometry.getAttribute('normal'), index = geometry.index!;
-  const axes = new Map<string, {x: number; z: number; bottom: number; top: number; radius: number}>();
+  const axes = new Map<string, { x: number; z: number; bottom: number; top: number; radius: number }>();
   const dist2 = (a: number, b: number) => (p.getX(a) - p.getX(b)) ** 2 + (p.getZ(a) - p.getZ(b)) ** 2;
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i);
@@ -23,7 +23,7 @@ function trunkAxes(geometry: THREE.BufferGeometry) {
     if (prior) {
       prior.bottom = Math.min(prior.bottom, y);
       prior.top = Math.max(prior.top, y);
-    } else axes.set(key, {x, z, bottom: y, top: y, radius: Math.sqrt(Math.max(ab, bc, ca))});
+    } else axes.set(key, { x, z, bottom: y, top: y, radius: Math.sqrt(Math.max(ab, bc, ca)) });
   }
   return axes.values();
 }
@@ -35,7 +35,10 @@ export function addBroadleafBranches(region: 'home' | 'orleans', source: THREE.B
   if (!source.index || !position || !color || !source.getAttribute('normal')) return null;
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   const bark = [color.getX(0), color.getY(0), color.getZ(0)];
-  const tangent = new THREE.Vector3(), across = new THREE.Vector3(), forward = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const tangent = new THREE.Vector3(),
+    across = new THREE.Vector3(),
+    forward = new THREE.Vector3(),
+    up = new THREE.Vector3(0, 1, 0);
 
   function tube(knots: Knot[], sides: number, phase: number, flared = false) {
     const start = positions.length / 3;
@@ -51,9 +54,13 @@ export function addBroadleafBranches(region: 'home' | 'orleans', source: THREE.B
         const angle = i * 2 * Math.PI / sides + phase;
         const r = radius * (flared && k === 0 && i % 2 === 0 ? 1.37 : 1);
         const u = r * Math.cos(angle), v = r * Math.sin(angle);
-        positions.push(x + across.x * u + forward.x * v, y + across.y * u + forward.y * v, z + across.z * u + forward.z * v);
+        positions.push(x + across.x * u + forward.x * v,
+          y + across.y * u + forward.y * v,
+          z + across.z * u + forward.z * v);
         const tone = .86 + .14 * Math.cos(angle - .7);
-        colors.push(Math.round(bark[0] * tone * 255), Math.round(bark[1] * tone * 255), Math.round(bark[2] * tone * 255));
+        colors.push(Math.round(bark[0] * tone * 255),
+          Math.round(bark[1] * tone * 255),
+          Math.round(bark[2] * tone * 255));
         if (k > 0) {
           const first = start + (k - 1) * sides + i, second = start + (k - 1) * sides + (i + 1) % sides;
           indices.push(first, first + sides, second, second, first + sides, second + sides);
@@ -61,24 +68,30 @@ export function addBroadleafBranches(region: 'home' | 'orleans', source: THREE.B
       }
     }
   }
-  for (const {x, z, bottom, top, radius} of trunkAxes(source)) {
+  for (const { x, z, bottom, top, radius } of trunkAxes(source)) {
     const height = top - bottom;
     if (height < 5 || height > 12.1 || radius < .29 || radius > .55) continue;
     const seed = .5 + .5 * Math.sin(x * .47 + z * .83);
     tube([[x, bottom, z, radius * 1.42], [x, bottom + radius * .85, z, radius * 1.14],
-      [x, bottom + radius * 3.2, z, radius * .92]], 8, seed, true);
+    [x, bottom + radius * 3.2, z, radius * .92]], 8, seed, true);
     // The home map has a west crown, a south-east crown and the leader.
     // The riverside trees have two side crowns and a third above their fork.
     const span = region === 'home' ? 2 : 2.65;
     const limbs: Vec[] = region === 'home' ? [[-1, .86, .03], [.54, .99, .93]] : [[-1, .88, -.10], [1, .95, .05]];
     for (const [i, [dx, tip, dz]] of limbs.entries()) {
       const start: Knot = [x, bottom + Math.max(2.22, height * (.29 + i * .08 + seed * .036)), z, radius * .66];
-      const bend: Knot = [x + dx * span * .54, bottom + height * (.61 + i * .047), z + dz * span * .54 + (seed - .5) * .29, radius * .44];
+      const bend: Knot = [x + dx * span * .54,
+      bottom + height * (.61 + i * .047),
+      z + dz * span * .54 + (seed - .5) * .29,
+      radius * .44];
       const end: Knot = [x + dx * span, bottom + height * tip, z + dz * span, radius * .16];
       tube([start, bend, end], 6, seed);
-      const twig: Knot = [bend[0] + dx * span * .16 - dz * .56, bottom + height * .79, bend[2] + dz * span * .16 + dx * .56, radius * .22];
+      const twig: Knot = [bend[0] + dx * span * .16 - dz * .56,
+      bottom + height * .79,
+      bend[2] + dz * span * .16 + dx * .56,
+      radius * .22];
       tube([[bend[0], bend[1], bend[2], radius * .32], twig,
-        [twig[0] - dz * .45, bottom + height * .99, twig[2] + dx * .45, radius * .09]], 5, seed);
+      [twig[0] - dz * .45, bottom + height * .99, twig[2] + dx * .45, radius * .09]], 5, seed);
     }
   }
   if (!indices.length) return null;

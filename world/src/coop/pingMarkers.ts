@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 
 /** How long a co-op ping stays on screen, in seconds. */
 export const PING_SECONDS = 8;
@@ -23,12 +23,17 @@ export class PingMarkers {
   add(own: boolean, p: THREE.Vector3Like, enemyId?: string) {
     const old = this.pings.findIndex(ping => ping.own === own);
     if (old >= 0) { this.pings[old].el.remove(); this.pings.splice(old, 1); }
-    const el = document.createElement('div'); el.className = `hud coop-ping ${own ? 'own' : 'partner'}${enemyId ? ' enemy' : ''}`;
+    const el = document.createElement('div');
+    el.className = `hud coop-ping ${own ? 'own' : 'partner'}${enemyId ? ' enemy' : ''}`;
     document.body.append(el);
     const ping: Ping = { own, p: new THREE.Vector3(p.x, p.y, p.z), enemyId, age: 0, el };
     this.pings.push(ping); return ping;
   }
-  update(dt: number, camera: THREE.Camera, from: THREE.Vector3, enemyAt: (id: string) => THREE.Vector3Like | null, partnerName: string) {
+  update(dt: number,
+    camera: THREE.Camera,
+    from: THREE.Vector3,
+    enemyAt: (id: string) => THREE.Vector3Like | null,
+    partnerName: string) {
     for (let i = this.pings.length - 1; i >= 0; i--) {
       const ping = this.pings[i]; ping.age += dt;
       const follow = ping.enemyId ? enemyAt(ping.enemyId) : null;

@@ -61,12 +61,15 @@ export function createEgyptReedMarket(ground: Ground) {
     }
     art.beam([x - w / 2, peak, z], [x + w / 2, peak, z], .12, wood);
     for (const sz of [-1, 1])
-      art.beam([x - w / 2, eave + .07, z + sz * (d / 2 - .3)], [x + w / 2, eave + .07, z + sz * (d / 2 - .3)], .13, wood);
+      art.beam([x - w / 2, eave + .07, z + sz * (d / 2 - .3)],
+        [x + w / 2, eave + .07, z + sz * (d / 2 - .3)],
+        .13,
+        wood);
 
     // Sewn linen spans the ridge pole. Each strip has a shallow belly between
     // the ridge and the eave, then hangs free beyond the last timber.
     const profile = [[-halfSpan, eave - .22], [-halfSpan, eave + .085], [-halfSpan / 2, (peak + eave) / 2 + .093],
-      [0, peak + .086], [halfSpan / 2, (peak + eave) / 2 + .093], [halfSpan, eave + .085], [halfSpan, eave - .22]];
+    [0, peak + .086], [halfSpan / 2, (peak + eave) / 2 + .093], [halfSpan, eave + .085], [halfSpan, eave - .22]];
     function clothPoint(px: number, height: number, dz: number) {
       const belly = Math.abs(dz) === halfSpan / 2 ? .065 * Math.max(0, 1 - ((px - x) / (w / 2 - .25)) ** 2) : 0;
       return [px, height - belly, z + dz];
@@ -111,13 +114,20 @@ export function createEgyptReedMarket(ground: Ground) {
   }
   art.beam([pivotX - .72, marketY + 1.82, scaleZ], [pivotX + .72, marketY + 1.82, scaleZ], .06, bronze);
   const pan = new THREE.LatheGeometry([new THREE.Vector2(.02, 0), new THREE.Vector2(.21, .045),
-    new THREE.Vector2(.26, .11), new THREE.Vector2(.23, .10), new THREE.Vector2(.19, .061), new THREE.Vector2(0, .024)], 10);
+  new THREE.Vector2(.26, .11),
+  new THREE.Vector2(.23, .10),
+  new THREE.Vector2(.19, .061),
+  new THREE.Vector2(0, .024)],
+    10);
   for (const sx of [-1, 1]) {
     const px = pivotX + sx * .66;
     art.add(pan, bronze, [px, marketY + 1.11, scaleZ], [1, 1, 1], false, 'metal');
     for (let i = 0; i < 3; i++) {
       const angle = i * Math.PI * 2 / 3;
-      art.beam([px, marketY + 1.82, scaleZ], [px + .245 * Math.cos(angle), marketY + 1.21, scaleZ + .245 * Math.sin(angle)], .022, reed);
+      art.beam([px, marketY + 1.82, scaleZ],
+        [px + .245 * Math.cos(angle), marketY + 1.21, scaleZ + .245 * Math.sin(angle)],
+        .022,
+        reed);
     }
   }
   pan.dispose();
@@ -154,7 +164,7 @@ export function createEgyptReedMarket(ground: Ground) {
     new THREE.Quaternion().setFromEuler(new THREE.Euler(.035, -.26, .15, 'YXZ')), new THREE.Vector3(1, 1, 1));
   const boat = new SiteArt();
   const rim: Point[] = [[0, 1.1, -6.3], [1.45, .55, -4.4], [1.86, .25, -1.9], [1.86, .25, 2.6],
-    [1.2, .48, 4.45], [0, .92, 5.75], [-1.2, .48, 4.45], [-1.86, .25, 2.6], [-1.86, .25, -1.9], [-1.45, .55, -4.4]];
+  [1.2, .48, 4.45], [0, .92, 5.75], [-1.2, .48, 4.45], [-1.86, .25, 2.6], [-1.86, .25, -1.9], [-1.45, .55, -4.4]];
   const planks: number[] = [];
   for (let i = 0; i < rim.length; i++) {
     const a = rim[i], b = rim[(i + 1) % rim.length];
@@ -179,14 +189,30 @@ export function createEgyptReedMarket(ground: Ground) {
   const collider: Collider = { name: 'COL_EgyptReedMarketAndLanding', enabled: true, bvh: new MeshBVH(geometry) };
   art.finish('alpha'); art.root.name = 'EgyptReedMarketAndStrandedLanding';
   const markers: Marker[] = [
-    { id: 'egypt_stranded_landing', type: 'poi', p: new THREE.Vector3(landing.x, landingY, landing.z).applyMatrix4(region).toArray(), label: '搁浅渡口' },
-    { id: 'egypt_reed_market', type: 'poi', p: new THREE.Vector3(market.x, marketY, market.z).applyMatrix4(region).toArray(), label: '芦苇市集 · 河工货场' },
+    {
+      id: 'egypt_stranded_landing',
+      type: 'poi',
+      p: new THREE.Vector3(landing.x, landingY, landing.z).applyMatrix4(region).toArray(),
+      label: '搁浅渡口'
+    },
+    {
+      id: 'egypt_reed_market',
+      type: 'poi',
+      p: new THREE.Vector3(market.x, marketY, market.z).applyMatrix4(region).toArray(),
+      label: '芦苇市集 · 河工货场'
+    },
   ];
-  return { root: art.root, collider, markers,
-    update(player: THREE.Vector3) { art.root.visible = Math.hypot(player.x - markers[0].p[0], player.z - markers[0].p[2]) < 295; },
+  return {
+    root: art.root, collider, markers,
+    update(player: THREE.Vector3) {
+      art.root.visible = Math.hypot(player.x - markers[0].p[0], player.z - markers[0].p[2]) < 295;
+    },
     dispose() {
       collider.enabled = false; geometry.dispose();
-      for (const site of [art, boat]) { for (const mesh of site.layers.values()) mesh.geometry.dispose(); Object.values(site.materials).forEach(material => material.dispose()); }
+      for (const site of [art, boat]) {
+        for (const mesh of site.layers.values()) mesh.geometry.dispose();
+        Object.values(site.materials).forEach(material => material.dispose());
+      }
       art.root.removeFromParent();
     },
   };

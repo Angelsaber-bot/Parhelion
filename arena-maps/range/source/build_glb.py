@@ -73,7 +73,7 @@ for dist in R['distances']:
         D.box('post', (x - .08, 0, zz - .08), (x + .08, 2.6, zz + .08))
         D.box('trim', (x - .06, 2.55, zz - .9), (x + .06, 3.45, zz + .9))
         number(str(dist), x - .1, 2.65, zz, .3)
-# Target posts: a small plinth and ring where each dummy stands (see shared/trainingRange.ts).
+# Target posts: a small plinth and ring where each dummy stands (see shared/maps/trainingRange.ts).
 for x, z in [(LINE + 10, -10), (LINE + 20, -10), (LINE + 30, -10), (LINE + 45, -10), (LINE + 15, 0), (LINE + 30, 0),
              (LINE + 20.4, 8), (LINE + 25, 4.5), (5.4, 17.4), (-21, -17), (-17, -17), (-13, -17)]:
     D.prism('post', (x, 0, z), .55, .04, n=20, y0=.01)

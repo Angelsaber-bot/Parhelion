@@ -16,8 +16,19 @@ export type BossRegaliaId = 'boss_vacant_king' | 'boss_drowned_admiral' | 'boss_
 type Rot = [number, number, number];
 export interface BossRegalia { remove(): void; update?(e: { mode: string }, t: number): void }
 
-const put = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: Rot = [0, 0, 0]) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; parent.add(m); return m;
+const put = (geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  rot: Rot = [0, 0, 0]) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(...rot);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
 };
 /** Collects geometries and materials so one dispose() frees the whole kit. */
 function bin() {
@@ -50,11 +61,21 @@ function vacantKing() {
   const goldDark = b.m(new THREE.MeshStandardMaterial({ name: 'KingCircletShade', color: 0x8d6f2c, metalness: .7, roughness: .45 }));
   const cloth = b.m(new THREE.MeshStandardMaterial({ name: 'KingMantle', color: 0x23306a, roughness: .85, side: THREE.DoubleSide }));
   const clothTrim = b.m(new THREE.MeshStandardMaterial({ name: 'KingMantleHem', color: 0x8d6f2c, roughness: .55, metalness: .55, side: THREE.DoubleSide }));
-  const stone = b.m(new THREE.MeshStandardMaterial({ name: 'KingCircletStone', color: 0x7ad2ff, emissive: 0x1d5f85, emissiveIntensity: .5, metalness: .3, roughness: .2 }));
+  const stone = b.m(new THREE.MeshStandardMaterial({
+    name: 'KingCircletStone',
+    color: 0x7ad2ff,
+    emissive: 0x1d5f85,
+    emissiveIntensity: .5,
+    metalness: .3,
+    roughness: .2
+  }));
   const aura = b.m(new THREE.MeshBasicMaterial({ name: 'KingVacantHalo', color: 0xffd98a, transparent: true, opacity: .68 }));
   return {
     attach(actor: THREE.Object3D): BossRegalia | null {
-      const head = actor.getObjectByName('head'), chest = actor.getObjectByName('chest'); if (!head || !chest) return null;
+      const head = actor.getObjectByName('head'),
+        chest = actor.getObjectByName('chest');
+      if (!head ||
+        !chest) return null;
       const crown = new THREE.Group(), body = new THREE.Group();
       crown.name = 'VacantKingCrown'; body.name = 'VacantKingMantle';
       crown.userData.visualOnly = body.userData.visualOnly = true;
@@ -64,22 +85,47 @@ function vacantKing() {
       for (let i = 0; i < 7; i++) {
         if (i === 0) continue;
         const a = i / 7 * Math.PI * 2, broken = i === 1;
-        put(broken ? snapped : tooth, gold, crown, Math.cos(a) * .142, broken ? 1.822 : 1.873, Math.sin(a) * .142, [0, -a, broken ? .3 : 0]);
+        put(broken ? snapped : tooth,
+          gold,
+          crown,
+          Math.cos(a) * .142,
+          broken ? 1.822 : 1.873,
+          Math.sin(a) * .142,
+          [0, -a, broken ? .3 : 0]);
         if (!broken && i % 2 === 0) put(gem, stone, crown, Math.cos(a) * .142, 1.794, Math.sin(a) * .142);
       }
       // Broken halo: three quarter-arcs of one ring, turning at different speeds above the crown.
-      const rings = [0, 1, 2].map(i => { const m = put(halo, aura, crown, 0, 2.06 + i * .04, 0, [Math.PI / 2 - .42 - i * .06, 0, i * 2.1]); m.userData.dynamic = true; return m; });
+      const rings = [0, 1, 2].map(i => {
+        const m = put(halo, aura, crown, 0, 2.06 + i * .04, 0, [Math.PI / 2 - .42 - i * .06, 0, i * 2.1]);
+        m.userData.dynamic = true;
+        return m;
+      });
       put(mantle, cloth, body, 0, 1.3, -.03);
       put(hem, clothTrim, body, 0, 1.11, -.03);
-      for (let i = 0; i < 5; i++) put(tatter, cloth, body, -.2 + i * .1, 1.11, -.21 + Math.abs(i - 2) * .05, [.22, 0, (i - 2) * .11]);
+      for (let i = 0;
+        i < 5;
+        i++) put(tatter, cloth, body, -.2 + i * .1, 1.11, -.21 + Math.abs(i - 2) * .05, [.22, 0, (i - 2) * .11]);
       // Chain of office across the open chest, with the sun of the sunward throne as its clasp.
-      for (let i = 0; i < 9; i++) put(link, gold, body, -.16 + i * .04, 1.475 - Math.abs(i - 4) * .022, .112, [0, 0, (i - 4) * .26]);
+      for (let i = 0;
+        i < 9;
+        i++) put(link, gold, body, -.16 + i * .04, 1.475 - Math.abs(i - 4) * .022, .112, [0, 0, (i - 4) * .26]);
       put(clasp, gold, body, 0, 1.345, .138).scale.setScalar(1.15);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; put(ray, gold, body, Math.cos(a) * .076, 1.345 + Math.sin(a) * .076, .142); }
+      for (let i = 0;
+        i < 8;
+        i++) {
+        const a = i / 8 * Math.PI * 2;
+        put(ray, gold, body, Math.cos(a) * .076, 1.345 + Math.sin(a) * .076, .142);
+      }
       actor.add(crown, body); actor.updateWorldMatrix(true, true); head.attach(crown); chest.attach(body);
       return {
         remove() { crown.removeFromParent(); body.removeFromParent(); },
-        update(_e, t) { rings.forEach((r, i) => { r.rotation.z = i * 2.1 + t * (.3 + i * .16) * (i % 2 ? -1 : 1); }); },
+        update(_e,
+          t) {
+          rings.forEach((r,
+            i) => {
+            r.rotation.z = i * 2.1 + t * (.3 + i * .16) * (i % 2 ? -1 : 1);
+          });
+        },
       };
     },
     dispose() { b.dispose(); },
@@ -108,7 +154,10 @@ function drownedAdmiral() {
   const silk = b.m(new THREE.MeshStandardMaterial({ name: 'AdmiralSash', color: 0x6c1420, roughness: .7 }));
   return {
     attach(actor: THREE.Object3D): BossRegalia | null {
-      const head = actor.getObjectByName('head'), chest = actor.getObjectByName('chest'); if (!head || !chest) return null;
+      const head = actor.getObjectByName('head'),
+        chest = actor.getObjectByName('chest');
+      if (!head ||
+        !chest) return null;
       const hat = new THREE.Group(), body = new THREE.Group();
       hat.name = 'AdmiralDrownedTricorn'; body.name = 'AdmiralSashAndEpaulettes';
       hat.userData.visualOnly = body.userData.visualOnly = true;
@@ -124,19 +173,34 @@ function drownedAdmiral() {
         put(epaulette, bullionDark, body, sign * .205, 1.447, 0);
         put(epaulette, bullion, body, sign * .205, 1.458, 0).scale.set(.9, .62, .9);
         put(epauletteRim, bullion, body, sign * .205, 1.437, 0);
-        for (let i = 0; i < 6; i++) put(fringe, bullion, body, sign * .205 + (i - 2.5) * .028, 1.437, .055, [.4, 0, 0]);
+        for (let i = 0;
+          i < 6;
+          i++) put(fringe, bullion, body, sign * .205 + (i - 2.5) * .028, 1.437, .055, [.4, 0, 0]);
       }
       // Sash from the right shoulder to the left hip, with the admiral's star over the heart.
       put(sashEdge, bullion, body, 0, 1.24, .118, [-.08, 0, .58]);
       put(sash, silk, body, 0, 1.24, .126, [-.08, 0, .58]);
       put(medal, bullionDark, body, -.125, 1.3, .168);
       put(medal, bullion, body, -.125, 1.3, .174).scale.setScalar(.72);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; put(star, bullion, body, -.125 + Math.cos(a) * .052, 1.3 + Math.sin(a) * .052, .172); }
+      for (let i = 0;
+        i < 6;
+        i++) {
+        const a = i / 6 * Math.PI * 2;
+        put(star, bullion, body, -.125 + Math.cos(a) * .052, 1.3 + Math.sin(a) * .052, .172);
+      }
       actor.add(hat, body); actor.updateWorldMatrix(true, true); head.attach(hat); chest.attach(body);
-      const strands = hat.children.filter(o => (o as THREE.Mesh).material === weed || (o as THREE.Mesh).material === weedLight);
+      const strands = hat.children.filter(o => (o as THREE.Mesh).material === weed ||
+        (o as THREE.Mesh).material === weedLight);
       return {
         remove() { hat.removeFromParent(); body.removeFromParent(); },
-        update(_e, t) { strands.forEach((s, i) => { s.rotation.x = .14 + Math.sin(t * 1.1 + i * .7) * .1; }); brine.opacity = .55 + Math.sin(t * 2.2) * .2; },
+        update(_e,
+          t) {
+          strands.forEach((s,
+            i) => {
+            s.rotation.x = .14 + Math.sin(t * 1.1 + i * .7) * .1;
+          });
+          brine.opacity = .55 + Math.sin(t * 2.2) * .2;
+        },
       };
     },
     dispose() { b.dispose(); },
@@ -154,13 +218,32 @@ function winterWarden() {
   const shard = b.g(new THREE.ConeGeometry(.045, .2, 4));
   const shardSmall = b.g(new THREE.ConeGeometry(.028, .11, 4));
   const rime = b.g(new THREE.OctahedronGeometry(.022));
-  const ice = b.m(new THREE.MeshStandardMaterial({ name: 'WardenIce', color: 0xbce6f5, emissive: 0x2a6d8c, emissiveIntensity: .35, metalness: .25, roughness: .16, transparent: true, opacity: .9 }));
-  const iceDeep = b.m(new THREE.MeshStandardMaterial({ name: 'WardenIceDeep', color: 0x5f9fbe, emissive: 0x16415a, emissiveIntensity: .3, metalness: .3, roughness: .3 }));
+  const ice = b.m(new THREE.MeshStandardMaterial({
+    name: 'WardenIce',
+    color: 0xbce6f5,
+    emissive: 0x2a6d8c,
+    emissiveIntensity: .35,
+    metalness: .25,
+    roughness: .16,
+    transparent: true,
+    opacity: .9
+  }));
+  const iceDeep = b.m(new THREE.MeshStandardMaterial({
+    name: 'WardenIceDeep',
+    color: 0x5f9fbe,
+    emissive: 0x16415a,
+    emissiveIntensity: .3,
+    metalness: .3,
+    roughness: .3
+  }));
   const fur = b.m(new THREE.MeshStandardMaterial({ name: 'WardenFurCollar', color: 0x4a4038, roughness: .97 }));
   const furLight = b.m(new THREE.MeshStandardMaterial({ name: 'WardenFurTuft', color: 0x6e6153, roughness: .98 }));
   return {
     attach(actor: THREE.Object3D): BossRegalia | null {
-      const head = actor.getObjectByName('head'), chest = actor.getObjectByName('chest'); if (!head || !chest) return null;
+      const head = actor.getObjectByName('head'),
+        chest = actor.getObjectByName('chest');
+      if (!head ||
+        !chest) return null;
       const crown = new THREE.Group(), body = new THREE.Group();
       crown.name = 'WinterWardenCrown'; body.name = 'WinterWardenMantle';
       crown.userData.visualOnly = body.userData.visualOnly = true;
@@ -168,17 +251,36 @@ function winterWarden() {
       put(ring, iceDeep, crown, 0, 1.95, 0);
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2, h = .55 + ((i * 5) % 6) * .17;
-        const m = put(spike, ice, crown, Math.cos(a) * .152, 2.04 + h * .07, Math.sin(a) * .152, [Math.sin(a) * .26, 0, -Math.cos(a) * .26]);
+        const m = put(spike,
+          ice,
+          crown,
+          Math.cos(a) * .152,
+          2.04 + h * .07,
+          Math.sin(a) * .152,
+          [Math.sin(a) * .26, 0, -Math.cos(a) * .26]);
         m.scale.set(.92, h, .92);
         if (i % 2 === 0) put(rime, ice, crown, Math.cos(a) * .178, 1.985, Math.sin(a) * .178);
       }
       put(collar, fur, body, 0, 1.452, -.01);
-      for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; put(tuft, furLight, body, Math.cos(a) * .13, 1.466 + Math.sin(i * 2) * .012, Math.sin(a) * .13); }
+      for (let i = 0;
+        i < 11;
+        i++) {
+        const a = i / 11 * Math.PI * 2;
+        put(tuft, furLight, body, Math.cos(a) * .13, 1.466 + Math.sin(i * 2) * .012, Math.sin(a) * .13);
+      }
       // Shoulder ice: two crusted shards per side, leaning outward like a frozen pauldron.
       for (const sign of [-1, 1]) {
         put(shard, ice, body, sign * .178, 1.455, -.01, [-.08, 0, sign * .4]);
         put(shard, iceDeep, body, sign * .196, 1.42, .035, [-.2, 0, sign * .62]).scale.set(.78, .64, .78);
-        for (let i = 0; i < 3; i++) put(shardSmall, ice, body, sign * (.152 + i * .018), 1.405 - i * .03, -.04 + i * .045, [-.16, 0, sign * (.5 + i * .14)]);
+        for (let i = 0;
+          i < 3;
+          i++) put(shardSmall,
+            ice,
+            body,
+            sign * (.152 + i * .018),
+            1.405 - i * .03,
+            -.04 + i * .045,
+            [-.16, 0, sign * (.5 + i * .14)]);
         put(rime, ice, body, sign * .138, 1.478, .045);
       }
       actor.add(crown, body); actor.updateWorldMatrix(true, true); head.attach(crown); chest.attach(body);
@@ -212,7 +314,10 @@ function hellfireLord() {
   const ember = b.m(new THREE.MeshBasicMaterial({ name: 'HellfireEmber', color: 0xff6a2a }));
   return {
     attach(actor: THREE.Object3D): BossRegalia | null {
-      const head = actor.getObjectByName('head'), chest = actor.getObjectByName('chest'); if (!head || !chest) return null;
+      const head = actor.getObjectByName('head'),
+        chest = actor.getObjectByName('chest');
+      if (!head ||
+        !chest) return null;
       const helm = new THREE.Group(), body = new THREE.Group();
       helm.name = 'HellfireKuwagata'; body.name = 'HellfireSode';
       helm.userData.visualOnly = body.userData.visualOnly = true;
@@ -227,21 +332,49 @@ function hellfireLord() {
       for (let i = 0; i < 5; i++) put(snarl, bone, helm, -.044 + i * .022, 1.62, .092 - Math.abs(i - 2) * .008);
       const seams: THREE.Mesh[] = [];
       for (const sign of [-1, 1]) for (let i = 0; i < 3; i++) {
-        put(sode, i ? lacquerDark : lacquer, body, sign * (.21 + i * .014), 1.44 - i * .055, 0, [0, 0, sign * -(.18 + i * .07)]);
-        const hot = put(seam, ember, body, sign * (.21 + i * .014), 1.414 - i * .055, .006, [0, 0, sign * -(.18 + i * .07)]); hot.userData.dynamic = true; seams.push(hot);
-        put(sode, iron, body, sign * (.21 + i * .014), 1.414 - i * .055, 0, [0, 0, sign * -(.18 + i * .07)]).scale.set(1.02, .18, 1.02);
+        put(sode,
+          i ? lacquerDark : lacquer,
+          body,
+          sign * (.21 + i * .014),
+          1.44 - i * .055,
+          0,
+          [0, 0, sign * -(.18 + i * .07)]);
+        const hot = put(seam,
+          ember,
+          body,
+          sign * (.21 + i * .014),
+          1.414 - i * .055,
+          .006,
+          [0, 0, sign * -(.18 + i * .07)]);
+        hot.userData.dynamic = true;
+        seams.push(hot);
+        put(sode, iron, body, sign * (.21 + i * .014), 1.414 - i * .055, 0, [0, 0, sign * -(.18 + i * .07)]).scale.set(1.02,
+          .18,
+          1.02);
       }
       actor.add(helm, body); actor.updateWorldMatrix(true, true); head.attach(helm); chest.attach(body);
       return {
         remove() { helm.removeFromParent(); body.removeFromParent(); },
-        update(e, t) { const hot = e.mode === 'windup' ? 1 : .45; seams.forEach((s, i) => { s.scale.y = hot * (.8 + Math.sin(t * 3 + i) * .35); }); },
+        update(e,
+          t) {
+          const hot = e.mode === 'windup' ? 1 : .45;
+          seams.forEach((s,
+            i) => {
+            s.scale.y = hot * (.8 + Math.sin(t * 3 + i) * .35);
+          });
+        },
       };
     },
     dispose() { b.dispose(); },
   };
 }
 
-const BUILDERS = { boss_vacant_king: vacantKing, boss_drowned_admiral: drownedAdmiral, boss_winter_warden: winterWarden, boss_hellfire_lord: hellfireLord } as const;
+const BUILDERS = {
+  boss_vacant_king: vacantKing,
+  boss_drowned_admiral: drownedAdmiral,
+  boss_winter_warden: winterWarden,
+  boss_hellfire_lord: hellfireLord
+} as const;
 export const BOSS_REGALIA_IDS = Object.keys(BUILDERS) as readonly BossRegaliaId[];
 export const hasBossRegalia = (id: string): id is BossRegaliaId => id in BUILDERS;
 export function createBossRegaliaKit(id: BossRegaliaId) { return BUILDERS[id](); }

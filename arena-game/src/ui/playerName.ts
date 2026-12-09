@@ -1,9 +1,11 @@
-import { bilingual } from '../../../shared-client/i18n.ts';
+import { bilingual } from '../../../shared-client/i18n/i18n.ts';
 import type { PlayerSnap } from '../../shared/match.ts';
-import { POSTS } from '../../shared/trainingRange.ts';
+import { POSTS } from '../../shared/maps/trainingRange.ts';
 
 export type PlayerLabel = Pick<PlayerSnap, 'id' | 'bot' | 'name'> | string;
-const targets = new Map<string, readonly [string, string]>(POSTS.map(post => [post.label[1], [post.label[0].replace(/(\d+)m /, '$1 米'), post.label[1]]]));
+const targets = new Map<string,
+  readonly [string,
+    string]>(POSTS.map(post => [post.label[1], [post.label[0].replace(/(\d+)m /, '$1 米'), post.label[1]]]));
 targets.set('Moving target', ['横移靶', 'Moving target']);
 targets.set('Stationary target', ['固定靶', 'Stationary target']);
 

@@ -27,12 +27,21 @@ export function createOrleansSiegeLandscape(ground: Ground) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan2(d.y, n), yaw, 0, 'YXZ'));
     const r = new THREE.Euler().setFromQuaternion(q), mid = a.clone().lerp(b, .5);
     const normal = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-    art.box(mid.clone().addScaledVector(normal, -.16).toArray(), [width, .32, d.length() + .4], oak, true, 'body', [r.x, r.y, r.z]);
+    art.box(mid.clone().addScaledVector(normal, -.16).toArray(),
+      [width, .32, d.length() + .4],
+      oak,
+      true,
+      'body',
+      [r.x, r.y, r.z]);
     if (!rails) return;
     for (const sign of [-1, 1]) {
       const offset = new THREE.Vector3(d.z / n, 0, -d.x / n).multiplyScalar(sign * (width / 2 - .12));
       const start = a.clone().add(offset), end = b.clone().add(offset);
-      art.beam(start.clone().add(new THREE.Vector3(0, 1.02, 0)).toArray(), end.clone().add(new THREE.Vector3(0, 1.02, 0)).toArray(), .13, dark, true);
+      art.beam(start.clone().add(new THREE.Vector3(0, 1.02, 0)).toArray(),
+        end.clone().add(new THREE.Vector3(0, 1.02, 0)).toArray(),
+        .13,
+        dark,
+        true);
       for (let t = 0; t <= n; t += 3.4) {
         const p = start.clone().lerp(end, t / n);
         art.box([p.x, p.y + .5, p.z], [.14, 1, .14], oak, true);
@@ -85,7 +94,8 @@ export function createOrleansSiegeLandscape(ground: Ground) {
     }
     art.beam([x, y + h, z - depth / 2], [x, y + h, z + depth / 2], .14, oak);
     for (const side of [-1, 1]) {
-      const cotX = x + side * w * .23, cotY = Math.max(...[-1, 1].map(end => floor(cotX, z + end * depth * .28))) + .36;
+      const cotX = x + side * w * .23,
+        cotY = Math.max(...[-1, 1].map(end => floor(cotX, z + end * depth * .28))) + .36;
       art.box([cotX, cotY, z], [w * .3, .16, depth * .65], '#8b7f68', true);
       for (const end of [-1, 1]) {
         const pz = z + end * depth * .28;
@@ -217,8 +227,14 @@ export function createOrleansSiegeLandscape(ground: Ground) {
       leafCollider.enabled = opened && Math.abs(angle) < .015; blocker.enabled = !leafCollider.enabled;
     },
     dispose() {
-      for (const collider of [fixed, leafCollider, blocker]) { collider.enabled = false; collider.bvh.geometry.dispose(); }
-      for (const kit of [art, leaf]) { for (const mesh of kit.layers.values()) mesh.geometry.dispose(); for (const material of Object.values(kit.materials)) material.dispose(); }
+      for (const collider of [fixed, leafCollider, blocker]) {
+        collider.enabled = false;
+        collider.bvh.geometry.dispose();
+      }
+      for (const kit of [art, leaf]) {
+        for (const mesh of kit.layers.values()) mesh.geometry.dispose();
+        for (const material of Object.values(kit.materials)) material.dispose();
+      }
       art.root.removeFromParent();
     },
   };

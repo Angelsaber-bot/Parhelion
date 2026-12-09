@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
-import { buildMap } from '../shared/map.ts';
-import { smokeEdgeSearch } from '../shared/searchOcclusion.ts';
-import { humanObservation } from '../shared/humanCombat.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { buildMap } from '../shared/physics/map.ts';
+import { smokeEdgeSearch } from '../shared/ai/searchOcclusion.ts';
+import { humanObservation } from '../shared/combat/humanCombat.ts';
 import { Match } from '../shared/match.ts';
-import { perceptualMotor } from '../shared/perceptualMotor.ts';
+import { perceptualMotor } from '../shared/ai/perceptualMotor.ts';
 import { BTN, forward, type Input } from '../shared/sim.ts';
 
 const map = getMap('aster');

@@ -23,7 +23,8 @@ async function readManifest() {
     const response = await fetch(MANIFEST, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
     if (!response.ok) throw new Error('manifest ' + response.status);
     const data = await response.json();
-    await cache.put(MANIFEST_COPY, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
+    await cache.put(MANIFEST_COPY,
+      new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } }));
     return index(data);
   } catch {
     // Offline: the last manifest still describes what the cached copies belong to.
@@ -56,6 +57,6 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || request.mode === 'navigate' || url.origin !== self.location.origin || url.search ||
-      request.headers.has('range') || !/^\/(?:arena|world)\/./.test(url.pathname)) return;
+    request.headers.has('range') || !/^\/(?:arena|world)\/./.test(url.pathname)) return;
   event.respondWith(respond(request, url));
 });

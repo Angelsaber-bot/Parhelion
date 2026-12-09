@@ -1,20 +1,20 @@
 // Training-side environment for the version 5 Arena policy: match setup, opponents, privileged
 // critic features and rewards. Nothing here runs in the game; the actor only ever sees
-// shared/botObservation.ts features.
+// shared/ai/botObservation.ts features.
 import type { LiveExchange } from './live-exchange.ts';
 import { readFileSync } from 'node:fs';
-import { getMap } from '../../shared/arenaMap.ts';
-import { Bot, BOT_SKILL } from '../../shared/bot.ts';
-import { greedyAction, playAction, neuralBotControl, seededRandom, type NeuralAction } from '../../shared/botNeuralControl.ts';
-import { learnedTactics } from '../../shared/botTactics.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../../shared/ai/bot.ts';
+import { greedyAction, playAction, neuralBotControl, seededRandom, type NeuralAction } from '../../shared/ai/botNeuralControl.ts';
+import { learnedTactics } from '../../shared/ai/botTactics.ts';
 import tacticsModel from '../../shared/botTacticsModel.json';
 import { CHARACTERS, DASH, FRAG, MATCH_TICKS, SMOKE, TEAM_CAPACITY, TICK_HZ, WEAPONS, loadoutWeapon, randomBotHero, randomBotLoadout, randomBotUtility, type Loadout, type Team, type TeamLayout } from '../../shared/content.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
-import { settleSmoke } from '../../shared/grenade.ts';
-import { blockedAt, groundAt, lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
+import { settleSmoke } from '../../shared/combat/grenade.ts';
+import { blockedAt, groundAt, lineOfSight, type Vec3 } from '../../shared/physics/map.ts';
 import { Match, type Controller } from '../../shared/match.ts';
-import type { NavNode } from '../../shared/nav.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import type { NavNode } from '../../shared/physics/nav.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { forward, playerEye, type Input, type PlayerState } from '../../shared/sim.ts';
 
 export const PRIV_SIZE = 54;

@@ -12,10 +12,22 @@ export const QIN_MATERIAL = 'M_QinCraft';
 export function qinToonMaterial(src: THREE.Material, gradientMap: THREE.Texture): THREE.MeshToonMaterial | null {
   if (src.name !== QIN_MATERIAL) return null;
   const s = src as THREE.MeshStandardMaterial;
-  const m = new THREE.MeshToonMaterial({ name: src.name, vertexColors: true, color: s.color ?? new THREE.Color(1, 1, 1), gradientMap, side: s.side, transparent: s.transparent, opacity: s.opacity, fog: s.fog ?? true });
+  const m = new THREE.MeshToonMaterial({
+    name: src.name,
+    vertexColors: true,
+    color: s.color ??
+      new THREE.Color(1, 1, 1),
+    gradientMap,
+    side: s.side,
+    transparent: s.transparent,
+    opacity: s.opacity,
+    fog: s.fog ??
+      true
+  });
   m.userData = { ...src.userData, qinSurface: true, artStyle: 'painted-anime' };
   m.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${craft.vertex}\nvarying vec3 vQinWorld;\nvarying vec3 vQinNormal;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>',
+      `#include <common>\n${craft.vertex}\nvarying vec3 vQinWorld;\nvarying vec3 vQinNormal;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         ${craft.assign}
         vQinWorld=(modelMatrix*vec4(transformed,1.0)).xyz;
@@ -102,12 +114,20 @@ export function qinToonMaterial(src: THREE.Material, gradientMap: THREE.Texture)
 export const QIN_MERCURY = 'M_QinMercury';
 export function qinMercuryMaterial(src: THREE.Material, time: { value: number }): THREE.MeshToonMaterial | null {
   if (src.name !== QIN_MERCURY) return null;
-  const m = new THREE.MeshToonMaterial({ name: src.name, color: new THREE.Color('#6f7a86'), emissive: new THREE.Color('#9eabba'), emissiveIntensity: .3, side: THREE.DoubleSide, fog: true });
+  const m = new THREE.MeshToonMaterial({
+    name: src.name,
+    color: new THREE.Color('#6f7a86'),
+    emissive: new THREE.Color('#9eabba'),
+    emissiveIntensity: .3,
+    side: THREE.DoubleSide,
+    fog: true
+  });
   m.userData = { ...src.userData, qinSurface: 'mercury', artStyle: 'painted-anime' };
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = time;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMerc;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvMerc=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      .replace('#include <project_vertex>',
+        '#include <project_vertex>\nvMerc=(modelMatrix*vec4(transformed,1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform float uTime; varying vec3 vMerc;
       float mHash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}

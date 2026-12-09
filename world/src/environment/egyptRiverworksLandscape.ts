@@ -92,7 +92,7 @@ export function createEgyptRiverworksLandscape(ground: Ground) {
       for (const dx of [-1.25, 1.25]) art.box([rackX + dx, y + 6.32, z], [.22, .18, 4.75], timber);
       for (let dz = -2; dz <= 2; dz += .5) art.box([rackX, y + 6.47, z + dz], [2.88, .13, .37], reed, true);
       const jar = new THREE.LatheGeometry([[.26, 0], [.34, .09], [.46, .36], [.48, .74], [.40, 1.02],
-        [.24, 1.14], [.23, 1.22], [.28, 1.23], [.28, 1.28], [.21, 1.28], [.19, 1.18]]
+      [.24, 1.14], [.23, 1.22], [.28, 1.23], [.28, 1.28], [.21, 1.28], [.19, 1.18]]
         .map(([radius, height]) => new THREE.Vector2(radius, height)), 12);
       for (let i = 0; i < 5; i++) {
         const sx = x - w / 2 + 1.7, sz = z - d / 2 + 1.6 + i * 1.7;
@@ -158,7 +158,17 @@ export function createEgyptRiverworksLandscape(ground: Ground) {
     art.beam([x - 2.4, y + 1.4, z], [x, y, z], .2, timber);
     art.beam([x, y, z], [x + 2.4, y + 1.4, z], .2, timber);
   }
-  path([[-17, 166], [3, 177], [12, 193], [16, 211], [16, 238], [38, 243], [44, 223], [43, 202], [33, 186], [13, 163]], 3.4);
+  path([[-17, 166],
+  [3, 177],
+  [12, 193],
+  [16, 211],
+  [16, 238],
+  [38, 243],
+  [44, 223],
+  [43, 202],
+  [33, 186],
+  [13, 163]],
+    3.4);
   // New-field terraces follow the descending eastern bank. Low bunds leave
   // broad views; long cloth shades distinguish this area from the high port walls.
   for (const { x, z, width: w, depth: d } of EGYPT_FIELD_TERRACES) {
@@ -166,7 +176,10 @@ export function createEgyptRiverworksLandscape(ground: Ground) {
     art.box([x, y + .025, z], [w - .7, .05, d - .7], '#8c8554');
     for (const side of [-1, 1]) {
       if (side > 0) art.box([x + side * (w / 2 - .23), y + .22, z], [.46, .44, d], '#ac9566', true);
-      else for (const end of [-1, 1]) art.box([x - w / 2 + .23, y + .22, z + end * (d + 2.8) / 4], [.46, .44, (d - 2.8) / 2], '#ac9566', true);
+      else for (const end of [-1, 1]) art.box([x - w / 2 + .23, y + .22, z + end * (d + 2.8) / 4],
+        [.46, .44, (d - 2.8) / 2],
+        '#ac9566',
+        true);
       art.box([x, y + .22, z + side * (d / 2 - .23)], [w, .44, .46], '#ac9566', true);
     }
     for (let row = 0; row < 4; row++) for (let col = 0; col < 7; col++) {
@@ -217,7 +230,8 @@ export function createEgyptRiverworksLandscape(ground: Ground) {
   const collider: Collider = { name: 'COL_EgyptRiverworksLandscape', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('alpha'); art.root.name = 'EgyptOldHarborAndNewFields';
   const center = new THREE.Vector3(-51, 13, 202).applyMatrix4(frame);
-  return { root: art.root, collider,
+  return {
+    root: art.root, collider,
     update(player: THREE.Vector3) { art.root.visible = player.distanceToSquared(center) < 370 ** 2; },
     dispose() {
       collider.enabled = false; geometry.dispose(); for (const mesh of art.layers.values()) mesh.geometry.dispose();

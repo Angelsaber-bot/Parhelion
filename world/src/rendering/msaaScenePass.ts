@@ -21,7 +21,10 @@ export class MsaaScenePass extends RenderPass {
     blending: THREE.NoBlending, depthTest: false, depthWrite: false,
   }));
 
-  constructor(scene: THREE.Scene, camera: THREE.Camera, samples: number, type: THREE.TextureDataType = THREE.HalfFloatType) {
+  constructor(scene: THREE.Scene,
+    camera: THREE.Camera,
+    samples: number,
+    type: THREE.TextureDataType = THREE.HalfFloatType) {
     super(scene, camera);
     this.target = new THREE.WebGLRenderTarget(1, 1, { samples, type });
     this.target.texture.name = 'MsaaScenePass.target';
@@ -29,8 +32,13 @@ export class MsaaScenePass extends RenderPass {
 
   setSize(width: number, height: number) { this.target.setSize(width, height); }
 
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean) {
-    if (this.target.width !== readBuffer.width || this.target.height !== readBuffer.height) this.target.setSize(readBuffer.width, readBuffer.height);
+  render(renderer: THREE.WebGLRenderer,
+    writeBuffer: THREE.WebGLRenderTarget,
+    readBuffer: THREE.WebGLRenderTarget,
+    deltaTime: number,
+    maskActive: boolean) {
+    if (this.target.width !== readBuffer.width ||
+      this.target.height !== readBuffer.height) this.target.setSize(readBuffer.width, readBuffer.height);
     const toScreen = this.renderToScreen;
     this.renderToScreen = false;
     super.render(renderer, writeBuffer, this.target, deltaTime, maskActive);

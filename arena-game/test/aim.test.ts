@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { AimState, aimSensitivity } from '../src/player/aim.ts';
-import { Controls } from '../src/player/controls.ts';
+import { Controls } from '../src/input/controls.ts';
 import { Feel } from '../src/player/feel.ts';
 import { buildFighter, FighterAnimator } from '../src/player/fighter.ts';
 import * as THREE from 'three';
 import { applyInput, BTN, newPlayer, spreadDirs } from '../shared/sim.ts';
 import { Hud } from '../src/ui/hud.ts';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
 class Target {
   listeners = new Map<string, ((e: any) => unknown)[]>();
   addEventListener(type: string, fn: (e: any) => unknown) { this.listeners.set(type, [...this.listeners.get(type) ?? [], fn]); }

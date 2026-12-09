@@ -1,16 +1,16 @@
 // Random short camera trajectories in ordinary Arena geometry. Keep actions which
 // subsequently acquired a target or landed a shot. Never compute a desired aim angle.
 import { writeFileSync } from 'node:fs';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
 import { randomBotLoadout, loadoutWeapon, SMOKE, WEAPONS } from '../shared/content.ts';
-import { settleSmoke } from '../shared/grenade.ts';
-import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from '../shared/exploration.ts';
-import { rayPlayer } from '../shared/hit.ts';
-import { humanObservation } from '../shared/humanCombat.ts';
+import { settleSmoke } from '../shared/combat/grenade.ts';
+import { addSmokeDepths, explorationScene, EXPLORATION_TICKS, visibleSmokeDepths } from '../shared/ai/exploration.ts';
+import { rayPlayer } from '../shared/combat/hit.ts';
+import { humanObservation } from '../shared/combat/humanCombat.ts';
 import { Match } from '../shared/match.ts';
 import { applyInput, BTN, newPlayer, playerEye, spreadDirs } from '../shared/sim.ts';
-import { raycastMap, type Vec3 } from '../shared/map.ts';
+import { raycastMap, type Vec3 } from '../shared/physics/map.ts';
 
 const output = process.argv[2];
 if (!output) throw Error('Supply an output path');

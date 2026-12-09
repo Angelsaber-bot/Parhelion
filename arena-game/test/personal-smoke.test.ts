@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { newPlayer } from '../shared/sim.ts';
-import { smokeExampleFor, type SmokeExample } from '../shared/utilityImitation.ts';
+import { smokeExampleFor, type SmokeExample } from '../shared/training/utilityImitation.ts';
 import { personalSmoke, rememberPersonalSmoke } from '../src/player/personalSmoke.ts';
 
 it('uses a completed local demonstration only on its map and near its release pose', () => {

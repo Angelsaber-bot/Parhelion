@@ -22,10 +22,17 @@ export const CONVERSATION_SHOT = Object.freeze({
 export type ShotCast = (from: THREE.Vector3, direction: THREE.Vector3, max: number) => number | null;
 export interface ConversationShot { position: THREE.Vector3; target: THREE.Vector3; side: 1 | -1 }
 
-const flat = new THREE.Vector3(), right = new THREE.Vector3(), arm = new THREE.Vector3(), sight = new THREE.Vector3(), want = new THREE.Vector3();
+const flat = new THREE.Vector3(),
+  right = new THREE.Vector3(),
+  arm = new THREE.Vector3(),
+  sight = new THREE.Vector3(),
+  want = new THREE.Vector3();
 
 /** `camera` is where the view currently is (or the last shot), which decides the preferred side. */
-export function conversationShot(playerHead: THREE.Vector3, speakerHead: THREE.Vector3, camera: THREE.Vector3, cast: ShotCast,
+export function conversationShot(playerHead: THREE.Vector3,
+  speakerHead: THREE.Vector3,
+  camera: THREE.Vector3,
+  cast: ShotCast,
   out: ConversationShot = { position: new THREE.Vector3(), target: new THREE.Vector3(), side: 1 }): ConversationShot | null {
   const C = CONVERSATION_SHOT;
   flat.subVectors(speakerHead, playerHead); flat.y = 0;
@@ -36,7 +43,8 @@ export function conversationShot(playerHead: THREE.Vector3, speakerHead: THREE.V
   for (const side of [prefer, -prefer as 1 | -1]) {
     want.copy(playerHead).addScaledVector(flat, -C.back).addScaledVector(right, side * C.side); want.y += C.lift;
     arm.subVectors(want, playerHead); const length = arm.length(); arm.multiplyScalar(1 / length);
-    const wall = cast(playerHead, arm, length + C.skin), allowed = wall === null ? length : Math.min(length, wall - C.skin);
+    const wall = cast(playerHead, arm, length + C.skin),
+      allowed = wall === null ? length : Math.min(length, wall - C.skin);
     if (allowed < C.minArm) continue;
     out.position.copy(playerHead).addScaledVector(arm, allowed);
     sight.subVectors(speakerHead, out.position); const far = sight.length(); sight.multiplyScalar(1 / far);

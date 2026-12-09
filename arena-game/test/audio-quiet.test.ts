@@ -6,7 +6,7 @@ afterEach(()=>{vi.unstubAllGlobals();vi.resetModules();});
 it.each(['?test','?low&test','?mute'])('%s never creates an audio device for any game sound',async(search)=>{
  vi.resetModules();vi.stubGlobal('location',{search});let attempts=0;
  vi.stubGlobal('AudioContext',class{constructor(){attempts++;throw Error('no real audio during tests');}});
- const {sfx}=await import('../src/rendering/audio.ts');
+ const {sfx}=await import('../src/audio/audio.ts');
  sfx.unlock();for(let weapon=0;weapon<8;weapon++){sfx.shot(weapon);sfx.melee(weapon,true);sfx.melee(weapon,false);sfx.meleeHit(weapon);}
  sfx.impact(2);sfx.hit(true);sfx.hit(false);sfx.kill();sfx.hurt();sfx.dash();sfx.shield();sfx.shieldBreak();sfx.reload('seat',0);sfx.empty();
  expect(attempts).toBe(0);
@@ -14,7 +14,7 @@ it.each(['?test','?low&test','?mute'])('%s never creates an audio device for any
 it('ordinary play retains its audio initialization path',async()=>{
  vi.resetModules();vi.stubGlobal('location',{search:'?low'});let attempts=0;
  vi.stubGlobal('AudioContext',class{constructor(){attempts++;throw Error('no real audio during tests');}});
- const {sfx}=await import('../src/rendering/audio.ts');sfx.unlock();expect(attempts).toBe(1);
+ const {sfx}=await import('../src/audio/audio.ts');sfx.unlock();expect(attempts).toBe(1);
 });
 
 it('reuses the prepared noise across a firefight and schedules independently varied layers', async () => {
@@ -68,7 +68,7 @@ it('reuses the prepared noise across a firefight and schedules independently var
     }
   }
   vi.stubGlobal('AudioContext', AudioDevice);
-  const { sfx, remoteShotMix } = await import('../src/rendering/audio.ts');
+  const { sfx, remoteShotMix } = await import('../src/audio/audio.ts');
   sfx.unlock();
   const prepared = [...buffers];
   for (let round = 0; round < 20; round++) {
@@ -107,7 +107,7 @@ it('reuses the prepared noise across a firefight and schedules independently var
 });
 
 it('positions a shot relative to the camera and fades continuously through 25 metres', async () => {
-  const { remoteShotMix } = await import('../src/rendering/audio.ts');
+  const { remoteShotMix } = await import('../src/audio/audio.ts');
   const camera = new PerspectiveCamera();
   camera.position.set(5, 2, 0);
   const right = remoteShotMix([15, 2, 0], camera);
@@ -127,7 +127,7 @@ it('positions a shot relative to the camera and fades continuously through 25 me
 
 it('plays a remote report at the original shot event when the visible shooter has moved', async () => {
   const { Game } = await import('../src/game.ts');
-  const { sfx } = await import('../src/rendering/audio.ts');
+  const { sfx } = await import('../src/audio/audio.ts');
   const sound = vi.spyOn(sfx, 'shot').mockImplementation(() => {});
   try {
     const game = Object.assign(Object.create(Game.prototype), {

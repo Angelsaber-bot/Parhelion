@@ -1,6 +1,6 @@
 // Minimap + full map, baked from the terrain's own vertex colours so it always matches the GLB.
 import * as THREE from 'three';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 import type { Layout } from '../core/types';
 import type { WorldGrid } from './grid';
 import { GATES } from './regions';

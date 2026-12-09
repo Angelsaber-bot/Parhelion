@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Collider } from './player';
 
-export const EVADE_GROUND_SUPPORT = { drop: .01, rayLift: .002, walkableNormal: Math.cos(50*Math.PI/180), epsilon: 1e-7 } as const;
+export const EVADE_GROUND_SUPPORT = { drop: .01, rayLift: .002, walkableNormal: Math.cos(50 * Math.PI / 180), epsilon: 1e-7 } as const;
 interface Body {
   pos: THREE.Vector3; vel: THREE.Vector3; onGround: boolean;
   swimming: boolean; gliding: boolean; inUpdraft: boolean; flying: boolean;
@@ -26,7 +26,7 @@ export class EvadeGroundSupport {
     if (body.onGround || body.vel.y > 0 || body.swimming || body.gliding || body.inUpdraft || body.flying
       || !Number.isFinite(body.pos.lengthSq()) || !Number.isFinite(body.vel.lengthSq())) return false;
     const { drop, rayLift, walkableNormal, epsilon } = EVADE_GROUND_SUPPORT;
-    this.ray.origin.copy(body.pos); this.ray.origin.y += rayLift; this.ray.direction.set(0,-1,0);
+    this.ray.origin.copy(body.pos); this.ray.origin.y += rayLift; this.ray.direction.set(0, -1, 0);
     this.supportPasses++;
     let closest: ReturnType<Collider['bvh']['raycastFirst']> = null;
     for (const collider of colliders) if (collider.enabled) {
@@ -45,8 +45,10 @@ export class EvadeGroundSupport {
     try {
       resolveCollision();
       const vertical = body.pos.y - this.position.y;
-      accepted = body.onGround && Math.abs(body.pos.x-this.position.x) <= epsilon && Math.abs(body.pos.z-this.position.z) <= epsilon
-        && vertical >= -drop-epsilon && vertical <= epsilon;
+      accepted = body.onGround &&
+        Math.abs(body.pos.x - this.position.x) <= epsilon &&
+        Math.abs(body.pos.z - this.position.z) <= epsilon
+        && vertical >= -drop - epsilon && vertical <= epsilon;
       if (accepted) { this.recovered++; return true; }
       return false;
     } finally {
@@ -56,8 +58,10 @@ export class EvadeGroundSupport {
     }
   }
   get diagnostics() {
-    return { supportPasses:this.supportPasses, bvhRaycasts:this.bvhRaycasts, capsuleRetries:this.capsuleRetries,
-      recovered:this.recovered, rejected:this.rejected, rolledBack:this.rolledBack,
-      maxSupportPassesPerStep:1, maxCapsuleRetriesPerStep:1, drop:EVADE_GROUND_SUPPORT.drop };
+    return {
+      supportPasses: this.supportPasses, bvhRaycasts: this.bvhRaycasts, capsuleRetries: this.capsuleRetries,
+      recovered: this.recovered, rejected: this.rejected, rolledBack: this.rolledBack,
+      maxSupportPassesPerStep: 1, maxCapsuleRetriesPerStep: 1, drop: EVADE_GROUND_SUPPORT.drop
+    };
   }
 }

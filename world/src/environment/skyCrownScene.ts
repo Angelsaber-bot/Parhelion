@@ -4,7 +4,14 @@ import type { Marker } from '../core/types';
 import type { Collider } from '../player/player';
 import { mergeParts } from '../settlements/merge';
 import { SiteArt } from '../story/campaignSites';
-import { SKY_BOSS, SKY_ORIGIN, SKY_SHUTTERS, SHUTTER_SPAN, helionBeamDirection, type createHelionFight } from '../story/helionFight';
+import {
+  SKY_BOSS,
+  SKY_ORIGIN,
+  SKY_SHUTTERS,
+  SHUTTER_SPAN,
+  helionBeamDirection,
+  type createHelionFight
+} from '../story/helionFight';
 import { JOURNEY as J, SKY_MARKERS as M, type JourneyPoint } from '../story/worldJourney';
 import { addSkyCrownApproach, SKY_APPROACH_LANDING } from './skyCrownApproach';
 import { createHelionCharacter } from './realmClimaxCharacters';
@@ -17,7 +24,15 @@ const p = (x: number, y: number, z: number): JourneyPoint => [X + x, Y + y, Z + 
 export const SKY_LANDING = SKY_APPROACH_LANDING;
 export const SKY_CHECKPOINT = p(0, 0, 24);
 export const SKY_CROWN_RECOVERY: readonly JourneyPoint[] = [p(-14, 0, 7), p(14, 0, 7), p(-12, 0, -21), p(12, 0, -21)];
-export const insideSkyCrown = (position: { x: number; y: number; z: number }) => position.y > 129 && position.x > 19 && position.x < 347 && position.z > 105 && position.z < 350;
+export const insideSkyCrown = (position: {
+  x: number;
+  y: number;
+  z: number
+}) => position.y > 129 &&
+position.x > 19 &&
+position.x < 347 &&
+position.z > 105 &&
+  position.z < 350;
 
 export function createSkyCrownScene() {
   const a = new SiteArt();
@@ -51,7 +66,9 @@ export function createSkyCrownScene() {
   const rail = (x: number, z: number, span: number, alongX = false) => {
     const size: JourneyPoint = alongX ? [span, .12, .14] : [.14, .12, span];
     a.box(p(x, 1.04, z), size, gold, true);
-    for (let offset = -span / 2 + .3; offset < span / 2; offset += 3.1) a.box(p(x + (alongX ? offset : 0), .52, z + (alongX ? 0 : offset)), [.11, 1.04, .11], ivory, true);
+    for (let offset = -span / 2 + .3;
+      offset < span / 2;
+      offset += 3.1) a.box(p(x + (alongX ? offset : 0), .52, z + (alongX ? 0 : offset)), [.11, 1.04, .11], ivory, true);
   };
   for (const side of [-1, 1]) {
     if (side < 0) rail(-10.3, 62, 17);
@@ -60,8 +77,10 @@ export function createSkyCrownScene() {
     for (const height of [-2.7, -2.15]) a.box(p(side * 37.8, height, -10), [.14, .12, 67.6], gold, true);
     for (let z = -42; z <= 22; z += 4) a.box(p(side * 37.8, -2.68, z), [.13, 1.04, .13], ivory, true);
     landscapeWalkway(a, [p(side * 35, -3.2, -30), p(side * 35, 0, -12), p(side * 30, 0, -12)],
-      { width: 3.1, floor: slate, edge: gold, rails: true, steps: true, continuousCorners: true,
-        railOpenings: [{ p: p(side * 35, -3.2, -30), radius: 2.2 }, { p: p(side * 35, 0, -12), radius: 2.2 }] });
+      {
+        width: 3.1, floor: slate, edge: gold, rails: true, steps: true, continuousCorners: true,
+        railOpenings: [{ p: p(side * 35, -3.2, -30), radius: 2.2 }, { p: p(side * 35, 0, -12), radius: 2.2 }]
+      });
     for (const x of [side * 11.9, side * 18.0]) rail(x, 19.2, 10.6);
     for (const z of [39, 45, 51, 56]) a.box(p(side * 4.6, .014, z), [.42, .026, 1.4], ivory);
     for (const z of [-26, 1]) a.box(p(side * 24, .68, z), [3.8, 1.36, 1.6], steel, true);
@@ -104,7 +123,9 @@ export function createSkyCrownScene() {
   a.finish('alpha'); a.root.name = 'SkyCrown';
 
   const solids = mergeParts(a.solids); a.solids.forEach(geometry => geometry.dispose());
-  const colliders: Collider[] = [{ name: 'COL_SkyCrownDecks', bvh: new MeshBVH(solids), enabled: true }, ...approach.colliders, ...serviceLift.colliders];
+  const colliders: Collider[] = [{ name: 'COL_SkyCrownDecks', bvh: new MeshBVH(solids), enabled: true },
+  ...approach.colliders,
+  ...serviceLift.colliders];
   const gateMat = new THREE.MeshStandardMaterial({ color: steel, emissive: red, emissiveIntensity: .3 });
   const gates = [-15, 0, 15].map(x => {
     const geometry = new THREE.BoxGeometry(x === 0 ? 9 : 6, 2.8, .28).translate(...p(x, 1.4, 14));
@@ -122,7 +143,11 @@ export function createSkyCrownScene() {
     const slit = new THREE.Mesh(slitGeo, slitMat); slit.position.y = .72; node.add(slit); a.root.add(node);
     const variants = [false, true].map(alternate => {
       const geometry = shutterGeo.clone().rotateY(alternate ? Math.PI / 2 : 0).translate(x, y + 1.525, z);
-      const collider: Collider = { name: `COL_SkyShutter_${index}_${Number(alternate)}`, bvh: new MeshBVH(geometry), enabled: !alternate };
+      const collider: Collider = {
+        name: `COL_SkyShutter_${index}_${Number(alternate)}`,
+        bvh: new MeshBVH(geometry),
+        enabled: !alternate
+      };
       colliders.push(collider); return collider;
     });
     return { node, variants };
@@ -156,7 +181,9 @@ export function createSkyCrownScene() {
   });
   const emitters = [-12, 12].map((x, index) => {
     const emitter = new THREE.Mesh(emitterGeometry, coreMat.clone());
-    emitter.name = `HelionEmitter_${index}`; emitter.userData.target = M.target; emitter.userData.helionWeakPoint = index;
+    emitter.name = `HelionEmitter_${index}`;
+    emitter.userData.target = M.target;
+    emitter.userData.helionWeakPoint = index;
     emitter.position.fromArray(p(x, 2.35, -27)); emitter.visible = false; a.root.add(emitter);
     return emitter;
   });
@@ -168,7 +195,8 @@ export function createSkyCrownScene() {
   const pulse = new THREE.Mesh(new THREE.CircleGeometry(1, 42).rotateX(-Math.PI / 2), beamMat);
   tellBeam.visible = pulse.visible = false; a.root.add(tellBeam, pulse);
   const coverMaterial = new THREE.MeshBasicMaterial({ color: '#9bbfff', opacity: .88, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  const cover = new THREE.Mesh(new THREE.RingGeometry(SKY_SUPPORT_RADIUS - .12, SKY_SUPPORT_RADIUS, 64).rotateX(-Math.PI / 2), coverMaterial);
+  const cover = new THREE.Mesh(new THREE.RingGeometry(SKY_SUPPORT_RADIUS - .12, SKY_SUPPORT_RADIUS, 64).rotateX(-Math.PI / 2),
+    coverMaterial);
   cover.name = 'SkyCompanionCover'; cover.visible = false; a.root.add(cover);
 
   function apply(done: ReadonlySet<string>) {
@@ -197,7 +225,9 @@ export function createSkyCrownScene() {
     core.visible = fight.active && fight.phase !== 1;
     core.rotation.set(seconds * .57, seconds * .78, .12);
     coreRayMaterial.emissiveIntensity = fight.vulnerable ? 1.65 : .32;
-    const angle = fight.tell ? THREE.MathUtils.clamp(Math.atan2(fight.tell.x - SKY_BOSS[0], Math.max(6, fight.tell.z - SKY_BOSS[2])), -1.1, 1.1) : 0;
+    const angle = fight.tell ? THREE.MathUtils.clamp(Math.atan2(fight.tell.x - SKY_BOSS[0], Math.max(6, fight.tell.z - SKY_BOSS[2])),
+      -1.1,
+      1.1) : 0;
     helion.update(seconds, fight.phase, fight.active, fight.beat === 'locked', fight.vulnerable, angle, writerStopped);
     for (const [index, emitter] of emitters.entries()) {
       const rig = wings[index];
@@ -224,13 +254,33 @@ export function createSkyCrownScene() {
     tellBeam.rotation.y = Math.atan2(d.x, d.z);
     tellBeam.scale.set(tell.width * 2, 1, distance);
   }
-  return { root: a.root, markers, targets: [core, ...emitters, ...approach.targets], colliders, apply, update, updateApproach: approach.update, serviceLift, dispose() {
-    serviceLift.dispose();
-    const geometries = new Set<THREE.BufferGeometry>(colliders.map(collider => collider.bvh.geometry));
-    a.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
-    geometries.forEach(geometry => geometry.dispose());
-    helion.dispose();
-    [...Object.values(a.materials), shutterMat, slitMat, coreMat, coreRayMaterial, emitterBrass, beamMat, gateMat, coverMaterial, ...approach.materials, ...emitters.map(emitter => emitter.material)].forEach(material => material.dispose());
-    colliders.forEach(collider => { collider.enabled = false; }); a.root.removeFromParent();
-  } };
+  return {
+    root: a.root,
+    markers,
+    targets: [core, ...emitters, ...approach.targets],
+    colliders,
+    apply,
+    update,
+    updateApproach: approach.update,
+    serviceLift,
+    dispose() {
+      serviceLift.dispose();
+      const geometries = new Set<THREE.BufferGeometry>(colliders.map(collider => collider.bvh.geometry));
+      a.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
+      geometries.forEach(geometry => geometry.dispose());
+      helion.dispose();
+      [...Object.values(a.materials),
+        shutterMat,
+        slitMat,
+        coreMat,
+        coreRayMaterial,
+        emitterBrass,
+        beamMat,
+        gateMat,
+        coverMaterial,
+      ...approach.materials,
+      ...emitters.map(emitter => emitter.material)].forEach(material => material.dispose());
+      colliders.forEach(collider => { collider.enabled = false; }); a.root.removeFromParent();
+    }
+  };
 }

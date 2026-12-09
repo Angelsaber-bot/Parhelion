@@ -1,5 +1,5 @@
 import { TICK_HZ } from '../../shared/content.ts';
-import { wrapAngle } from '../../shared/humanCombat.ts';
+import { wrapAngle } from '../../shared/combat/humanCombat.ts';
 
 type Point = { x: number; z: number };
 type Pose = Point & { yaw: number; lifeId: number };

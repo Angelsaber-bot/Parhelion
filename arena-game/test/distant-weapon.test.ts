@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { WEAPONS } from '../shared/content.ts';
 import { Match } from '../shared/match.ts';
-import { getRangeMap, setupRange } from '../shared/trainingRange.ts';
+import { getRangeMap, setupRange } from '../shared/maps/trainingRange.ts';
 import { ArenaScene } from '../src/rendering/scene.ts';
 
 afterEach(() => vi.unstubAllGlobals());

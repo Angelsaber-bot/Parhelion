@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
-import { botObserver, V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable, weaponDps } from '../shared/botObservation.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
+import { botObserver, V5_BASE_FEATURE_COUNT, V5_CLIMB_FEATURE_COUNT, V5_FEATURE_COUNT, V5_FEATURES, V5_PREFIX, walkable, weaponDps } from '../shared/ai/botObservation.ts';
 import { WEAPONS } from '../shared/content.ts';
-import { playAction, seededRandom } from '../shared/botNeuralControl.ts';
+import { playAction, seededRandom } from '../shared/ai/botNeuralControl.ts';
 import { BTN } from '../shared/sim.ts';
-import { bundledOpponent, currentRelease, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
-import { legacyOpponent } from '../shared/legacyOpponent.ts';
-import { buildMap, lineOfSight, type ArenaMap, type MapObject, type Vec3 } from '../shared/map.ts';
+import { bundledOpponent, currentRelease, learnedOpponent, opponentWithLaneRandom } from '../shared/ai/learnedOpponent.ts';
+import { legacyOpponent } from '../shared/ai/legacyOpponent.ts';
+import { buildMap, lineOfSight, type ArenaMap, type MapObject, type Vec3 } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { createNeuralPolicy, decisionTicks, featureCount, parseNeuralPolicy } from '../shared/neuralPolicy.ts';
-import { PUBLIC_TRAINER, releasedBotPolicies } from '../shared/releasedBotPolicy.ts';
+import { createNeuralPolicy, decisionTicks, featureCount, parseNeuralPolicy } from '../shared/ai/neuralPolicy.ts';
+import { PUBLIC_TRAINER, releasedBotPolicies } from '../shared/ai/releasedBotPolicy.ts';
 
 const live = (map: string | ArenaMap = 'aster') => {
   const m = new Match(typeof map === 'string' ? getMap(map) : map, '1v1');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createNarrativePanel, type NarrativeChoice } from '../src/ui/narrativePanel';
 import { createCampaignJournal } from '../src/ui/campaignJournal';
-import { setLanguage } from '../../shared-client/i18n';
+import { setLanguage } from '../../shared-client/i18n/i18n';
 import { CAMPAIGN_EPISODES as D, CAMPAIGN_REGIONS as R, campaignEpisodeFlags as flags, getCampaignDispatchState, getCampaignDispatchText, chooseCampaignEpisode as choose, interactCampaignEpisode as interact, getCampaignEpisodeGuide as guide } from '../src/story/campaignEpisodes';
 const noCalls: readonly string[] = [];
 const options: NarrativeChoice[] = [{id:'one',label:['一','One']},{id:'two',label:['二','Two']}];

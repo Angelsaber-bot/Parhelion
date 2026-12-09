@@ -8,13 +8,18 @@ export class BackgroundTicker {
   private url = '';
 
   /** `step(seconds)` advances the game's fixed-step input clock by that much real time. */
-  constructor(private step: (seconds: number) => void, private now: () => number = () => performance.now(), readonly beatMs = 1000 / TICK_HZ) {
+  constructor(private step: (seconds: number) => void,
+    private now: () => number = () => performance.now(),
+    readonly beatMs = 1000 / TICK_HZ) {
     this.lastFrame = this.lastBeat = now();
   }
 
   /** Start the worker heartbeat; silently does nothing where workers are unavailable. */
   start(): void {
-    if (this.worker || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') return;
+    if (this.worker ||
+      typeof Worker === 'undefined' ||
+      typeof Blob === 'undefined' ||
+      typeof URL?.createObjectURL !== 'function') return;
     try {
       // Keep one notification in flight while the main thread is busy. Absolute deadlines avoid
       // rounding a 60 Hz timer to 16 ms and running its phase ahead of the simulation.

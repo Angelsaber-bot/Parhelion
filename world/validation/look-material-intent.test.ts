@@ -37,7 +37,6 @@ function materialAt(group: THREE.Group, [role, x, y, z, view = 'front']: Probe) 
 const hubs: { build: () => SettlementKit, glows: Probe[] }[] = [
   { build: buildAlphaSettlement, glows: [
     ['garden gate inlay', 3.5, .9, 13.9], ['entrance crown inlay', 0, 4.05, -.5],
-    ['front window', 11.5, 2.85, -.76], ['rear window', 11, 2.9, -13.2, 'back'],
     ['bedside shade', 12.5, 1.29, -9.55], ['entrance lantern', 2.6, 2.95, -.15],
     ['dining lantern', 0, 3.44, -8.3, 'underside'],
   ] },
@@ -74,6 +73,20 @@ for (const { build, glows } of hubs) {
         return source;
       }));
       let glazing: THREE.MeshStandardMaterial | undefined;
+      const residenceGlazing = new Set<THREE.MeshStandardMaterial>();
+      if (id === 'alpha') {
+        // The rebuilt residence uses inset transparent panes instead of luminous opaque windows.
+        for (const probe of [
+          ['front window', 11.4, 2.4, -1.09],
+          ['rear window', 10.8, 2.5, -12.91, 'back'],
+        ] as Probe[]) {
+          const pane = materialAt(group, probe);
+          assert.ok(pane.opacity > 0 && pane.opacity < 1, probe[0]);
+          assert.equal(pane.depthWrite, false, probe[0]);
+          residenceGlazing.add(pane);
+        }
+        assert.equal(residenceGlazing.size, 2, 'both authored window palettes remain distinct');
+      }
       if (id === 'blacksail') {
         glazing = materialAt(group, ['service hatch transom', 7.8, 3.18, 4.96]);
         assert.equal(materialAt(group, ['service hatch transom', 7.8, 3.18, 4.96, 'back']), glazing);
@@ -99,8 +112,9 @@ for (const { build, glows } of hubs) {
       for (const source of sources) {
         const label = `${id} #${source.color.getHexString()}`;
         assert.equal(Boolean(source.emissive.getHex() && source.emissiveIntensity > 0), emissive.has(source), label);
-        assert.equal(source.side, id === 'blacksail' && source === glazing ? THREE.DoubleSide : THREE.FrontSide, label);
-        assert.equal(source.transparent, source === glazing, label);
+        const isGlazing = source === glazing || residenceGlazing.has(source);
+        assert.equal(source.side, (id === 'blacksail' || id === 'alpha') && isGlazing ? THREE.DoubleSide : THREE.FrontSide, label);
+        assert.equal(source.transparent, isGlazing, label);
         const converted = toonMaterial(source);
         assert.ok(converted instanceof THREE.MeshToonMaterial, label);
         try {
@@ -110,10 +124,12 @@ for (const { build, glows } of hubs) {
           assert.deepEqual(converted.emissive.toArray(), source.emissive.toArray(), label);
         } finally { converted.dispose(); }
       }
-      if (glazing) {
+      if (glazing || residenceGlazing.size) {
         batchSettlementVisuals(group);
-        const window = group.children.find(child => child instanceof THREE.Mesh && child.material === glazing);
-        assert.ok(window instanceof THREE.Mesh && !window.castShadow, 'installed glazing admits daylight');
+        for (const pane of glazing ? [glazing] : residenceGlazing) {
+          const window = group.children.find(child => child instanceof THREE.Mesh && child.material === pane);
+          assert.ok(window instanceof THREE.Mesh && !window.castShadow, 'installed glazing admits daylight');
+        }
         assert.ok(group.children.some(child => child instanceof THREE.Mesh && child.castShadow), 'opaque architecture casts shade');
       }
     } finally {

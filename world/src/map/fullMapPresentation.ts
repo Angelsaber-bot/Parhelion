@@ -1,4 +1,4 @@
-import { bilingual, localizeText } from '../../../shared-client/i18n';
+import { bilingual, localizeText } from '../../../shared-client/i18n/i18n';
 import { GATES, REGIONS } from './regions';
 import { adventureTravelOpen } from '../story/openWorldCampaign';
 import type { Layout } from '../core/types';

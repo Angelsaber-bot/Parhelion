@@ -5,9 +5,9 @@
 // evaluated against; a learned policy can replace it by implementing Controller.
 
 import { CHARACTERS, HITBOX, WEAPONS } from '../../shared/content.ts';
-import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { lineOfSight, type Vec3 } from '../../shared/physics/map.ts';
 import type { Controller, Match } from '../../shared/match.ts';
-import { NavGrid, type NavNode } from '../../shared/nav.ts';
+import { NavGrid, type NavNode } from '../../shared/physics/nav.ts';
 import { BTN, forward, type Input, type PlayerState } from '../../shared/sim.ts';
 
 export interface BotSkill {

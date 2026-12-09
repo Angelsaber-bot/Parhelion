@@ -10,7 +10,12 @@ import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkw
 /** Public harbor → old customs → two inland approaches. Architecture does not
  * grant a heist outcome or alter the existing ship/relief-boat progress. */
 export function createBlackSailCivilLandscape(ground: (x: number, z: number, ceiling: number) => number | null) {
-  const art = new SiteArt(), timber = '#79513a', dark = '#47382e', stone = '#c0b59e', plaster = '#e3d4b2', iron = '#4d5458';
+  const art = new SiteArt(),
+    timber = '#79513a',
+    dark = '#47382e',
+    stone = '#c0b59e',
+    plaster = '#e3d4b2',
+    iron = '#4d5458';
   const height = (x: number, z: number) => ground(x + 720, z - 720, 27) ?? 12;
   const route = (points: Point[], width = 3.6, rails = false) => landscapeWalkway(art, points,
     { width, floor: timber, edge: dark, steps: true, rails, supports: height });
@@ -18,7 +23,9 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
     const sampled: Point[] = [];
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const n = Math.ceil(length / 2), nx = (b[1] - a[1]) / length * width / 2, nz = -(b[0] - a[0]) / length * width / 2;
+      const n = Math.ceil(length / 2),
+        nx = (b[1] - a[1]) / length * width / 2,
+        nz = -(b[0] - a[0]) / length * width / 2;
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         const x = THREE.MathUtils.lerp(a[0], b[0], k / n), z = THREE.MathUtils.lerp(a[1], b[1], k / n);
         // Sample the full tread, so the uphill edge cannot disappear into the hillside.
@@ -27,43 +34,64 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
     }
     route(sampled, width);
   }
-  function roof(x: number, y: number, z: number, width: number, depth: number, rise: number, color: string, tiled = false) {
+  function roof(x: number,
+    y: number,
+    z: number,
+    width: number,
+    depth: number,
+    rise: number,
+    color: string,
+    tiled = false) {
     const half = width / 2, angle = Math.atan2(rise, half), span = Math.hypot(half, rise);
-    for (const s of [-1, 1]) art.box([x + s * half / 2, y + rise / 2, z], [span + .5, .2, depth + 1.2], color, true, 'body', [0, 0, -s * angle]);
-    const shape = new THREE.Shape(); shape.moveTo(-half + .5, 0); shape.lineTo(half - .5, 0); shape.lineTo(0, rise - .12); shape.closePath();
+    for (const s of [-1, 1]) art.box([x + s * half / 2, y + rise / 2, z],
+      [span + .5, .2, depth + 1.2],
+      color,
+      true,
+      'body',
+      [0, 0, -s * angle]);
+    const shape = new THREE.Shape();
+    shape.moveTo(-half + .5, 0);
+    shape.lineTo(half - .5, 0);
+    shape.lineTo(0, rise - .12);
+    shape.closePath();
     const gable = new THREE.ExtrudeGeometry(shape, { depth: .3, bevelEnabled: false });
     for (const side of [-1, 1]) {
       const zz = z + side * depth / 2;
       art.add(gable, plaster, [x, y, zz - .15], [1, 1, 1], true);
       art.box([x, y + .08, zz + side * .2], [width - .7, .23, .15], dark);
       const face = zz + side * .2, vent = y + rise * .45;
-      art.box([x,vent,face],[width * .21,rise * .54,.16],dark);
+      art.box([x, vent, face], [width * .21, rise * .54, .16], dark);
       for (let slat = 0; slat < 4; slat++) {
-        art.box([x,vent + (slat - 1.5) * rise * .115,face + side * .105],
-          [width * .20,rise * .073,.19], slat % 2 ? '#7b7054' : '#8f8062',false,'body',[-side * .36,0,0]);
+        art.box([x, vent + (slat - 1.5) * rise * .115, face + side * .105],
+          [width * .20, rise * .073, .19], slat % 2 ? '#7b7054' : '#8f8062', false, 'body', [-side * .36, 0, 0]);
       }
-      for (const sign of [-1,1]) {
-        art.box([x + sign * width * .106,vent,face + side * .08],[.15,rise * .62,.22],timber);
-        art.beam([x + sign * (half - .48),y + .06,face], [x,y + rise - .03,face],.16,dark);
+      for (const sign of [-1, 1]) {
+        art.box([x + sign * width * .106, vent, face + side * .08], [.15, rise * .62, .22], timber);
+        art.beam([x + sign * (half - .48), y + .06, face], [x, y + rise - .03, face], .16, dark);
       }
     }
     gable.dispose();
     if (tiled) {
       // Rounded terracotta covers alternate with the flat pans. Their open mouths
       // and rafter tails show under the eave when approached from the pier.
-      const caps = new THREE.CylinderGeometry(.135,.135,span + .48,6,1,true,0,Math.PI);
+      const caps = new THREE.CylinderGeometry(.135, .135, span + .48, 6, 1, true, 0, Math.PI);
       caps.rotateZ(Math.PI / 2);
-      const clay = ['#af684a','#a36248','#b97552','#985b43'];
-      for (let lane = 0; lane <= 30; lane++) for (const s of [-1,1]) {
+      const clay = ['#af684a', '#a36248', '#b97552', '#985b43'];
+      for (let lane = 0; lane <= 30; lane++) for (const s of [-1, 1]) {
         const zz = z - depth / 2 - .42 + lane * (depth + .84) / 30;
-        art.add(caps,clay[(lane * 7 + (s > 0 ? 1 : 0)) % clay.length],[x + s * half / 2,y + rise / 2 + .10,zz],
-          [1,1,1],false,'body',[0,0,-s * angle]);
-        if (lane % 3 === 0) art.box([x + s * (half - .12),y - .08,zz],[.81,.21,.17],timber,false,'body',[0,0,-s * angle]);
+        art.add(caps, clay[(lane * 7 + (s > 0 ? 1 : 0)) % clay.length], [x + s * half / 2, y + rise / 2 + .10, zz],
+          [1, 1, 1], false, 'body', [0, 0, -s * angle]);
+        if (lane % 3 === 0) art.box([x + s * (half - .12), y - .08, zz],
+          [.81, .21, .17],
+          timber,
+          false,
+          'body',
+          [0, 0, -s * angle]);
       }
       caps.dispose();
     } else {
-      for (let zz = z - depth / 2; zz <= z + depth / 2; zz += 1.1) for (const s of [-1,1])
-        art.beam([x + s * (half + .16),y + .08,zz],[x,y + rise + .12,zz],.055,'#54706b');
+      for (let zz = z - depth / 2; zz <= z + depth / 2; zz += 1.1) for (const s of [-1, 1])
+        art.beam([x + s * (half + .16), y + .08, zz], [x, y + rise + .12, zz], .055, '#54706b');
     }
     art.beam([x, y + rise, z - depth / 2 - .5], [x, y + rise, z + depth / 2 + .5], .28, dark);
     for (const zz of [z - depth / 2, z, z + depth / 2]) for (const s of [-1, 1])
@@ -72,7 +100,10 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
   function crate(x: number, y: number, z: number, size = 1.4) {
     art.box([x, y + size / 2, z], [size, size, size], timber, true);
     for (const dy of [.18, size - .18]) art.box([x, y + dy, z], [size + .05, .11, size + .05], dark);
-    for (const s of [-1, 1]) art.beam([x - size * .4, y + .15, z + s * (size / 2 + .03)], [x + size * .4, y + size - .15, z + s * (size / 2 + .03)], .1, dark);
+    for (const s of [-1, 1]) art.beam([x - size * .4, y + .15, z + s * (size / 2 + .03)],
+      [x + size * .4, y + size - .15, z + s * (size / 2 + .03)],
+      .1,
+      dark);
   }
 
   const salt = S.salt, y = salt.floor;
@@ -93,12 +124,12 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
   for (const z of [55.65, 74.35]) art.box([-80, y + 4.65, z], [20, .24, .18], dark);
   roof(-80, y + 4.8, 65, 21, 18, 2.7, '#a05b42', true);
   // Wall plates spread the weight of the gable across the wide wagon entrance.
-  for (const sign of [-1,1]) {
+  for (const sign of [-1, 1]) {
     const face = 65 + sign * 9.39;
-    for (const bay of [-1,1]) {
+    for (const bay of [-1, 1]) {
       const jamb = -80 + bay * 2.4;
-      art.beam([jamb,y+3.22,face], [jamb + bay * 1.43,y+4.53,face],.20,timber);
-      for (const level of [1.15,2.47]) art.box([jamb,y+level,face],[.44,.13,.16],iron,false,'metal');
+      art.beam([jamb, y + 3.22, face], [jamb + bay * 1.43, y + 4.53, face], .20, timber);
+      for (const level of [1.15, 2.47]) art.box([jamb, y + level, face], [.44, .13, .16], iron, false, 'metal');
     }
   }
   for (let z = 57; z < 74; z += 1.1) for (const x of [-90.32, -69.68])
@@ -166,7 +197,10 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
   const cablePoint = (t: number) => start.clone().lerp(end, t).add(new THREE.Vector3(0, -.8 * Math.sin(t * Math.PI), 0));
   for (let i = 0; i < 18; i++) art.beam(cablePoint(i / 18).toArray(), cablePoint((i + 1) / 18).toArray(), .055, iron);
   const carrier = cablePoint(.43);
-  for (const side of [-1, 1]) art.beam([carrier.x + side * .9, carrier.y - 1.65, carrier.z], [carrier.x, carrier.y, carrier.z], .08, iron);
+  for (const side of [-1, 1]) art.beam([carrier.x + side * .9, carrier.y - 1.65, carrier.z],
+    [carrier.x, carrier.y, carrier.z],
+    .08,
+    iron);
   art.box([carrier.x, carrier.y - 1.75, carrier.z], [2.8, .2, 2], timber);
   for (const side of [-1, 1]) art.box([carrier.x + side * 1.3, carrier.y - 1.3, carrier.z], [.13, .8, 2], dark);
   art.cyl([-44, uy + .7, 63], .7, 1.2, dark, true, 'body', [Math.PI / 2, 0, 0]);
@@ -189,13 +223,45 @@ export function createBlackSailCivilLandscape(ground: (x: number, z: number, cei
   const collider: Collider = { name: 'COL_BlackSailInlandCivilRoute', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('blacksail'); art.root.name = 'BlackSailSaltCustomsAndRopeway';
   const markers: Marker[] = [
-    { id: 'disc_harbor_signal_deck', label: '索道高台 · 海关旗号', type: 'discovery', p: [689, uy + 3.9, -651], radius: 2.5, note: '从这里能看见旧海关侧门上白下蓝的旗号。沿索道检修路下到卸货场。' },
-    { id: 'disc_harbor_salt_store', label: '草原盐仓', type: 'discovery', p: [640, y, -655], radius: 5, note: '盐仓有通向港口、索道和草原的三个出入口' },
-    { id: 'disc_harbor_old_customs', label: '旧海关侧门', type: 'discovery', p: [645, cy, -608], radius: 4, note: '侧门绕回旧盐仓，正面装卸线通往拿骚港' },
-    { id: 'disc_harbor_ropeway', label: '废货运索道', type: 'discovery', p: [676, uy, -655], radius: 4, note: '停用的货架悬在两座支架之间，检修路从旁边下坡' },
+    {
+      id: 'disc_harbor_signal_deck',
+      label: '索道高台 · 海关旗号',
+      type: 'discovery',
+      p: [689, uy + 3.9, -651],
+      radius: 2.5,
+      note: '从这里能看见旧海关侧门上白下蓝的旗号。沿索道检修路下到卸货场。'
+    },
+    {
+      id: 'disc_harbor_salt_store',
+      label: '草原盐仓',
+      type: 'discovery',
+      p: [640, y, -655],
+      radius: 5,
+      note: '盐仓有通向港口、索道和草原的三个出入口'
+    },
+    {
+      id: 'disc_harbor_old_customs',
+      label: '旧海关侧门',
+      type: 'discovery',
+      p: [645, cy, -608],
+      radius: 4,
+      note: '侧门绕回旧盐仓，正面装卸线通往拿骚港'
+    },
+    {
+      id: 'disc_harbor_ropeway',
+      label: '废货运索道',
+      type: 'discovery',
+      p: [676, uy, -655],
+      radius: 4,
+      note: '停用的货架悬在两座支架之间，检修路从旁边下坡'
+    },
   ];
-  return { root: art.root, collider, markers,
-    update(player: THREE.Vector3) { art.root.visible = Math.hypot(player.x - 660, player.z + 630) < 420 && player.y < 130; },
+  return {
+    root: art.root, collider, markers,
+    update(player: THREE.Vector3) {
+      art.root.visible = Math.hypot(player.x - 660, player.z + 630) < 420 &&
+        player.y < 130;
+    },
     dispose() {
       collider.enabled = false; geometry.dispose();
       for (const mesh of art.layers.values()) mesh.geometry.dispose();

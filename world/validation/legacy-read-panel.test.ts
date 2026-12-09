@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { WorldProgress, WORLD_PROGRESS_KEY, LEGACY_WORLD_PROGRESS_KEYS } from '../src/core/progress';
 import { createProgressPanel } from '../src/ui/progressPanel';
-import { setLanguage } from '../../shared-client/i18n';
+import { setLanguage } from '../../shared-client/i18n/i18n';
 
 test('unavailable legacy source has truthful localized recovery copy and explicit partial-session replacement warning', () => {
   const previous = new Map(['window', 'document'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));

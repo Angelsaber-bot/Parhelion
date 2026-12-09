@@ -1,5 +1,5 @@
 import { campaignSourceContext } from './campaign-source-context';
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import { FortCannon, FORT_CANNON } from '../src/environment/fortCannon';
 // Execute the production event-registration section, not a duplicate input model.
@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { ShoulderAim } from '../src/player/aim.ts';
-import { SettingsStore } from '../../shared-client/settings.ts';
+import { SettingsStore } from '../../shared-client/settings/settings.ts';
 import { transformSync } from 'esbuild';
 class Target {
   listeners = new Map<string, ((event: any) => unknown)[]>();

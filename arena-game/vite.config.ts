@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { NEURAL_POLICY_VERSION } from './shared/neuralPolicy.ts';
+import { NEURAL_POLICY_VERSION } from './shared/ai/neuralPolicy.ts';
 import { RULES_VERSION } from './shared/protocol.ts';
 
 // The map data and art live in ../arena (authored separately); read them in place, never copy.

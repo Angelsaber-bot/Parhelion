@@ -25,19 +25,27 @@ const f = (n: number) => n.toFixed(2);
 
 /** The extra fog share for a point `y` metres up, `depth` metres away (mirrors the GLSL; used by tests). */
 export function heightMistAt(y: number, depth: number) {
-  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ss = (a: number,
+    b: number,
+    x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
   return (1 - ss(HEIGHT_MIST.low, HEIGHT_MIST.high, y)) * ss(HEIGHT_MIST.near, HEIGHT_MIST.far, depth) * HEIGHT_MIST.strength;
 }
 
 /** Patch the shared fog chunks once, before any material compiles. False if already patched or three moved them. */
-export function installHeightMist(chunks: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>) {
+export function installHeightMist(chunks: Record<string,
+  string> = THREE.ShaderChunk as unknown as Record<string,
+    string>) {
   const { fog_pars_vertex: pv, fog_vertex: v, fog_pars_fragment: pf, fog_fragment: fr } = chunks;
   if ([pv, v, pf, fr].some(c => typeof c !== 'string') || pv.includes(MARK)) return false;
   if (!v.includes(DEPTH) || !fr.includes(MIX)) return false;
   chunks.fog_pars_vertex = `${pv}\n#ifdef USE_FOG\n\tvarying float ${MARK};\n#endif\n`;
   chunks.fog_pars_fragment = `${pf}\n#ifdef USE_FOG\n\tvarying float ${MARK};\n#endif\n`;
   // World Y from the view-space position: camera height plus the view matrix's Y row turned back.
-  chunks.fog_vertex = v.replace(DEPTH, `${DEPTH}\n\t${MARK} = cameraPosition.y + dot( vec3( viewMatrix[ 1 ] ), mvPosition.xyz );`);
+  chunks.fog_vertex = v.replace(DEPTH,
+    `${DEPTH}\n\t${MARK} = cameraPosition.y + dot( vec3( viewMatrix[ 1 ] ), mvPosition.xyz );`);
   chunks.fog_fragment = fr.replace(MIX, `#ifndef FOG_EXP2
 		{
 			float pmLow = 1.0 - smoothstep( ${f(HEIGHT_MIST.low)}, ${f(HEIGHT_MIST.high)}, ${MARK} );

@@ -17,13 +17,16 @@ export class RewardBurst {
   constructor() {
     this.root.name = 'ChestRewardBurst';
     for (let i = 0; i < BURST.pool; i++) {
-      const mesh = new THREE.Mesh(this.geometry); mesh.visible = false; mesh.raycast = () => {}; this.root.add(mesh);
+      const mesh = new THREE.Mesh(this.geometry); mesh.visible = false; mesh.raycast = () => { }; this.root.add(mesh);
       this.shards.push({ mesh, v: new THREE.Vector3(), age: 0, on: false, delay: 0 });
     }
   }
   private material(color: string) {
     let m = this.materials.get(color);
-    if (!m) { m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .9, roughness: .2, metalness: .3 }); this.materials.set(color, m); }
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .9, roughness: .2, metalness: .3 });
+      this.materials.set(color, m);
+    }
     return m;
   }
   /** Throw `count` shards (capped) from `at`, fanned out and upward. */
@@ -33,7 +36,10 @@ export class RewardBurst {
       const s = this.shards[this.next]; this.next = (this.next + 1) % this.shards.length;
       const a = i / n * Math.PI * 2 + Math.random() * .4;
       s.mesh.position.copy(at); s.mesh.material = material; s.mesh.visible = true; s.mesh.scale.setScalar(1);
-      s.v.set(Math.cos(a) * 1.6, 3.4 + Math.random() * 1.2, Math.sin(a) * 1.6); s.age = 0; s.on = true; s.delay = i * .03;
+      s.v.set(Math.cos(a) * 1.6, 3.4 + Math.random() * 1.2, Math.sin(a) * 1.6);
+      s.age = 0;
+      s.on = true;
+      s.delay = i * .03;
     }
     return n;
   }

@@ -29,9 +29,19 @@ export class PartnerTrack {
       if (t >= a.at) {
         if (t >= b.at) return b.s; // starved: hold the newest instead of extrapolating
         const k = (t - a.at) / Math.max(1, b.at - a.at);
-        return { ...b.s, p: [a.s.p[0] + (b.s.p[0] - a.s.p[0]) * k, a.s.p[1] + (b.s.p[1] - a.s.p[1]) * k, a.s.p[2] + (b.s.p[2] - a.s.p[2]) * k],
-          f: angleLerp(a.s.f, b.s.f, k), v: a.s.v + (b.s.v - a.s.v) * k, a: a.s.a + (b.s.a - a.s.a) * k, pi: a.s.pi + (b.s.pi - a.s.pi) * k,
-          m: b.s.m && a.s.m && a.s.m[1] === b.s.m[1] ? [a.s.m[0] + (b.s.m[0] - a.s.m[0]) * k, b.s.m[1], b.s.m[2]] : b.s.m };
+        return {
+          ...b.s,
+          p: [a.s.p[0] + (b.s.p[0] - a.s.p[0]) * k,
+          a.s.p[1] + (b.s.p[1] - a.s.p[1]) * k,
+          a.s.p[2] + (b.s.p[2] - a.s.p[2]) * k],
+          f: angleLerp(a.s.f, b.s.f, k),
+          v: a.s.v + (b.s.v - a.s.v) * k,
+          a: a.s.a + (b.s.a - a.s.a) * k,
+          pi: a.s.pi + (b.s.pi - a.s.pi) * k,
+          m: b.s.m &&
+            a.s.m &&
+            a.s.m[1] === b.s.m[1] ? [a.s.m[0] + (b.s.m[0] - a.s.m[0]) * k, b.s.m[1], b.s.m[2]] : b.s.m
+        };
       }
     }
     return this.samples[n - 1].s;
@@ -50,8 +60,13 @@ export class PartnerAvatar {
   private disposed = false; private loading: Promise<void> | null = null;
   private readonly label: HTMLElement;
   private readonly projected = new THREE.Vector3();
-  constructor(private readonly scene: THREE.Scene, private readonly renderer: THREE.WebGLRenderer, private readonly outlines = true) {
-    this.label = document.createElement('div'); this.label.id = 'coop-partner-tag'; this.label.className = 'hud'; this.label.hidden = true;
+  constructor(private readonly scene: THREE.Scene,
+    private readonly renderer: THREE.WebGLRenderer,
+    private readonly outlines = true) {
+    this.label = document.createElement('div');
+    this.label.id = 'coop-partner-tag';
+    this.label.className = 'hud';
+    this.label.hidden = true;
     document.body.append(this.label);
   }
   private ensure() {
@@ -64,8 +79,20 @@ export class PartnerAvatar {
   }
   private equip(s: PlayerWireState) {
     const rig = this.rig; if (!rig) return;
-    if (s.gun !== this.gunId) { this.gunId = s.gun; this.rifle?.dispose(); this.rifle = attachExplorerRifle(rig, this.renderer, undefined, s.gun); this.rifle.ready.catch(() => {}); }
-    if (s.mel !== this.meleeId) { this.meleeId = s.mel; this.blade?.dispose(); this.blade = attachExplorerBlade(rig, undefined, s.mel); this.blade.ready.catch(() => {}); }
+    if (s.gun !== this.gunId) {
+      this.gunId = s.gun;
+      this.rifle?.dispose();
+      this.rifle = attachExplorerRifle(rig, this.renderer, undefined, s.gun);
+      this.rifle.ready.catch(() => {
+      });
+    }
+    if (s.mel !== this.meleeId) {
+      this.meleeId = s.mel;
+      this.blade?.dispose();
+      this.blade = attachExplorerBlade(rig, undefined, s.mel);
+      this.blade.ready.catch(() => {
+      });
+    }
   }
   receive(s: PlayerWireState, now = performance.now()) { this.track.push(s, now); void this.ensure(); }
   update(dt: number, camera: THREE.Camera, now = performance.now(), label = '') {
@@ -74,8 +101,22 @@ export class PartnerAvatar {
     this.equip(s);
     rig.root.visible = true; rig.root.position.set(s.p[0], s.p[1], s.p[2]);
     rig.joints.Gun.visible = !!s.ar;
-    anim.update(dt, { speed: s.v, onGround: !!s.g, swimming: !!s.sw, gliding: !!s.gl, vy: 0, moveYaw: s.f, armed: !!s.ar, aim: s.a, pitch: s.pi,
-      firing: !!s.fi && !s.m, lookYaw: s.f, melee: s.m ? { phase: s.m[0], combo: s.m[1], yaw: s.f, style: s.m[2] } : undefined });
+    anim.update(dt,
+      {
+        speed: s.v,
+        onGround: !!s.g,
+        swimming: !!s.sw,
+        gliding: !!s.gl,
+        vy: 0,
+        moveYaw: s.f,
+        armed: !!s.ar,
+        aim: s.a,
+        pitch: s.pi,
+        firing: !!s.fi &&
+          !s.m,
+        lookYaw: s.f,
+        melee: s.m ? { phase: s.m[0], combo: s.m[1], yaw: s.f, style: s.m[2] } : undefined
+      });
     this.blade?.update(!!s.m);
     // Name and health above the head, hidden behind the camera.
     this.projected.set(s.p[0], s.p[1] + 2.05, s.p[2]).project(camera);

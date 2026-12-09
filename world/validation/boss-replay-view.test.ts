@@ -1,5 +1,5 @@
 import { campaignSourceContext } from './campaign-source-context';
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import {FortCannon, FORT_CANNON} from '../src/environment/fortCannon.ts';
 import {VALLEY_STORY} from '../src/story/valleyStory.ts';

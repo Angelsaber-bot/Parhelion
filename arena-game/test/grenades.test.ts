@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRAG, FRAG_KILL, GRENADE, SMOKE, SPAWN_PROTECTION_TICKS, TICK_HZ, validateUtility } from '../shared/content.ts';
-import { fragReaches, insideSmoke, launchGrenade, settleSmoke, smokeBlocks, stepGrenade, type Grenade, type Smoke } from '../shared/grenade.ts';
-import { buildMap, type MapData } from '../shared/map.ts';
+import { fragReaches, insideSmoke, launchGrenade, settleSmoke, smokeBlocks, stepGrenade, type Grenade, type Smoke } from '../shared/combat/grenade.ts';
+import { buildMap, type MapData } from '../shared/physics/map.ts';
 import { Match, type NetEvent } from '../shared/match.ts';
 import { RoomCore } from '../shared/room.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
-import { Bot, BOT_SKILL, throwPitch } from '../shared/bot.ts';
+import { Bot, BOT_SKILL, throwPitch } from '../shared/ai/bot.ts';
 import { applyInput, BTN, clonePlayer, newPlayer, type Input, type SimEvent } from '../shared/sim.ts';
 import { LoadoutStore } from '../src/ui/loadout.ts';
 import { Game } from '../src/game.ts';
-import { sfx } from '../src/rendering/audio.ts';
+import { sfx } from '../src/audio/audio.ts';
 
 const box = (id: string, position: [number, number, number], size: [number, number, number]): MapData['objects'][number] => ({ id, type: 'box', position, size, material: '', collision: true, role: 'wall' });
 const data = (walls = true): MapData => ({

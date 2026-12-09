@@ -1,11 +1,38 @@
-import { freshAbility, type AbilityState } from './heroState.ts';
+import { expireUnlimitedStep, unlimitedStepActive } from './characters/unlimitedStep.ts';
+import { freshAbility, type AbilityState } from './characters/heroState.ts';
 // Shared deterministic player rules: applyInput(map, state, input) -> events.
 // Runs identically on the server (authoritative) and on the client (prediction + replay).
 // Anything that needs other players (hit resolution, shields in the world) is returned as an
 // event and handled by Match on the server.
 
-import { HERO_COMBAT, abilityAllowsGunplay, CHARACTERS, CROUCH, DASH, DT, GRENADE, UTILITY_CHARGES, MELEE_MOVE, MOVE, WEAPONS, loadoutWeapon, validateLoadout, validateUtility, type Loadout, type Team, type UtilityId } from './content.ts';
-import { blockedAt, ceilingAt, constrainToBounds, groundAt, recover, type ArenaMap, type Vec3 } from './map.ts';
+import {
+  HERO_COMBAT,
+  abilityAllowsGunplay,
+  CHARACTERS,
+  CROUCH,
+  DASH,
+  DT,
+  GRENADE,
+  UTILITY_CHARGES,
+  MELEE_MOVE,
+  MOVE,
+  WEAPONS,
+  loadoutWeapon,
+  validateLoadout,
+  validateUtility,
+  type Loadout,
+  type Team,
+  type UtilityId
+} from './content.ts';
+import {
+  blockedAt,
+  ceilingAt,
+  constrainToBounds,
+  groundAt,
+  recover,
+  type ArenaMap,
+  type Vec3
+} from './physics/map.ts';
 
 export const BTN = { FIRE: 1, JUMP: 2, DASH: 4, SHIELD: 8, RELOAD: 16, CROUCH: 32, THROW: 64 } as const;
 export const AIMED_BUTTONS = [BTN.FIRE, BTN.THROW, BTN.SHIELD, BTN.DASH] as const;
@@ -94,16 +121,45 @@ const Q = 4096;
 export const quant = (v: number) => Math.round(v * Q) / Q;
 export const quantAngle = (v: number) => Math.round(v * 10000) / 10000;
 
-export function newPlayer(id: string, team: Team, char: number, choice?: Loadout, utilityChoice?: UtilityId): PlayerState {
+export function newPlayer(id: string,
+  team: Team,
+  char: number,
+  choice?: Loadout,
+  utilityChoice?: UtilityId): PlayerState {
   const loadout = validateLoadout(choice), utility = validateUtility(utilityChoice);
   return {
     id, team, char,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
     hp: CHARACTERS[char].hp, alive: false, grounded: true, crouched: false,
-    weapon: loadoutWeapon(loadout, 0), weaponSlot: 0, loadout, meleeWindup: 0, meleeYaw: 0, meleePitch: 0, ammo: WEAPONS.map((w) => w.mag), reload: 0, fireCd: 0,
+    weapon: loadoutWeapon(loadout, 0),
+    weaponSlot: 0,
+    loadout,
+    meleeWindup: 0,
+    meleeYaw: 0,
+    meleePitch: 0,
+    ammo: WEAPONS.map((w) => w.mag),
+    reload: 0,
+    fireCd: 0,
     dashCd: 0, dashCharges: DASH.charges, dashQueue: [], dashT: 0, dashX: 0, dashZ: 0,
-    lifeId: 0, abilityTick: 0, ability: freshAbility(), lastDamageTick: -10000, slowUntil: 0, dashSealedUntil: 0, rootUntil: 0, exposedUntil: 0, revealedUntil: 0, pullT: 0, pullX: 0, pullZ: 0,
-    shieldCd: 0, utility, utilityCd: 0, utilityCharges: UTILITY_CHARGES[utility], utilityLock: 0, prevButtons: 0, lastSeq: -1,
+    lifeId: 0,
+    abilityTick: 0,
+    ability: freshAbility(),
+    lastDamageTick: -10000,
+    slowUntil: 0,
+    dashSealedUntil: 0,
+    rootUntil: 0,
+    exposedUntil: 0,
+    revealedUntil: 0,
+    pullT: 0,
+    pullX: 0,
+    pullZ: 0,
+    shieldCd: 0,
+    utility,
+    utilityCd: 0,
+    utilityCharges: UTILITY_CHARGES[utility],
+    utilityLock: 0,
+    prevButtons: 0,
+    lastSeq: -1,
   };
 }
 
@@ -115,7 +171,17 @@ export function playerEye(m: ArenaMap, p: Pick<PlayerState, 'crouched'>): number
 }
 
 export function clonePlayer(p: PlayerState): PlayerState {
-  return { ...p, ability: { ...p.ability, struck:p.ability.struck?.slice(), dodgeTarget:p.ability.dodgeTarget?[...p.ability.dodgeTarget]:undefined, target: p.ability.target ? [...p.ability.target] : undefined }, ammo: p.ammo.slice(), loadout: [...p.loadout], dashQueue: p.dashQueue.slice() };
+  return {
+    ...p,
+    ability: {
+      ...p.ability,
+      dodgeTarget: p.ability.dodgeTarget ? [...p.ability.dodgeTarget] : undefined,
+      target: p.ability.target ? [...p.ability.target] : undefined
+    },
+    ammo: p.ammo.slice(),
+    loadout: [...p.loadout],
+    dashQueue: p.dashQueue.slice()
+  };
 }
 
 /** Forward unit vector for yaw (Three.js camera convention: yaw 0 looks down -Z). */
@@ -231,7 +297,11 @@ function lungeBlocked(p: PlayerState, fx: number, fz: number, foes: readonly Foe
   });
 }
 
-export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readonly Foe[] = [], movementSample?: { moving: boolean }): SimEvent[] {
+export function applyInput(m: ArenaMap,
+  p: PlayerState,
+  inp: Input,
+  foes: readonly Foe[] = [],
+  movementSample?: { moving: boolean }): SimEvent[] {
   const events: SimEvent[] = [];
   if (inp.seq <= p.lastSeq) return events;
   p.lastSeq = inp.seq;
@@ -241,7 +311,9 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   p.prevButtons = inp.buttons;
 
   if (p.fireCd > 0) p.fireCd--;
-  if (p.dashCd > 0 && --p.dashCd === 0) {
+  expireUnlimitedStep(p, p.abilityTick + 1);
+  const unlimited = unlimitedStepActive(p, p.abilityTick + 1);
+  if (!unlimited && p.dashCd > 0 && --p.dashCd === 0) {
     p.dashCharges++;
     if (p.dashCharges < DASH.charges) p.dashCd = DASH.cooldown;
   }
@@ -250,18 +322,27 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   if (p.utilityLock > 0) p.utilityLock--;
   // One spent charge returns per cooldown, then the next starts recharging.
   const carry = UTILITY_CHARGES[p.utility] ?? GRENADE.charges;
-  if (p.utilityCharges < carry && p.utilityCd > 0 && --p.utilityCd === 0 && ++p.utilityCharges < carry) p.utilityCd = GRENADE.cooldown;
+  if (p.utilityCharges < carry &&
+    p.utilityCd > 0 &&
+    --p.utilityCd === 0 &&
+    ++p.utilityCharges < carry) p.utilityCd = GRENADE.cooldown;
   if (!p.alive) { p.meleeWindup = 0; return events; }
 
   const locked = !abilityAllowsGunplay(p.char) && p.abilityTick < p.ability.lockUntil;
-  const guard = p.ability.phase === 'guard' || (p.ability.phase === 'windup' && CHARACTERS[p.char].ability === 'guard');
+  const guard = p.ability.phase === 'guard' ||
+    (p.ability.phase === 'windup' &&
+      CHARACTERS[p.char].ability === 'guard');
   const channel = p.ability.phase === 'channel';
-  if (locked) inp = { ...inp, buttons: inp.buttons & ~(BTN.FIRE | BTN.RELOAD | BTN.THROW | (guard || p.ability.phase === 'return' ? BTN.DASH | BTN.JUMP : 0)), weapon:p.weaponSlot };
-  if (CHARACTERS[p.char].ability==='decoy' && p.ability.phase==='windup') inp={...inp,buttons:inp.buttons & ~(BTN.DASH|BTN.JUMP)};
-  if (p.ability.phase === 'return') inp = {...inp, mx:0, mz:0, buttons:inp.buttons & ~(BTN.DASH|BTN.JUMP)};
+  if (locked) inp = {
+    ...inp,
+    buttons: inp.buttons & ~(BTN.FIRE | BTN.RELOAD | BTN.THROW | (guard ||
+      p.ability.phase === 'return' ? BTN.DASH | BTN.JUMP : 0)),
+    weapon: p.weaponSlot
+  };
+  if (p.ability.phase === 'return') inp = { ...inp, mx: 0, mz: 0, buttons: inp.buttons & ~(BTN.DASH | BTN.JUMP) };
   // Rooted or being dragged by a hook: no steering, dash or jump (shooting stays available).
   const held = p.rootUntil > p.abilityTick || p.pullT > 0;
-  if (held) { inp = {...inp, mx:0, mz:0, buttons:inp.buttons & ~(BTN.DASH|BTN.JUMP)}; p.dashQueue.length = 0; }
+  if (held) { inp = { ...inp, mx: 0, mz: 0, buttons: inp.buttons & ~(BTN.DASH | BTN.JUMP) }; p.dashQueue.length = 0; }
   // --- movement ---
   const wantsCrouch = !!(inp.buttons & BTN.CROUCH);
   if (wantsCrouch) p.crouched = true;
@@ -286,7 +367,7 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   if (movementSample) movementSample.moving = moving;
 
   if (!p.crouched) {
-    if (p.dashSealedUntil <= p.abilityTick && inp.buttons & pressed & BTN.DASH && p.dashQueue.length < p.dashCharges) {
+    if (p.dashSealedUntil <= p.abilityTick && inp.buttons & pressed & BTN.DASH && p.dashQueue.length < (unlimited ? 1 : p.dashCharges)) {
       const [dashFX, dashFZ] = forward(actionAim(inp, BTN.DASH).yaw);
       const dx = moving ? (dashFX * mz - dashFZ * mx) * speed : dashFX;
       const dz = moving ? (dashFZ * mz + dashFX * mx) * speed : dashFZ;
@@ -296,8 +377,10 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
     if (p.dashSealedUntil <= p.abilityTick && p.dashT === 0 && p.dashQueue.length > 0) {
       [p.dashX, p.dashZ] = p.dashQueue.shift()!;
       p.dashT = DASH.ticks;
-      p.dashCharges--;
-      if (p.dashCd === 0) p.dashCd = DASH.cooldown;
+      if (!unlimited) {
+        p.dashCharges--;
+        if (p.dashCd === 0) p.dashCd = DASH.cooldown;
+      }
       events.push({ type: 'dash' });
     }
   }
@@ -311,8 +394,8 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
     p.pullX = p.pullZ = 0; p.vx = wishX; p.vz = wishZ;
   } else if (p.dashT > 0) {
     p.dashT--;
-    p.vx = p.dashX * DASH.speed;
-    p.vz = p.dashZ * DASH.speed;
+    p.vx = p.dashX * DASH.speed * (unlimited ? HERO_COMBAT.decoy.distanceMultiplier : 1);
+    p.vz = p.dashZ * DASH.speed * (unlimited ? HERO_COMBAT.decoy.distanceMultiplier : 1);
     if (p.vy < 0) p.vy = 0; // dashes stay level in the air
     if (p.dashT === 0) { p.vx = wishX; p.vz = wishZ; }
   } else if (p.meleeWindup > 0 && WEAPONS[p.weapon]?.lunge && !p.crouched && !lungeBlocked(p, fx, fz, foes)) {
@@ -360,7 +443,7 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   recover(m, p, height);
   constrainToBounds(m, p);
 
-  if (locked) { p.x=quant(p.x); p.y=quant(p.y); p.z=quant(p.z); return events; }
+  if (locked) { p.x = quant(p.x); p.y = quant(p.y); p.z = quant(p.z); return events; }
 
   // Utility: the grenade itself is a server projectile; the shared rule only spends the charge.
   if (pressed & BTN.THROW && p.utilityCharges > 0 && p.utilityLock === 0 && p.meleeWindup === 0) {
@@ -368,7 +451,14 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
     if (p.utilityCd === 0) p.utilityCd = GRENADE.cooldown;
     p.fireCd = Math.max(p.fireCd, GRENADE.throwLock);
     const aim = actionAim(inp, BTN.THROW, p);
-    events.push({ type: 'throw', seq: inp.seq, utility: p.utility, origin: [quant(p.x), quant(p.y + playerEye(m, p) - .12), quant(p.z)], dir: aimDir(aim.yaw, aim.pitch), carry: [quant(p.vx), quant(p.vz)] });
+    events.push({
+      type: 'throw',
+      seq: inp.seq,
+      utility: p.utility,
+      origin: [quant(p.x), quant(p.y + playerEye(m, p) - .12), quant(p.z)],
+      dir: aimDir(aim.yaw, aim.pitch),
+      carry: [quant(p.vx), quant(p.vz)]
+    });
   }
 
   // --- weapons: input selects a slot, only the server-approved loadout resolves to an ID ---
@@ -383,8 +473,10 @@ export function applyInput(m: ArenaMap, p: PlayerState, inp: Input, foes: readon
   if (w.kind === 'melee') {
     p.reload = 0;
     if (p.meleeWindup > 0) {
-      if (--p.meleeWindup === 0) events.push({ type: 'meleeStrike', weapon: p.weapon,
-        origin: [p.x, p.y + playerEye(m, p), p.z], dir: aimDir(p.yaw, p.pitch) });
+      if (--p.meleeWindup === 0) events.push({
+        type: 'meleeStrike', weapon: p.weapon,
+        origin: [p.x, p.y + playerEye(m, p), p.z], dir: aimDir(p.yaw, p.pitch)
+      });
     } else if (pressed & BTN.FIRE && p.fireCd === 0) {
       p.fireCd = w.interval; p.meleeWindup = w.windup!;
       const aim = actionAim(inp, BTN.FIRE, p);

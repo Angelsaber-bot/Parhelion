@@ -25,7 +25,9 @@ export function createQinCommandLandscape() {
   function finish(a: SiteArt, name: string) {
     a.relocate(frame); a.finish('alpha'); a.root.name = name; root.add(a.root); arts.push(a);
     const geo = mergeParts(a.solids); a.solids.forEach(g => g.dispose()); a.solids.length = 0;
-    const collider: Collider = { name, bvh: new MeshBVH(geo), enabled: true }; colliders.push(collider); return collider;
+    const collider: Collider = { name, bvh: new MeshBVH(geo), enabled: true };
+    colliders.push(collider);
+    return collider;
   }
   const art = new SiteArt();
   // The command table is an operating place at human height, surrounded by
@@ -49,9 +51,17 @@ export function createQinCommandLandscape() {
   // The bronze watercourse and clay ridge give the table a topographic relief.
   const river = [[2.98, -229.7], [3.95, -229.44], [5.1, -229.65], [6.22, -229.15], [7.4, -229.3], [8.93, -228.58]];
   for (let i = 1; i < river.length; i++)
-    art.beam([river[i - 1][0], 11.39, river[i - 1][1]], [river[i][0], 11.39, river[i][1]], .083, '#4d786c', false, 'metal');
+    art.beam([river[i - 1][0], 11.39, river[i - 1][1]],
+      [river[i][0], 11.39, river[i][1]],
+      .083,
+      '#4d786c',
+      false,
+      'metal');
   const ridge = new THREE.IcosahedronGeometry(1);
-  for (const [dx, dz, height, width] of [[-1.94, .85, .35, .88], [-1.12, .93, .52, .73], [-.52, 1.16, .31, .58], [1.44, -1.15, .28, .75]]) {
+  for (const [dx,
+    dz,
+    height,
+    width] of [[-1.94, .85, .35, .88], [-1.12, .93, .52, .73], [-.52, 1.16, .31, .58], [1.44, -1.15, .28, .75]]) {
     art.add(ridge, '#a57957', [6 + dx, 11.38, -229 + dz], [width, height, .43]);
   }
   ridge.dispose();
@@ -64,7 +74,7 @@ export function createQinCommandLandscape() {
   const bracketProfile = new THREE.Shape();
   bracketProfile.moveTo(-.43, 0);
   for (const [bx, by] of [[.43, 0], [.7, .18], [.96, .18], [1.12, .38], [1.41, .38],
-    [1.41, .6], [-1.41, .6], [-1.41, .38], [-1.12, .38], [-.96, .18], [-.7, .18]])
+  [1.41, .6], [-1.41, .6], [-1.41, .38], [-1.12, .38], [-.96, .18], [-.7, .18]])
     bracketProfile.lineTo(bx, by);
   bracketProfile.closePath();
   const bracket = new THREE.ExtrudeGeometry(bracketProfile, { depth: .56, bevelEnabled: false }).translate(0, 0, -.28);
@@ -97,9 +107,23 @@ export function createQinCommandLandscape() {
   for (const x of [-6, 18]) art.box([x, 22.14, -226], [.54, .65, 20.7], wood);
   // Two stair flights meet an overhead workshop beam. It gives a continuous
   // flanking route above the processional floor, with both ends on the same hall.
-  const beam: LandscapePoint[] = [[-4, 10, -214], [-4, 14.6, -231], [-4, 14.6, -238], [15, 14.6, -238], [15, 14.6, -231], [15, 10, -214]];
-  landscapeWalkway(art, beam, { width: 2.8, floor: wood, edge: bronze, rails: true, steps: true, continuousCorners: true,
-    railOpenings: beam.map(p => ({ p, radius: 2 })) });
+  const beam: LandscapePoint[] = [[-4, 10, -214],
+  [-4, 14.6, -231],
+  [-4, 14.6, -238],
+  [15, 14.6, -238],
+  [15, 14.6, -231],
+  [15, 10, -214]];
+  landscapeWalkway(art,
+    beam,
+    {
+      width: 2.8,
+      floor: wood,
+      edge: bronze,
+      rails: true,
+      steps: true,
+      continuousCorners: true,
+      railOpenings: beam.map(p => ({ p, radius: 2 }))
+    });
   // Two trestles carry the northern transverse platform. The braces live under
   // the deck, leaving the hall's east–west access from the landing untouched.
   for (const x of [1, 10]) {
@@ -138,10 +162,10 @@ export function createQinCommandLandscape() {
   for (const z of [-153, -171]) {
     // Freestanding hook sits on the resting-room floor beside each aisle lamp.
     const stem = -86.45;
-    art.cyl([stem,28.1,z],.26,.20,bronze,false,'metal');
-    art.cyl([stem,29.75,z],.068,3.22,bronze,false,'metal');
-    art.beam([stem,31.33,z],[-86,31.33,z],.07,bronze,false,'metal');
-    hangingOilLamp(art,-86,31,z,bronze);
+    art.cyl([stem, 28.1, z], .26, .20, bronze, false, 'metal');
+    art.cyl([stem, 29.75, z], .068, 3.22, bronze, false, 'metal');
+    art.beam([stem, 31.33, z], [-86, 31.33, z], .07, bronze, false, 'metal');
+    hangingOilLamp(art, -86, 31, z, bronze);
   }
   art.box([-7.3, 10.5, -217.2], [.5, 1, .5], bronze, true);
   art.ring([-7.3, 11.2, -217.2], .32, .06, bronze);
@@ -157,18 +181,55 @@ export function createQinCommandLandscape() {
   gate.box([-11, 12, -220], [.3, 4, 4.15], bronze, true);
   for (const z of [-221.4, -220.7, -220, -219.3, -218.6]) gate.box([-10.8, 12, z], [.13, 3.8, .16], wood);
   const gateCollider = finish(gate, 'COL_QinCommandReturnGate');
-  const at = (x: number, y: number, z: number): [number, number, number] => { const [wx, wz] = qinToWorld(x, z); return [wx, y, wz]; };
+  const at = (x: number,
+    y: number,
+    z: number): [number,
+      number,
+      number] => {
+    const [wx,
+      wz] = qinToWorld(x, z);
+    return [wx, y, wz];
+  };
   const markers: Marker[] = [
     { id: QIN_COMMAND_RETURN, p: at(-7.3, 11, -217.2), label: '统御厅 · 从内侧打开工道回路', type: 'interact', radius: 2.3 },
-    { id: 'disc_qin_quiet_room', p: at(-86, 28, -162), label: '没有军令的静室', type: 'discovery', radius: 5, note: '两扇门把军阵西侧与采石场工道连成环路，床铺旁留着工人的鞋。' },
-    { id: 'disc_qin_command_hall', p: at(6, 10, -221), label: '中枢统御厅', type: 'discovery', radius: 5, note: '军令案上仍是工人的尺度，横梁可以从两端登上，西门通向外层检修工道。' },
+    {
+      id: 'disc_qin_quiet_room',
+      p: at(-86, 28, -162),
+      label: '没有军令的静室',
+      type: 'discovery',
+      radius: 5,
+      note: '两扇门把军阵西侧与采石场工道连成环路，床铺旁留着工人的鞋。'
+    },
+    {
+      id: 'disc_qin_command_hall',
+      p: at(6, 10, -221),
+      label: '中枢统御厅',
+      type: 'discovery',
+      radius: 5,
+      note: '军令案上仍是工人的尺度，横梁可以从两端登上，西门通向外层检修工道。'
+    },
   ];
-  return { root, colliders, markers,
+  return {
+    root, colliders, markers,
     apply(done: ReadonlySet<string>) {
       const open = done.has(QIN_COMMAND_RETURN);
       gateCollider.enabled = !open; gate.root.position.y = open ? 4 : 0;
     },
-    update(p: THREE.Vector3) { const [x, z] = qinToWorld(-40, -180); root.visible = Math.hypot(p.x - x, p.z - z) < 260 && p.y < 100; },
-    dispose() { colliders.forEach(c => { c.enabled = false; c.bvh.geometry.dispose(); }); for (const a of arts) { a.layers.forEach(m => m.geometry.dispose()); Object.values(a.materials).forEach(m => m.dispose()); } root.removeFromParent(); },
+    update(p: THREE.Vector3) {
+      const [x,
+        z] = qinToWorld(-40, -180);
+      root.visible = Math.hypot(p.x - x, p.z - z) < 260 &&
+        p.y < 100;
+    },
+    dispose() {
+      colliders.forEach(c => {
+        c.enabled = false;
+        c.bvh.geometry.dispose();
+      });
+      for (const a of arts) {
+        a.layers.forEach(m => m.geometry.dispose());
+        Object.values(a.materials).forEach(m => m.dispose());
+      } root.removeFromParent();
+    },
   };
 }

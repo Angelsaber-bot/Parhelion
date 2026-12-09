@@ -18,9 +18,11 @@ export function britainToonMaterial(src: THREE.Material, gradientMap: THREE.Text
   const p = britainMaterialProfile(src.name);
   if (!p) return null;
   const s = src as THREE.MeshStandardMaterial;
-  const m = new THREE.MeshToonMaterial({ name: src.name, vertexColors: s.vertexColors,
+  const m = new THREE.MeshToonMaterial({
+    name: src.name, vertexColors: s.vertexColors,
     color: s.color, gradientMap, side: s.side, transparent: s.transparent, opacity: s.opacity,
-    alphaTest: s.alphaTest, depthWrite: s.depthWrite, depthTest: s.depthTest, fog: s.fog });
+    alphaTest: s.alphaTest, depthWrite: s.depthWrite, depthTest: s.depthTest, fog: s.fog
+  });
   m.userData = { ...src.userData, britainSurface: src.name, roughness: p.roughness, metalness: p.metalness };
   let surface: string;
   switch (src.name) {

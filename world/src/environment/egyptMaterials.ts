@@ -12,10 +12,22 @@ export const EGYPT_MATERIAL = 'M_EgyptCraft';
 export function egyptToonMaterial(src: THREE.Material, gradientMap: THREE.Texture): THREE.MeshToonMaterial | null {
   if (src.name !== EGYPT_MATERIAL) return null;
   const s = src as THREE.MeshStandardMaterial;
-  const m = new THREE.MeshToonMaterial({ name: src.name, vertexColors: true, color: s.color ?? new THREE.Color(1, 1, 1), gradientMap, side: s.side, transparent: s.transparent, opacity: s.opacity, fog: s.fog ?? true });
+  const m = new THREE.MeshToonMaterial({
+    name: src.name,
+    vertexColors: true,
+    color: s.color ??
+      new THREE.Color(1, 1, 1),
+    gradientMap,
+    side: s.side,
+    transparent: s.transparent,
+    opacity: s.opacity,
+    fog: s.fog ??
+      true
+  });
   m.userData = { ...src.userData, egyptSurface: true, artStyle: 'painted-anime' };
   m.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${craft.vertex}\nvarying vec3 vEgWorld;\nvarying vec3 vEgNormal;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>',
+      `#include <common>\n${craft.vertex}\nvarying vec3 vEgWorld;\nvarying vec3 vEgNormal;`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         ${craft.assign}
         vEgWorld=(modelMatrix*vec4(transformed,1.0)).xyz;

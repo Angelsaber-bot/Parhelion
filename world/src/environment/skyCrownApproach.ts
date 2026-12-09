@@ -137,16 +137,23 @@ export function addSkyCrownApproach(art: SiteArt) {
     art.solids.push(floor.toNonIndexed()); floor.dispose();
     art.box([x, y - 1.5, z], [w - 1, 1.06, d - 1], steel);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      art.beam([x + sx * (w / 2 - 1), y - .86, z + sz * (d / 2 - 1)], [x + sx * w / 5, y - 6, z + sz * d / 5], .28, bone);
+      art.beam([x + sx * (w / 2 - 1), y - .86, z + sz * (d / 2 - 1)],
+        [x + sx * w / 5, y - 6, z + sz * d / 5],
+        .28,
+        bone);
       art.box([x + sx * (w / 2 - 1.2), y + .66, z + sz * (d / 2 - 1.2)], [.19, 1.32, .19], bronze, true);
       art.box([x + sx * (w / 2 - 1.2), y + 1.39, z + sz * (d / 2 - 1.2)], [.27, .16, .27], teal, false, 'glow');
     }
-    for (let dz = -d / 2 + 1.25; dz <= d / 2 - 1; dz += 3) art.box([x, y + .015, z + dz], [w - 2.7, .023, .025], steel);
+    for (let dz = -d / 2 + 1.25;
+      dz <= d / 2 - 1;
+      dz += 3) art.box([x, y + .015, z + dz], [w - 2.7, .023, .025], steel);
     for (const side of [-1, 1]) {
       art.box([x + side * (w / 2 - 1.1), y + .035, z], [.15, .055, d - 2.2], bronze);
       art.box([x, y + .035, z + side * (d / 2 - 1.1)], [w - 2.2, .055, .15], bronze);
     }
-    if (index === 2 || index === 6 || index === 9) art.ring([x, y + 8.5, z], index === 6 ? 11 : 8, .13, bronze, 'metal', [Math.PI / 2, 0, 0]);
+    if (index === 2 ||
+      index === 6 ||
+      index === 9) art.ring([x, y + 8.5, z], index === 6 ? 11 : 8, .13, bronze, 'metal', [Math.PI / 2, 0, 0]);
   }
   const list = Object.values(DECK).filter(item => item !== DECK.oldDock);
   list.forEach(deck);
@@ -221,7 +228,12 @@ export function addSkyCrownApproach(art: SiteArt) {
   post(J.skyCourt, '晴空庭 · 登记承日台检查点', DECK.court, 2, -3);
   // Three state lights carry the life-support and enforcement readings through the throat.
   for (const x of [-10, 10]) {
-    art.beam([DECK.throat.p[0] + x, DECK.throat.p[1] + .13, DECK.throat.p[2] - 13], [DECK.throat.p[0] + x, DECK.throat.p[1] + .13, DECK.throat.p[2] + 14], .12, teal, false, 'choiceA');
+    art.beam([DECK.throat.p[0] + x, DECK.throat.p[1] + .13, DECK.throat.p[2] - 13],
+      [DECK.throat.p[0] + x, DECK.throat.p[1] + .13, DECK.throat.p[2] + 14],
+      .12,
+      teal,
+      false,
+      'choiceA');
   }
   art.box([cx, DECK.hall.p[1] + 1.36, cz - 6.2], [2.45, 1.13, .17], steel);
   // Archive and live panes share a horizon. Only the live pane advances when the ground crew answers.
@@ -229,7 +241,7 @@ export function addSkyCrownApproach(art: SiteArt) {
     art.box([cx + offset, DECK.hall.p[1] + 1.36, cz - 6.1], [1.03, .85, .026], offset < 0 ? slate : teal);
   }
   const glyph = new THREE.BoxGeometry(1, 1, .035);
-  const feedMaterial = new THREE.MeshBasicMaterial({color: '#fff1be'});
+  const feedMaterial = new THREE.MeshBasicMaterial({ color: '#fff1be' });
   const panes = [-.56, .56].map((offset, index) => {
     const group = new THREE.Group();
     group.name = index === 0 ? 'SkyRecordedCrossing' : 'SkyLiveCrossing';
@@ -274,7 +286,9 @@ export function addSkyCrownApproach(art: SiteArt) {
       panes[1].ferry.position.x = (motion - .5) * .55;
       panes[1].bar.rotation.z = motion * 1.25;
     }
-    if (!rangeTarget.visible || Math.abs(player.y - from.y) > 3 || Math.hypot(player.x - from.x, player.z - from.z) > 25) {
+    if (!rangeTarget.visible ||
+      Math.abs(player.y - from.y) > 3 ||
+      Math.hypot(player.x - from.x, player.z - from.z) > 25) {
       tell.visible = locked = false; timer = 1; return;
     }
     if (dt <= 0) return;
@@ -292,6 +306,8 @@ export function addSkyCrownApproach(art: SiteArt) {
     if (along >= 0 && along <= 20 && Math.abs(x * direction.z - z * direction.x) < 1.2) hurt(16);
     tell.visible = locked = false; timer = 2.3;
   }
-  return { markers, colliders, targets: [rangeTarget, latch], apply, update,
-    materials: [gateMaterial, workingMaterial, tellMaterial, feedMaterial] };
+  return {
+    markers, colliders, targets: [rangeTarget, latch], apply, update,
+    materials: [gateMaterial, workingMaterial, tellMaterial, feedMaterial]
+  };
 }

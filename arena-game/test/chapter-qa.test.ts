@@ -1,12 +1,12 @@
 // Independent QA: transport-free checks do not claim actual sockets or Cloudflare-host validation.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_MAP, MAPS, getMap, mapIdOf } from '../shared/arenaMap.ts';
+import { DEFAULT_MAP, MAPS, getMap, mapIdOf } from '../shared/maps/arenaMap.ts';
 import { RoomCore } from '../shared/room.ts';
 import { Match } from '../shared/match.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { BTN, type Input } from '../shared/sim.ts';
 import { startOffline } from '../src/network/session.ts';
-import { localizeText, setLanguage } from '../../shared-client/i18n.ts';
+import { localizeText, setLanguage } from '../../shared-client/i18n/i18n.ts';
 
 afterEach(() => { setLanguage('zh'); vi.useRealTimers(); });
 
@@ -29,7 +29,15 @@ it('active menu names and blurbs have complete English translations without chan
   }
   setLanguage('zh');
   expect(MAPS.map(m => m.id)).toEqual(ids);
-  for (const map of MAPS) expect(localizeText(map.name)).toBe(map.name);
+  const expectedZh: Record<string, string> = {
+    homeward: '归灯回街', aster: '极光研究站', camlann: '誓约荒原',
+    blackflag: '黑帆战舰', frostcourt: '永冬庭院', sakura: '樱庭',
+    lishan: '骊山地宫', suntemple: '日轮神殿', orleans: '奥尔良',
+  };
+  for (const map of MAPS) {
+    expect(localizeText(map.name), map.id).toBe(expectedZh[map.id]);
+    expect(localizeText(map.blurb), map.id).not.toMatch(/[A-Za-z]/);
+  }
 });
 
 it('unknown selectors resolve consistently in prediction and multiplayer RoomCore', () => {

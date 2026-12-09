@@ -39,7 +39,8 @@ export const MAX_INPUTS_PER_MESSAGE = 16;
 // v41: the edict reaches every floor and roots enemies who walk into the zone later (once per life); private room codes.
 // v42: Musashi's swallow cut reaches 9 m for 90 (7.5 s); Artoria guards 1 s against every frontal ability hit, a full guard hits up to 130.
 // v43: Artoria can hold her guard for 2 s.
-export const RULES_VERSION = 43;
+// v44: Musashi Unlimited Step: 5s of free 1.5x dashes, then a 7s cooldown.
+export const RULES_VERSION = 44;
 export const RULES_MISMATCH = '竞技场客户端与服务器版本不匹配；请使用同一版本。请刷新游戏后重试。';
 export function assertRulesVersion(version: unknown): void {
   if (version !== RULES_VERSION) throw new Error(RULES_MISMATCH);
@@ -55,6 +56,8 @@ export type RoomPlacement = 'auto' | 'wnam' | 'enam';
 export interface JoinOptions {
   /** Measured first-touch placement preference for public Worker rooms. */
   roomPlacement?: RoomPlacement;
+  /** Private rooms may prepare together before the host starts the countdown. */
+  lobby?: boolean;
   /** Online handshake, injected by joinOnline; never silently mix pre-crouch servers/clients. */
   rulesVersion?: number;
   /** Clients with a damage-message handler also receive confirmations between full snapshots. */
@@ -70,7 +73,7 @@ export interface JoinOptions {
   loadout?: Loadout;
   /** Utility slot choice (v14); omitted means the default frag. */
   utility?: UtilityId;
-  /** Arena map id (see shared/arenaMap.ts); players on different maps never share a room. */
+  /** Arena map id (see shared/maps/arenaMap.ts); players on different maps never share a room. */
   map?: string;
   /** Fill empty slots with bots (room creator decides). */
   bots?: boolean;
@@ -81,7 +84,15 @@ export interface JoinOptions {
   roomIntent?: 'create' | 'join';
 }
 
+export type RoomAction =
+  | { kind: 'ready'; ready: boolean }
+  | { kind: 'start' }
+  | { kind: 'slot'; slot: number }
+  | { kind: 'loadout'; char: number; loadout: Loadout; skins: number[]; utility: UtilityId };
+export interface RoomActionResult { ok: boolean; message?: string }
+
 export interface ClientMessages {
+  roomAction: RoomAction;
   ping: number;
   input: Input[];
   rematch: true;
@@ -96,7 +107,18 @@ export interface RoomFeedback {
 }
 
 export interface ServerMessages {
-  welcome: { id: string; tick: number; map: string; rulesVersion: number; contentManifest?: string; immediateDamage?: true; fastFeedback?: true; inputQueueDepth?: true };
+  roomActionResult: RoomActionResult;
+  welcome: {
+    id: string;
+    tick: number;
+    map: string;
+    rulesVersion: number;
+    contentManifest?: string;
+    immediateDamage?: true;
+    fastFeedback?: true;
+    roomLobby?: true;
+    inputQueueDepth?: true
+  };
   snap: Snapshot;
   damage: ImmediateDamage[];
   pong: number;
@@ -113,7 +135,9 @@ export const ROOM_CODE_IN_USE = 'This code is already in use. Create a room with
 export const ROOM_NO_SEAT = 'No open seat for this code. Check the code and room capacity with the host.';
 export function newRoomCode(random: () => number = Math.random) {
   let code = '';
-  for (let i = 0; i < 5; i++) code += ROOM_CODE_CHARS[Math.floor(random() * ROOM_CODE_CHARS.length) % ROOM_CODE_CHARS.length];
+  for (let i = 0;
+    i < 5;
+    i++) code += ROOM_CODE_CHARS[Math.floor(random() * ROOM_CODE_CHARS.length) % ROOM_CODE_CHARS.length];
   return code;
 }
 /** Accepts what a person types (lowercase, spaces, dashes); null when it is not a valid code. */

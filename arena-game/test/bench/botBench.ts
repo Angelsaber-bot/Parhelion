@@ -1,7 +1,7 @@
 // Difficulty benchmark (not part of npm test): how long each bot skill needs to kill a target
 // that strafes like a casual human at 12 m and 25 m, and its hit rate. Run: npx tsx test/bench/botBench.ts
-import { getMap } from '../../shared/arenaMap.ts';
-import { Bot, BOT_SKILL } from '../../shared/bot.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../../shared/ai/bot.ts';
 import { TICK_HZ } from '../../shared/content.ts';
 import { Match, type Controller } from '../../shared/match.ts';
 import type { Input } from '../../shared/sim.ts';

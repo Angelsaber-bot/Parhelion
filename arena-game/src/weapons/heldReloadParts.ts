@@ -60,7 +60,8 @@ class MovingPart {
       // Intersect once at bind time. A tapered or curved skin can sit well inside its box.
       const gunWorld = gunInverse.clone().invert();
       const origin = this.restContact.clone(); origin.x -= .02;
-      const ray = new THREE.Raycaster(origin.applyMatrix4(gunWorld), new THREE.Vector3(1, 0, 0).transformDirection(gunWorld));
+      const ray = new THREE.Raycaster(origin.applyMatrix4(gunWorld),
+        new THREE.Vector3(1, 0, 0).transformDirection(gunWorld));
       const hit = ray.intersectObject(part)[0];
       if (hit) this.restContact.copy(hit.point).applyMatrix4(gunInverse);
     }
@@ -123,14 +124,24 @@ function makeCharge(gun: THREE.Group, accent: number) {
     const edge = new THREE.Mesh(band, trim); edge.rotation.z = -Math.PI / 2; edge.position.x = x; root.add(edge);
   }
   gun.add(root);
-  return { root, dispose() { root.removeFromParent(); prism.dispose(); band.dispose(); bright.dispose(); trim.dispose(); } };
+  return {
+    root,
+    dispose() {
+      root.removeFromParent();
+      prism.dispose();
+      band.dispose();
+      bright.dispose();
+      trim.dispose();
+    }
+  };
 }
 
 export function bindHeldReloadParts(gun: THREE.Group, weapon: number, parts: Record<string, THREE.Object3D>,
   contact: THREE.Vector3, grip: THREE.Vector3, support: THREE.Vector3, accent: number, body: THREE.Object3D) {
   gun.updateWorldMatrix(true, true);
   const inverse = gun.matrixWorld.clone().invert();
-  const bind = (part: THREE.Object3D | undefined, findGrip = false) => part ? new MovingPart(part, inverse, findGrip) : null;
+  const bind = (part: THREE.Object3D | undefined,
+    findGrip = false) => part ? new MovingPart(part, inverse, findGrip) : null;
   const original = parts.magazine;
   const magazine = bind(original, weapon !== 1), foreEnd = bind(parts.fore_end, weapon === 1), bolt = bind(parts.bolt);
   const path = MAGAZINE_PATHS[weapon];
@@ -172,7 +183,9 @@ export function bindHeldReloadParts(gun: THREE.Group, weapon: number, parts: Rec
           const entry = 1 - smooth(beats.out - .088, beats.out + .052, progress);
           const insertion = exchanging ? travel : 1, arc = insertion * insertion;
           replacement.pose(-(path.left + .092 + entry * .10) * arc, -(path.drop * .46 + entry * .41) * insertion,
-            (path.towards * .45 - .025 + entry * .055) * arc, (path.tilt - .42) * arc, (-path.roll + entry * .36) * arc);
+            (path.towards * .45 - .025 + entry * .055) * arc,
+            (path.tilt - .42) * arc,
+            (-path.roll + entry * .36) * arc);
         }
         contact.copy(magazine.contact);
         if (exchanging) contact.lerp(replacement.contact, smooth(.10, .78, exchange));
@@ -189,10 +202,12 @@ export function bindHeldReloadParts(gun: THREE.Group, weapon: number, parts: Rec
         const insert = smooth(beats.out, beats.seat + .025, progress);
         const outside = 1 - insert;
         charge.root.position.set(socket.x + .038 - outside * (.233 + .085 * (1 - pickup) - .022 * turn),
-          socket.y - outside * (.105 + .20 * (1 - pickup) - .041 * turn), socket.z + outside * (.078 + .04 * (1 - pickup) - .018 * turn));
+          socket.y - outside * (.105 + .20 * (1 - pickup) - .041 * turn),
+          socket.z + outside * (.078 + .04 * (1 - pickup) - .018 * turn));
         charge.root.rotation.set(0, outside * (-.28 + .16 * turn), outside * (.48 - .29 * turn));
         cellGrip.set(-.016, -.018, 0).applyQuaternion(charge.root.quaternion).add(charge.root.position);
-        contact.copy(foreEnd.contact).lerp(cellGrip, smooth(.035, beats.release, progress) * (1 - smooth(beats.seat, beats.action - .05, progress)));
+        contact.copy(foreEnd.contact).lerp(cellGrip,
+          smooth(.035, beats.release, progress) * (1 - smooth(beats.seat, beats.action - .05, progress)));
       }
     },
     dispose() {

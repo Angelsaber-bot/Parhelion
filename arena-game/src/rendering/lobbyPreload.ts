@@ -8,7 +8,7 @@ export class LobbyPreload {
   compiling = false;
   stage: PreloadStage = 'map';
 
-  constructor(private loadHeroes: () => Promise<void>, private onChange: () => void) {}
+  constructor(private loadHeroes: () => Promise<void>, private onChange: () => void) { }
 
   prepare(key: string, loadMap: () => Promise<void>, warmEquipment: () => Promise<void>): Promise<void> {
     if (this.selected?.key === key) return this.selected.ready;
@@ -31,7 +31,7 @@ export class LobbyPreload {
         finally { this.compiling = false; }
         if (this.selected === task) this.setStage('ready');
       });
-      this.rendererIdle = warmup.catch(() => {});
+      this.rendererIdle = warmup.catch(() => { });
       return warmup;
     }).catch(error => {
       if (this.selected === task) {

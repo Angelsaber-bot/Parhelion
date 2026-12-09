@@ -1,7 +1,7 @@
 // The collision grid is only a broad phase: every query must match the full scan exactly.
 import { describe, expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { blockedAt, ceilingAt, disableGrid, groundAt, raycastMap, recover, type Vec3 } from '../shared/map.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { blockedAt, ceilingAt, disableGrid, groundAt, raycastMap, recover, type Vec3 } from '../shared/physics/map.ts';
 
 describe('map collision grid', () => {
   for (const info of MAPS) it(`${info.id} matches the full scan`, () => {

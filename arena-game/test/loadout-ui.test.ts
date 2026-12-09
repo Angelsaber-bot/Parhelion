@@ -5,9 +5,9 @@ import type { Snapshot } from '../shared/match.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { DEFAULT_LOADOUT, GUN_IDS, MELEE_IDS, WEAPONS, weaponIndex, type Loadout } from '../shared/content.ts';
 import { displayWeaponName, LOADOUT_KEY, LoadoutStore, loadoutCards, sanitizedSkins, weaponHud, weaponStats } from '../src/ui/loadout.ts';
-import { SettingsStore } from '../../shared-client/settings.ts';
+import { SettingsStore } from '../../shared-client/settings/settings.ts';
 import { readFileSync } from 'node:fs';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 
 function storage() {
   const values = new Map<string, string>();

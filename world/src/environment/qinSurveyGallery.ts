@@ -11,9 +11,11 @@ import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkw
 export function createQinSurveyGallery() {
   const art = new SiteArt(), bronze = '#a9905d', dark = '#544b3e', stone = '#8f9587', red = '#864c3e';
   const route: Point[] = [[34.2, 10.04, -190], [34.2, 13.5, -178], [38, 16.1, -165],
-    [45, 16.1, -163], [55, 16.1, -162], [65, 16.1, -164], [73, 13.4, -178], [73, 10.04, -192]];
-  landscapeWalkway(art, route, { width: 2.8, floor: stone, edge: bronze, rails: true, steps: true, supports: () => 10,
-    railOpenings: [{ p: [51, 16.1, -163.5], radius: 4.3 }] });
+  [45, 16.1, -163], [55, 16.1, -162], [65, 16.1, -164], [73, 13.4, -178], [73, 10.04, -192]];
+  landscapeWalkway(art, route, {
+    width: 2.8, floor: stone, edge: bronze, rails: true, steps: true, supports: () => 10,
+    railOpenings: [{ p: [51, 16.1, -163.5], radius: 4.3 }]
+  });
   // Broad observation bay on the inside of the gallery faces the river relief.
   art.box([51, 15.92, -164.5], [12, .36, 5.6], stone, true);
   for (let i = 0; i < 10; i++) {

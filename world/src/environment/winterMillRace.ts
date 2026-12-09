@@ -19,7 +19,10 @@ export function buildFrozenMillRace(art: SiteArt, at: (x: number, y: number, z: 
     const dx = wheelX + side * 1.44;
     for (let block = 0; block < 10; block++) {
       const dz = -6.40 + block * .98, bottom = bottomAt(dx, dz), cap = .65;
-      art.box(at(dx, (bottom + cap) / 2, dz), [.52, cap - bottom, .955], STONE[(block + side + 1) % STONE.length], true);
+      art.box(at(dx, (bottom + cap) / 2, dz),
+        [.52, cap - bottom, .955],
+        STONE[(block + side + 1) % STONE.length],
+        true);
       art.box(at(dx, cap + .059, dz), [.60, .118, .97], STONE[(block * 3) % STONE.length], true);
       if ((block + side + 1) % 5 < 3) art.box(at(dx, cap + .134, dz), [.54, .034, .87], '#d7e4eb');
     }
@@ -48,14 +51,30 @@ export function buildFrozenMillRace(art: SiteArt, at: (x: number, y: number, z: 
     const dx = wheelX + side * .68;
     art.add(rim, TIMBER, at(dx, axleY, wheelZ));
     art.add(rim, IRON, at(dx + side * .10, axleY, wheelZ), [.42, 1, 1], false, 'metal');
-    for (let i = 0; i < 6; i++) art.add(plank, '#776653', at(dx, axleY, wheelZ), [.16, radius * 2 - .13, .19], false, 'body', [i * Math.PI / 6, 0, 0]);
+    for (let i = 0;
+      i < 6;
+      i++) art.add(plank,
+        '#776653',
+        at(dx, axleY, wheelZ),
+        [.16, radius * 2 - .13, .19],
+        false,
+        'body',
+        [i * Math.PI / 6, 0, 0]);
   }
   for (let i = 0; i < 16; i++) {
     const angle = i * Math.PI / 8, reach = radius - .055;
-    art.add(plank, i % 3 ? TIMBER : '#867460', at(wheelX, axleY + Math.sin(angle) * reach, wheelZ + Math.cos(angle) * reach),
+    art.add(plank,
+      i % 3 ? TIMBER : '#867460',
+      at(wheelX, axleY + Math.sin(angle) * reach, wheelZ + Math.cos(angle) * reach),
       [1.64, .10, .54], false, 'body', [-angle, 0, 0]);
   }
   art.cyl(at(wheelX + 2.07, axleY, wheelZ), .17, 7.12, IRON, false, 'metal', [0, 0, Math.PI / 2]);
-  for (const side of [-1, 1]) art.cyl(at(wheelX + side * .80, axleY, wheelZ), .29, .24, '#5c534b', false, 'metal', [0, 0, Math.PI / 2]);
+  for (const side of [-1, 1]) art.cyl(at(wheelX + side * .80, axleY, wheelZ),
+    .29,
+    .24,
+    '#5c534b',
+    false,
+    'metal',
+    [0, 0, Math.PI / 2]);
   rim.dispose(); plank.dispose();
 }

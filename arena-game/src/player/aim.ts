@@ -7,7 +7,13 @@ export class AimState {
   private weapon = -1;
   reset() { this.value = 0; }
   update(dt: number, held: boolean, active: boolean, weapon: number) {
-    if (!active || !canAimWeapon(weapon) || weapon !== this.weapon) { this.reset(); this.weapon = weapon; return this.value; }
+    if (!active ||
+      !canAimWeapon(weapon) ||
+      weapon !== this.weapon) {
+      this.reset();
+      this.weapon = weapon;
+      return this.value;
+    }
     this.value += ((held ? 1 : 0) - this.value) * (1 - Math.exp(-Math.max(0, dt) * 18));
     if (this.value < 0.001) this.value = 0;
     if (this.value > 0.999) this.value = 1;

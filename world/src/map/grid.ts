@@ -10,7 +10,13 @@ export class WorldGrid {
   h: Float32Array;
   ny: Float32Array;
   col: Float32Array; // linear RGB
-  constructor(terrains: THREE.Mesh[], public x0: number, public z0: number, public span: number, public cell = 2, sea = '#4f8fa8', spanZ = span) {
+  constructor(terrains: THREE.Mesh[],
+    public x0: number,
+    public z0: number,
+    public span: number,
+    public cell = 2,
+    sea = '#4f8fa8',
+    spanZ = span) {
     this.spanZ = spanZ;
     this.nx = Math.round(span / cell) + 1;
     this.nz = Math.round(spanZ / cell) + 1;

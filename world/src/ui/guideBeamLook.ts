@@ -5,7 +5,12 @@
  * waypoint and the interaction prompt take over there).
  */
 export const GUIDE_BEAM = Object.freeze({ hideWithin: 4, fullBeyond: 18, slimWithin: 6, wideBeyond: 40, slim: .3, base: .16, pulse: .06 });
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smooth = (a: number,
+  b: number,
+  x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 /** Opacity and horizontal scale for the beacon `distance` metres away (horizontal), at clock `seconds`. */
 export function guideBeamLook(distance: number, seconds: number) {

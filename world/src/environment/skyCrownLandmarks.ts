@@ -11,7 +11,7 @@ function instrumentHousing() {
   // Each cover has folded shoulders, a machined outer lip and a sloped underside visible from the valley.
   // Form the two ends against the circular backbone, then join their matching profile edges.
   const profile = [[-2.96, -1.38], [-2.96, 1.34], [-1.85, 2.8], [1.55, 3.65], [4.28, 2.66],
-    [6.05, 1.16], [6.05, -.58], [4.45, -2.15], [1.65, -3.56], [-1.48, -2.92]];
+  [6.05, 1.16], [6.05, -.58], [4.45, -2.15], [1.65, -3.56], [-1.48, -2.92]];
   const section = new THREE.Shape(profile.map(([radial, axial]) => new THREE.Vector2(radial, axial)));
   const shell = new THREE.ExtrudeGeometry(section, { depth: 1, bevelEnabled: false });
   const positions = shell.attributes.position;
@@ -61,7 +61,7 @@ function instrumentHousing() {
   }
   hardware.finish('alpha');
   hardware.root.name = 'ObservationRingHousing';
-  for (const mesh of hardware.layers.values()) mesh.raycast = () => {};
+  for (const mesh of hardware.layers.values()) mesh.raycast = () => { };
   return hardware;
 }
 
@@ -72,14 +72,35 @@ function instrumentHousing() {
 export function createSkyCrownLandmarks(instrument: [number, number, number] = [220, 264, 158]) {
   const root = new THREE.Group(); root.name = 'SkyCrownLandmarks';
   const geometries: THREE.BufferGeometry[] = [], materials: THREE.Material[] = [];
-  const mesh = (g: THREE.BufferGeometry, m: THREE.Material) => { geometries.push(g); materials.push(m); const x = new THREE.Mesh(g, m); x.raycast = () => {}; root.add(x); return x; };
+  const mesh = (g: THREE.BufferGeometry,
+    m: THREE.Material) => {
+    geometries.push(g);
+    materials.push(m);
+    const x = new THREE.Mesh(g, m);
+    x.raycast = () => {
+    };
+    root.add(x);
+    return x;
+  };
   const coreMat = new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: .9, emissive: 0x000000 });
-  const core = mesh(new THREE.SphereGeometry(16, 40, 24), coreMat); core.position.set(...instrument); core.name = 'DarkSunCore';
-  const rimMat = new THREE.MeshBasicMaterial({ color: 0xfff1c4, transparent: true, opacity: .55, side: THREE.BackSide, depthWrite: false, fog: false });
-  const rim = mesh(new THREE.SphereGeometry(17.1, 40, 24), rimMat); rim.position.set(...instrument); rim.name = 'DarkSunRim';
+  const core = mesh(new THREE.SphereGeometry(16, 40, 24), coreMat);
+  core.position.set(...instrument);
+  core.name = 'DarkSunCore';
+  const rimMat = new THREE.MeshBasicMaterial({
+    color: 0xfff1c4,
+    transparent: true,
+    opacity: .55,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false
+  });
+  const rim = mesh(new THREE.SphereGeometry(17.1, 40, 24), rimMat);
+  rim.position.set(...instrument);
+  rim.name = 'DarkSunRim';
   // The observation ring: thick, nearly level (above every deck), open by ~50° toward the approach.
   const ringMat = new THREE.MeshStandardMaterial({ color: 0xc9ccc8, roughness: .55, metalness: .35 });
-  const ring = mesh(new THREE.TorusGeometry(ringRadius, 2.55, 12, 108, ringSweep), ringMat); ring.name = 'ObservationRing';
+  const ring = mesh(new THREE.TorusGeometry(ringRadius, 2.55, 12, 108, ringSweep), ringMat);
+  ring.name = 'ObservationRing';
   ring.position.set(...instrument); ring.rotation.set(Math.PI / 2 - .18, 0, 2.2);
   const housing = instrumentHousing();
   ring.add(housing.root);
@@ -90,13 +111,17 @@ export function createSkyCrownLandmarks(instrument: [number, number, number] = [
     for (const side of [-1, 1]) {
       const px = d.p[0] + side * (d.w / 2 - .6), pz = d.p[2] - d.d / 2 + .5;
       art.box([px, d.p[1] + 1.6, pz], [1.6, .9, .06], plate);
-      for (let k = 0; k <= n; k++) art.box([px - .6 + (k % 6) * .24, d.p[1] + 1.82 - Math.floor(k / 6) * .3, pz + .04], [.12, .22, .02], ink);
+      for (let k = 0;
+        k <= n;
+        k++) art.box([px - .6 + (k % 6) * .24, d.p[1] + 1.82 - Math.floor(k / 6) * .3, pz + .04],
+          [.12, .22, .02],
+          ink);
     }
   });
   for (const key of ['service', 'archive'] as const) {
     const d = SKY_APPROACH_DECKS[key];
     for (let x = -d.w / 2 + 3; x <= d.w / 2 - 3; x += 6) for (const side of [-1, 1]) {
-      deckBeacon(art, d.p[0]+x, d.p[1], d.p[2]+side*(d.d/2-.4), lamp);
+      deckBeacon(art, d.p[0] + x, d.p[1], d.p[2] + side * (d.d / 2 - .4), lamp);
     }
   }
   art.finish('alpha'); art.root.name = 'SkyCrownNumberingAndDutyLights'; root.add(art.root);
@@ -105,7 +130,8 @@ export function createSkyCrownLandmarks(instrument: [number, number, number] = [
     root,
     apply(handedOver: boolean) {
       const state = handedOver ? 1 : 0; if (state === lastState) return; lastState = state;
-      coreMat.color.setHex(handedOver ? 0x7a5a2a : 0x15161c); coreMat.emissive.setHex(handedOver ? 0x5a3a10 : 0x000000);
+      coreMat.color.setHex(handedOver ? 0x7a5a2a : 0x15161c);
+      coreMat.emissive.setHex(handedOver ? 0x5a3a10 : 0x000000);
       rim.scale.setScalar(handedOver ? 1.06 : 1); rimMat.opacity = handedOver ? .7 : .55;
     },
     dispose() {

@@ -53,7 +53,11 @@ export class OutlinePass extends ShaderPass {
     this.material.depthFunc = THREE.AlwaysDepth;
   }
 
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean) {
+  render(renderer: THREE.WebGLRenderer,
+    writeBuffer: THREE.WebGLRenderTarget,
+    readBuffer: THREE.WebGLRenderTarget,
+    deltaTime: number,
+    maskActive: boolean) {
     this.uniforms.tDepth.value = readBuffer.depthTexture;
     this.uniforms.cameraNear.value = this.camera.near;
     this.uniforms.cameraFar.value = this.camera.far;

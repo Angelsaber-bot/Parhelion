@@ -2,12 +2,12 @@
 // spawns hidden from the enemy, authored routes walkable with the real movement code, all key
 // areas connected for bots, and a bot match that produces kills.
 import { describe, expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { Bot, BOT_SKILL } from '../shared/bot.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../shared/ai/bot.ts';
 import { TICK_HZ } from '../shared/content.ts';
-import { blockedAt, ceilingAt, groundAt, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
+import { blockedAt, ceilingAt, groundAt, lineOfSight, type ArenaMap, type Vec3 } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { NavGrid } from '../shared/nav.ts';
+import { NavGrid } from '../shared/physics/nav.ts';
 import { applyInput, newPlayer, type Input, type PlayerState } from '../shared/sim.ts';
 
 function walk(m: ArenaMap, pts: Vec3[], maxSeconds = 90): { p: PlayerState; ok: boolean; at: number } {

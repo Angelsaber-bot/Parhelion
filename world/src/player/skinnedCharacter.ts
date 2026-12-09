@@ -7,7 +7,7 @@ import { addPlayerOutline, disposePlayerObject, preservePlayerMaterial, wantsPla
 import { makePlayerGlider, type GliderEquipment } from '../weapons/playerEquipment';
 import { PlayerInertia } from './playerInertia';
 import { advancePlayerStride, playerStride, samplePlayerFoot, posePlayerGroundLeg, sprintWeight } from './playerLocomotion';
-import { applyRimLight } from '../../../shared-client/rimLight';
+import { applyRimLight } from '../../../shared-client/rendering/rimLight';
 
 export const PLAYER_V2_URL = new URL('../../../assets/characters/player_v2/player_v2.glb', import.meta.url).href;
 export const DAWN_PHYSICAL_SCALE = .7873802602519613;

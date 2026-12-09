@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { scalePassResolution } from '../../shared-client/postScale.ts';
+import { scalePassResolution } from '../../shared-client/rendering/postScale.ts';
 import { MsaaScenePass } from '../src/rendering/msaaScenePass.ts';
 import { POST_SCALE } from '../src/rendering/renderQuality.ts';
 

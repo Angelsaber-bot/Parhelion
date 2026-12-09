@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { GestureAim } from '../src/player/gestureAim.ts';
-import { DEFAULT_FOUR_FINGERS, FourFingerCalibration, loadFourFingers, measureFourFingers, saveFourFingers } from '../src/player/gestureFourFingers.ts';
+import { GestureAim } from '../src/input/gestureAim.ts';
+import { DEFAULT_FOUR_FINGERS, FourFingerCalibration, loadFourFingers, measureFourFingers, saveFourFingers } from '../src/input/gestureFourFingers.ts';
 import { gestureHand } from './fixtures/gestureHand.ts';
 
 const aspect = 4 / 3;

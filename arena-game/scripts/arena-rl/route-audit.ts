@@ -13,10 +13,10 @@
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { TICK_HZ } from '../../shared/content.ts';
-import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
-import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { humanObservation, wrapAngle } from '../../shared/combat/humanCombat.ts';
+import { lineOfSight, type Vec3 } from '../../shared/physics/map.ts';
 import type { Match } from '../../shared/match.ts';
-import { parseNeuralPolicy } from '../../shared/neuralPolicy.ts';
+import { parseNeuralPolicy } from '../../shared/ai/neuralPolicy.ts';
 import { playerEye } from '../../shared/sim.ts';
 import { createMatch, frozenController, scriptedController } from './env.ts';
 

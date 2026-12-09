@@ -1,13 +1,13 @@
 // Offline stationary-target demonstrations. The saved inputs contain only the actor's observations.
 import { closeSync, openSync, readFileSync, writeSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
-import { greedyAction, neuralBotControl } from '../shared/botNeuralControl.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
+import { greedyAction, neuralBotControl } from '../shared/ai/botNeuralControl.ts';
 import { randomBotLoadout, randomBotUtility, TICK_HZ } from '../shared/content.ts';
-import { wrapAngle } from '../shared/humanCombat.ts';
+import { wrapAngle } from '../shared/combat/humanCombat.ts';
 import { Match } from '../shared/match.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import type { PlayerState } from '../shared/sim.ts';
 import { fixtures, rng } from './evaluation/evaluate-spawn-search.ts';
 

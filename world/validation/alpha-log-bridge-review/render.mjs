@@ -1,6 +1,6 @@
 /** Shipped Alpha bridge, terrain and water only. Cropped geometry and production
  * materials provide a local visual check; this does not measure game frame rate. */
-import { chromium } from '/Users/lejiazhang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -53,7 +53,7 @@ await renderer.compileAsync(scene,camera);window.review.draw(cameras['bridge-ove
 </script></body></html>`;
 
 const browser = await chromium.launch({ headless: true,
-  executablePath: '/Users/lejiazhang/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

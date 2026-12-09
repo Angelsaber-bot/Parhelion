@@ -5,7 +5,12 @@ import { SiteArt } from '../story/campaignSites';
 import { WINTER_MILL_BRIDGE as B, WINTER_WITHDRAWAL as W } from '../story/winterWithdrawal';
 import { createWinterMillArchitecture } from './winterMillArchitecture';
 
-export function createWinterMillBridge(rally: [number, number, number], ground: (x: number, z: number, ceiling?: number) => number | null = () => null) {
+export function createWinterMillBridge(rally: [number,
+  number,
+  number],
+  ground: (x: number,
+    z: number,
+    ceiling?: number) => number | null = () => null) {
   const art = new SiteArt(), root = new THREE.Group();
   root.name = 'WinterWithdrawalWorks'; root.add(art.root);
   const workshop = createWinterMillArchitecture(B.north, ground); root.add(workshop.root);
@@ -15,7 +20,9 @@ export function createWinterMillBridge(rally: [number, number, number], ground: 
   const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward);
   const e = new THREE.Euler().setFromQuaternion(rotation);
   const r: [number, number, number] = [e.x, e.y, e.z];
-  const deck = new THREE.PlaneGeometry(B.width, length).rotateX(-Math.PI / 2).applyQuaternion(rotation).translate(center.x, center.y, center.z);
+  const deck = new THREE.PlaneGeometry(B.width, length).rotateX(-Math.PI / 2).applyQuaternion(rotation).translate(center.x,
+    center.y,
+    center.z);
   const collider: Collider = { name: 'COL_WinterMillBridge', bvh: new MeshBVH(deck), enabled: false };
   const point = (d: number, offset: number, height: number): [number, number, number] => {
     const p = north.clone().addScaledVector(forward, d).addScaledVector(side, offset);
@@ -63,7 +70,12 @@ export function createWinterMillBridge(rally: [number, number, number], ground: 
   const metal = new THREE.MeshStandardMaterial({ color: '#535960' });
   const wood = new THREE.MeshStandardMaterial({ color: '#695849' });
   const flag = new THREE.MeshStandardMaterial({ color: '#b9bcae', side: THREE.DoubleSide });
-  function part(parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, p: [number, number, number]) {
+  function part(parent: THREE.Group,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    p: [number,
+      number,
+      number]) {
     const mesh = new THREE.Mesh(geometry, material); mesh.position.fromArray(p); parent.add(mesh); return mesh;
   }
   const [x, y, z] = rally;
@@ -94,7 +106,9 @@ export function createWinterMillBridge(rally: [number, number, number], ground: 
       collider.enabled = false; deck.dispose();
       for (const mesh of art.layers.values()) mesh.geometry.dispose();
       for (const material of Object.values(art.materials)) material.dispose();
-      for (const group of [signal, gun]) group.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+      for (const group of [signal, gun]) group.traverse(node => {
+        if (node instanceof THREE.Mesh) node.geometry.dispose();
+      });
       metal.dispose(); wood.dispose(); flag.dispose(); root.removeFromParent();
     },
   };

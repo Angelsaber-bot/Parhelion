@@ -2,8 +2,8 @@
 // The aim kick really moves the player's view (and so the next shots); most of it springs back
 // on its own, like the recoil pattern of a mature shooter. None of this touches shared rules.
 
-import { applyShotRecoil, recoverRecoil } from '../../shared/aimRecoil.ts';
-import type { Controls } from './controls.ts';
+import { applyShotRecoil, recoverRecoil } from '../../shared/combat/aimRecoil.ts';
+import type { Controls } from '../input/controls.ts';
 
 interface WeaponFeel {
   kick: number; // visual camera pitch per shot (rad), recovers fast

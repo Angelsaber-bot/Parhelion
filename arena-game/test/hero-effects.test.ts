@@ -2,8 +2,8 @@ import {it,expect} from 'vitest';
 import * as THREE from 'three';
 import {HeroEffects} from '../src/rendering/heroEffects.ts';
 import {HeroDemo} from '../src/ui/heroDemo.ts';
-import {rayTactical} from '../shared/heroes.ts';
-import type {TacticalEntity} from '../shared/heroState.ts';
+import {rayTactical} from '../shared/characters/heroes.ts';
+import type {TacticalEntity} from '../shared/characters/heroState.ts';
 it('cannonball and hook are drawn where the authority has them, and the hook line runs back to the caster',()=>{
  for(const char of [3,5]){const demo=new HeroDemo(char);for(let i=0;i<36;i++)demo.advance(1/60);const snap=demo.snapshot,entity=snap.entities!.find(e=>e.kind==='barrage'||e.kind==='curtain')!;expect(entity).toBeTruthy();
   const scene=new THREE.Scene(),fx=new HeroEffects(scene);fx.sync(snap,'hero');scene.updateMatrixWorld(true);const head=scene.getObjectByName('head')!.getWorldPosition(new THREE.Vector3());

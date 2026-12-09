@@ -1,13 +1,13 @@
 // Start beside actual collision geometry near each spawn. Ordinary matches can
 // finish without a single prolonged wall press, leaving recovery unmeasured.
-import { getMap } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { TICK_HZ, type Team } from '../../shared/content.ts';
-import { playerHitbox } from '../../shared/hit.ts';
-import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
-import { blockedAt, spawnAnchors, type ArenaMap } from '../../shared/map.ts';
+import { playerHitbox } from '../../shared/combat/hit.ts';
+import { opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
+import { blockedAt, spawnAnchors, type ArenaMap } from '../../shared/physics/map.ts';
 import { Match, type PlayerInfo } from '../../shared/match.ts';
-import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import type { NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
 import { rng } from './evaluate-spawn-search.ts';
 

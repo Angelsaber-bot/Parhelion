@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Bot, BOT_SKILL } from '../shared/bot.ts';
+import { Bot, BOT_SKILL } from '../shared/ai/bot.ts';
 import { COUNTDOWN_TICKS, GUN_IDS, MELEE_IDS, RESPAWN_TICKS, SHIELD, SPAWN_PROTECTION_TICKS, TICK_HZ, WEAPONS, weaponIndex, type WeaponId } from '../shared/content.ts';
-import { buildMap, type MapData } from '../shared/map.ts';
+import { buildMap, type MapData } from '../shared/physics/map.ts';
 import { Match, type PlayerInfo } from '../shared/match.ts';
 import { BTN, type Input } from '../shared/sim.ts';
 import { startOffline } from '../src/network/session.ts';

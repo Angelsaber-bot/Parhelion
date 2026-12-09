@@ -5,9 +5,15 @@ import type { Marker } from '../core/types';
 import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
 import { EGYPT_OFFSET, egyptDistanceToPolyline, egyptToWorld } from '../map/egyptPlan';
-import { EGYPT_COLUMN_BRANCH, EGYPT_HIGH_BRANCH, EGYPT_HIGH_WALK_ENTRY, EGYPT_MAINTENANCE_DESCENT, EGYPT_SOLAR_APPROACH,
+import {
+  EGYPT_COLUMN_BRANCH,
+  EGYPT_HIGH_BRANCH,
+  EGYPT_HIGH_WALK_ENTRY,
+  EGYPT_MAINTENANCE_DESCENT,
+  EGYPT_SOLAR_APPROACH,
   EGYPT_SOLAR_FORK, EGYPT_SOLAR_MERGE, EGYPT_SOLAR_RETURN, EGYPT_TEMPLE_SIDE_DOOR, EGYPT_TEMPLE_SIDE_WALK,
-  EGYPT_TEMPLE_WORKS, EGYPT_WHEEL_BYPASS, EGYPT_HIGH_STAIR, egyptInspectionWalk } from '../map/egyptRiverworksPlan';
+  EGYPT_TEMPLE_WORKS, EGYPT_WHEEL_BYPASS, EGYPT_HIGH_STAIR, egyptInspectionWalk
+} from '../map/egyptRiverworksPlan';
 import { papyrusCapital, sunGateRelief, waterPorticoRoof } from './egyptTemplePortico';
 import { polylineRibbon } from '../map/polylineRibbon';
 import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkway';
@@ -16,13 +22,39 @@ import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkw
  * two-storey working side. All routes reconnect to the existing western temple
  * entrance; neither mirrors nor the sanctuary/tomb doors are bypassed. */
 export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceiling: number) => number | null) {
-  const art = new SiteArt(), pale = '#d8c8a0', stone = '#b79b70', dark = '#7d684e', bronze = '#af914e', blue = '#477b80';
+  const art = new SiteArt(),
+    pale = '#d8c8a0',
+    stone = '#b79b70',
+    dark = '#7d684e',
+    bronze = '#af914e',
+    blue = '#477b80';
   const floor = (x: number, z: number) => { const [wx, wz] = egyptToWorld(x, z); return ground(wx, wz, 44) ?? 16; };
-  const route = (points: readonly (readonly [number, number, number])[], width = 3.4, openings: { p: Point; radius: number }[] = [], supports = true) =>
-    landscapeWalkway(art, points.map(p => [...p]), { width, floor: pale, edge: bronze, steps: true, rails: true, continuousCorners: true, supports: supports ? floor : undefined, railOpenings: openings });
+  const route = (points: readonly (readonly [number,
+    number,
+    number])[],
+    width = 3.4,
+    openings: {
+      p: Point;
+      radius: number
+    }[] = [],
+    supports = true) =>
+    landscapeWalkway(art,
+      points.map(p => [...p]),
+      {
+        width,
+        floor: pale,
+        edge: bronze,
+        steps: true,
+        rails: true,
+        continuousCorners: true,
+        supports: supports ? floor : undefined,
+        railOpenings: openings
+      });
   const [entrance, westBank, eastBank, junction] = EGYPT_MAINTENANCE_DESCENT;
   route([[-55, 16, 14], entrance], 3.8, [{ p: [-55, 16, 14], radius: 3 }, { p: [...entrance], radius: 5 }], false);
-  route([entrance, westBank, [-39.9, 10, 47]], 4, [{ p: [...entrance], radius: 5 }, { p: [...westBank], radius: 3.1 }]);
+  route([entrance, westBank, [-39.9, 10, 47]],
+    4,
+    [{ p: [...entrance], radius: 5 }, { p: [...westBank], radius: 3.1 }]);
   route([[-32.1, 10, 47], eastBank, junction], 4, [{ p: [...junction], radius: 4 }]);
   route(EGYPT_WHEEL_BYPASS, 3.2, EGYPT_WHEEL_BYPASS.map(p => ({ p: [...p], radius: 5 })));
   route(EGYPT_HIGH_STAIR, 3.2, EGYPT_HIGH_STAIR.map(p => ({ p: [...p], radius: 4.5 })), false);
@@ -38,11 +70,22 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
   art.box([-36, 13.4, 44], [4, .4, 1.5], pale, true);
 
   const flowing: { mesh: THREE.Mesh; points: THREE.Vector3[]; length: number }[] = [];
-  const waterMaterial = new THREE.MeshStandardMaterial({ color: '#6ab7c7', roughness: .22, metalness: .26, transparent: true, opacity: .8, side: THREE.DoubleSide });
+  const waterMaterial = new THREE.MeshStandardMaterial({
+    color: '#6ab7c7',
+    roughness: .22,
+    metalness: .26,
+    transparent: true,
+    opacity: .8,
+    side: THREE.DoubleSide
+  });
   const foamMaterial = new THREE.MeshBasicMaterial({ color: '#d4f5e9', transparent: true, opacity: .72, depthWrite: false });
   const waterGeometries: THREE.BufferGeometry[] = [];
   const channels = [EGYPT_SOLAR_APPROACH, EGYPT_HIGH_BRANCH, EGYPT_COLUMN_BRANCH, EGYPT_SOLAR_RETURN];
-  function highChannel(points: readonly (readonly [number, number, number])[], exits: readonly number[], shadow = false) {
+  function highChannel(points: readonly (readonly [number,
+    number,
+    number])[],
+    exits: readonly number[],
+    shadow = false) {
     const others = channels.filter(channel => channel !== points);
     const vertices = polylineRibbon(points, 4.4), walk = egyptInspectionWalk(points);
     const junctions: { p: Point; radius: number }[] = [
@@ -60,7 +103,10 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
     for (let i = 0; i < points.length; i++) {
       const p = points[i];
       if (!i) continue;
-      const a = new THREE.Vector3(...points[i - 1]), b = new THREE.Vector3(...p), d = b.clone().sub(a), run = Math.hypot(d.x, d.z);
+      const a = new THREE.Vector3(...points[i - 1]),
+        b = new THREE.Vector3(...p),
+        d = b.clone().sub(a),
+        run = Math.hypot(d.x, d.z);
       const side = new THREE.Vector3(d.z / run, 0, -d.x / run), middle = a.clone().lerp(b, .5);
       const rot = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan2(d.y, run), Math.atan2(d.x, d.z), 0, 'YXZ')));
       const angles: Point = [rot.x, rot.y, rot.z];
@@ -73,7 +119,8 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
         let start = cutStart;
         for (let section = 0; section <= wallSections; section++) {
           const end = cutStart + wallRun * section / wallSections;
-          const edge = a.clone().addScaledVector(d, (end + wallRun / (wallSections * 2)) / run).addScaledVector(side, sign * 2.5);
+          const edge = a.clone().addScaledVector(d, (end + wallRun / (wallSections * 2)) / run).addScaledVector(side,
+            sign * 2.5);
           const crosses = others.some(other => {
             const crossing = egyptDistanceToPolyline(edge.x, edge.z, other);
             return crossing.d < 2.2 && Math.abs(crossing.y - edge.y) < 1.45;
@@ -92,7 +139,9 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
       // This replaces the forest of temporary scaffold posts below a high route.
       const axis = new THREE.Vector3(d.x / run, 0, d.z / run), yaw = -Math.atan2(d.z, d.x);
       for (let along = 6; along < run - 4; along += 12) {
-        const p = a.clone().lerp(b, along / run).addScaledVector(side, 2.1), base = floor(p.x, p.z), height = p.y - base;
+        const p = a.clone().lerp(b, along / run).addScaledVector(side, 2.1),
+          base = floor(p.x, p.z),
+          height = p.y - base;
         // Leave a clear span where the lower maintenance route passes beneath
         // the aqueduct; adjacent arches carry this short street opening.
         const lowerWalk = egyptDistanceToPolyline(p.x, p.z, EGYPT_WHEEL_BYPASS);
@@ -105,13 +154,25 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
         const shape = new THREE.Shape(); shape.moveTo(r, 0);
         for (let k = 0; k <= 20; k++) { const t = k / 20 * Math.PI; shape.lineTo(Math.cos(t) * r, Math.sin(t) * r); }
         shape.lineTo(-inner, 0);
-        for (let k = 20; k >= 0; k--) { const t = k / 20 * Math.PI; shape.lineTo(Math.cos(t) * inner, Math.sin(t) * inner); }
+        for (let k = 20;
+          k >= 0;
+          k--) {
+          const t = k / 20 * Math.PI;
+          shape.lineTo(Math.cos(t) * inner, Math.sin(t) * inner);
+        }
         shape.closePath();
-        const arch = new THREE.ExtrudeGeometry(shape, { depth: 8.6, bevelEnabled: false, steps: 1 }); arch.translate(0, 0, -4.3);
+        const arch = new THREE.ExtrudeGeometry(shape, { depth: 8.6, bevelEnabled: false, steps: 1 });
+        arch.translate(0, 0, -4.3);
         art.add(arch, pale, [p.x, spring, p.z], [1, 1, 1], true, 'body', [0, yaw, 0]); arch.dispose();
         for (const s of [-1, 1]) {
-          const foot = p.clone().addScaledVector(axis, s * (r - .4)), bottom = Math.min(spring - .15, floor(foot.x, foot.z) - .2);
-          art.box([foot.x, (spring + bottom) / 2, foot.z], [.95, spring - bottom, 8.6], stone, true, 'body', [0, yaw, 0]);
+          const foot = p.clone().addScaledVector(axis, s * (r - .4)),
+            bottom = Math.min(spring - .15, floor(foot.x, foot.z) - .2);
+          art.box([foot.x, (spring + bottom) / 2, foot.z],
+            [.95, spring - bottom, 8.6],
+            stone,
+            true,
+            'body',
+            [0, yaw, 0]);
           art.box([foot.x, bottom + .25, foot.z], [1.5, .5, 9], pale, true, 'body', [0, yaw, 0]);
         }
       }
@@ -145,14 +206,22 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
       const berth: Point = [points[i][0], points[i][1] + .3, points[i][2]];
       route([berth, walk[i]], 4, [{ p: berth, radius: 5.2 }], false);
     }
-    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals(); waterGeometries.push(geometry);
+    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.computeVertexNormals();
+    waterGeometries.push(geometry);
     const water = new THREE.Mesh(geometry, waterMaterial); art.root.add(water);
     // Short moving reed/foam strokes reveal the impossible upstream direction.
-    const v = points.map(p => new THREE.Vector3(...p)), length = v.slice(1).reduce((n, p, i) => n + p.distanceTo(v[i]), 0);
+    const v = points.map(p => new THREE.Vector3(...p)),
+      length = v.slice(1).reduce((n,
+        p,
+        i) => n + p.distanceTo(v[i]), 0);
     const streakCount = Math.max(1, Math.ceil(length / 26));
     for (let i = 0; i < streakCount; i++) {
       const g = new THREE.PlaneGeometry(.14, 1.5).rotateX(-Math.PI / 2); waterGeometries.push(g);
-      const mesh = new THREE.Mesh(g, foamMaterial); mesh.userData.offset = i / streakCount; art.root.add(mesh); flowing.push({ mesh, points: v, length });
+      const mesh = new THREE.Mesh(g, foamMaterial);
+      mesh.userData.offset = i / streakCount;
+      art.root.add(mesh);
+      flowing.push({ mesh, points: v, length });
     }
   }
   highChannel(EGYPT_SOLAR_APPROACH, []);
@@ -183,7 +252,7 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
   }
   // Two colored beacons identify the channels from either side of the fork.
   for (const [x, y, z, color] of [[-11, 26.3, 70, bronze], [-22, 26.2, 70, blue],
-    [-9, 36.2, -87, bronze], [-19, 36.2, -87, blue]] as const) {
+  [-9, 36.2, -87, bronze], [-19, 36.2, -87, blue]] as const) {
     art.cyl([x, y + .78, z], .14, 1.56, color);
     art.ring([x, y + 1.53, z], .36, .07, color);
     art.lantern(x, y + 1.8, z);
@@ -224,9 +293,10 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
   // Upper columns sit outside the ledge's clear walking strip; the lower aisle
   // remains wide enough for combat and for looking up through the colonnade.
   // The east gallery has a real lift bay, rather than a solid floor through the boat.
-  const galleryOpenings = [{ p: [15.5, high, -164] as Point, radius: 4 }, { p: [24.5, high, -171] as Point, radius: 3.1 },
-    { p: [24.5, high, -128] as Point, radius: 4 }, { p: [20, high, -171] as Point, radius: 3.6 },
-    { p: [15.5, high, -134] as Point, radius: 3.6 }];
+  const galleryOpenings = [{ p: [15.5, high, -164] as Point, radius: 4 },
+  { p: [24.5, high, -171] as Point, radius: 3.1 },
+  { p: [24.5, high, -128] as Point, radius: 4 }, { p: [20, high, -171] as Point, radius: 3.6 },
+  { p: [15.5, high, -134] as Point, radius: 3.6 }];
   route([[15.5, high, -128], [15.5, high, -171], [24.5, high, -171], [24.5, high, -144.1]], 3, galleryOpenings);
   route([[24.5, high, -135.9], [24.5, high, -128], [15.5, high, -128]], 3, galleryOpenings);
   route([[12, high, -164], [15.5, high, -164]], 3.2);
@@ -260,18 +330,41 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
   art.box([19.5, low + 1.5, -133.5], [2.6, .2, 2.7], blue);
   for (const x of [17.5, 21.5]) art.box([x, low + 1.5, -133.5], [.6, .15, 2.9], bronze);
 
-  const frame = new THREE.Matrix4().makeRotationY(Math.PI); frame.setPosition(EGYPT_OFFSET[0], 0, EGYPT_OFFSET[1]); art.relocate(frame);
+  const frame = new THREE.Matrix4().makeRotationY(Math.PI);
+  frame.setPosition(EGYPT_OFFSET[0], 0, EGYPT_OFFSET[1]);
+  art.relocate(frame);
   const geometry = mergeParts(art.solids); art.solids.forEach(g => g.dispose());
   const collider: Collider = { name: 'COL_EgyptTempleMaintenance', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('alpha'); art.root.name = 'EgyptTempleWorkingSide';
   const markers: Marker[] = [
-    { id: 'egypt_low_maintenance', type: 'poi', label: '旧水车 · 下行检修道', p: new THREE.Vector3(-42, 10, 47).applyMatrix4(frame).toArray() },
-    { id: 'egypt_high_waterway', type: 'poi', label: '倒置水道 · 柱影航路', p: new THREE.Vector3(-40, 28, 64).applyMatrix4(frame).toArray() },
-    { id: 'egypt_temple_working_side', type: 'poi', label: '神庙背面 · 两层检修柱廊', p: new THREE.Vector3(24.5, high, -128).applyMatrix4(frame).toArray() },
-    { id: 'egypt_temple_service_stair', type: 'poi', label: '神庙背面 · 侧门外梯', p: new THREE.Vector3(30, 27.8, -185.5).applyMatrix4(frame).toArray() },
+    {
+      id: 'egypt_low_maintenance',
+      type: 'poi',
+      label: '旧水车 · 下行检修道',
+      p: new THREE.Vector3(-42, 10, 47).applyMatrix4(frame).toArray()
+    },
+    {
+      id: 'egypt_high_waterway',
+      type: 'poi',
+      label: '倒置水道 · 柱影航路',
+      p: new THREE.Vector3(-40, 28, 64).applyMatrix4(frame).toArray()
+    },
+    {
+      id: 'egypt_temple_working_side',
+      type: 'poi',
+      label: '神庙背面 · 两层检修柱廊',
+      p: new THREE.Vector3(24.5, high, -128).applyMatrix4(frame).toArray()
+    },
+    {
+      id: 'egypt_temple_service_stair',
+      type: 'poi',
+      label: '神庙背面 · 侧门外梯',
+      p: new THREE.Vector3(30, 27.8, -185.5).applyMatrix4(frame).toArray()
+    },
   ];
   let time = 0;
-  return { root: art.root, collider, markers,
+  return {
+    root: art.root, collider, markers,
     update(dt: number, player: THREE.Vector3) {
       art.root.visible = Math.hypot(player.x, player.z + 1410) < 440;
       if (!art.root.visible) return;
@@ -287,8 +380,14 @@ export function createEgyptTempleMaintenance(ground: (x: number, z: number, ceil
       }
     },
     dispose() {
-      collider.enabled = false; geometry.dispose(); waterGeometries.forEach(g => g.dispose()); waterMaterial.dispose(); foamMaterial.dispose();
-      for (const mesh of art.layers.values()) mesh.geometry.dispose(); for (const m of Object.values(art.materials)) m.dispose(); art.root.removeFromParent();
+      collider.enabled = false;
+      geometry.dispose();
+      waterGeometries.forEach(g => g.dispose());
+      waterMaterial.dispose();
+      foamMaterial.dispose();
+      for (const mesh of art.layers.values()) mesh.geometry.dispose();
+      for (const m of Object.values(art.materials)) m.dispose();
+      art.root.removeFromParent();
     },
   };
 }

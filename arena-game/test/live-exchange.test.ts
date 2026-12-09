@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { exchangeDecision, LiveExchange, type ExchangeDecision } from '../scripts/arena-rl/live-exchange.ts';
-import { getMap } from '../shared/arenaMap.ts';
-import { botObserver } from '../shared/botObservation.ts';
-import { seededRandom } from '../shared/botNeuralControl.ts';
-import { buildMap } from '../shared/map.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { botObserver } from '../shared/ai/botObservation.ts';
+import { seededRandom } from '../shared/ai/botNeuralControl.ts';
+import { buildMap } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
 import type { Team } from '../shared/content.ts';
 

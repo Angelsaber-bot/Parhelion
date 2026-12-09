@@ -34,8 +34,10 @@ export function createOrleansOutskirtsScene() {
   const root = new THREE.Group();
   root.name = 'OrleansOutskirtsMachines';
   function painted(doubleSided: boolean) {
-    const source = new THREE.MeshStandardMaterial({ name: 'M_OrleansCraft', vertexColors: true,
-      side: doubleSided ? THREE.DoubleSide : THREE.FrontSide });
+    const source = new THREE.MeshStandardMaterial({
+      name: 'M_OrleansCraft', vertexColors: true,
+      side: doubleSided ? THREE.DoubleSide : THREE.FrontSide
+    });
     const material = toonMaterial(source);
     source.dispose();
     return material;
@@ -46,8 +48,16 @@ export function createOrleansOutskirtsScene() {
   const geometryBins = new Map<THREE.Material, THREE.BufferGeometry[]>();
   const finished: THREE.BufferGeometry[] = [];
   const transform = new THREE.Matrix4(), armFrame = new THREE.Matrix4();
-  const position = new THREE.Vector3(), size = new THREE.Vector3(), rotation = new THREE.Euler(), turn = new THREE.Quaternion();
-  function piece(shape: THREE.BufferGeometry, color: string, at: Point, scale: Point, angles: Point = [0, 0, 0], material = wood) {
+  const position = new THREE.Vector3(),
+    size = new THREE.Vector3(),
+    rotation = new THREE.Euler(),
+    turn = new THREE.Quaternion();
+  function piece(shape: THREE.BufferGeometry,
+    color: string,
+    at: Point,
+    scale: Point,
+    angles: Point = [0, 0, 0],
+    material = wood) {
     turn.setFromEuler(rotation.set(...angles));
     transform.compose(position.set(...at), turn, size.set(...scale)).premultiply(armFrame);
     const part = shape.clone().applyMatrix4(transform);

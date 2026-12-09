@@ -71,7 +71,12 @@ export class FirstContract {
     return () => { this.listeners.delete(listener); };
   }
   private changed() {
-    try { this.storage?.setItem(CONTRACT_STORAGE_KEY, JSON.stringify({ version: 1, summoned: this.companionSummoned, servant: this.chosen })); } catch { /* memory-only in restricted browsers */ }
+    try {
+      this.storage?.setItem(CONTRACT_STORAGE_KEY,
+        JSON.stringify({ version: 1, summoned: this.companionSummoned, servant: this.chosen }));
+    } catch {
+      /* memory-only in restricted browsers */
+    }
     for (const listener of this.listeners) listener();
   }
 }

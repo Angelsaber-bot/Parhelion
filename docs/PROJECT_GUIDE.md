@@ -1,5 +1,7 @@
 # Parhelion · 项目展示与代码导览
 
+当前完整目录与数据流见 [架构](../ARCHITECTURE.md)，维护规则见 [开发文档](../DEVELOPMENT.md)。Arena 共享规则的功能分区见 [shared 索引](../arena-game/shared/README.md)。
+
 ## 展示从这里开始
 
 1. 用 VS Code 打开根目录的 `Parhelion.code-workspace`。此工作区隐藏依赖、构建产物、本机备份和临时实验目录，不改变文件本身。
@@ -50,6 +52,7 @@ Parhelion/
 |---|---|
 | `core/` | 基础类型、布局读取、数值、进度保存与启动错误 |
 | `map/` | 区域坐标、连接、地图界面、流式加载、地形网格与天气过渡 |
+| `audio/` | World 音频合成与播放 |
 | `rendering/` | 模型解码、材质风格、后期效果、裁剪、画质和渲染资源管理 |
 | `environment/` | 地区材质、环境生物、场景设施和地标美术 |
 | `player/` | 玩家移动、碰撞支撑、瞄准、骨骼动画与动作 |
@@ -78,8 +81,10 @@ Parhelion/
 
 | 目录 | 职责 |
 |---|---|
-| `src/player/` | 输入、瞄准、角色动作和手感 |
-| `src/rendering/` | 场景、地图表现、材质、光照、音效、战斗效果与画质 |
+| `src/input/` | 键鼠、手势瞄准与手部追踪 |
+| `src/player/` | 瞄准、角色动作和手感 |
+| `src/rendering/` | 场景、地图表现、材质、光照、战斗效果与画质 |
+| `src/audio/` | 音频合成与播放 |
 | `src/weapons/` | 武器模型、持握、表面和军械库 |
 | `src/cosmetics/` | 武器涂装、皮肤选择与收藏模型 |
 | `src/ui/` | HUD、大厅配装、模式说明、结果界面与样式 |

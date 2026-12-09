@@ -1,4 +1,4 @@
-import { bilingual, localizeDom, localizedName, localizeText, onLanguageChange } from '../../../shared-client/i18n.ts';
+import { bilingual, localizeDom, localizedName, onLanguageChange } from '../../../shared-client/i18n/i18n.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -6,7 +6,7 @@ import { WEAPON_ART, weaponArtPool, type ArtHandle, type ArtInstance } from './w
 import { WEAPONS } from '../../shared/content.ts';
 import { displayWeaponName } from '../ui/loadout.ts';
 import {finishOf,FINISH_DETAILS,updateFinishClock} from '../cosmetics/weaponFinishes.ts';
-import {signatureOf,signaturesFor,signatureModelOf} from '../../shared/signatureSkins.ts';
+import {signatureOf,signaturesFor,signatureModelOf} from '../../shared/characters/signatureSkins.ts';
 import {lightWeaponScene} from './weaponLighting.ts';
 import {spinSignatureParts} from '../cosmetics/signatureMotion.ts';
 import {ArenaCombatEffects} from '../rendering/combatEffects.ts';
@@ -16,20 +16,29 @@ import {FrameGate} from '../rendering/renderScheduling.ts';
 /** Created only on demand, one selected GLB at a time; closing releases renderer + model resources. */
 export function openArmory(options:{weapon?:string;skins?:readonly number[];equip?:(weapon:number,skin:number)=>{saved:boolean}}={}) {
   if (document.getElementById('armory-dialog')) return;
+  const returnFocus = document.activeElement as HTMLElement | null;
   const dialog = document.createElement('dialog'); dialog.id = 'armory-dialog';dialog.setAttribute('data-i18n-ignore','');dialog.setAttribute('aria-labelledby','armory-title');
-  dialog.innerHTML = `<header><div><h2 id="armory-title">皮肤工坊</h2></div><button id="armory-close" aria-label="关闭武器展示">关闭 ✕</button></header>
-    <div class="armory-layout"><nav aria-label="模型选择">${WEAPON_ART.map((a) => `<button data-art="${a.id}"><b>${displayWeaponName(a.combat ?? '')}</b><span>${localizeText(a.name)} · ${bilingual('可装备作战', 'Combat-ready')}</span></button>`).join('')}</nav>
-    <section><div class="art-preview"><canvas aria-label="可旋转的三维武器模型"></canvas><button id="art-view-reset" type="button">复位视角</button></div><h3 id="art-title"></h3><p id="art-info"></p><div id="art-finishes" aria-label="皮肤主题"></div><button id="art-fx" type="button">试播特效</button><button id="art-equip" class="primary" type="button">装备皮肤</button><p id="art-status" role="status"></p><button id="art-retry" hidden>重试加载</button><p id="art-hint" class="muted">拖动旋转 · 滚轮缩放 · Esc 返回</p></section></div>`;
+  dialog.innerHTML = `<header><div><small>${bilingual('武器皮肤', 'WEAPON SKINS')}</small><h2 id="armory-title">${options.weapon ? displayWeaponName(options.weapon) : bilingual('皮肤工坊', 'Skin workshop')}</h2></div><button id="armory-close" type="button">${bilingual('← 返回','← Back')}</button></header>
+    <div class="armory-layout"><nav aria-label="${bilingual('武器选择', 'Weapon selection')}">${WEAPON_ART.map((a) => `<button data-art="${a.id}"><b>${displayWeaponName(a.combat ?? '')}</b><span>${bilingual('可装备作战', 'Combat-ready')}</span></button>`).join('')}</nav>
+    <section class="art-inspector"><div class="art-preview"><canvas aria-label="${bilingual('可旋转的三维武器模型', 'Rotatable 3D weapon model')}"></canvas><button id="art-view-reset" type="button">${bilingual('复位视角', 'Reset view')}</button></div><div class="art-collection"><h3 id="art-title"></h3><small id="art-selection-state" role="status"></small><p id="art-info"></p><div id="art-finishes" aria-label="${bilingual('皮肤收藏', 'Skin collection')}"></div><button id="art-fx" type="button">${bilingual('试播特效', 'Preview effects')}</button><p id="art-status" role="status"></p><button id="art-retry" type="button" hidden>${bilingual('重试加载', 'Retry')}</button><p id="art-hint" class="muted">${bilingual('拖动旋转 · 滚轮缩放 · Esc 取消', 'Drag to rotate · Scroll to zoom · Esc to cancel')}</p></div></section></div>
+    <footer class="armory-actions"><button id="armory-cancel" type="button">${bilingual('取消', 'Cancel')}</button><button id="art-equip" class="primary" type="button" ${options.equip ? '' : 'hidden'}>${bilingual('确认皮肤 ✓', 'Confirm Skin ✓')}</button></footer>`;
   if (options.weapon) {
     dialog.classList.add('weapon-inspector');
     dialog.querySelector('nav')!.hidden = true;
   }
+  dialog.addEventListener('close', () => {
+    const target = returnFocus?.isConnected ? returnFocus : document.querySelector<HTMLElement>(`#room-loadout-dialog [data-confirm], #loadout [data-skin-weapon="${options.weapon ?? ''}"]`);
+    target?.focus();
+  }, { once: true });
+  dialog.querySelector<HTMLButtonElement>('#armory-cancel')!.onclick = () => dialog.close();
   document.body.append(dialog); localizeDom(dialog); dialog.showModal();
   const canvas = dialog.querySelector('canvas')!;
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
   catch (error) {
     dialog.querySelector('#art-status')!.textContent = bilingual(`无法创建三维预览：${String(error)}`, `Could not create 3D preview: ${String(error)}`);
+    (dialog.querySelector('#art-equip') as HTMLElement).hidden = true;
+    (dialog.querySelector('#art-fx') as HTMLElement).hidden = true;
     dialog.querySelector('#armory-close')!.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => dialog.remove(), { once: true }); return;
   }
@@ -61,15 +70,17 @@ export function openArmory(options:{weapon?:string;skins?:readonly number[];equi
   // Saved equipment only changes on the explicit Equip action below.
   const equippedSkins=WEAPONS.map((w,i)=>w.skins[options.skins?.[i]??-1]?options.skins![i]:0);
   const selectedSkins=[...equippedSkins];
-  const equip=dialog.querySelector<HTMLButtonElement>('#art-equip')!;equip.hidden=!options.equip || !!options.weapon;
+  const equip=dialog.querySelector<HTMLButtonElement>('#art-equip')!;equip.hidden=!options.equip;
   const setStatus = (zh: string, en: string) => { statusText = [zh, en]; dialog.querySelector('#art-status')!.textContent = bilingual(zh, en); };
   const renderDetails = () => {
     dialog.querySelector('h2')!.textContent=options.weapon ? displayWeaponName(options.weapon) : bilingual('皮肤工坊','Skin workshop');
     dialog.querySelector('nav')!.setAttribute('aria-label',bilingual('武器选择','Weapon selection'));
-    dialog.querySelector('#armory-close')!.textContent=bilingual('关闭 ✕','Close ✕');
+    dialog.querySelector('#armory-close')!.textContent=bilingual('← 返回','← Back');
     dialog.querySelector('#armory-close')!.setAttribute('aria-label',bilingual('关闭皮肤工坊','Close skin workshop'));
+    dialog.querySelector('header small')!.textContent=bilingual('武器皮肤','WEAPON SKINS');
+    dialog.querySelector('#armory-cancel')!.textContent=bilingual('取消','Cancel');
     fxButton.textContent=bilingual('试播特效','Preview effects');
-    dialog.querySelector('#art-hint')!.textContent=bilingual('拖动旋转 · 滚轮缩放 · Esc 返回','Drag to rotate · Scroll to zoom · Esc to return');
+    dialog.querySelector('#art-hint')!.textContent=bilingual('拖动旋转 · 滚轮缩放 · Esc 取消','Drag to rotate · Scroll to zoom · Esc to cancel');
     dialog.querySelector('#art-retry')!.textContent=bilingual('重试加载','Retry');
     dialog.querySelector('#art-view-reset')!.textContent=bilingual('复位视角','Reset view');
     dialog.querySelector('#art-finishes')!.setAttribute('aria-label',bilingual('皮肤主题','Finish collection'));
@@ -80,11 +91,13 @@ export function openArmory(options:{weapon?:string;skins?:readonly number[];equi
     dialog.querySelector('#art-title')!.textContent=finish?bilingual(FINISH_DETAILS[finish].zh,FINISH_DETAILS[finish].en):localizedName(skin.name);
     dialog.querySelector('#art-info')!.textContent=displayWeaponName(weapon.id)+' · '+(finish?bilingual(...FINISH_DETAILS[finish].description):bilingual('原装材质与配色。','Original materials and colorway.'));
     const focused=(document.activeElement as HTMLElement|null)?.dataset.finish;
-    const buttons=weapon.skins.map((item,i)=>{const button=document.createElement('button');button.type='button';button.dataset.finish=String(i);button.dataset.finishId=item.id;button.className='finish-card';button.classList.toggle('on',i===selectedSkins[index]);button.setAttribute('aria-pressed',String(i===selectedSkins[index]));button.style.setProperty('--finish-body','#'+item.body.toString(16).padStart(6,'0'));button.style.setProperty('--finish-light','#'+item.accent.toString(16).padStart(6,'0'));const paint=document.createElement('i');paint.setAttribute('aria-hidden','true');const name=document.createElement('span'),theme=finishOf(item.id);name.textContent=theme?bilingual(FINISH_DETAILS[theme].zh,FINISH_DETAILS[theme].en):localizedName(item.name);button.append(paint,name);if(signatureOf(item.id)){button.classList.add('signature-card');const tag=document.createElement('small'),remodeled=!!signatureModelOf(item.id);tag.textContent=i===equippedSkins[index]?bilingual('已装备','Equipped'):remodeled?bilingual('新外形','New model'):bilingual('专属设计','Weapon exclusive');tag.classList.toggle('is-equipped',i===equippedSkins[index]);tag.classList.toggle('is-model',remodeled);button.append(tag);}button.onclick=()=>{selectedSkins[index]=i;if(options.weapon && options.equip){options.equip(index,i);equippedSkins[index]=i;}void select(selected,true);};return button;});
+    const buttons=weapon.skins.map((item,i)=>{const button=document.createElement('button');button.type='button';button.dataset.finish=String(i);button.dataset.finishId=item.id;button.className='finish-card';button.classList.toggle('on',i===selectedSkins[index]);button.setAttribute('aria-pressed',String(i===selectedSkins[index]));button.style.setProperty('--finish-body','#'+item.body.toString(16).padStart(6,'0'));button.style.setProperty('--finish-light','#'+item.accent.toString(16).padStart(6,'0'));const paint=document.createElement('i');paint.setAttribute('aria-hidden','true');const name=document.createElement('span'),theme=finishOf(item.id);name.textContent=theme?bilingual(FINISH_DETAILS[theme].zh,FINISH_DETAILS[theme].en):localizedName(item.name);button.append(paint,name);button.classList.toggle('is-equipped',i===equippedSkins[index]);if(signatureOf(item.id)){button.classList.add('signature-card');const tag=document.createElement('small'),remodeled=!!signatureModelOf(item.id);tag.textContent=i===equippedSkins[index]?bilingual('已装备','Equipped'):remodeled?bilingual('新外形','New model'):bilingual('专属设计','Weapon exclusive');tag.classList.toggle('is-equipped',i===equippedSkins[index]);tag.classList.toggle('is-model',remodeled);button.append(tag);}else if(i===equippedSkins[index]){const tag=document.createElement('small');tag.className='is-equipped';tag.textContent=bilingual('已装备 ✓','Equipped ✓');button.append(tag);}button.onclick=()=>{selectedSkins[index]=i;void select(selected,true);};return button;});
     dialog.querySelector('#art-finishes')!.replaceChildren(...buttons);
     (dialog.querySelector('#art-finishes') as HTMLElement).style.setProperty('--finish-count',String(buttons.length));
     if(focused)dialog.querySelector<HTMLButtonElement>(`[data-finish="${focused}"]`)?.focus();
-    equip.textContent=selectedSkins[index]===equippedSkins[index]?bilingual('已装备','Equipped'):bilingual('装备皮肤','Equip finish');
+    equip.textContent=bilingual('确认皮肤 ✓','Confirm Skin ✓');
+    equip.dataset.confirmed=String(selectedSkins[index]===equippedSkins[index]);
+    dialog.querySelector('#art-selection-state')!.textContent=selectedSkins[index]===equippedSkins[index] ? bilingual('当前装备 ✓','Currently equipped ✓') : bilingual('预览中 · 确认后应用','Previewing · Confirm to apply');
     dialog.querySelector('#art-status')!.textContent = bilingual(...statusText);
     dialog.querySelectorAll<HTMLButtonElement>('[data-art]').forEach((button) => {
       const def = WEAPON_ART.find((a) => a.id === button.dataset.art)!;
@@ -137,7 +150,7 @@ export function openArmory(options:{weapon?:string;skins?:readonly number[];equi
   dialog.querySelector<HTMLButtonElement>('#art-retry')!.onclick = () => void select(selected);
   dialog.querySelector<HTMLButtonElement>('#armory-close')!.onclick = () => dialog.close();
   dialog.querySelector<HTMLButtonElement>('#art-view-reset')!.onclick=()=>{const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.reset();controls.enableDamping=damping;};
-  equip.onclick=()=>{if(closed||equip.disabled||!options.equip)return;const index=WEAPONS.findIndex(w=>w.id===WEAPON_ART.find(a=>a.id===selected)!.combat);const result=options.equip(index,selectedSkins[index]);equippedSkins[index]=selectedSkins[index];renderDetails();setStatus(result.saved?'已装备，已保存。':'已装备，本机保存失败；本次游戏仍可使用。',result.saved?'Equipped and saved.':'Equipped; local save failed. Available for this session.');};
+  equip.onclick=()=>{if(closed||equip.disabled||!options.equip)return;const index=WEAPONS.findIndex(w=>w.id===WEAPON_ART.find(a=>a.id===selected)!.combat);const result=options.equip(index,selectedSkins[index]);equippedSkins[index]=selectedSkins[index];renderDetails();setStatus(result.saved?'已装备，已保存。':'已装备，本机保存失败；本次游戏仍可使用。',result.saved?'Equipped and saved.':'Equipped; local save failed. Available for this session.');if(options.weapon)dialog.close();};
   const pageExit=(event:PageTransitionEvent)=>{if(!event.persisted)dialog.close();};addEventListener('pagehide',pageExit);
   const observer = new ResizeObserver(() => {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);

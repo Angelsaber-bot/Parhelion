@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { createWeaponFinishControl } from '../src/weapons/weaponFinishControl.ts';
 import { WeaponFinishStore } from '../src/weapons/weaponFinishes.ts';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 
 test('real DOM finish control rejects locked programmatic selections, refreshes earned/reset flags and localizes without progress mutation', () => {
   const dom = new JSDOM('<!doctype html><body></body>'); (globalThis as any).document = dom.window.document;

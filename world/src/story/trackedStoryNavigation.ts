@@ -3,8 +3,18 @@ import { WORLD_REGION_IDS, type WorldRegionId } from '../core/regionIdentity';
 import { GATES, REGIONS } from '../map/regions';
 import { EXPANSION_CONNECTIONS, type ExpansionConnection, type MapPoint2 } from '../map/worldPlan';
 
-export type RoadPassage = { kind: 'road'; toward: WorldRegionId; road: ExpansionConnection; points: readonly MapPoint2[] };
-export type StoryPassage = RoadPassage | { kind: 'gate'; toward: WorldRegionId; gate: (typeof GATES)[string]; centre: MapPoint2 };
+export type RoadPassage = {
+  kind: 'road';
+  toward: WorldRegionId;
+  road: ExpansionConnection;
+  points: readonly MapPoint2[]
+};
+export type StoryPassage = RoadPassage | {
+  kind: 'gate';
+  toward: WorldRegionId;
+  gate: (typeof GATES)[string];
+  centre: MapPoint2
+};
 const neighbours = new Map<string, StoryPassage[]>(WORLD_REGION_IDS.map(id => [id, []]));
 const centres = new Map(REGIONS.map(region => [region.id, region.offset]));
 const passes = [
@@ -34,8 +44,10 @@ function firstPassages(start: WorldRegionId, allowGates: boolean) {
   }
   return routes;
 }
-const openRoutes = new Map<string, ReturnType<typeof firstPassages>>(WORLD_REGION_IDS.map(id => [id, firstPassages(id, true)]));
-const earlyRoutes = new Map<string, ReturnType<typeof firstPassages>>(WORLD_REGION_IDS.map(id => [id, firstPassages(id, false)]));
+const openRoutes = new Map<string,
+  ReturnType<typeof firstPassages>>(WORLD_REGION_IDS.map(id => [id, firstPassages(id, true)]));
+const earlyRoutes = new Map<string,
+  ReturnType<typeof firstPassages>>(WORLD_REGION_IDS.map(id => [id, firstPassages(id, false)]));
 
 export function nextStoryPass(here: string, destination: string, done?: ReadonlySet<string>): StoryPassage | null {
   return ((done && !adventureTravelOpen(done) ? earlyRoutes : openRoutes).get(here)?.get(destination)) ?? null;
@@ -84,7 +96,16 @@ export function roadGuidePoint(passage: RoadPassage, x: number, z: number) {
  * objectives take over. `toward` is that region's centre (x, z).
  */
 export const GATE_LEAD = Object.freeze({ near: 22, ahead: 58, corridor: 120, reach: 420 });
-export function gateGuidePoint(gate: readonly [number, number, number], toward: readonly [number, number], from?: readonly [number, number, number] | null): [number, number, number] {
+export function gateGuidePoint(gate: readonly [number,
+  number,
+  number],
+  toward: readonly [number,
+    number],
+  from?: readonly [number,
+    number,
+    number] | null): [number,
+    number,
+    number] {
   const dx = toward[0] - gate[0], dz = toward[1] - gate[2], length = Math.hypot(dx, dz);
   if (!from || !(length > 1) || !from.every(Number.isFinite)) return [gate[0], gate[1], gate[2]];
   const ux = dx / length, uz = dz / length, rx = from[0] - gate[0], rz = from[2] - gate[2];
@@ -93,4 +114,3 @@ export function gateGuidePoint(gate: readonly [number, number, number], toward: 
   const step = Math.min(Math.max(along, 0), GATE_LEAD.reach) + GATE_LEAD.ahead;
   return [gate[0] + ux * step, gate[1], gate[2] + uz * step];
 }
-

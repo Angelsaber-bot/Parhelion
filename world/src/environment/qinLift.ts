@@ -20,11 +20,36 @@ export function createQinLift(convert: (m: THREE.Material) => THREE.Material = m
   const material = convert(new THREE.MeshStandardMaterial({ name: 'M_QinCraft', vertexColors: true, roughness: .8 }));
   const parts: THREE.BufferGeometry[] = [];
   const add = (g: THREE.BufferGeometry, color: string, m: THREE.Matrix4) => {
-    const p = g.toNonIndexed().applyMatrix4(m); g.dispose(); p.deleteAttribute('uv'); const c = new THREE.Color(color), a = new Float32Array(p.attributes.position.count * 3);
-    for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } p.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(p);
+    const p = g.toNonIndexed().applyMatrix4(m);
+    g.dispose();
+    p.deleteAttribute('uv');
+    const c = new THREE.Color(color),
+      a = new Float32Array(p.attributes.position.count * 3);
+    for (let i = 0;
+      i < a.length;
+      i += 3) {
+      a[i] = c.r;
+      a[i + 1] = c.g;
+      a[i + 2] = c.b;
+    } p.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    parts.push(p);
   };
-  const box = (x: number, y: number, z: number, w: number, h: number, d: number, color: string) => add(new THREE.BoxGeometry(w, h, d), color, new THREE.Matrix4().makeTranslation(x, y, z));
-  const beam = (a: [number, number, number], b: [number, number, number], width: number, depth: number, color: string) => {
+  const box = (x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: string) => add(new THREE.BoxGeometry(w, h, d), color, new THREE.Matrix4().makeTranslation(x, y, z));
+  const beam = (a: [number,
+    number,
+    number],
+    b: [number,
+      number,
+      number],
+    width: number,
+    depth: number,
+    color: string) => {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
     const delta = end.clone().sub(start);
     const rotation = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, delta.clone().normalize());
@@ -68,12 +93,24 @@ export function createQinLift(convert: (m: THREE.Material) => THREE.Material = m
     for (const x of [-.5, .5]) box(x, 2.74, z, .22, .10, .21, patina);
   }
   const cageGeo = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); cageGeo.computeVertexNormals();
-  const cage = new THREE.Mesh(cageGeo, material); cage.name = 'QinLiftCage'; cage.castShadow = cage.receiveShadow = true; cage.frustumCulled = false; root.add(cage);
+  const cage = new THREE.Mesh(cageGeo, material);
+  cage.name = 'QinLiftCage';
+  cage.castShadow = cage.receiveShadow = true;
+  cage.frustumCulled = false;
+  root.add(cage);
   // four bronze chains from the cage roof to the sheave, stretched to the cage's height each frame
   parts.length = 0;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(.04, .04, 1, 5), '#a8854a', new THREE.Matrix4().makeTranslation(sx * .5, .5, sz * .5));
-  const chainGeo = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); parts.length = 0; chainGeo.computeVertexNormals();
-  const chains = new THREE.Mesh(chainGeo, material); chains.name = 'QinLiftChains'; chains.frustumCulled = false; root.add(chains);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.CylinderGeometry(.04, .04, 1, 5),
+    '#a8854a',
+    new THREE.Matrix4().makeTranslation(sx * .5, .5, sz * .5));
+  const chainGeo = mergeGeometries(parts)!;
+  parts.forEach(p => p.dispose());
+  parts.length = 0;
+  chainGeo.computeVertexNormals();
+  const chains = new THREE.Mesh(chainGeo, material);
+  chains.name = 'QinLiftChains';
+  chains.frustumCulled = false;
+  root.add(chains);
   // sheave wheel on the headframe, turned by travel
   // Two timber cheeks form the rope groove. Bronze bands hold the keyed axle and spokes.
   for (const face of [-1, 1]) {
@@ -89,7 +126,10 @@ export function createQinLift(convert: (m: THREE.Material) => THREE.Material = m
   add(new THREE.CylinderGeometry(.27, .27, .52, 8), lacquer, new THREE.Matrix4().makeRotationZ(Math.PI / 2));
   add(new THREE.CylinderGeometry(.13, .13, 1.4, 8), patina, new THREE.Matrix4().makeRotationZ(Math.PI / 2));
   const wheelGeo = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); parts.length = 0;
-  const wheel = new THREE.Mesh(wheelGeo, material); wheel.name = 'QinLiftSheave'; wheel.position.set(X, QIN_LIFT.top + 9.9, Z); root.add(wheel);
+  const wheel = new THREE.Mesh(wheelGeo, material);
+  wheel.name = 'QinLiftSheave';
+  wheel.position.set(X, QIN_LIFT.top + 9.9, Z);
+  root.add(wheel);
   // A lacquer-faced drop bar plugs the mouth when the cage leaves the ridge.
   const barWidth = QIN_LIFT.half * 2 + .4, barZ = Z + N * (QIN_LIFT.half + .15);
   box(0, .94, 0, barWidth, .32, .20, lacquer);
@@ -109,19 +149,44 @@ export function createQinLift(convert: (m: THREE.Material) => THREE.Material = m
   const floorCollider: Collider = { name: 'COL_QinLiftCage', bvh: floorBvh, enabled: true };
   const barCollider: Collider = { name: 'COL_QinLiftBar', bvh: new MeshBVH(barSolid), enabled: false };
   const markers: Marker[] = [
-    { id: QIN_LIFT.markers.top, type: 'interact', label: QIN_LIFT_LABEL[0], p: [X, QIN_LIFT.top + 1.2, Z + N * (QIN_LIFT.half + .6)], radius: 3.4 },
-    { id: QIN_LIFT.markers.bottom, type: 'interact', label: QIN_LIFT_LABEL[0], p: [X, QIN_LIFT.bottom + 1.2, Z - N * (QIN_LIFT.half + .4)], radius: 3.4 },
+    {
+      id: QIN_LIFT.markers.top,
+      type: 'interact',
+      label: QIN_LIFT_LABEL[0],
+      p: [X, QIN_LIFT.top + 1.2, Z + N * (QIN_LIFT.half + .6)],
+      radius: 3.4
+    },
+    {
+      id: QIN_LIFT.markers.bottom,
+      type: 'interact',
+      label: QIN_LIFT_LABEL[0],
+      p: [X, QIN_LIFT.bottom + 1.2, Z - N * (QIN_LIFT.half + .4)],
+      radius: 3.4
+    },
   ];
   let y: number = QIN_LIFT.top, target: number = QIN_LIFT.top, disposed = false;
   const setY = (value: number) => {
-    y = value; cage.position.set(X, y, Z); chains.position.set(X, y + 2.75, Z); chains.scale.y = Math.max(.1, QIN_LIFT.top + 9.6 - (y + 2.75));
+    y = value;
+    cage.position.set(X, y, Z);
+    chains.position.set(X, y + 2.75, Z);
+    chains.scale.y = Math.max(.1, QIN_LIFT.top + 9.6 - (y + 2.75));
     const pos = floorGeo.attributes.position.array as Float32Array;
-    for (let i = 0; i < pos.length; i += 3) { pos[i] = basePositions[i]; pos[i + 1] = basePositions[i + 1] + y; pos[i + 2] = basePositions[i + 2]; }
+    for (let i = 0;
+      i < pos.length;
+      i += 3) {
+      pos[i] = basePositions[i];
+      pos[i + 1] = basePositions[i + 1] + y;
+      pos[i + 2] = basePositions[i + 2];
+    }
     floorGeo.attributes.position.needsUpdate = true; floorBvh.refit();
     barCollider.enabled = Math.abs(y - QIN_LIFT.top) > .05; bar.visible = barCollider.enabled;
   };
   setY(QIN_LIFT.top);
-  const inShaft = (p: { x: number; z: number }) => Math.abs(p.x - X) < QIN_LIFT.half + .2 && Math.abs(p.z - Z) < QIN_LIFT.half + .2;
+  const inShaft = (p: {
+    x: number;
+    z: number
+  }) => Math.abs(p.x - X) < QIN_LIFT.half + .2 &&
+    Math.abs(p.z - Z) < QIN_LIFT.half + .2;
   return {
     root, markers, colliders: [floorCollider, barCollider],
     get y() { return y; }, get moving() { return Math.abs(target - y) > 1e-3; },
@@ -129,19 +194,31 @@ export function createQinLift(convert: (m: THREE.Material) => THREE.Material = m
     /** Send the cage to the other end (or call it). Returns the destination, or null when refused. */
     operate(): 'top' | 'bottom' | null {
       if (disposed || Math.abs(target - y) > 1e-3) return null;
-      target = Math.abs(y - QIN_LIFT.top) < 1e-3 ? QIN_LIFT.bottom : QIN_LIFT.top; return target === QIN_LIFT.top ? 'top' : 'bottom';
+      target = Math.abs(y - QIN_LIFT.top) < 1e-3 ? QIN_LIFT.bottom : QIN_LIFT.top;
+      return target === QIN_LIFT.top ? 'top' : 'bottom';
     },
     /** Moves the cage; a body standing in the shaft below a descending cage halts it. */
     update(dt: number, player?: { x: number; y: number; z: number }) {
       if (disposed) return;
       if (Math.abs(target - y) > 1e-3) {
-        const dir = Math.sign(target - y), dist = Math.abs(target - y), ease = Math.min(1, .25 + dist / 3), step = Math.min(dist, QIN_LIFT.speed * ease * Math.min(dt, .05));
+        const dir = Math.sign(target - y),
+          dist = Math.abs(target - y),
+          ease = Math.min(1, .25 + dist / 3),
+          step = Math.min(dist, QIN_LIFT.speed * ease * Math.min(dt, .05));
         if (dir < 0 && player && inShaft(player) && player.y < y - .5 && player.y > y - 3.2) return;
         setY(y + dir * step);
       }
       wheel.rotation.x = -y * .7;
     },
     inShaft,
-    dispose() { if (disposed) return; disposed = true; floorCollider.enabled = false; barCollider.enabled = false; root.removeFromParent(); [cageGeo, chainGeo, wheelGeo, barGeo, barSolid, floorBase, floorGeo].forEach(g => g.dispose()); material.dispose(); },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      floorCollider.enabled = false;
+      barCollider.enabled = false;
+      root.removeFromParent();
+      [cageGeo, chainGeo, wheelGeo, barGeo, barSolid, floorBase, floorGeo].forEach(g => g.dispose());
+      material.dispose();
+    },
   };
 }

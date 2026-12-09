@@ -16,7 +16,7 @@ import { WorldMap } from '../../src/map/map';
 import { WorldGrid } from '../../src/map/grid';
 import { regionLoader, bakeQuantized } from '../../src/rendering/glb';
 import { GRID, REGIONS, mergeLayouts, placeRegion } from '../../src/map/regions';
-import { localizeText } from '../../../shared-client/i18n';
+import { localizeText } from '../../../shared-client/i18n/i18n';
 import type { Layout } from '../../src/core/types';
 
 const output = new URL('../../../docs/world-minimap/', import.meta.url);
@@ -79,7 +79,7 @@ const compiled = transformSync(oldSource, { loader: 'ts', format: 'cjs', target:
 const legacyModule: { exports: Record<string, unknown> } = { exports: {} };
 runInNewContext(compiled, { module: legacyModule, exports: legacyModule.exports, require: (name: string) => {
   if (name === 'three') return THREE;
-  if (name === '../../shared-client/i18n') return { localizeText };
+  if (name === '../../shared-client/i18n/i18n') return { localizeText };
   throw new Error(`Unexpected baseline import: ${name}`);
 }, document: documentStub, performance: { now: () => 0 } });
 const LegacyWorldMap = legacyModule.exports.WorldMap as typeof WorldMap;

@@ -34,7 +34,11 @@ export function createOrleansEastMoat(ground: (x: number, z: number, ceiling: nu
       const nx = (b[2] - a[2]) / len, nz = -(b[0] - a[0]) / len;
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n;
-        sampled.push([x, Math.max(h(x, z), h(x + nx * width / 2, z + nz * width / 2), h(x - nx * width / 2, z - nz * width / 2)) + .13, z]);
+        sampled.push([x,
+          Math.max(h(x, z),
+            h(x + nx * width / 2, z + nz * width / 2),
+            h(x - nx * width / 2, z - nz * width / 2)) + .13,
+          z]);
       }
     }
     landscapeWalkway(land, sampled, { width, floor: earth, edge: wood, continuousCorners: true }); return sampled;
@@ -58,7 +62,12 @@ export function createOrleansEastMoat(ground: (x: number, z: number, ceiling: nu
   const trunk = new THREE.CylinderGeometry(.67, .93, delta.length(), 11);
   tree.add(trunk, wood, middle.toArray(), [1, 1, 1], false, 'body', [e.x, e.y, e.z]); trunk.dispose();
   landscapeWalkway(tree, [south, north], { width: 2.6, floor: wood, edge: rope, rails: true });
-  for (let k = 0; k < 25; k++) { const p = a.clone().lerp(b, k / 24); tree.box([p.x, p.y + .018, p.z], [2.5, .035, .085], dark); }
+  for (let k = 0;
+    k < 25;
+    k++) {
+    const p = a.clone().lerp(b, k / 24);
+    tree.box([p.x, p.y + .018, p.z], [2.5, .035, .085], dark);
+  }
   for (const p of [south, north]) for (const side of [-1, 1]) {
     tree.beam([p[0] + side * .6, p[1] - .8, p[2]], [p[0] + side * 2.1, p[1] - 1.2, p[2] + side * 1.7], .22, dark);
     land.box([p[0] + side * 1.65, p[1] + .6, p[2]], [.16, 1.2, .16], wood, true);
@@ -79,11 +88,25 @@ export function createOrleansEastMoat(ground: (x: number, z: number, ceiling: nu
   for (let n = 0; n < 5; n++) stall.cyl([272 + n * .45, sy + 1.06, 67], .17, .3, '#bd8d61');
   finish(stall, 'OrleansReturnTrader');
   const markers: Marker[] = [
-    { id: ORLEANS_MOAT_BRACE, type: 'interact', label: '城东外壕 · 固定倒树两端的承重索', radius: 2.3, p: new THREE.Vector3(...stand).add(new THREE.Vector3(0, 1, 0)).applyMatrix4(frame).toArray() },
-    { id: 'disc_orleans_saint_loup', type: 'discovery', label: '圣卢方向 · 外壕与侧坡', radius: 5, p: new THREE.Vector3(...approach[0]).applyMatrix4(frame).toArray(), note: '正面倒树跨过壕沟，西侧土坡绕至同一营门。' },
+    {
+      id: ORLEANS_MOAT_BRACE,
+      type: 'interact',
+      label: '城东外壕 · 固定倒树两端的承重索',
+      radius: 2.3,
+      p: new THREE.Vector3(...stand).add(new THREE.Vector3(0, 1, 0)).applyMatrix4(frame).toArray()
+    },
+    {
+      id: 'disc_orleans_saint_loup',
+      type: 'discovery',
+      label: '圣卢方向 · 外壕与侧坡',
+      radius: 5,
+      p: new THREE.Vector3(...approach[0]).applyMatrix4(frame).toArray(),
+      note: '正面倒树跨过壕沟，西侧土坡绕至同一营门。'
+    },
   ];
   let progress = 0, seeded = false;
-  return { root, colliders, markers, routes: { flank, approach, exit, crossing: [south, north] },
+  return {
+    root, colliders, markers, routes: { flank, approach, exit, crossing: [south, north] },
     apply(done: ReadonlySet<string>, dt = 0) {
       const ready = done.has(ORLEANS_MOAT_BRACE);
       if (!seeded || !ready) progress = Number(ready); else progress = Math.min(1, progress + Math.min(dt, .05) / 2);
@@ -94,6 +117,15 @@ export function createOrleansEastMoat(ground: (x: number, z: number, ceiling: nu
       stall.root.visible = done.has(JOURNEY.orleansBattery);
     },
     update(p: THREE.Vector3) { root.visible = Math.hypot(p.x + 428, p.z + 1394) < 320 && p.y < 110; },
-    dispose() { colliders.forEach(c => { c.enabled = false; c.bvh.geometry.dispose(); }); for (const a of arts) { a.layers.forEach(m => m.geometry.dispose()); Object.values(a.materials).forEach(m => m.dispose()); } root.removeFromParent(); },
+    dispose() {
+      colliders.forEach(c => {
+        c.enabled = false;
+        c.bvh.geometry.dispose();
+      });
+      for (const a of arts) {
+        a.layers.forEach(m => m.geometry.dispose());
+        Object.values(a.materials).forEach(m => m.dispose());
+      } root.removeFromParent();
+    },
   };
 }

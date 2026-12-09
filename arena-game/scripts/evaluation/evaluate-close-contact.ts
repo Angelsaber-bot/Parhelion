@@ -1,13 +1,13 @@
 // The same visible encounter is replayed with both actors, target motions and seats.
 // Only the test target is scripted. The pilot keeps its normal sensors and controls.
-import { getMap } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { TICK_HZ, type Loadout, type UtilityId } from '../../shared/content.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
 import { Match, type Controller } from '../../shared/match.ts';
-import type { NavNode } from '../../shared/nav.ts';
-import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import type { NavNode } from '../../shared/physics/nav.ts';
+import type { NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { rng } from './evaluate-spawn-search.ts';
 import { trialSeed } from '../self-play-seeds.ts';
 

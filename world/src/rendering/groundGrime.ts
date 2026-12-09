@@ -76,7 +76,9 @@ export const GROUND_GRIME_GLSL = /* glsl */ `
 `;
 
 /** Patch three's shared chunks once, before any material compiles. Returns false if already patched or the chunk moved. */
-export function installGroundGrime(chunks: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>) {
+export function installGroundGrime(chunks: Record<string,
+  string> = THREE.ShaderChunk as unknown as Record<string,
+    string>) {
   const lights = chunks.lights_fragment_begin, pars = chunks.lights_pars_begin;
   if (typeof lights !== 'string' || typeof pars !== 'string' || lights.includes(DECL)) return false;
   if (!lights.includes(VIEW_DIR)) return false;
@@ -88,7 +90,11 @@ export function installGroundGrime(chunks: Record<string, string> = THREE.Shader
 }
 
 /** Shared uniforms (one texture for every adopted material). */
-const placeholder = new THREE.DataTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(GROUND_GRIME.empty)]), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
+const placeholder = new THREE.DataTexture(new Uint16Array([THREE.DataUtils.toHalfFloat(GROUND_GRIME.empty)]),
+  1,
+  1,
+  THREE.RedFormat,
+  THREE.HalfFloatType);
 placeholder.needsUpdate = true;
 export const groundGrimeUniforms = {
   parhelionGround: { value: placeholder as THREE.Texture },
@@ -97,33 +103,72 @@ export const groundGrimeUniforms = {
 };
 
 /** Bake world heights of `terrains` (rendered from above, topmost surface wins) into the shared texture. */
-export function bakeGroundHeights(renderer: THREE.WebGLRenderer, terrains: readonly THREE.Object3D[], res: number = GROUND_GRIME.res) {
+export function bakeGroundHeights(renderer: THREE.WebGLRenderer,
+  terrains: readonly THREE.Object3D[],
+  res: number = GROUND_GRIME.res) {
   // Headless hosts and stub renderers simply get no grime (and no warning).
   const r = renderer as Partial<THREE.WebGLRenderer>;
-  if (typeof r.clear !== 'function' || typeof r.readRenderTargetPixels !== 'function' || typeof r.setRenderTarget !== 'function' || typeof r.getClearColor !== 'function') return null;
+  if (typeof r.clear !== 'function' ||
+    typeof r.readRenderTargetPixels !== 'function' ||
+    typeof r.setRenderTarget !== 'function' ||
+    typeof r.getClearColor !== 'function') return null;
   const box = new THREE.Box3(); for (const t of terrains) { t.updateMatrixWorld(true); box.expandByObject(t); }
   if (box.isEmpty()) return null;
-  const size = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) + 4, cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2;
+  const size = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) + 4,
+    cx = (box.min.x + box.max.x) / 2,
+    cz = (box.min.z + box.max.z) / 2;
   const x0 = cx - size / 2, z0 = cz - size / 2;
-  const target = new THREE.WebGLRenderTarget(res, res, { type: THREE.FloatType, format: THREE.RGBAFormat, depthBuffer: true, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
+  const target = new THREE.WebGLRenderTarget(res,
+    res,
+    {
+      type: THREE.FloatType,
+      format: THREE.RGBAFormat,
+      depthBuffer: true,
+      magFilter: THREE.NearestFilter,
+      minFilter: THREE.NearestFilter
+    });
   // Looking straight down; texel (u, v) = (x, z). Camera up is -Z so +v maps to +z after the flip below.
   const cam = new THREE.OrthographicCamera(-size / 2, size / 2, size / 2, -size / 2, 1, box.max.y - box.min.y + 20);
-  cam.position.set(cx, box.max.y + 10, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, box.min.y, cz); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  cam.position.set(cx, box.max.y + 10, cz);
+  cam.up.set(0, 0, -1);
+  cam.lookAt(cx, box.min.y, cz);
+  cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();
   const mat = new THREE.ShaderMaterial({
     vertexShader: 'varying float vY; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'varying float vY; void main(){ gl_FragColor = vec4(vY, 1.0, 0.0, 1.0); }',
     side: THREE.DoubleSide,
   });
   const scene = new THREE.Scene(), holders: THREE.Mesh[] = [];
-  for (const t of terrains) t.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry) { const h = new THREE.Mesh(m.geometry, mat); h.matrixAutoUpdate = false; h.matrix.copy(m.matrixWorld); h.matrixWorld.copy(m.matrixWorld); h.frustumCulled = false; holders.push(h); scene.add(h); } });
-  const prevTarget = renderer.getRenderTarget(), prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha(), prevAuto = renderer.shadowMap.autoUpdate;
+  for (const t of terrains) t.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh &&
+      m.geometry) {
+      const h = new THREE.Mesh(m.geometry, mat);
+      h.matrixAutoUpdate = false;
+      h.matrix.copy(m.matrixWorld);
+      h.matrixWorld.copy(m.matrixWorld);
+      h.frustumCulled = false;
+      holders.push(h);
+      scene.add(h);
+    }
+  });
+  const prevTarget = renderer.getRenderTarget(),
+    prevColor = renderer.getClearColor(new THREE.Color()),
+    prevAlpha = renderer.getClearAlpha(),
+    prevAuto = renderer.shadowMap.autoUpdate;
   const pixels = new Float32Array(res * res * 4);
   try {
     renderer.shadowMap.autoUpdate = false;
-    renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(scene, cam);
     renderer.readRenderTargetPixels(target, 0, 0, res, res, pixels);
   } finally {
-    renderer.setRenderTarget(prevTarget); renderer.setClearColor(prevColor, prevAlpha); renderer.shadowMap.autoUpdate = prevAuto;
+    renderer.setRenderTarget(prevTarget);
+    renderer.setClearColor(prevColor, prevAlpha);
+    renderer.shadowMap.autoUpdate = prevAuto;
     target.dispose(); mat.dispose();
   }
   // Pixel row 0 is the bottom of the image; with up = -Z the bottom row is the largest z. Flip to +z rows.
@@ -133,17 +178,40 @@ export function bakeGroundHeights(renderer: THREE.WebGLRenderer, terrains: reado
     heights[out] = THREE.DataUtils.toHalfFloat(covered ? pixels[i] : GROUND_GRIME.empty);
   }
   const tex = new THREE.DataTexture(heights, res, res, THREE.RedFormat, THREE.HalfFloatType);
-  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
-  const old = groundGrimeUniforms.parhelionGround.value; groundGrimeUniforms.parhelionGround.value = tex; if (old !== placeholder) old.dispose();
+  tex.magFilter = tex.minFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  const old = groundGrimeUniforms.parhelionGround.value;
+  groundGrimeUniforms.parhelionGround.value = tex;
+  if (old !== placeholder) old.dispose();
   groundGrimeUniforms.parhelionGroundBox.value.set(x0, z0, size, size);
-  return { x0, z0, size, res, sample(x: number, z: number) { const c = Math.floor((x - x0) / size * res), r = Math.floor((z - z0) / size * res); return c < 0 || r < 0 || c >= res || r >= res ? null : THREE.DataUtils.fromHalfFloat(heights[r * res + c]); } };
+  return {
+    x0,
+    z0,
+    size,
+    res,
+    sample(x: number,
+      z: number) {
+      const c = Math.floor((x - x0) / size * res),
+        r = Math.floor((z - z0) / size * res);
+      return c < 0 ||
+        r < 0 ||
+        c >= res ||
+        r >= res ? null : THREE.DataUtils.fromHalfFloat(heights[r * res + c]);
+    }
+  };
 }
 
-const LIT = (m: THREE.Material) => (m as THREE.MeshToonMaterial).isMeshToonMaterial || (m as THREE.MeshLambertMaterial).isMeshLambertMaterial
+const LIT = (m: THREE.Material) => (m as THREE.MeshToonMaterial).isMeshToonMaterial ||
+  (m as THREE.MeshLambertMaterial).isMeshLambertMaterial
   || (m as THREE.MeshStandardMaterial).isMeshStandardMaterial || (m as THREE.MeshPhongMaterial).isMeshPhongMaterial;
 /** Whether a material should carry ground grime: lit, opaque, not terrain/water, not opted out. */
 export function wantsGroundGrime(m: THREE.Material) {
-  return !!LIT(m) && !m.transparent && m.opacity === 1 && !/Terrain|Water|Ground|Road|Path|Snow|Sand|Floor/i.test(m.name) && !m.userData.noGroundGrime;
+  return !!LIT(m) &&
+    !m.transparent &&
+    m.opacity === 1 &&
+    !/Terrain|Water|Ground|Road|Path|Snow|Sand|Floor/i.test(m.name) &&
+    !m.userData.noGroundGrime;
 }
 const ADOPTED = Symbol('groundGrime');
 /** Hand the shared uniforms to every eligible material under `root` (chains any existing onBeforeCompile).

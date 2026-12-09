@@ -84,8 +84,10 @@ export function createTowerOpticalMount(halo?: PoweredGlass) {
     window.quadraticCurveTo(side * 12.4, -11.5, side * 6.4, -15.35);
     window.closePath();
     cheek.holes.push(window);
-    const casting = new THREE.ExtrudeGeometry(cheek, { depth: 1.65, bevelEnabled: true,
-      bevelThickness: .14, bevelSize: .12, bevelSegments: 2, curveSegments: 12 });
+    const casting = new THREE.ExtrudeGeometry(cheek, {
+      depth: 1.65, bevelEnabled: true,
+      bevelThickness: .14, bevelSize: .12, bevelSegments: 2, curveSegments: 12
+    });
     add(casting.translate(0, 0, -1.9), enamel);
 
     // Axles meet the luminous torus at its horizontal diameter. Concentric turned faces
@@ -108,8 +110,10 @@ export function createTowerOpticalMount(halo?: PoweredGlass) {
     arm.lineTo(side * 22.9, -1.72);
     arm.lineTo(side * 17, -2.25);
     arm.closePath();
-    add(new THREE.ExtrudeGeometry(arm, { depth: .76, bevelThickness: .09, bevelSize: .08,
-      bevelSegments: 1 }).translate(0, 0, -1.01), bronze);
+    add(new THREE.ExtrudeGeometry(arm, {
+      depth: .76, bevelThickness: .09, bevelSize: .08,
+      bevelSegments: 1
+    }).translate(0, 0, -1.01), bronze);
   }
 
   // The scale sits just outside the glass. Leave four breaks at the cardinal points so
@@ -120,8 +124,10 @@ export function createTowerOpticalMount(halo?: PoweredGlass) {
     scale.absarc(0, 0, 18.46, start, start + arc, false);
     scale.absarc(0, 0, 17.69, start + arc, start, true);
     scale.closePath();
-    add(new THREE.ExtrudeGeometry(scale, { depth: .62, bevelThickness: .06, bevelSize: .06,
-      bevelSegments: 1, curveSegments: 24 }).translate(0, 0, -.5), enamel);
+    add(new THREE.ExtrudeGeometry(scale, {
+      depth: .62, bevelThickness: .06, bevelSize: .06,
+      bevelSegments: 1, curveSegments: 24
+    }).translate(0, 0, -.5), enamel);
     add(new THREE.TorusGeometry(18.44, .13, 6, 30, arc).rotateZ(start).translate(0, 0, .13), bronze);
     for (let i = 0; i <= 8; i++) {
       const angle = start + arc * i / 8, major = i % 4 === 0;

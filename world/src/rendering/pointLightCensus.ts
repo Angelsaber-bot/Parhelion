@@ -9,11 +9,17 @@ import * as THREE from 'three';
 export class PointLightCensus {
   private lights: THREE.PointLight[] = [];
   private refreshIn = 0;
-  constructor(private readonly scene: THREE.Object3D, private readonly owned: ReadonlySet<THREE.Object3D>, private readonly every = 10) {}
+  constructor(private readonly scene: THREE.Object3D,
+    private readonly owned: ReadonlySet<THREE.Object3D>,
+    private readonly every = 10) {
+  }
   active(camera: THREE.Camera): number {
     if (this.refreshIn-- <= 0) {
       this.refreshIn = this.every; this.lights.length = 0;
-      this.scene.traverse(o => { if ((o as THREE.PointLight).isPointLight && !this.owned.has(o)) this.lights.push(o as THREE.PointLight); });
+      this.scene.traverse(o => {
+        if ((o as THREE.PointLight).isPointLight &&
+          !this.owned.has(o)) this.lights.push(o as THREE.PointLight);
+      });
     }
     let n = 0;
     for (const light of this.lights) {

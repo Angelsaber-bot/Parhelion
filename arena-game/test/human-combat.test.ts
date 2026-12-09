@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
-import { HUMAN_FEATURES, humanCombatPolicy, humanObservation, type HumanCombatModel } from '../shared/humanCombat.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
+import { HUMAN_FEATURES, humanCombatPolicy, humanObservation, type HumanCombatModel } from '../shared/combat/humanCombat.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { BTN, newPlayer } from '../shared/sim.ts';
 import { HumanDemo } from '../src/player/humanDemo.ts';
-import { MAX_TRAINING_BODY, parseTrainingBatch, type TrainingBatch } from '../shared/trainingData.ts';
-import { coarseFrame, DETAIL_FRAME_CHARS } from '../shared/trainingView.ts';
+import { MAX_TRAINING_BODY, parseTrainingBatch, type TrainingBatch } from '../shared/training/trainingData.ts';
+import { coarseFrame, DETAIL_FRAME_CHARS } from '../shared/training/trainingView.ts';
 
 it('records only derived game inputs, separating respawns and gaps in a capture', () => {
   const demo = new HumanDemo('aster');

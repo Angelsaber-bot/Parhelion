@@ -34,34 +34,35 @@ async function joinLobby(page, hero) {
   assert.ok(entrance && entrance.y >= 0 && entrance.y + entrance.height <= page.viewportSize().height,
     'The multiplayer entrance must be visible on the first screen');
   await openLobby.click();
-  assert.equal(await page.locator('#maps .mapcard').count(), 9);
-  await page.locator('#maps .mapcard.on').click();
-  await page.locator('#hero-confirm').click();
+  await page.locator('#multiplayer-lobby[data-entry=choice]').waitFor();
+  for (const id of ['online-host', 'online-join', 'online-edit']) assert.ok(await page.locator('#' + id).isVisible());
+  assert.equal(await page.locator('#room-code').isVisible(), false, 'Room codes appear after choosing Join');
   if (hero === 'saber') {
-    const choice = page.locator('#weapon-choices [data-weapon=lumen]');
-    await choice.click();
+    await page.locator('#online-edit').click();
+    const first = page.locator('.room-loadout-slot').first();
+    await first.locator('select').selectOption('lumen');
+    const before = await page.evaluate(() => localStorage.getItem('arena-lobby'));
+    await first.locator('button').click();
     await page.locator('#armory-dialog[aria-busy=false]').waitFor();
     const finish = page.locator('#art-finishes [data-finish="1"]');
     const finishId = await finish.getAttribute('data-finish-id');
     await finish.click();
     await page.locator('#armory-dialog[aria-busy=false]').waitFor();
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('arena-lobby')).skinIds.lumen), finishId);
+    assert.equal(await page.evaluate(() => localStorage.getItem('arena-lobby')), before, 'Preview never writes saved equipment');
     await page.locator('#armory-close').click();
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => typeof document.querySelector('[data-mode=online]')?.onclick === 'function');
-    await openLobby.click();
-    await page.locator('#maps .mapcard.on').click();
-    await page.locator('#hero-confirm').click();
-    await choice.click();
+    await first.locator('button').click();
     await page.locator('#armory-dialog[aria-busy=false]').waitFor();
-    assert.equal(await finish.getAttribute('aria-pressed'), 'true');
-    await page.locator('#armory-close').click();
+    await finish.click();
+    await page.locator('#armory-dialog[aria-busy=false]').waitFor();
+    await page.locator('#art-equip').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('arena-lobby')), before, 'Room/profile draft still needs confirmation');
+    await page.locator('#room-loadout-dialog [data-confirm]').click();
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('arena-lobby')).skinIds.lumen), finishId);
   }
-  await page.locator('#online-continue').click();
-  await page.locator('#multiplayer-lobby').waitFor();
-  for (const id of ['name', 'room-new', 'room-code', 'room-join']) {
-    assert.ok(await page.locator('#' + id).isVisible(), id + ' must be visible in the lobby');
-  }
+  await page.locator('#online-join').click();
+  await page.locator('#room-code').waitFor();
+  assert.equal(await page.locator('#maps').isVisible(), false, 'Joining skips map selection');
+  await page.locator('#online-lobby-back').click();
 }
 
 async function checkCodeCollision(page) {
@@ -84,7 +85,8 @@ async function checkCodeCollision(page) {
     }, 'ws://127.0.0.1:' + fixture.address().port);
     await page.locator('#peer-mode').selectOption('direct');
     const before = await page.locator('#peer-link').inputValue();
-    await page.locator('#room-new').click();
+    await page.locator('#online-host').click();
+    await page.locator('#maps .mapcard.on').click();
     await page.locator('#error').filter({ hasText: 'share the new invitation' }).waitFor();
     assert.notEqual(await page.locator('#peer-link').inputValue(), before);
     await page.locator('#peer-mode').selectOption('server');
@@ -134,6 +136,7 @@ try {
   await host.locator('#name').fill('Max');
   await checkCodeCollision(host);
   await host.locator('#room-new').click();
+  await host.locator('#maps .mapcard.on').click();
   const codeButton = host.locator('#room-share-pause');
   await host.waitForFunction(() => !document.getElementById('room-share-pause').classList.contains('hidden')
     || document.getElementById('error').textContent.trim());
@@ -144,6 +147,7 @@ try {
   console.log('The host created a room and received a shareable code.');
   await guest.bringToFront();
   await guest.locator('#name').fill('Ethan');
+  await guest.locator('#online-join').click();
   await guest.locator('#room-code').fill(code);
   await guest.locator('#room-join').click();
   for (const page of [host, guest]) {
@@ -159,6 +163,11 @@ try {
   await screenshot(host, 'desktop-room');
   await screenshot(guest, 'mobile-room');
   console.log('Each client shows the room roster with both names and portraits.');
+  await host.locator('#room-ready').click();
+  await guest.locator('#room-ready').click();
+  await host.locator('#room-start').click();
+  await host.locator('#room-controls').waitFor({ state: 'hidden' });
+  guest.once('dialog', dialog => dialog.accept());
   await guest.locator('#leave').click();
   await guest.locator('#multiplayer-lobby').waitFor();
   await host.waitForFunction(() => {

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { expect, it, vi } from 'vitest';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent } from '../shared/ai/learnedOpponent.ts';
 import { ArenaTraining, trainingRequest } from '../worker/training.ts';
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {

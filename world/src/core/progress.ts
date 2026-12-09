@@ -25,9 +25,18 @@ export function parseProgressBackup(raw: string): ProgressSnapshot | null {
   try {
     const value = JSON.parse(raw);
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    const valid = (list: unknown): list is string[] => Array.isArray(list) && list.length <= 8192 && list.every(id => typeof id === 'string' && id.length > 0 && id.length <= 160 && !/[\u0000-\u001f]/.test(id));
+    const valid = (list: unknown): list is string[] => Array.isArray(list) &&
+      list.length <= 8192 &&
+      list.every(id => typeof id === 'string' &&
+        id.length > 0 &&
+        id.length <= 160 &&
+        !/[\u0000-\u001f]/.test(id));
     if (!valid(value.done) || !valid(value.found)) return null;
-    return { done: [...new Set<string>(value.done)], found: [...new Set<string>(value.found)], ...(campRegion(value.camp) ? {camp: value.camp} : {}) };
+    return {
+      done: [...new Set<string>(value.done)],
+      found: [...new Set<string>(value.found)],
+      ...(campRegion(value.camp) ? { camp: value.camp } : {})
+    };
   } catch { return null; }
 }
 
@@ -56,7 +65,13 @@ export class WorldProgress {
   constructor(private storage?: ProgressStorage) {
     if (!storage) { this.persistence = 'unavailable'; return; }
     let current: string | null;
-    try { current = storage.getItem(WORLD_PROGRESS_KEY); } catch { this.initialReadFailed = true; this.persistence = 'unavailable'; return; }
+    try {
+      current = storage.getItem(WORLD_PROGRESS_KEY);
+    } catch {
+      this.initialReadFailed = true;
+      this.persistence = 'unavailable';
+      return;
+    }
     this.lastStoredSnapshot = { raw: current };
     if (current !== null) {
       // Even an empty reset snapshot is authoritative. Never merge old v1 quests back into it.
@@ -64,7 +79,11 @@ export class WorldProgress {
       // Current progress remains authoritative; inspect only the shape of old
       // records so a later ordinary save will not erase malformed evidence.
       for (const key of LEGACY_WORLD_PROGRESS_KEYS) {
-        try { const raw = storage.getItem(key); if (raw !== null && !hasProgressArrays(JSON.parse(raw))) this.unreadableLegacy.add(key); }
+        try {
+          const raw = storage.getItem(key);
+          if (raw !== null &&
+            !hasProgressArrays(JSON.parse(raw))) this.unreadableLegacy.add(key);
+        }
         catch { this.unreadableLegacy.add(key); }
       }
       return;
@@ -73,7 +92,13 @@ export class WorldProgress {
     for (const key of LEGACY_WORLD_PROGRESS_KEYS) {
       try {
         const raw = storage?.getItem(key);
-        if (raw != null) { if (this.read(raw)) migrated = true; else { malformedLegacy = true; this.unreadableLegacy.add(key); } }
+        if (raw != null) {
+          if (this.read(raw)) migrated = true;
+          else {
+            malformedLegacy = true;
+            this.unreadableLegacy.add(key);
+          }
+        }
       } catch {
         // An unread sibling may contain valid progress. Do not create a partial
         // authoritative v2 snapshot or delete either legacy record. Keep flags
@@ -86,7 +111,11 @@ export class WorldProgress {
     else if (malformedLegacy) this.persistence = 'invalid';
   }
   /** Ordinary autosave cannot replace unreadable or never-read current data. */
-  get saveBlocked() { return !this.replacementAuthorized && (this.unreadableCurrent !== null || this.initialReadFailed); }
+  get saveBlocked() {
+    return !this.replacementAuthorized &&
+      (this.unreadableCurrent !== null ||
+        this.initialReadFailed);
+  }
   exportUnreadableSnapshot(): string | null { return this.unreadableCurrent; }
   get equippedWeapon(): 'dawn_ar' | null { return this.done.has(ARMORY_MARKER) ? 'dawn_ar' : null; }
   get armed() { return this.equippedWeapon !== null; }
@@ -94,10 +123,18 @@ export class WorldProgress {
   subscribe(listener: () => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; }
   private report(state: ProgressPersistenceState) {
     this.persistence = state;
-    for (const listener of this.listeners) { try { listener(); } catch { /* Presentation cannot break a successful save. */ } }
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch {
+        /* Presentation cannot break a successful save. */
+      }
+    }
   }
   /** Portable local backup: progress only, never controls, credentials or browser state. */
-  exportSnapshot(): string { return JSON.stringify({ done: [...this.done], found: [...this.found], camp: this.camp }); }
+  exportSnapshot(): string {
+    return JSON.stringify({ done: [...this.done], found: [...this.found], camp: this.camp });
+  }
   /** Commit storage first: a failed restore never replaces the current session.
    * Runtime callers reload after success so all gates/actors use one snapshot. */
   captureStoredSnapshot(): { raw: string | null } | null {
@@ -110,18 +147,25 @@ export class WorldProgress {
   repairSnapshotMatchesOriginal(snapshot: { raw: string | null }): boolean {
     return !this.saveBlocked || this.lastStoredSnapshot === null || snapshot.raw === this.lastStoredSnapshot.raw;
   }
-  restoreSnapshot(raw: string, expected?: { raw: string | null }): 'restored' | 'invalid' | 'unavailable' | 'conflict' {
+  restoreSnapshot(raw: string,
+    expected?: { raw: string | null }): 'restored' | 'invalid' | 'unavailable' | 'conflict' {
     const snapshot = parseProgressBackup(raw);
     if (!snapshot) return 'invalid';
     if (!this.storage) { this.report('unavailable'); return 'unavailable'; }
     try {
       // Synchronous compare/write protects a stale confirmation from an already
       // changed tab. localStorage has no cross-process atomic CAS transaction.
-      const guard = expected ?? (this.saveBlocked && this.unreadableCurrent !== null ? { raw: this.unreadableCurrent } : undefined);
-      if (guard && this.storage.getItem(WORLD_PROGRESS_KEY) !== guard.raw) { this.report('failed'); return 'conflict'; }
+      const guard = expected ??
+        (this.saveBlocked &&
+          this.unreadableCurrent !== null ? { raw: this.unreadableCurrent } : undefined);
+      if (guard &&
+        this.storage.getItem(WORLD_PROGRESS_KEY) !== guard.raw) {
+        this.report('failed');
+        return 'conflict';
+      }
       const bytes = JSON.stringify(snapshot);
       this.storage.setItem(WORLD_PROGRESS_KEY, bytes);
-      this.lastStoredSnapshot = {raw: bytes};
+      this.lastStoredSnapshot = { raw: bytes };
     }
     catch { this.report('failed'); return 'unavailable'; }
     this.unreadableCurrent = null; this.initialReadFailed = false; this.replacementAuthorized = false;
@@ -143,7 +187,9 @@ export class WorldProgress {
       // Unknown flag strings, duplicates and newer extra fields remain compatible.
       if (protectPartialCurrent) for (const key of ['done', 'found']) {
         if (!(key in value)) continue;
-        if (!Array.isArray(value[key]) || value[key].some((id: unknown) => typeof id !== 'string' || id.length === 0)) return false;
+        if (!Array.isArray(value[key]) ||
+          value[key].some((id: unknown) => typeof id !== 'string' ||
+            id.length === 0)) return false;
       }
       if (protectPartialCurrent) this.camp = campRegion(value.camp);
       return true;
@@ -174,5 +220,12 @@ export class WorldProgress {
     }
     this.report('saved'); return true;
   }
-  reset(): boolean { this.camp = undefined; this.done.clear(); this.found.clear(); this.unreadableLegacy.clear(); this.replacementAuthorized = true; return this.save(); }
+  reset(): boolean {
+    this.camp = undefined;
+    this.done.clear();
+    this.found.clear();
+    this.unreadableLegacy.clear();
+    this.replacementAuthorized = true;
+    return this.save();
+  }
 }

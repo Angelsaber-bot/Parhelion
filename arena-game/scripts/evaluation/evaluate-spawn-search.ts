@@ -1,11 +1,11 @@
 import { scoreSearchProgress } from '../search-progress.ts';
-import { getMap } from '../../shared/arenaMap.ts';
-import { greedyAction, neuralBotControl, playAction } from '../../shared/botNeuralControl.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { greedyAction, neuralBotControl, playAction } from '../../shared/ai/botNeuralControl.ts';
 import { randomBotHero, randomBotLoadout, randomBotUtility, TICK_HZ } from '../../shared/content.ts';
-import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
-import { opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
+import { humanObservation, wrapAngle } from '../../shared/combat/humanCombat.ts';
+import { opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
-import { decisionTicks, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { decisionTicks, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { trialSeed } from '../self-play-seeds.ts';
 
 export function rng(seed: number) {

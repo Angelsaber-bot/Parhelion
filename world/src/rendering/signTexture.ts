@@ -1,7 +1,11 @@
 import { CanvasTexture } from 'three';
-import { bilingual, onLanguageChange } from '../../../shared-client/i18n';
+import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n';
 
-export function createSignTexture(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, background: string, zh: string, en: string) {
+export function createSignTexture(canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  background: string,
+  zh: string,
+  en: string) {
   const texture = new CanvasTexture(canvas);
   const draw = () => {
     ctx.fillStyle = background;

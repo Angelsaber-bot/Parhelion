@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { Match } from '../shared/match.ts';
 import { COUNTDOWN_TICKS, MATCH_TICKS } from '../shared/content.ts';
 import { startOffline } from '../src/network/session.ts';

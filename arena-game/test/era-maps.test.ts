@@ -4,11 +4,11 @@
 // (O01-O05) and the LISHAN return ramps and corridor cutters (L01-L03, L05).
 // Generic playability (routes, nav, bots, traps) is covered by maps/stuck/boundary tests.
 import { describe, expect, it } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { TICK_HZ } from '../shared/content.ts';
-import { blockedAt, groundAt, lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
-import { NavGrid, type NavNode } from '../shared/nav.ts';
-import { Bot, BOT_SKILL } from '../shared/bot.ts';
+import { blockedAt, groundAt, lineOfSight, type ArenaMap, type Vec3 } from '../shared/physics/map.ts';
+import { NavGrid, type NavNode } from '../shared/physics/nav.ts';
+import { Bot, BOT_SKILL } from '../shared/ai/bot.ts';
 import { Match } from '../shared/match.ts';
 import { applyInput, BTN, newPlayer, playerEye, type PlayerState } from '../shared/sim.ts';
 

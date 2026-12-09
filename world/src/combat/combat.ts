@@ -1,10 +1,22 @@
 import { worldGun, DEFAULT_GUN, gunDistanceMultiplier, type WorldGun } from '../weapons/worldArsenal';
 import { resonanceLevel, resonanceMaxHp } from '../story/resonance';
-import {regionAt} from '../map/regions';
-import {adventureActive,adventureChapterComplete} from '../story/openWorldCampaign';
-import {WORLD_RIFLE,rifleDistanceMultiplier} from '../core/worldBalance';
-import { ECHO_WARDEN, chooseEchoWardenAttack, echoWardenTiming, echoWardenRadius, echoWardenDamage } from './echoWarden';
-import { ENEMY_TACTICS, enemyDetourTurns, enemyRangedSpacing, enemyWalkTurns, hasEnemyPressureSlot } from './enemyTactics';
+import { regionAt } from '../map/regions';
+import { adventureActive, adventureChapterComplete } from '../story/openWorldCampaign';
+import { WORLD_RIFLE, rifleDistanceMultiplier } from '../core/worldBalance';
+import {
+  ECHO_WARDEN,
+  chooseEchoWardenAttack,
+  echoWardenTiming,
+  echoWardenRadius,
+  echoWardenDamage
+} from './echoWarden';
+import {
+  ENEMY_TACTICS,
+  enemyDetourTurns,
+  enemyRangedSpacing,
+  enemyWalkTurns,
+  hasEnemyPressureSlot
+} from './enemyTactics';
 import { KNIGHT_TRIAL_ID, KNIGHT_TRIAL_CLEAR } from '../story/authoredEncounters';
 import { bossAttackTiming, chooseBossAttack, bossAttackDamage } from './bossPatterns';
 import { BOSS_HAZARDS, hazardContains, planBossHazards, type Hazard } from './bossHazards';
@@ -16,11 +28,30 @@ export interface Point3 { x: number; y: number; z: number }
 export type EnemyKind = 'shade' | 'crystal' | 'king';
 export type EnemyMode = 'idle' | 'chase' | 'windup' | 'recover' | 'stagger' | 'pacified' | 'dead';
 export type CreatureKind = 'tide-limb' | 'stone-armour';
-export interface SpawnPoint { id: string; kind: EnemyKind; p: Point3; miniboss?: string; role?: EnemyRole; creature?: CreatureKind; encounter?: 'akechi'; storyEncounter?: string; storyPattern?: 'echo-warden'; displayName?: readonly [string,string]; appearance?: 'samurai'|'ashigaru'|'musketeer'|'officer'|'sunward_guard'|'deck_raider' }
+export interface SpawnPoint {
+  id: string;
+  kind: EnemyKind;
+  p: Point3;
+  miniboss?: string;
+  role?: EnemyRole;
+  creature?: CreatureKind;
+  encounter?: 'akechi';
+  storyEncounter?: string;
+  storyPattern?: 'echo-warden';
+  displayName?: readonly [string,
+    string];
+  appearance?: 'samurai' | 'ashigaru' | 'musketeer' | 'officer' | 'sunward_guard' | 'deck_raider'
+}
 export interface Enemy extends SpawnPoint {
   home: Point3; hp: number; maxHp: number; mode: EnemyMode; timer: number;
   active: boolean; phase: 1 | 2; attack: 'sweep' | 'burst' | 'shot' | 'thrust'; target: Point3;
-  attackCount: number; contactSequence: number; hitTime: number; role: EnemyRole; staggerCooldown: number; pacified: boolean; blinkCooldown?: number;
+  attackCount: number;
+  contactSequence: number;
+  hitTime: number;
+  role: EnemyRole;
+  staggerCooldown: number;
+  pacified: boolean;
+  blinkCooldown?: number;
   /** Ordinary patrols investigate a fixed last sighting and return along walkable ground. */
   field?: {
     lastSeen: Point3; memory: number; returning: boolean;
@@ -44,8 +75,29 @@ export interface Enemy extends SpawnPoint {
 const MODES = new Set(['idle', 'chase', 'windup', 'recover', 'stagger', 'dead']);
 const ATTACKS = new Set(['sweep', 'burst', 'shot', 'thrust']);
 export type CombatEvent =
-  | { type: 'attackContact'; id: string; attack: Enemy['attack']; sequence: number; origin: Point3; target: Point3; radius: number; storyPattern?: 'echo-warden'; length?: number }
-  | { type: 'hit'; id: string; damage: number; source?: HitContext['source']; punish?: boolean; blocked?: boolean; counter?: boolean; remote?: boolean; precise?: boolean; plated?: boolean }
+  | {
+    type: 'attackContact';
+    id: string;
+    attack: Enemy['attack'];
+    sequence: number;
+    origin: Point3;
+    target: Point3;
+    radius: number;
+    storyPattern?: 'echo-warden';
+    length?: number
+  }
+  | {
+    type: 'hit';
+    id: string;
+    damage: number;
+    source?: HitContext['source'];
+    punish?: boolean;
+    blocked?: boolean;
+    counter?: boolean;
+    remote?: boolean;
+    precise?: boolean;
+    plated?: boolean
+  }
   | { type: 'shellBreak'; id: string }
   | { type: 'crowShadowTorn'; id: string; at: Point3 }
   | { type: 'kill'; id: string }
@@ -79,21 +131,45 @@ export const PERFECT_EVADE = Object.freeze({ counter: 2.5, bonus: 1.3, opening: 
  * stagger during which they take extra damage. The gauge drains if the pressure stops. */
 export const DAZE = Object.freeze({
   eliteShare: .5, kingShare: .3,
-  source: Object.freeze({ melee: 1, skill: .9, ultimate: .5, servant: .6, ranged: .3 }) as Readonly<Record<HitContext['source'], number>>,
+  source: Object.freeze({ melee: 1, skill: .9, ultimate: .5, servant: .6, ranged: .3 }) as Readonly<Record<HitContext['source'],
+    number>>,
   punish: 1.5, stun: 3, kingStun: 3.5, taken: 1.25, drainAfter: 4, drainPerSecond: .12,
 });
 /** W08 最后方阵: a formation that turns at marching pace, holds its facing through a volley, and
  * blocks most rifle fire on its front. Flanking it is the counter, not waiting. */
-export const LAST_SQUARE = { id: 'boss_winter_warden', turn: [.7, .95], front: 1.0, block: .5, flank: 1.35, frontRank: 4, soldierHits: 3, drum: 4.2 } as const;
+export const LAST_SQUARE = {
+  id: 'boss_winter_warden',
+  turn: [.7, .95],
+  front: 1.0,
+  block: .5,
+  flank: 1.35,
+  frontRank: 4,
+  soldierHits: 3,
+  drum: 4.2
+} as const;
 /** Bosses whose facing lags and whose front is armoured: W08 最后方阵 and J08 鸦印 (front plate, open flanks). */
-export const BOSS_FRONTS: Readonly<Record<string, { turn: readonly [number, number]; front: number; block: number; flank: number }>> = {
+export const BOSS_FRONTS: Readonly<Record<string,
+  {
+    turn: readonly [number,
+      number];
+    front: number;
+    block: number;
+    flank: number
+  }>> = {
   [LAST_SQUARE.id]: LAST_SQUARE,
   boss_hellfire_lord: { turn: [1.7, 2.2], front: .8, block: .6, flank: 1.15 },
 };
 export function turnLastSquare(e: Enemy, toward: Point3, dt: number) {
   const want = Math.atan2(toward.x - e.p.x, toward.z - e.p.z);
   const spec = BOSS_FRONTS[e.id]; if (!spec) return;
-  if (e.squareYaw === undefined || e.mode === 'idle') { e.squareYaw = want; if (e.id === LAST_SQUARE.id) { e.squareGuard = LAST_SQUARE.frontRank * LAST_SQUARE.soldierHits; e.squareDrum = 0; } return; }
+  if (e.squareYaw === undefined ||
+    e.mode === 'idle') {
+    e.squareYaw = want;
+    if (e.id === LAST_SQUARE.id) {
+      e.squareGuard = LAST_SQUARE.frontRank * LAST_SQUARE.soldierHits;
+      e.squareDrum = 0;
+    } return;
+  }
   if (e.mode === 'windup' || e.mode === 'recover') return;
   let d = want - e.squareYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
   const step = spec.turn[e.phase - 1] * dt;
@@ -104,29 +180,68 @@ export function lastSquareFront(e: Pick<Enemy, 'id' | 'p' | 'squareYaw'>, from: 
   const d = Math.atan2(from.x - e.p.x, from.z - e.p.z) - e.squareYaw;
   return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < spec.front;
 }
-export function dazeCapable(e: Pick<Enemy, 'miniboss' | 'kind' | 'storyPattern'>) { return !e.storyPattern && (!!e.miniboss || e.kind === 'king'); }
-export function dazeThreshold(e: Pick<Enemy, 'maxHp' | 'kind'>) { return e.maxHp * (e.kind === 'king' ? DAZE.kingShare : DAZE.eliteShare); }
+export function dazeCapable(e: Pick<Enemy,
+  'miniboss' | 'kind' | 'storyPattern'>) {
+  return !e.storyPattern &&
+    (!!e.miniboss ||
+      e.kind === 'king');
+}
+export function dazeThreshold(e: Pick<Enemy,
+  'maxHp' | 'kind'>) {
+  return e.maxHp * (e.kind === 'king' ? DAZE.kingShare : DAZE.eliteShare);
+}
 /** 0–1 gauge fill for presentation; 1 while dazed. */
-export function dazeRatio(e: Enemy) { return (e.dazedFor ?? 0) > 0 ? 1 : Math.min(1, (e.daze ?? 0) / dazeThreshold(e)); }
+export function dazeRatio(e: Enemy) {
+  return (e.dazedFor ??
+    0) > 0 ? 1 : Math.min(1, (e.daze ??
+      0) / dazeThreshold(e));
+}
 export const COMBAT = {
-  playerHp: 100, shotDamage: WORLD_RIFLE.damage, shotInterval: WORLD_RIFLE.interval, shotRange: WORLD_RIFLE.enemyRange, shotBurst: WORLD_RIFLE.burst, shotVent: WORLD_RIFLE.vent, meleePunish: 2,
+  playerHp: 100,
+  shotDamage: WORLD_RIFLE.damage,
+  shotInterval: WORLD_RIFLE.interval,
+  shotRange: WORLD_RIFLE.enemyRange,
+  shotBurst: WORLD_RIFLE.burst,
+  shotVent: WORLD_RIFLE.vent,
+  meleePunish: 2,
   wildernessCap: 160, activeRange: 82, hideRange: 120, aggroRange: 20,
   leash: 35, respawn: 35, bossLeash: 68, bossHp: 1800,
 } as const;
 /** J08 鸦印 烧幕: below 30 % health each new attack sets a curtain alight behind him, across his retreat. It burns
  * bright for two seconds (crossing it hurts), then smoulders for one (safe) and is gone. */
-export const CROW_CURTAIN = Object.freeze({ id: 'boss_hellfire_lord', below: .3, life: 3, hot: 1, halfLength: 1.7, depth: .55, damage: 12, behind: 2.2 });
+export const CROW_CURTAIN = Object.freeze({
+  id: 'boss_hellfire_lord',
+  below: .3,
+  life: 3,
+  hot: 1,
+  halfLength: 1.7,
+  depth: .55,
+  damage: 12,
+  behind: 2.2
+});
 export interface CrowCurtain { x: number; z: number; yaw: number; burn: number; count: number }
 /** Whether `p` stands in the burning band of a curtain (a 3.4 m line, ±0.55 m deep). */
 export function inCrowCurtain(c: Pick<CrowCurtain, 'x' | 'z' | 'yaw'>, p: Point3) {
-  const dx = p.x - c.x, dz = p.z - c.z, along = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw), across = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw);
+  const dx = p.x - c.x,
+    dz = p.z - c.z,
+    along = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw),
+    across = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw);
   return Math.abs(along) <= CROW_CURTAIN.halfLength && Math.abs(across) <= CROW_CURTAIN.depth;
 }
 /** J08 鸦印 second phase. 假影「影子先到」: one flat shadow of him is thrown on a curtain beside him each beat
  * (alternating sides). It is solid to bullets — a round through it tears the shadow and is wasted — but never to
  * blades. 灭灯「灭灯近身」: every fourth beat above 30 % he smashes a lamp; the beat's ground tell dims to a blade
  * glint, and he stumbles in his own dark afterwards, so the punish window after it is longer. */
-export const CROW_SHADOWS = Object.freeze({ id: 'boss_hellfire_lord', side: 2.8, forward: .4, radius: .95, height: 1.5, torn: 4, lampEvery: 4, lampRecover: .6 });
+export const CROW_SHADOWS = Object.freeze({
+  id: 'boss_hellfire_lord',
+  side: 2.8,
+  forward: .4,
+  radius: .95,
+  height: 1.5,
+  torn: 4,
+  lampEvery: 4,
+  lampRecover: .6
+});
 export interface CrowShadow { x: number; y: number; z: number; yaw: number; side: -1 | 1 }
 /** Whether the Crow Seal is mid lamp-out (the beat's windup and its recovery). */
 export function crowLampOut(e: Pick<Enemy, 'id' | 'phase' | 'hp' | 'maxHp' | 'attackCount' | 'mode' | 'active'>) {
@@ -136,7 +251,13 @@ export function crowLampOut(e: Pick<Enemy, 'id' | 'phase' | 'hp' | 'maxHp' | 'at
 /** Where this beat's shadow stands: beside him, on the side the beat alternates to, facing as he faces. */
 export function crowShadowAt(e: Pick<Enemy, 'p' | 'attackCount'>, yaw: number): CrowShadow {
   const side: -1 | 1 = e.attackCount % 2 ? 1 : -1, x = side * CROW_SHADOWS.side, z = CROW_SHADOWS.forward;
-  return { x: e.p.x + x * Math.cos(yaw) + z * Math.sin(yaw), y: e.p.y, z: e.p.z - x * Math.sin(yaw) + z * Math.cos(yaw), yaw, side };
+  return {
+    x: e.p.x + x * Math.cos(yaw) + z * Math.sin(yaw),
+    y: e.p.y,
+    z: e.p.z - x * Math.sin(yaw) + z * Math.cos(yaw),
+    yaw,
+    side
+  };
 }
 export const BOSS_REQUIREMENTS = ERA_BOSS_REQUIREMENTS.sun_core;
 export const BOSS_REWARD = 'reward_sunset_oath';
@@ -144,9 +265,24 @@ export const BOSS_REWARD = 'reward_sunset_oath';
 export interface BossDef { id: string; core: string; requires: readonly string[]; reward: string }
 export const BOSSES: BossDef[] = [
   { id: 'boss_vacant_king', core: 'sun_core', requires: BOSS_REQUIREMENTS, reward: BOSS_REWARD },
-  { id: 'boss_drowned_admiral', core: 'sea_core', requires: ERA_BOSS_REQUIREMENTS.sea_core, reward: 'reward_black_sail' },
-  { id: 'boss_winter_warden', core: 'winter_core', requires: ERA_BOSS_REQUIREMENTS.winter_core, reward: 'reward_last_eagle' },
-  { id: 'boss_hellfire_lord', core: 'fire_core', requires: ERA_BOSS_REQUIREMENTS.fire_core, reward: 'reward_two_heavens' },
+  {
+    id: 'boss_drowned_admiral',
+    core: 'sea_core',
+    requires: ERA_BOSS_REQUIREMENTS.sea_core,
+    reward: 'reward_black_sail'
+  },
+  {
+    id: 'boss_winter_warden',
+    core: 'winter_core',
+    requires: ERA_BOSS_REQUIREMENTS.winter_core,
+    reward: 'reward_last_eagle'
+  },
+  {
+    id: 'boss_hellfire_lord',
+    core: 'fire_core',
+    requires: ERA_BOSS_REQUIREMENTS.fire_core,
+    reward: 'reward_two_heavens'
+  },
 ];
 export interface BossSpawn extends SpawnPoint { requires?: readonly string[]; cleared?: boolean }
 export const distanceXZ = (a: Point3, b: Point3) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -235,16 +371,18 @@ export function makeWildernessSpawns(seed: number, place: (x: number, z: number)
   const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
   const points: SpawnPoint[] = [];
   // Each zone seeds a pair: the original spawn plus a packmate (>= 9 m apart, same safe placement rules).
-  for (const [index, zone] of WILDERNESS_ZONES.entries()) for (const suffix of ['', 'b', 'c', 'd', 'e'].slice(0, (zone as { pack?: number }).pack ?? 2)) {
-    for (let attempt = 0; attempt < 32; attempt++) {
-      const a = random() * Math.PI * 2, r = Math.sqrt(random()) * zone.r;
-      const p = place(zone.x + Math.cos(a) * r, zone.z + Math.sin(a) * r);
-      const gap = suffix ? ((zone as { pack?: number }).pack ? 4 : 9) : 18;
-      if (!p || points.some(s => distanceXZ(s.p, p) < gap)) continue;
-      points.push({ id: `wild_${index}${suffix}`, kind: zone.kind, p });
-      break;
+  for (const [index,
+    zone] of WILDERNESS_ZONES.entries()) for (const suffix of ['', 'b', 'c', 'd', 'e'].slice(0, (zone as { pack?: number }).pack ??
+      2)) {
+      for (let attempt = 0; attempt < 32; attempt++) {
+        const a = random() * Math.PI * 2, r = Math.sqrt(random()) * zone.r;
+        const p = place(zone.x + Math.cos(a) * r, zone.z + Math.sin(a) * r);
+        const gap = suffix ? ((zone as { pack?: number }).pack ? 4 : 9) : 18;
+        if (!p || points.some(s => distanceXZ(s.p, p) < gap)) continue;
+        points.push({ id: `wild_${index}${suffix}`, kind: zone.kind, p });
+        break;
+      }
     }
-  }
   return points.slice(0, COMBAT.wildernessCap);
 }
 
@@ -257,11 +395,38 @@ export const CREATURES = Object.freeze({
   'stone-armour': { hp: 96, plateTaken: .45 },
 });
 function makeEnemy(s: SpawnPoint): Enemy {
-  const maxHp = s.creature ? CREATURES[s.creature].hp : s.storyPattern === 'echo-warden' ? ECHO_WARDEN.hp : s.kind === 'king' ? COMBAT.bossHp : minibossProfile(s)?.hp ?? (s.kind === 'crystal' ? 88 : 66);
-  const patrol = s.kind !== 'king' && !s.miniboss && !s.creature && !s.storyEncounter && !s.storyPattern && s.id !== KNIGHT_TRIAL_ID;
-  return { ...s, p: clone(s.p), home: clone(s.p), maxHp, hp: maxHp, mode: 'idle', timer: 0,
-    active: false, phase: 1, attack: 'sweep', target: clone(s.p), attackCount: 0, contactSequence: 0, hitTime: 0, role: s.role ?? selectEnemyRole({ ...s, home: s.p }), staggerCooldown: 0, pacified: false,
-    ...(patrol ? { field: { lastSeen: clone(s.p), memory: 0, returning: false, closestHome: Infinity, stalled: 0, returnTime: 0 } } : {}) };
+  const maxHp = s.creature ? CREATURES[s.creature].hp : s.storyPattern === 'echo-warden' ? ECHO_WARDEN.hp : s.kind === 'king' ? COMBAT.bossHp : minibossProfile(s)?.hp ??
+    (s.kind === 'crystal' ? 88 : 66);
+  const patrol = s.kind !== 'king' &&
+    !s.miniboss &&
+    !s.creature &&
+    !s.storyEncounter &&
+    !s.storyPattern &&
+    s.id !== KNIGHT_TRIAL_ID;
+  return {
+    ...s, p: clone(s.p), home: clone(s.p), maxHp, hp: maxHp, mode: 'idle', timer: 0,
+    active: false,
+    phase: 1,
+    attack: 'sweep',
+    target: clone(s.p),
+    attackCount: 0,
+    contactSequence: 0,
+    hitTime: 0,
+    role: s.role ??
+      selectEnemyRole({ ...s, home: s.p }),
+    staggerCooldown: 0,
+    pacified: false,
+    ...(patrol ? {
+      field: {
+        lastSeen: clone(s.p),
+        memory: 0,
+        returning: false,
+        closestHome: Infinity,
+        stalled: 0,
+        returnTime: 0
+      }
+    } : {})
+  };
 }
 function clearPatrolReturn(field: NonNullable<Enemy['field']>) {
   field.returning = false;
@@ -272,7 +437,12 @@ function clearPatrolReturn(field: NonNullable<Enemy['field']>) {
 
 /** Shared deterministic role selection keeps the rendered weapon and damage behavior aligned. */
 export function isMusketeer(e: Pick<Enemy, 'kind' | 'miniboss' | 'home' | 'id'> & { role?: EnemyRole }): boolean {
-  const role = e.role ?? selectEnemyRole(e); return e.kind !== 'king' && !e.miniboss && (role === 'musketeer' || role === 'jaeger');
+  const role = e.role ??
+    selectEnemyRole(e);
+  return e.kind !== 'king' &&
+    !e.miniboss &&
+    (role === 'musketeer' ||
+      role === 'jaeger');
 }
 /** Shared by simulation and renderer: telegraphs must show the actual damage footprint. */
 export function enemyAttackRadius(e: Enemy): number {
@@ -288,12 +458,20 @@ export function enemyAttackRadius(e: Enemy): number {
 const ELITE_PAIRED_TIMING = { windup: 1, recovery: .55 } as const;
 const DUELIST_FIRST_TIMING = { windup: .85, recovery: .45 } as const;
 const BOSS_TURNS = [0, .8, -.8, 1.3, -1.3] as const;
-export interface HitContext { source: 'ranged' | 'melee' | 'servant' | 'skill' | 'ultimate'; origin?: Point3; precise?: boolean; /** The round struck the Crow Seal's false shadow (see raycast). */ decoy?: boolean }
+export interface HitContext {
+  source: 'ranged' | 'melee' | 'servant' | 'skill' | 'ultimate';
+  origin?: Point3;
+  precise?: boolean;
+ /** The round struck the Crow Seal's false shadow (see raycast). */ decoy?: boolean
+}
 /** Gun rounds that strike the upper body count as weak-spot hits; shotgun pellets get a smaller bonus. */
 export const PRECISION = Object.freeze({ multiplier: 1.5, pellet: 1.2, band: .35 });
 
 /** Thrust tells and impact share a forward rectangle, never a tracking/homing hit. */
-export function enemyThrustLength(e: Enemy): number { return e.storyPattern === 'echo-warden' ? ECHO_WARDEN.thrustLength : activeSignature(e)?.length ?? (e.kind === 'king' ? 8 : ENEMY_ROLES[e.role].range + 1); }
+export function enemyThrustLength(e: Enemy): number {
+  return e.storyPattern === 'echo-warden' ? ECHO_WARDEN.thrustLength : activeSignature(e)?.length ??
+    (e.kind === 'king' ? 8 : ENEMY_ROLES[e.role].range + 1);
+}
 export function enemyAttackContains(e: Enemy, player: Point3): boolean {
   if (e.attack !== 'thrust') {
     const center = e.attack === 'sweep' ? e.p : e.target;
@@ -303,7 +481,10 @@ export function enemyAttackContains(e: Enemy, player: Point3): boolean {
   const ux = length > .001 ? dx / length : 0, uz = length > .001 ? dz / length : 1;
   const px = player.x - e.p.x, pz = player.z - e.p.z;
   const along = px * ux + pz * uz, across = px * uz - pz * ux;
-  return along >= 0 && along < enemyThrustLength(e) && Math.abs(across) < enemyAttackRadius(e) && Math.abs(player.y - e.p.y) < 2.6;
+  return along >= 0 &&
+    along < enemyThrustLength(e) &&
+    Math.abs(across) < enemyAttackRadius(e) &&
+    Math.abs(player.y - e.p.y) < 2.6;
 }
 /** Shared damage/readability rule. Forced interruption never masquerades as an earned punish. */
 export function isMeleePunishWindow(e: Pick<Enemy, 'mode' | 'staggerCooldown'>): boolean {
@@ -364,14 +545,16 @@ export class WorldCombatState {
   /** Equip another gun. A short draw delay; heat and an active vent carry over (no swap-to-cool). */
   setGun(profile: WorldGun) {
     if (profile === this.gun) return;
-    this.gun = profile; this.shotCooldown = Math.max(this.shotCooldown, .3); this.gunHeat = Math.min(this.gunHeat, Math.max(0, profile.burst - 1));
+    this.gun = profile;
+    this.shotCooldown = Math.max(this.shotCooldown, .3);
+    this.gunHeat = Math.min(this.gunHeat, Math.max(0, profile.burst - 1));
   }
   private trialPending = false;
   private trialReplay = false;
   private readonly knight: Enemy | undefined;
   private relayPacified = false;
   private roadPacified = false;
-  private peaceSignature='';
+  private peaceSignature = '';
   private readonly roadEnemies: Enemy[];
   private readonly relayEnemies: Enemy[];
   quietKyotoRoute = false;
@@ -392,12 +575,25 @@ export class WorldCombatState {
   }
   /** Story roster is transient, local and capped; normal wilderness IDs are untouched. */
   replaceStoryEnemies(spawns: readonly SpawnPoint[]): Enemy[] {
-    if (spawns.length > 3 || spawns.some(spawn => !spawn.storyEncounter || spawn.kind === 'king' || !spawn.id.startsWith('story_'))) throw new Error('Invalid story enemy roster');
+    if (spawns.length > 3 ||
+      spawns.some(spawn => !spawn.storyEncounter ||
+        spawn.kind === 'king' ||
+        !spawn.id.startsWith('story_'))) throw new Error('Invalid story enemy roster');
     this.clearStoryEnemies();
-    const actors = spawns.map(spawn => { const actor = makeEnemy(spawn); actor.active = true; actor.mode = 'chase'; actor.timer = .35; return actor; });
+    const actors = spawns.map(spawn => {
+      const actor = makeEnemy(spawn);
+      actor.active = true;
+      actor.mode = 'chase';
+      actor.timer = .35;
+      return actor;
+    });
     this.enemies.push(...actors); return actors;
   }
-  clearStoryEnemies() { for (let i = this.enemies.length-1; i >= 0; i--) if (this.enemies[i].storyEncounter) this.enemies.splice(i,1); }
+  clearStoryEnemies() {
+    for (let i = this.enemies.length - 1;
+      i >= 0;
+      i--) if (this.enemies[i].storyEncounter) this.enemies.splice(i, 1);
+  }
   get boss() { return this.bosses[this.current]; }
   get bossCleared() { return this.cleared[this.current]; }
   isCleared(id: string) { const i = this.bosses.findIndex(b => b.id === id); return i >= 0 && this.cleared[i]; }
@@ -425,9 +621,22 @@ export class WorldCombatState {
   /** `cleared` applies to every boss, or pass a per-boss list (same order as the constructor). */
   resetAll(cleared: boolean | boolean[] = false) {
     this.clearStoryEnemies();
-    this.bossStarted = false; this.trialPending = false; this.trialReplay = false; this.quietKyotoRoute = false; this.relayPacified = false; this.roadPacified = false;
-    this.peaceSignature='';this.current = 0; this.quietFor = 0; this.setDefense({ guard: 1, invulnerable: false });
-    this.hp = this.maxHp; this.ammo = WORLD_RIFLE.ammoMax; this.defeatedFor = 0; this.shotCooldown = 0; this.gunHeat = 0; this.gunVent = 0; this.gunIdleFor = 0; this.hurtCooldown = 0; this.counterFor = 0;
+    this.bossStarted = false;
+    this.trialPending = false;
+    this.trialReplay = false;
+    this.quietKyotoRoute = false;
+    this.relayPacified = false;
+    this.roadPacified = false;
+    this.peaceSignature = ''; this.current = 0; this.quietFor = 0; this.setDefense({ guard: 1, invulnerable: false });
+    this.hp = this.maxHp;
+    this.ammo = WORLD_RIFLE.ammoMax;
+    this.defeatedFor = 0;
+    this.shotCooldown = 0;
+    this.gunHeat = 0;
+    this.gunVent = 0;
+    this.gunIdleFor = 0;
+    this.hurtCooldown = 0;
+    this.counterFor = 0;
     for (const e of this.enemies) { e.pacified = false; this.resetEnemy(e); }
     this.bosses.forEach((b, i) => {
       this.cleared[i] = Array.isArray(cleared) ? !!cleared[i] : cleared;
@@ -436,9 +645,19 @@ export class WorldCombatState {
     this.events.length = 0;
   }
   private resetEnemy(e: Enemy) {
-    Object.assign(e.p, e.home); e.hp = e.maxHp; e.mode = e.pacified ? 'pacified' : 'idle'; e.timer = 0; e.active = false;
+    Object.assign(e.p, e.home);
+    e.hp = e.maxHp;
+    e.mode = e.pacified ? 'pacified' : 'idle';
+    e.timer = 0;
+    e.active = false;
     Object.assign(e.target, e.home); e.attack = 'sweep';
-    e.phase = 1; e.attackCount = 0; e.contactSequence = 0; e.hitTime = 0; e.staggerCooldown = 0; if (e.role === 'shinobi') e.blinkCooldown = SHINOBI_BLINK.first; e.signatureActive = false;
+    e.phase = 1;
+    e.attackCount = 0;
+    e.contactSequence = 0;
+    e.hitTime = 0;
+    e.staggerCooldown = 0;
+    if (e.role === 'shinobi') e.blinkCooldown = SHINOBI_BLINK.first;
+    e.signatureActive = false;
     e.daze = 0; e.dazeIdle = 0; e.dazedFor = 0; e.shellBroken = false;
     if (e.field) {
       e.field.memory = 0; e.field.detour = undefined; clearPatrolReturn(e.field);
@@ -455,21 +674,38 @@ export class WorldCombatState {
   private stepCrowSeal(dt: number, player: Point3) {
     const b = this.bossStarted ? this.boss : null;
     this.crowShadowTorn = Math.max(0, this.crowShadowTorn - dt);
-    const throwing = !!b && b.id === CROW_SHADOWS.id && b.active && b.mode !== 'dead' && b.phase === 2 && (b.mode === 'windup' || b.mode === 'chase');
-    this.crowShadow = throwing && !this.crowShadowTorn ? crowShadowAt(b!, b!.squareYaw ?? Math.atan2(player.x - b!.p.x, player.z - b!.p.z)) : null;
+    const throwing = !!b &&
+      b.id === CROW_SHADOWS.id &&
+      b.active &&
+      b.mode !== 'dead' &&
+      b.phase === 2 &&
+      (b.mode === 'windup' ||
+        b.mode === 'chase');
+    this.crowShadow = throwing &&
+      !this.crowShadowTorn ? crowShadowAt(b!, b!.squareYaw ??
+        Math.atan2(player.x - b!.p.x, player.z - b!.p.z)) : null;
     this.stepCrowCurtain(dt, player);
   }
   private stepCrowCurtain(dt: number, player: Point3) {
     const b = this.bossStarted ? this.boss : null;
     if (!b || b.id !== CROW_CURTAIN.id || b.mode === 'dead') { this.crowCurtain = null; return; }
     // A new windup below the threshold lights a fresh curtain across his line of retreat.
-    if (b.hp / b.maxHp <= CROW_CURTAIN.below && b.mode === 'windup' && b.attackCount !== this.crowCurtain?.count)
-    { const face = b.squareYaw ?? 0; // he faces the player; the curtain hangs behind him, blocking pursuit
-      this.crowCurtain = { x: b.p.x - Math.sin(face) * CROW_CURTAIN.behind, z: b.p.z - Math.cos(face) * CROW_CURTAIN.behind, yaw: face, burn: CROW_CURTAIN.life, count: b.attackCount }; }
+    if (b.hp / b.maxHp <= CROW_CURTAIN.below && b.mode === 'windup' && b.attackCount !== this.crowCurtain?.count) {
+      const face = b.squareYaw ?? 0; // he faces the player; the curtain hangs behind him, blocking pursuit
+      this.crowCurtain = {
+        x: b.p.x - Math.sin(face) * CROW_CURTAIN.behind,
+        z: b.p.z - Math.cos(face) * CROW_CURTAIN.behind,
+        yaw: face,
+        burn: CROW_CURTAIN.life,
+        count: b.attackCount
+      };
+    }
     const c = this.crowCurtain; if (!c) return;
     c.burn -= dt;
     if (c.burn <= 0) { this.crowCurtain = { ...c, burn: 0 }; return; }
-    if (c.burn > CROW_CURTAIN.hot && !this.invulnerable && inCrowCurtain(c, player)) this.hurt(CROW_CURTAIN.damage, false, { x: c.x, y: player.y, z: c.z });
+    if (c.burn > CROW_CURTAIN.hot &&
+      !this.invulnerable &&
+      inCrowCurtain(c, player)) this.hurt(CROW_CURTAIN.damage, false, { x: c.x, y: player.y, z: c.z });
   }
   resetBoss() {
     this.crowCurtain = null; this.crowShadow = null; this.crowShadowTorn = 0;
@@ -484,14 +720,37 @@ export class WorldCombatState {
   }
   syncWorldFlags(done: ReadonlySet<string>) {
     this.setMaxHp(resonanceMaxHp(resonanceLevel(done)));
-    const peace=['britain','blacksail','winter','kyoto'].filter(r=>adventureActive(done)&&adventureChapterComplete(r as 'britain'|'blacksail'|'winter'|'kyoto',done));
-    const signature=peace.join(',');if(signature!==this.peaceSignature){this.peaceSignature=signature;for(const e of this.enemies){if(e.kind==='king'||e.miniboss||e.storyEncounter)continue;const peaceful=peace.includes(regionAt(e.home.x,e.home.z).id)||(done.has(KNIGHT_TRIAL_CLEAR)&&this.roadEnemies.includes(e))||(done.has('relay_b')&&this.relayEnemies.includes(e));if(e.pacified!==peaceful){e.pacified=peaceful;this.resetEnemy(e);}}}
+    const peace = ['britain', 'blacksail', 'winter', 'kyoto'].filter(r => adventureActive(done) &&
+      adventureChapterComplete(r as 'britain' | 'blacksail' | 'winter' | 'kyoto', done));
+    const signature = peace.join(',');
+    if (signature !== this.peaceSignature) {
+      this.peaceSignature = signature;
+      for (const e of this.enemies) {
+        if (e.kind === 'king' ||
+          e.miniboss ||
+          e.storyEncounter) continue;
+        const peaceful = peace.includes(regionAt(e.home.x, e.home.z).id) ||
+          (done.has(KNIGHT_TRIAL_CLEAR) &&
+            this.roadEnemies.includes(e)) ||
+          (done.has('relay_b') &&
+            this.relayEnemies.includes(e));
+        if (e.pacified !== peaceful) {
+          e.pacified = peaceful;
+          this.resetEnemy(e);
+        }
+      }
+    }
     this.quietKyotoRoute = done.has('kyoto_lantern_route');
     if (done.has(KNIGHT_TRIAL_CLEAR) && !this.trialReplay && this.knight?.mode !== 'dead') this.retireOptionalTrial();
     const safeRoad = done.has(KNIGHT_TRIAL_CLEAR);
     if (safeRoad !== this.roadPacified) {
       this.roadPacified = safeRoad;
-      for (const enemy of this.roadEnemies) { enemy.pacified = safeRoad; enemy.hp = enemy.maxHp; enemy.mode = safeRoad ? 'pacified' : 'idle'; enemy.timer = 0; }
+      for (const enemy of this.roadEnemies) {
+        enemy.pacified = safeRoad;
+        enemy.hp = enemy.maxHp;
+        enemy.mode = safeRoad ? 'pacified' : 'idle';
+        enemy.timer = 0;
+      }
     }
     const pacified = done.has('relay_b');
     if (pacified === this.relayPacified) return;
@@ -509,14 +768,29 @@ export class WorldCombatState {
   }
   startOptionalTrial(id: string): boolean {
     const enemy = this.enemies.find(e => e.id === id && e.miniboss === KNIGHT_TRIAL_ID);
-    if (id !== KNIGHT_TRIAL_ID || !enemy || this.bossStarted || this.defeated || this.trialPending || !['idle', 'dead'].includes(enemy.mode)) return false;
+    if (id !== KNIGHT_TRIAL_ID ||
+      !enemy ||
+      this.bossStarted ||
+      this.defeated ||
+      this.trialPending ||
+      !['idle', 'dead'].includes(enemy.mode)) return false;
     this.trialPending = true; this.trialReplay = true; return true;
   }
-  interruptEnemy(id:string,seconds=.8):boolean {
-    const enemy=this.enemies.find(e=>e.id===id);
-    if(!enemy||!enemy.active||enemy.hp<=0||enemy.pacified||enemy.mode!=='windup'||enemy.staggerCooldown>0||!Number.isFinite(seconds)||seconds<=0)return false;
-    enemy.mode='stagger';enemy.timer=Math.min(1,seconds);enemy.staggerCooldown=enemy.kind==='king'?10:5;enemy.contactSequence=0;
-    this.events.push({type:'stagger',id});return true;
+  interruptEnemy(id: string, seconds = .8): boolean {
+    const enemy = this.enemies.find(e => e.id === id);
+    if (!enemy ||
+      !enemy.active ||
+      enemy.hp <= 0 ||
+      enemy.pacified ||
+      enemy.mode !== 'windup' ||
+      enemy.staggerCooldown > 0 ||
+      !Number.isFinite(seconds) ||
+      seconds <= 0) return false;
+    enemy.mode = 'stagger';
+    enemy.timer = Math.min(1, seconds);
+    enemy.staggerCooldown = enemy.kind === 'king' ? 10 : 5;
+    enemy.contactSequence = 0;
+    this.events.push({ type: 'stagger', id }); return true;
   }
   /** A field herb: up to `amount` HP at once, usable mid-fight; returns what was restored. */
   fieldHeal(amount: number): number {
@@ -524,20 +798,33 @@ export class WorldCombatState {
     const before = this.hp; this.hp = Math.min(this.maxHp, this.hp + amount); return this.hp - before;
   }
   recoverAtSettlement(amount: number): boolean {
-    if (this.defeated || this.bossStarted || this.quietFor < 5 || !Number.isFinite(amount) || amount <= 0 || this.hp >= this.maxHp) return false;
+    if (this.defeated ||
+      this.bossStarted ||
+      this.quietFor < 5 ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      this.hp >= this.maxHp) return false;
     this.hp = Math.min(this.maxHp, this.hp + Math.min(25, amount)); return true;
   }
   /** Adds rounds up to the cap; returns how many were actually loaded. */
   refillAmmo(rounds: number = WORLD_RIFLE.ammoMax): number {
     if (!Number.isFinite(rounds) || rounds <= 0) return 0;
-    const before = this.ammo; this.ammo = Math.min(WORLD_RIFLE.ammoMax, this.ammo + Math.floor(rounds)); return this.ammo - before;
+    const before = this.ammo;
+    this.ammo = Math.min(WORLD_RIFLE.ammoMax, this.ammo + Math.floor(rounds));
+    return this.ammo - before;
   }
   canShoot() {
     if (this.defeated || this.shotCooldown > 1e-9 || this.gunVent > 1e-9) return false;
-    if (!this.bossStarted) { if (this.ammo < this.gun.ammoCost) { this.dryPulls++; return false; } this.ammo -= this.gun.ammoCost; }
+    if (!this.bossStarted) {
+      if (this.ammo < this.gun.ammoCost) {
+        this.dryPulls++;
+        return false;
+      } this.ammo -= this.gun.ammoCost;
+    }
     // Carry a small render-frame overrun during held fire, never bank free shots after idle/vent.
     const interval = this.gun.interval;
-    this.shotCooldown = this.gunHeat === 0 || this.gunIdleFor > interval * 2 ? interval : Math.max(1e-6, this.shotCooldown + interval);
+    this.shotCooldown = this.gunHeat === 0 ||
+      this.gunIdleFor > interval * 2 ? interval : Math.max(1e-6, this.shotCooldown + interval);
     this.gunIdleFor = 0;
     this.gunHeat++;
     if (this.gunHeat >= this.gun.burst && this.gun.vent > 0) this.gunVent = this.gun.vent;
@@ -554,9 +841,18 @@ export class WorldCombatState {
   }
   hitEnemy(id: string, damage: number = COMBAT.shotDamage, context?: HitContext) {
     const e = this.enemies.find(e => e.id === id);
-    if (!e || !e.active || e.mode === 'dead' || e.pacified || this.defeated || !Number.isFinite(damage) || damage <= 0) return false;
+    if (!e ||
+      !e.active ||
+      e.mode === 'dead' ||
+      e.pacified ||
+      this.defeated ||
+      !Number.isFinite(damage) ||
+      damage <= 0) return false;
     const raw = this.rawHit;
-    if(!raw&&context?.source==='ranged'&&context.origin&&distanceXZ(context.origin,e.p)>this.gun.range)return false;
+    if (!raw &&
+      context?.source === 'ranged' &&
+      context.origin &&
+      distanceXZ(context.origin, e.p) > this.gun.range) return false;
     // A round into the false shadow tears it and is spent: no damage, no daze, no refund.
     if (!raw && context?.decoy && context.source === 'ranged' && e.id === CROW_SHADOWS.id && this.crowShadow) {
       const at = { x: this.crowShadow.x, y: this.crowShadow.y + CROW_SHADOWS.height, z: this.crowShadow.z };
@@ -567,33 +863,80 @@ export class WorldCombatState {
     // Melee earns a real punish window, not inflated enemy HP. Legacy raw damage stays exact.
     const melee = context?.source === 'melee';
     const punish = !raw && melee && isMeleePunishWindow(e);
-    const ranged=!raw&&context?.source==='ranged';
-    const opening=ranged&&e.mode==='recover'?WORLD_RIFLE.recoveryBonus:1;
-    const armor=ranged&&e.role==='breaker'&&!e.creature&&e.mode!=='recover'&&e.mode!=='stagger'&&e.kind!=='king'&&!e.miniboss&&!e.storyPattern?WORLD_RIFLE.breakerArmor:1;
-    const squareFront=ranged&&!!context?.origin&&lastSquareFront(e,context.origin);
+    const ranged = !raw && context?.source === 'ranged';
+    const opening = ranged && e.mode === 'recover' ? WORLD_RIFLE.recoveryBonus : 1;
+    const armor = ranged &&
+      e.role === 'breaker' &&
+      !e.creature &&
+      e.mode !== 'recover' &&
+      e.mode !== 'stagger' &&
+      e.kind !== 'king' &&
+      !e.miniboss &&
+      !e.storyPattern ? WORLD_RIFLE.breakerArmor : 1;
+    const squareFront = ranged && !!context?.origin && lastSquareFront(e, context.origin);
     // A front-rank soldier takes the round instead of the officer; every third hit drops one.
     if (squareFront && e.id === LAST_SQUARE.id && (e.squareGuard ?? 0) > 0) {
       e.squareGuard! -= 1; e.hitTime = .11;
       this.events.push({ type: 'hit', id, damage: 0, source: context?.source, punish: false, blocked: true });
       return true;
     }
-    const shielded=squareFront||ranged&&e.role==='shieldbearer'&&!e.creature&&e.mode!=='recover'&&e.mode!=='stagger'&&e.kind!=='king'&&!e.miniboss&&(!e.storyPattern||e.phase===2);
+    const shielded = squareFront ||
+      ranged &&
+      e.role === 'shieldbearer' &&
+      !e.creature &&
+      e.mode !== 'recover' &&
+      e.mode !== 'stagger' &&
+      e.kind !== 'king' &&
+      !e.miniboss &&
+      (!e.storyPattern ||
+        e.phase === 2);
     const counter = this.counterFor > 0, dazed = (e.dazedFor ?? 0) > 0;
-    const precise = ranged && !!context?.precise && !shielded, weakSpot = precise ? (this.gun.pellets > 1 ? PRECISION.pellet : PRECISION.multiplier) : 1;
-    const plates = !raw && e.creature === 'stone-armour' && !precise && !punish && !counter && !dazed && context?.source !== 'ultimate';
+    const precise = ranged &&
+      !!context?.precise &&
+      !shielded,
+      weakSpot = precise ? (this.gun.pellets > 1 ? PRECISION.pellet : PRECISION.multiplier) : 1;
+    const plates = !raw &&
+      e.creature === 'stone-armour' &&
+      !precise &&
+      !punish &&
+      !counter &&
+      !dazed &&
+      context?.source !== 'ultimate';
     const shell = !raw && e.creature === 'tide-limb' && !e.shellBroken && !precise && !punish && !counter;
     const hide = plates ? CREATURES['stone-armour'].plateTaken : shell ? CREATURES['tide-limb'].shellTaken : 1;
-    const dealt = Math.min(e.hp, Math.round(damage * weakSpot * hide * (counter ? PERFECT_EVADE.bonus : 1) * (dazed ? DAZE.taken : 1) * opening * armor * (squareFront ? BOSS_FRONTS[e.id].block : shielded ? WORLD_RIFLE.shieldBlock : ranged && BOSS_FRONTS[e.id] && e.squareYaw !== undefined && context?.origin ? BOSS_FRONTS[e.id].flank : 1) * (punish ? COMBAT.meleePunish : 1) * (context?.source === 'ranged' && context.origin ? gunDistanceMultiplier(this.gun, distanceXZ(context.origin, e.p)) : 1) * 100) / 100);
+    const dealt = Math.min(e.hp,
+      Math.round(damage * weakSpot * hide * (counter ? PERFECT_EVADE.bonus : 1) * (dazed ? DAZE.taken : 1) * opening * armor * (squareFront ? BOSS_FRONTS[e.id].block : shielded ? WORLD_RIFLE.shieldBlock : ranged &&
+        BOSS_FRONTS[e.id] &&
+        e.squareYaw !== undefined &&
+        context?.origin ? BOSS_FRONTS[e.id].flank : 1) * (punish ? COMBAT.meleePunish : 1) * (context?.source === 'ranged' &&
+          context.origin ? gunDistanceMultiplier(this.gun, distanceXZ(context.origin, e.p)) : 1) * 100) / 100);
     e.hp -= dealt; e.hitTime = 0.11;
-    this.events.push({ type: 'hit', id, damage: dealt, source: context?.source, punish, ...(shielded ? { blocked: true } : {}), ...(counter ? { counter: true } : {}), ...(precise ? { precise: true } : {}), ...(hide < 1 ? { plated: true } : {}), ...(raw ? { remote: true } : {}) });
+    this.events.push({
+      type: 'hit',
+      id,
+      damage: dealt,
+      source: context?.source,
+      punish,
+      ...(shielded ? { blocked: true } : {}),
+      ...(counter ? { counter: true } : {}),
+      ...(precise ? { precise: true } : {}),
+      ...(hide < 1 ? { plated: true } : {}),
+      ...(raw ? { remote: true } : {})
+    });
     if (!raw && context?.source && dealt > 0) this.onLocalHit?.(id, dealt, context.source);
     // The limb's shell cracks off once: a long stagger, then full damage for the rest of the fight.
-    if (e.creature === 'tide-limb' && !e.shellBroken && e.hp > 0 && e.hp <= e.maxHp * CREATURES['tide-limb'].shellUntil) {
+    if (e.creature === 'tide-limb' &&
+      !e.shellBroken &&
+      e.hp > 0 &&
+      e.hp <= e.maxHp * CREATURES['tide-limb'].shellUntil) {
       e.shellBroken = true; e.mode = 'stagger'; e.timer = CREATURES['tide-limb'].shellStagger; e.contactSequence = 0;
       this.events.push({ type: 'shellBreak', id });
     }
     if (e.hp <= 0) {
-      e.mode = 'dead'; e.timer = e.storyEncounter || e.id === KNIGHT_TRIAL_ID ? Infinity : e.miniboss ? 120 : COMBAT.respawn; e.active = false;
+      e.mode = 'dead';
+      e.timer = e.storyEncounter ||
+        e.id === KNIGHT_TRIAL_ID ? Infinity : e.miniboss ? 120 : COMBAT.respawn;
+      e.active = false;
       if (e.id === KNIGHT_TRIAL_ID) this.trialReplay = false;
       this.events.push({ type: 'kill', id });
       if (!e.pacified && !raw) this.refillAmmo(WORLD_RIFLE.ammoPerKill);
@@ -609,10 +952,19 @@ export class WorldCombatState {
       }
       if (e.mode === 'idle') e.mode = 'chase';
       if (e.storyPattern === 'echo-warden' && e.phase === 1 && e.hp <= e.maxHp / 2) {
-        e.phase = 2; e.contactSequence = 0; e.staggerCooldown = 0; e.mode = 'recover'; e.timer = ECHO_WARDEN.stanceBreak;
+        e.phase = 2;
+        e.contactSequence = 0;
+        e.staggerCooldown = 0;
+        e.mode = 'recover';
+        e.timer = ECHO_WARDEN.stanceBreak;
         this.events.push({ type: 'storyPhase', id: e.id });
       }
-      const rallyName = e.miniboss && !e.storyPattern && e.kind !== 'king' && e.phase === 1 && e.hp <= e.maxHp / 2 && minibossProfile(e)?.signature ? eliteName(e) : undefined;
+      const rallyName = e.miniboss &&
+        !e.storyPattern &&
+        e.kind !== 'king' &&
+        e.phase === 1 &&
+        e.hp <= e.maxHp / 2 &&
+        minibossProfile(e)?.signature ? eliteName(e) : undefined;
       if (rallyName) {
         // Half health: one stance break to punish, then the elite presses harder for the rest of the fight.
         e.phase = 2; e.mode = 'recover'; e.timer = ELITE_RALLY.opening; e.signatureActive = false;
@@ -627,7 +979,12 @@ export class WorldCombatState {
         if (e.daze >= dazeThreshold(e)) {
           // Stance broken: a long stagger, extra damage taken, and the gauge starts over.
           const stun = e.kind === 'king' ? DAZE.kingStun : DAZE.stun;
-          e.daze = 0; e.dazedFor = stun; e.mode = 'stagger'; e.timer = stun; e.contactSequence = 0; e.signatureActive = false;
+          e.daze = 0;
+          e.dazedFor = stun;
+          e.mode = 'stagger';
+          e.timer = stun;
+          e.contactSequence = 0;
+          e.signatureActive = false;
           this.events.push({ type: 'dazed', id: e.id });
         }
       }
@@ -644,7 +1001,11 @@ export class WorldCombatState {
       if (!e.active || e.mode === 'dead' || e.pacified) continue;
       // Hit volumes follow the silhouette: the limb is tall, stone armour low and broad.
       const radius = e.kind === 'king' ? 1.45 : e.creature === 'tide-limb' ? 1.35 : e.creature === 'stone-armour' ? .85 : 0.8;
-      const center = { x: e.p.x, y: e.p.y + (e.kind === 'king' ? 1.8 : e.creature === 'tide-limb' ? 2.4 : e.creature === 'stone-armour' ? .75 : 1.05), z: e.p.z };
+      const center = {
+        x: e.p.x,
+        y: e.p.y + (e.kind === 'king' ? 1.8 : e.creature === 'tide-limb' ? 2.4 : e.creature === 'stone-armour' ? .75 : 1.05),
+        z: e.p.z
+      };
       const x = origin.x - center.x, y = origin.y - center.y, z = origin.z - center.z;
       const b = x * d.x + y * d.y + z * d.z, c = x * x + y * y + z * z - radius * radius;
       const disc = b * b - c;
@@ -652,17 +1013,35 @@ export class WorldCombatState {
       const distance = Math.max(0, -b - Math.sqrt(disc));
       if (-b + Math.sqrt(disc) < 0 || distance >= maxDistance || best && distance >= best.distance) continue;
       const hitY = origin.y + d.y * distance;
-      best = { id: e.id, distance, point: { x: origin.x + d.x * distance, y: hitY, z: origin.z + d.z * distance }, precise: hitY > center.y + radius * PRECISION.band };
+      best = {
+        id: e.id,
+        distance,
+        point: { x: origin.x + d.x * distance, y: hitY, z: origin.z + d.z * distance },
+        precise: hitY > center.y + radius * PRECISION.band
+      };
     }
     // The Crow Seal's false shadow stops a round that reaches it before anything real.
-    const s = this.crowShadow, seal = s && this.boss?.id === CROW_SHADOWS.id && this.boss.active && this.boss.mode !== 'dead' ? this.boss : null;
+    const s = this.crowShadow,
+      seal = s &&
+        this.boss?.id === CROW_SHADOWS.id &&
+        this.boss.active &&
+        this.boss.mode !== 'dead' ? this.boss : null;
     if (s && seal) {
-      const x = origin.x - s.x, y = origin.y - (s.y + CROW_SHADOWS.height), z = origin.z - s.z, r = CROW_SHADOWS.radius;
+      const x = origin.x - s.x,
+        y = origin.y - (s.y + CROW_SHADOWS.height),
+        z = origin.z - s.z,
+        r = CROW_SHADOWS.radius;
       const b = x * d.x + y * d.y + z * d.z, disc = b * b - (x * x + y * y + z * z - r * r);
       if (disc >= 0 && -b + Math.sqrt(disc) >= 0) {
         const distance = Math.max(0, -b - Math.sqrt(disc));
         if (distance < maxDistance && (!best || distance < best.distance))
-          best = { id: seal.id, distance, point: { x: origin.x + d.x * distance, y: origin.y + d.y * distance, z: origin.z + d.z * distance }, precise: false, decoy: true };
+          best = {
+            id: seal.id,
+            distance,
+            point: { x: origin.x + d.x * distance, y: origin.y + d.y * distance, z: origin.z + d.z * distance },
+            precise: false,
+            decoy: true
+          };
       }
     }
     return best;
@@ -679,7 +1058,20 @@ export class WorldCombatState {
   /** Co-op guest: enemies are driven by the host's snapshots instead of local AI. */
   remoteEnemies = false;
   /** Co-op guest: take the host's enemy positions, health and modes. Unknown ids are ignored. */
-  applyRemoteEnemies(list: readonly { id: string; p: readonly [number, number, number]; hp: number; mode: string; tm?: number; t?: readonly [number, number, number]; k?: string; ph?: number }[]) {
+  applyRemoteEnemies(list: readonly {
+    id: string;
+    p: readonly [number,
+      number,
+      number];
+    hp: number;
+    mode: string;
+    tm?: number;
+    t?: readonly [number,
+      number,
+      number];
+    k?: string;
+    ph?: number
+  }[]) {
     for (const r of list) {
       const e = this.enemies.find(x => x.id === r.id); if (!e) continue;
       if (e.field) {
@@ -719,10 +1111,19 @@ export class WorldCombatState {
     this.events.push({ type: 'bossStart' }); return true;
   }
   /** Co-op guest: the host's fight ended without a win (reset, defeat, or the room closed). */
-  leaveRemoteBoss() { if (!this.bossStarted) return false; this.bossStarted = false; this.events.push({ type: 'bossReset' }); return true; }
+  leaveRemoteBoss() {
+    if (!this.bossStarted) return false;
+    this.bossStarted = false;
+    this.events.push({ type: 'bossReset' });
+    return true;
+  }
   /** Co-op guest: a host-side enemy contact landed on this player. */
   remoteHurt(amount: number) { this.applyExternalDamage(amount); }
-  applyExternalDamage(amount: number) { if (Number.isFinite(amount) && amount > 0 && amount <= 200) this.hurt(amount); }
+  applyExternalDamage(amount: number) {
+    if (Number.isFinite(amount) &&
+      amount > 0 &&
+      amount <= 200) this.hurt(amount);
+  }
   applyFallDamage(amount: number) { if (Number.isFinite(amount) && amount > 0) this.hurt(amount, true); }
   private hurt(amount: number, fromFall = false, from?: Point3) {
     if (this.defeated || (!fromFall && (this.hurtCooldown > 0 || this.invulnerable))) return;
@@ -730,7 +1131,10 @@ export class WorldCombatState {
     this.hp = Math.max(0, this.hp - amount); this.hurtCooldown = 0.45; this.quietFor = 0;
     this.events.push({ type: 'hurt', damage: amount, ...(from ? { from: clone(from) } : {}) });
     if (!this.hp) {
-      this.defeatedFor = 2.5; this.counterFor = 0; this.setDefense({ guard: 1, invulnerable: false }); this.resetBoss();
+      this.defeatedFor = 2.5;
+      this.counterFor = 0;
+      this.setDefense({ guard: 1, invulnerable: false });
+      this.resetBoss();
       for (const e of this.enemies) if (!this.bosses.includes(e) && e.mode !== 'dead') this.resetEnemy(e);
       this.events.push({ type: 'death' });
     }
@@ -743,7 +1147,9 @@ export class WorldCombatState {
     }
     this.lastPlayer = clone(player);
     // the co-op guest mirrors the host's boss; its arena mechanic belongs to the host's game
-    const boss = this.bossStarted && !this.remoteEnemies ? this.boss : null, def = boss ? BOSS_HAZARDS[boss.id] : undefined;
+    const boss = this.bossStarted &&
+      !this.remoteEnemies ? this.boss : null,
+      def = boss ? BOSS_HAZARDS[boss.id] : undefined;
     if (!boss || !def || boss.mode === 'dead' || boss.phase !== 2) {
       if (this.hazards.length) { this.hazards = []; this.events.push({ type: 'hazardClear' }); }
       this.hazardArmed = false; return;
@@ -767,7 +1173,10 @@ export class WorldCombatState {
       this.events.push({ type: 'hazardBurst', id: h.id, hit: inside && !this.invulnerable, at: clone(h.at) });
       if (!inside) continue;
       // evading through a burst is read like any other attack: a perfect evade
-      if (this.invulnerable) { this.counterFor = PERFECT_EVADE.counter; this.events.push({ type: 'perfectEvade', id: boss.id }); }
+      if (this.invulnerable) {
+        this.counterFor = PERFECT_EVADE.counter;
+        this.events.push({ type: 'perfectEvade', id: boss.id });
+      }
       else { this.hurt(h.damage, false, h.at); if (this.defeated) return; }
     }
   }
@@ -777,21 +1186,30 @@ export class WorldCombatState {
     const isBoss = e === this.boss, field = e.field;
     const homeDistance = distanceXZ(e.p, e.home);
     const goalDistance = retreat ? distanceXZ(e.p, goal) : 0;
-    const probe = (heading: number, length: number) => terrain.walk(e.p, e.p.x + Math.cos(heading) * length, e.p.z + Math.sin(heading) * length);
+    const probe = (heading: number,
+      length: number) => terrain.walk(e.p, e.p.x + Math.cos(heading) * length, e.p.z + Math.sin(heading) * length);
     const move = (heading: number, length: number) => {
       const p = probe(heading, length);
       if (!p || distanceXZ(p, e.p) < 1e-5) return false;
       const nextHomeDistance = distanceXZ(p, e.home);
-      if (!isBoss && nextHomeDistance > COMBAT.leash && !(field?.returning && nextHomeDistance < homeDistance)) return false;
+      if (!isBoss &&
+        nextHomeDistance > COMBAT.leash &&
+        !(field?.returning &&
+          nextHomeDistance < homeDistance)) return false;
       if (retreat && distanceXZ(p, goal) + 1e-5 < goalDistance) return false;
       e.p = p;
       return true;
     };
     const detour = field?.detour;
-    if (field && detour && detour.retreat === retreat && distanceXZ(detour.goal, goal) < ENEMY_TACTICS.detourGoalChange) {
+    if (field &&
+      detour &&
+      detour.retreat === retreat &&
+      distanceXZ(detour.goal, goal) < ENEMY_TACTICS.detourGoalChange) {
       const length = Math.min(step, detour.remaining);
       // Eye-height sight can clear a low wall while the feet still cannot cross it.
-      if (!retreat && terrain.lineOfSight({ ...e.p, y: e.p.y + .7 }, { ...goal, y: goal.y + .7 }) && move(angle, step)) {
+      if (!retreat &&
+        terrain.lineOfSight({ ...e.p, y: e.p.y + .7 }, { ...goal, y: goal.y + .7 }) &&
+        move(angle, step)) {
         field.detour = undefined;
         if (field.returning) {
           field.closestHome = distanceXZ(e.p, e.home);
@@ -825,7 +1243,14 @@ export class WorldCombatState {
         if (!move(heading, step)) continue;
         // Keep the same obstacle side around corners until the lower route reopens.
         const budget = retreat ? ENEMY_TACTICS.detourDistance : ENEMY_TACTICS.wallFollowDistance;
-        field.detour = { heading, remaining: budget - step, goal: clone(goal), retreat, side: Math.sign(turn), inwardTurn: 0 };
+        field.detour = {
+          heading,
+          remaining: budget - step,
+          goal: clone(goal),
+          retreat,
+          side: Math.sign(turn),
+          inwardTurn: 0
+        };
         return true;
       }
     }
@@ -855,23 +1280,43 @@ export class WorldCombatState {
     this.counterFor = Math.max(0, this.counterFor - dt);
     if (this.defeated) {
       this.defeatedFor = Math.max(0, this.defeatedFor - dt);
-      if (!this.defeated) { this.hp = this.maxHp; this.ammo = Math.max(this.ammo, WORLD_RIFLE.ammoRespawn); this.hurtCooldown = 2; this.events.push({ type: 'revive' }); }
+      if (!this.defeated) {
+        this.hp = this.maxHp;
+        this.ammo = Math.max(this.ammo, WORLD_RIFLE.ammoRespawn);
+        this.hurtCooldown = 2;
+        this.events.push({ type: 'revive' });
+      }
       return;
     }
-    if (this.bossStarted && (distanceXZ(player, this.boss.home) > COMBAT.bossLeash || Math.abs(player.y - this.boss.home.y) > 24)) this.resetBoss();
+    if (this.bossStarted &&
+      (distanceXZ(player, this.boss.home) > COMBAT.bossLeash ||
+        Math.abs(player.y - this.boss.home.y) > 24)) this.resetBoss();
     if (this.trialPending) {
       const trial = this.knight;
       const distance = trial ? distanceXZ(trial.home, player) : Infinity;
-      if (trial && distance >= 8 && distance <= 28 && !this.bossStarted) { this.resetEnemy(trial); this.trialPending = false; }
+      if (trial &&
+        distance >= 8 &&
+        distance <= 28 &&
+        !this.bossStarted) {
+        this.resetEnemy(trial);
+        this.trialPending = false;
+      }
     }
     const knight = this.knight;
-    const dueling = !!knight && knight.mode !== 'idle' && knight.mode !== 'dead' && distanceXZ(player, knight.home) < 25;
+    const dueling = !!knight &&
+      knight.mode !== 'idle' &&
+      knight.mode !== 'dead' &&
+      distanceXZ(player, knight.home) < 25;
     let threatened = false;
     for (const e of this.enemies) {
       e.hitTime = Math.max(0, e.hitTime - dt);
       e.staggerCooldown = Math.max(0, e.staggerCooldown - dt);
       if (e.dazedFor) e.dazedFor = Math.max(0, e.dazedFor - dt);
-      if (e.daze) { e.dazeIdle = (e.dazeIdle ?? 0) + dt; if (e.dazeIdle > DAZE.drainAfter) e.daze = Math.max(0, e.daze - dazeThreshold(e) * DAZE.drainPerSecond * dt); }
+      if (e.daze) {
+        e.dazeIdle = (e.dazeIdle ??
+          0) + dt;
+        if (e.dazeIdle > DAZE.drainAfter) e.daze = Math.max(0, e.daze - dazeThreshold(e) * DAZE.drainPerSecond * dt);
+      }
       if (e.blinkCooldown) e.blinkCooldown = Math.max(0, e.blinkCooldown - dt);
       // Co-op guest: the host's game moves and fights with every enemy (applyRemoteEnemies).
       // Story actors exist only in their own player's game and keep local AI on both sides.
@@ -879,9 +1324,13 @@ export class WorldCombatState {
       // Keep activation and despawn based on the nearest available player.
       if (away && e.storyEncounter) continue;
       const partner = e.storyEncounter ? null : this.partner;
-      let player = partner && (away || distanceXZ(e.p, partner) < distanceXZ(e.p, localPlayer)) ? partner : localPlayer;
+      let player = partner &&
+        (away ||
+          distanceXZ(e.p, partner) < distanceXZ(e.p, localPlayer)) ? partner : localPlayer;
       if (this.bosses.includes(e) && !(this.bossStarted && e === this.boss)) { e.active = false; continue; }
-      if (BOSS_FRONTS[e.id] && e.active && e.mode !== 'dead') turnLastSquare(e, e.mode === 'chase' ? player : e.target, dt);
+      if (BOSS_FRONTS[e.id] &&
+        e.active &&
+        e.mode !== 'dead') turnLastSquare(e, e.mode === 'chase' ? player : e.target, dt);
       let dist = distanceXZ(e.p, player);
       if (e.mode === 'dead') {
         e.timer -= dt;
@@ -905,7 +1354,10 @@ export class WorldCombatState {
         continue;
       }
       const role = ENEMY_ROLES[e.role];
-      const quietLane = this.quietKyotoRoute && e.encounter === 'akechi' && player.x > 933 && player.z > -1590; // Kyoto turned half a circle (legacy x<-213, z<870)
+      const quietLane = this.quietKyotoRoute &&
+        e.encounter === 'akechi' &&
+        player.x > 933 &&
+        player.z > -1590; // Kyoto turned half a circle (legacy x<-213, z<870)
       const aggroRange = e.encounter === 'akechi' ? quietLane ? 12 : 26
         : field && role.attack === 'shot' ? role.range : COMBAT.aggroRange;
       if (e.mode === 'idle' && dist >= aggroRange) continue;
@@ -919,7 +1371,10 @@ export class WorldCombatState {
       if (field && e.mode !== 'windup' && partner && !away && !outsidePost && (!sight || outside)) {
         const other = player === localPlayer ? partner : localPlayer;
         const otherDist = distanceXZ(e.p, other);
-        if ((e.mode !== 'idle' || otherDist < aggroRange) && distanceXZ(e.home, other) <= COMBAT.leash && this.enemyHasSight(e, other, terrain)) {
+        if ((e.mode !== 'idle' ||
+          otherDist < aggroRange) &&
+          distanceXZ(e.home, other) <= COMBAT.leash &&
+          this.enemyHasSight(e, other, terrain)) {
           player = other; dist = otherDist; sight = true; outside = false;
         }
       }
@@ -948,7 +1403,9 @@ export class WorldCombatState {
               if (homeDistance <= field.closestHome - ENEMY_TACTICS.returnProgress) {
                 field.closestHome = homeDistance; field.stalled = 0;
               } else field.stalled += e.walking && field.detour ? dt * ENEMY_TACTICS.returnDetourStallScale : dt;
-              if (homeDistance <= ENEMY_TACTICS.arrivalRadius + 1e-5 || field.stalled >= ENEMY_TACTICS.returnBlocked || field.returnTime >= ENEMY_TACTICS.returnTimeout) {
+              if (homeDistance <= ENEMY_TACTICS.arrivalRadius + 1e-5 ||
+                field.stalled >= ENEMY_TACTICS.returnBlocked ||
+                field.returnTime >= ENEMY_TACTICS.returnTimeout) {
                 e.mode = 'idle'; e.timer = 0; e.chaseTarget = undefined;
                 field.detour = undefined;
               }
@@ -972,21 +1429,47 @@ export class WorldCombatState {
           // Presentation consumes an actual contact, never guesses one from a mode transition.
           // Snapshots stay locked even if another simulation tick moves or resets the actor.
           e.contactSequence = e.attackCount;
-          this.events.push({ type: 'attackContact', id: e.id, attack: e.attack, sequence: e.attackCount, origin: clone(e.p), target: clone(e.target), radius: enemyAttackRadius(e), ...(e.storyPattern ? { storyPattern: e.storyPattern, ...(e.attack === 'thrust' ? { length: enemyThrustLength(e) } : {}) } : {}) });
-          const evaded = player === localPlayer && this.invulnerable && !this.defeated && enemyAttackContains(e, player) && sees;
-          if (evaded) { this.counterFor = PERFECT_EVADE.counter; this.events.push({ type: 'perfectEvade', id: e.id }); }
+          this.events.push({
+            type: 'attackContact',
+            id: e.id,
+            attack: e.attack,
+            sequence: e.attackCount,
+            origin: clone(e.p),
+            target: clone(e.target),
+            radius: enemyAttackRadius(e),
+            ...(e.storyPattern ? { storyPattern: e.storyPattern, ...(e.attack === 'thrust' ? { length: enemyThrustLength(e) } : {}) } : {})
+          });
+          const evaded = player === localPlayer &&
+            this.invulnerable &&
+            !this.defeated &&
+            enemyAttackContains(e, player) &&
+            sees;
+          if (evaded) {
+            this.counterFor = PERFECT_EVADE.counter;
+            this.events.push({ type: 'perfectEvade', id: e.id });
+          }
           if (enemyAttackContains(e, player) && sees) {
-            const damage = e.storyPattern === 'echo-warden' ? echoWardenDamage(e) : e === this.boss ? bossAttackDamage(e) : activeSignature(e)?.damage ?? minibossProfile(e)?.damage ?? ENEMY_ROLES[e.role].damage;
-            if (player === localPlayer) this.hurt(damage, false, e.p); else this.events.push({ type: 'partnerHurt', id: e.id, damage });
+            const damage = e.storyPattern === 'echo-warden' ? echoWardenDamage(e) : e === this.boss ? bossAttackDamage(e) : activeSignature(e)?.damage ??
+              minibossProfile(e)?.damage ??
+              ENEMY_ROLES[e.role].damage;
+            if (player === localPlayer) this.hurt(damage, false, e.p);
+            else this.events.push({ type: 'partnerHurt', id: e.id, damage });
           }
           // hurt() can reset every actor on defeat. Never overwrite that terminal reset
           // or let later actors acquire the defeated player within this same tick.
           if (this.defeated) return;
           // The keg blast also stuns its carrier: a long recovery is the punish window.
-          if (e.role === 'powder' && !e.miniboss && e.kind !== 'king' && !e.storyPattern) this.events.push({ type: 'explode', id: e.id, at: clone(e.p) });
+          if (e.role === 'powder' &&
+            !e.miniboss &&
+            e.kind !== 'king' &&
+            !e.storyPattern) this.events.push({ type: 'explode', id: e.id, at: clone(e.p) });
           // A powder warden's phase-2 barrage bursts where it landed.
-          else if (e.role === 'powder' && e.storyPattern === 'echo-warden' && e.phase === 2 && e.attack === 'burst') this.events.push({ type: 'explode', id: e.id, at: clone(e.target) });
-          e.mode = 'recover'; e.timer = enemyAttackTiming(e).recovery + (evaded ? PERFECT_EVADE.opening : 0) + (crowLampOut(e) ? CROW_SHADOWS.lampRecover : 0);
+          else if (e.role === 'powder' &&
+            e.storyPattern === 'echo-warden' &&
+            e.phase === 2 &&
+            e.attack === 'burst') this.events.push({ type: 'explode', id: e.id, at: clone(e.target) });
+          e.mode = 'recover';
+          e.timer = enemyAttackTiming(e).recovery + (evaded ? PERFECT_EVADE.opening : 0) + (crowLampOut(e) ? CROW_SHADOWS.lampRecover : 0);
         }
         continue;
       }
@@ -998,10 +1481,23 @@ export class WorldCombatState {
         continue;
       }
       const isBoss = e === this.boss, elite = minibossProfile(e);
-      const meleeRange = e.creature === 'tide-limb' ? CREATURES['tide-limb'].reach : e.storyPattern === 'echo-warden' ? ECHO_WARDEN.range : isBoss ? 6 : elite?.range ?? role.range;
-      if (e.role === 'shinobi' && !isBoss && !elite && (!e.storyPattern || e.phase === 2) && sees && e.timer <= 0 && !e.blinkCooldown && dist > SHINOBI_BLINK.min && dist < SHINOBI_BLINK.max && hasEnemyPressureSlot(e, this.enemies, player)) {
+      const meleeRange = e.creature === 'tide-limb' ? CREATURES['tide-limb'].reach : e.storyPattern === 'echo-warden' ? ECHO_WARDEN.range : isBoss ? 6 : elite?.range ??
+        role.range;
+      if (e.role === 'shinobi' &&
+        !isBoss &&
+        !elite &&
+        (!e.storyPattern ||
+          e.phase === 2) &&
+        sees &&
+        e.timer <= 0 &&
+        !e.blinkCooldown &&
+        dist > SHINOBI_BLINK.min &&
+        dist < SHINOBI_BLINK.max &&
+        hasEnemyPressureSlot(e, this.enemies, player)) {
         // Vanish and reappear behind the player (far side of the approach), then a readable cut.
-        const p = terrain.walk(player, player.x + (player.x - e.p.x) / dist * SHINOBI_BLINK.behind, player.z + (player.z - e.p.z) / dist * SHINOBI_BLINK.behind);
+        const p = terrain.walk(player,
+          player.x + (player.x - e.p.x) / dist * SHINOBI_BLINK.behind,
+          player.z + (player.z - e.p.z) / dist * SHINOBI_BLINK.behind);
         e.blinkCooldown = SHINOBI_BLINK.cooldown;
         if (p && distanceXZ(p, e.home) <= COMBAT.leash) {
           const from = clone(e.p); e.p = p;
@@ -1013,7 +1509,13 @@ export class WorldCombatState {
         }
       }
       const signature = !isBoss && !e.storyPattern ? elite?.signature : undefined;
-      if (signature && sees && e.timer <= 0 && (e.attackCount + 1) % signatureCadence(signature, e.phase) === 0 && dist >= signature.min && dist <= signature.max && hasEnemyPressureSlot(e, this.enemies, player)) {
+      if (signature &&
+        sees &&
+        e.timer <= 0 &&
+        (e.attackCount + 1) % signatureCadence(signature, e.phase) === 0 &&
+        dist >= signature.min &&
+        dist <= signature.max &&
+        hasEnemyPressureSlot(e, this.enemies, player)) {
         // The elite's rarer move: a full tell of its own, then a longer recovery to punish.
         e.signatureActive = true; e.attack = signature.attack; Object.assign(e.target, player); e.attackCount++;
         e.mode = 'windup'; e.timer = enemyAttackTiming(e).windup;
@@ -1021,9 +1523,15 @@ export class WorldCombatState {
         continue;
       }
       if (isBoss && this.hazards.length) e.timer = Math.max(e.timer, .4);
-      if (sees && e.timer <= 0 && (dist < meleeRange || isBoss && dist < 40) && hasEnemyPressureSlot(e, this.enemies, player)) {
+      if (sees &&
+        e.timer <= 0 &&
+        (dist < meleeRange ||
+          isBoss &&
+          dist < 40) &&
+        hasEnemyPressureSlot(e, this.enemies, player)) {
         e.signatureActive = false;
-        e.attack = e.storyPattern === 'echo-warden' ? chooseEchoWardenAttack(e, dist) : elite?.attack ?? (isBoss ? chooseBossAttack(e, dist) : role.attack);
+        e.attack = e.storyPattern === 'echo-warden' ? chooseEchoWardenAttack(e, dist) : elite?.attack ??
+          (isBoss ? chooseBossAttack(e, dist) : role.attack);
         Object.assign(e.target, player); e.attackCount++;
         if (field) field.attackTarget = player === localPlayer ? 'local' : 'partner';
         e.mode = 'windup'; e.timer = enemyAttackTiming(e).windup;
@@ -1037,9 +1545,15 @@ export class WorldCombatState {
         continue;
       }
       // The Tide-Eater limb is rooted in the riverbed: it turns and swings, never walks.
-      if (e.creature !== 'tide-limb' && (dist > 1.7 || retreat) && (sees || isBoss && Math.abs(player.y - e.p.y) < 8)) {
+      if (e.creature !== 'tide-limb' &&
+        (dist > 1.7 ||
+          retreat) &&
+        (sees ||
+          isBoss &&
+          Math.abs(player.y - e.p.y) < 8)) {
         // 最后方阵 advances on the drum: a step on each beat, a held line between beats.
-        const drum = e.id === LAST_SQUARE.id ? .35 + 1.3 * Math.max(0, Math.sin((e.squareDrum = (e.squareDrum ?? 0) + dt) * LAST_SQUARE.drum)) : 1;
+        const drum = e.id === LAST_SQUARE.id ? .35 + 1.3 * Math.max(0, Math.sin((e.squareDrum = (e.squareDrum ??
+          0) + dt) * LAST_SQUARE.drum)) : 1;
         const speed = (isBoss ? e.phase === 2 ? 5.0 : 3.8 : elite ? elite.speed * (e.phase === 2 ? ELITE_RALLY.speed : 1) : role.speed) * drum;
         const step = Math.min(speed * dt, retreat ? spacing - dist : Math.max(0, dist - 1.7));
         const walked = this.walkEnemy(e, terrain, player, step, retreat);
@@ -1051,6 +1565,13 @@ export class WorldCombatState {
     if (this.defeated) return;
     this.quietFor = threatened ? 0 : this.quietFor + dt;
     if (this.quietFor > 5) this.hp = Math.min(this.maxHp, this.hp + dt * 10);
-    if (this.quietFor > 5 && this.ammo < WORLD_RIFLE.ammoTrickleCap) { this.ammoTrickle += dt; if (this.ammoTrickle >= WORLD_RIFLE.ammoTrickleEvery) { this.ammoTrickle = 0; this.ammo++; } } else this.ammoTrickle = 0;
+    if (this.quietFor > 5 &&
+      this.ammo < WORLD_RIFLE.ammoTrickleCap) {
+      this.ammoTrickle += dt;
+      if (this.ammoTrickle >= WORLD_RIFLE.ammoTrickleEvery) {
+        this.ammoTrickle = 0;
+        this.ammo++;
+      }
+    } else this.ammoTrickle = 0;
   }
 }

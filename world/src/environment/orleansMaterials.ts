@@ -1,20 +1,32 @@
 import * as THREE from 'three';
 /** Orleans alone: river-washed limestone, painted plaster, split timber and blue slate. */
-export function orleansToonMaterial(src:THREE.Material,gradientMap:THREE.Texture):THREE.MeshToonMaterial|null {
-  if(src.name!=='M_OrleansCraft')return null;
-  const s=src as THREE.MeshStandardMaterial;
-  const m=new THREE.MeshToonMaterial({name:src.name,vertexColors:s.vertexColors,color:s.color,gradientMap,side:s.side,transparent:s.transparent,opacity:s.opacity,depthWrite:s.depthWrite,depthTest:s.depthTest,fog:s.fog});
-  m.userData={...src.userData,orleansSurface:true};
-  m.onBeforeCompile=sh=>{
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOrleansWorld;\nvarying vec3 vOrleansNormal;')
-      .replace('#include <project_vertex>',`#include <project_vertex>
+export function orleansToonMaterial(src: THREE.Material, gradientMap: THREE.Texture): THREE.MeshToonMaterial | null {
+  if (src.name !== 'M_OrleansCraft') return null;
+  const s = src as THREE.MeshStandardMaterial;
+  const m = new THREE.MeshToonMaterial({
+    name: src.name,
+    vertexColors: s.vertexColors,
+    color: s.color,
+    gradientMap,
+    side: s.side,
+    transparent: s.transparent,
+    opacity: s.opacity,
+    depthWrite: s.depthWrite,
+    depthTest: s.depthTest,
+    fog: s.fog
+  });
+  m.userData = { ...src.userData, orleansSurface: true };
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>',
+      '#include <common>\nvarying vec3 vOrleansWorld;\nvarying vec3 vOrleansNormal;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
         vOrleansWorld=(modelMatrix*vec4(transformed,1.0)).xyz;
         vOrleansNormal=normalize(mat3(modelMatrix)*objectNormal);`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vOrleansWorld; varying vec3 vOrleansNormal;
       float orleansLine(float v){return sin(v)*(1.0-smoothstep(.45,2.0,fwidth(v)));}
       float orleansNoise(vec3 p){return sin(p.x*.47+sin(p.y*.63))*sin(p.z*.59+p.y*.31);}`)
-      .replace('#include <color_fragment>',`#include <color_fragment>
+      .replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 p=vOrleansWorld; vec3 n=normalize(vOrleansNormal);
         vec3 c=diffuseColor.rgb; float value=max(max(c.r,c.g),c.b);
@@ -31,7 +43,7 @@ export function orleansToonMaterial(src:THREE.Material,gradientMap:THREE.Texture
         diffuseColor.rgb*=1.0+.028*wash+(1.0-timber)*(1.0-slate)*masonry+timber*.045*grain+slate*.025*roof;
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.96,1.025,1.015),vertical*(1.0-timber)*.14);
       }`)
-      .replace('#include <opaque_fragment>',`{
+      .replace('#include <opaque_fragment>', `{
         vec3 base=diffuseColor.rgb+vec3(.0001);
         float lit=smoothstep(.62,.96,clamp(dot(outgoingLight/base,vec3(.3333)),0.0,2.0));
         outgoingLight=mix(outgoingLight*vec3(.89,.94,1.045)+base*vec3(.013,.014,.02),outgoingLight*vec3(1.025,1.01,.975),lit);
@@ -39,5 +51,5 @@ export function orleansToonMaterial(src:THREE.Material,gradientMap:THREE.Texture
         outgoingLight+=base*vec3(1.0,.97,.9)*rim*.026;
       }\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey=()=> 'orleans-painted-surfaces-v1';return m;
+  m.customProgramCacheKey = () => 'orleans-painted-surfaces-v1'; return m;
 }

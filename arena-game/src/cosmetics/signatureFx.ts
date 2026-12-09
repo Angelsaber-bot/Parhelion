@@ -1,11 +1,35 @@
 /** Each of the 40 signature weapons has its own effect recipe, drawn from its theme. Within a
  * base weapon the five finishes never share a tracer, flash, mark or swing style, so every
  * weapon reads differently in a fight, not just in a different colour. Cosmetic only. */
-import { SIGNATURE_SKINS, signatureOf } from '../../shared/signatureSkins.ts';
+import { SIGNATURE_SKINS, signatureOf } from '../../shared/characters/signatureSkins.ts';
 
 export const TRACER_STYLES = ['slug', 'helix', 'beads', 'bolt', 'ribbon', 'comet', 'dash', 'wave'] as const;
-export const FLASH_SHAPES = ['star', 'ring', 'bloom', 'cross', 'crystal', 'pixel', 'burst', 'spiral', 'hex', 'bolt', 'fangs', 'seal', 'feathers', 'gear'] as const;
-export const MARK_SHAPES = ['hole', 'scorch', 'frost', 'petal', 'pixel', 'rune', 'crack', 'splash', 'hex', 'seal', 'feather', 'gear'] as const;
+export const FLASH_SHAPES = ['star',
+  'ring',
+  'bloom',
+  'cross',
+  'crystal',
+  'pixel',
+  'burst',
+  'spiral',
+  'hex',
+  'bolt',
+  'fangs',
+  'seal',
+  'feathers',
+  'gear'] as const;
+export const MARK_SHAPES = ['hole',
+  'scorch',
+  'frost',
+  'petal',
+  'pixel',
+  'rune',
+  'crack',
+  'splash',
+  'hex',
+  'seal',
+  'feather',
+  'gear'] as const;
 export const SWING_STYLES = ['crescent', 'petals', 'flame', 'frost', 'bolt', 'ink', 'cog', 'wave'] as const;
 export type TracerStyle = typeof TRACER_STYLES[number];
 export type FlashShape = typeof FLASH_SHAPES[number];

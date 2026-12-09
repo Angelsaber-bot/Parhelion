@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 
-export const COMPANION_MOTION = { maxRate: 3, catchUpRate: 6, catchUpSpeed: 11, walkRate: 1.8, turnRate: 8, acceleration: 14, deceleration: 20, stopDistance: .25 } as const;
+export const COMPANION_MOTION = {
+  maxRate: 3,
+  catchUpRate: 6,
+  catchUpSpeed: 11,
+  walkRate: 1.8,
+  turnRate: 8,
+  acceleration: 14,
+  deceleration: 20,
+  stopDistance: .25
+} as const;
 /** The shortest bounded turn, including crossing +/-PI. Returns the remaining angle. */
 export function turnCompanion(root: THREE.Object3D, heading: number, dt: number) {
   const angle = Math.atan2(Math.sin(heading - root.rotation.y), Math.cos(heading - root.rotation.y));
@@ -21,7 +30,8 @@ export class CompanionMotion {
     const turn = turnCompanion(root, Math.atan2(delta.x, delta.z), dt);
     // No moonwalk during a reversal: rotate first, then accelerate into the new heading.
     const alignment = Math.max(0, Math.cos(turn));
-    const target = Math.min(maxSpeed, ((brakingDistance ?? distance) - COMPANION_MOTION.stopDistance) * 3) * alignment * alignment;
+    const target = Math.min(maxSpeed, ((brakingDistance ??
+      distance) - COMPANION_MOTION.stopDistance) * 3) * alignment * alignment;
     const acceleration = target > this.speed ? COMPANION_MOTION.acceleration : COMPANION_MOTION.deceleration;
     this.speed += THREE.MathUtils.clamp(target - this.speed, -acceleration * dt, acceleration * dt);
     // Existing momentum must not carry an actor backwards while it is facing away.

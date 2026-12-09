@@ -1,10 +1,21 @@
 import { TICK_HZ } from '../../shared/content.ts';
-import { HUMAN_FEATURES, wrapAngle } from '../../shared/humanCombat.ts';
-import { EXPLORATION_TICKS, type ExplorationSample, type LastObservedBearing, type SmokeDepths } from '../../shared/exploration.ts';
+import { HUMAN_FEATURES, wrapAngle } from '../../shared/combat/humanCombat.ts';
+import {
+  EXPLORATION_TICKS,
+  type ExplorationSample,
+  type LastObservedBearing,
+  type SmokeDepths
+} from '../../shared/ai/exploration.ts';
 import { RULES_VERSION } from '../../shared/protocol.ts';
 import { BTN, type Input, type PlayerState } from '../../shared/sim.ts';
-import { MAX_MOUSE_TURN, MAX_TRAINING_BODY, TRAINING_BATCH_TICKS, type TrainingBatch, type TrainingView } from '../../shared/trainingData.ts';
-import { coarseFrame, COARSE_FRAME_CHARS, encodeDetailFrame } from '../../shared/trainingView.ts';
+import {
+  MAX_MOUSE_TURN,
+  MAX_TRAINING_BODY,
+  TRAINING_BATCH_TICKS,
+  type TrainingBatch,
+  type TrainingView
+} from '../../shared/training/trainingData.ts';
+import { coarseFrame, COARSE_FRAME_CHARS, encodeDetailFrame } from '../../shared/training/trainingView.ts';
 
 const MAX_FRAMES = 12 * 60 * TICK_HZ;
 const VIEW_WIDTH = 192, VIEW_HEIGHT = 108;
@@ -45,7 +56,10 @@ export class HumanDemo {
   private seenBearing = 0;
   private seenAt = -Infinity;
 
-  constructor(private readonly map: string, private readonly transmit?: (batch: TrainingBatch, startedAt: number) => void) {}
+  constructor(private readonly map: string,
+    private readonly transmit?: (batch: TrainingBatch,
+      startedAt: number) => void) {
+  }
 
   get size() { return this.recorded; }
   get automatic() { return !!this.transmit; }
@@ -65,9 +79,16 @@ export class HumanDemo {
     if (!this.transmit || !this.frames.length) return;
     const start = this.size - this.frames.length;
     const views = this.trainingViews.filter(view => view[0] >= start - 18);
-    const batch: TrainingBatch = { version: 1, rulesVersion: RULES_VERSION, capture: this.capture, map: this.map,
-      sequence: this.sequence++, start, rows: this.frames, views, ...(this.exploration.length ? { exploration: this.exploration } : {}),
-      ...(this.sampledSmoke ? { smokeDepths: this.smokeDepths } : {}), ...(this.mouseLook ? { mouseLookV1: this.mouseLook } : {}) };
+    const batch: TrainingBatch = {
+      version: 1, rulesVersion: RULES_VERSION, capture: this.capture, map: this.map,
+      sequence: this.sequence++,
+      start,
+      rows: this.frames,
+      views,
+      ...(this.exploration.length ? { exploration: this.exploration } : {}),
+      ...(this.sampledSmoke ? { smokeDepths: this.smokeDepths } : {}),
+      ...(this.mouseLook ? { mouseLookV1: this.mouseLook } : {})
+    };
     let bytes = JSON.stringify(batch).length;
     for (let i = 0; bytes > MAX_TRAINING_BODY && i < views.length; i++) {
       const [tick, segment, frame] = views[i];
@@ -84,7 +105,11 @@ export class HumanDemo {
     this.sampledSmoke = false;
   }
 
-  record(me: PlayerState, input: Input, observe: (previous: readonly [number, number]) => number[], scene?: (lastContact: LastObservedBearing) => number[],
+  record(me: PlayerState,
+    input: Input,
+    observe: (previous: readonly [number,
+      number]) => number[],
+    scene?: (lastContact: LastObservedBearing) => number[],
     smoke?: () => SmokeDepths | undefined, mouseLook?: [number, number]) {
     if (!this.automatic && this.size >= MAX_FRAMES) return;
     if (!this.recorded) this.startedAt = Date.now();
@@ -98,7 +123,8 @@ export class HumanDemo {
     this.lastSeq = input.seq;
     const features = observe(this.previous);
     const yaw = wrapAngle(input.yaw - me.yaw), pitch = input.pitch - me.pitch;
-    const actions = this.automatic ? [round(input.mx), round(input.mz), input.buttons, input.weapon ?? me.weaponSlot] : [Number(!!(input.buttons & BTN.FIRE))];
+    const actions = this.automatic ? [round(input.mx), round(input.mz), input.buttons, input.weapon ??
+      me.weaponSlot] : [Number(!!(input.buttons & BTN.FIRE))];
     if (this.automatic && scene) {
       if (features[0]) { this.seenBearing = me.yaw + features[1]; this.seenAt = this.size; }
       if (this.size % EXPLORATION_TICKS === 0) {
@@ -119,7 +145,11 @@ export class HumanDemo {
 
   /** Capture the frame the player has just seen. Its index is the next input that can use it. */
   captureView(canvas: HTMLCanvasElement) {
-    if (this.size < this.nextView || (!this.automatic && this.size >= MAX_FRAMES) || !canvas.width || !canvas.height) return;
+    if (this.size < this.nextView ||
+      (!this.automatic &&
+        this.size >= MAX_FRAMES) ||
+      !canvas.width ||
+      !canvas.height) return;
     this.nextView = this.size + VIEW_INTERVAL;
     if (this.view === undefined) {
       const buffer = document.createElement('canvas');
@@ -154,9 +184,16 @@ export class HumanDemo {
   }
 
   serialize(): string {
-    return JSON.stringify({ version: 1, rulesVersion: RULES_VERSION, tickHz: TICK_HZ, capture: this.capture, map: this.map,
+    return JSON.stringify({
+      version: 1,
+      rulesVersion: RULES_VERSION,
+      tickHz: TICK_HZ,
+      capture: this.capture,
+      map: this.map,
       features: HUMAN_FEATURES, frames: this.frames, ...(this.mouseLook ? { mouseLookV1: this.mouseLook } : {}),
-      viewFormat: { width: VIEW_WIDTH, height: VIEW_HEIGHT, encoding: 'jpeg', featureGrid: [PIXEL_COLS, PIXEL_ROWS] }, views: this.views });
+      viewFormat: { width: VIEW_WIDTH, height: VIEW_HEIGHT, encoding: 'jpeg', featureGrid: [PIXEL_COLS, PIXEL_ROWS] },
+      views: this.views
+    });
   }
 
   download() {

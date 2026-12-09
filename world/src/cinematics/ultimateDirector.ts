@@ -1,4 +1,4 @@
-import { bilingual, onLanguageChange } from '../../../shared-client/i18n';
+import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n';
 import { CONTRACT_SKILLS } from '../companions/contractSkills';
 
 export type UltimateMode = 'full' | 'short' | 'off';

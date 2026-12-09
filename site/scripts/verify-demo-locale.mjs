@@ -84,7 +84,7 @@ try {
 
       await page.goto(new URL('/world/?q=low', origin).href, { waitUntil: 'domcontentloaded' });
       await page.locator('#start').waitFor();
-      await page.locator('.parhelion-language select').waitFor({state:'attached'});
+      await page.locator('.parhelion-language select').waitFor({ state: 'attached' });
       await check(page, 'World start', locale);
     } finally { await context.close(); }
   }

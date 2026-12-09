@@ -37,9 +37,11 @@ export function createFlagshipNavigation(host: {
   const vessel = new THREE.Group(); vessel.name = 'FlagshipMovingVessel'; root.add(vessel);
   host.world.updateMatrixWorld(true);
   for (const node of host.art) vessel.attach(node);
-  const owned = host.colliders.map(c => ({ collider: c, geometry: c.bvh.geometry,
+  const owned = host.colliders.map(c => ({
+    collider: c, geometry: c.bvh.geometry,
     attr: c.bvh.geometry.getAttribute('position') as THREE.BufferAttribute,
-    base: Float32Array.from(c.bvh.geometry.getAttribute('position').array) }));
+    base: Float32Array.from(c.bvh.geometry.getAttribute('position').array)
+  }));
   const points = host.points.map(point => ({ point, base: [...point] }));
   const resources: SiteArt[] = [], colliders: Collider[] = [];
   const timber = '#8d7150', dark = '#4b4337', rope = '#b6a17a';
@@ -51,8 +53,16 @@ export function createFlagshipNavigation(host: {
     const c: Collider = { name, bvh: new MeshBVH(geometry), enabled: true }; colliders.push(c); return c;
   }
   const gangway = new SiteArt();
-  landscapeWalkway(gangway, FLAGSHIP_MAINTENANCE.map(p => P(...p)), { width: 2.55, floor: timber, edge: rope, steps: true, rails: true,
-    continuousCorners: true, railOpenings: FLAGSHIP_MAINTENANCE.slice(1, -1).map(p => ({ p: P(...p), radius: 2 })) });
+  landscapeWalkway(gangway,
+    FLAGSHIP_MAINTENANCE.map(p => P(...p)),
+    {
+      width: 2.55,
+      floor: timber,
+      edge: rope,
+      steps: true,
+      rails: true,
+      continuousCorners: true, railOpenings: FLAGSHIP_MAINTENANCE.slice(1, -1).map(p => ({ p: P(...p), radius: 2 }))
+    });
   const gangCollider = finish(gangway, 'COL_FlagshipArticulatedGangway')!;
   const gangGeometries = [gangCollider.bvh.geometry, ...[...gangway.layers.values()].map(m => m.geometry)].map(geometry => ({
     geometry, attr: geometry.getAttribute('position') as THREE.BufferAttribute,
@@ -69,13 +79,28 @@ export function createFlagshipNavigation(host: {
   for (const y of [7.55, 8.05]) boatGate.beam(P(-10, -5, y), P(-10, -2.5, y), .15, '#b49359', true);
   const boatCollider = finish(boatGate, 'COL_FlagshipGangwayShipSafety')!;
   vessel.attach(boatGate.root);
-  owned.push({ collider: boatCollider, geometry: boatCollider.bvh.geometry, attr: boatCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute, base: Float32Array.from(boatCollider.bvh.geometry.getAttribute('position').array) });
+  owned.push({
+    collider: boatCollider,
+    geometry: boatCollider.bvh.geometry,
+    attr: boatCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute,
+    base: Float32Array.from(boatCollider.bvh.geometry.getAttribute('position').array)
+  });
   const helm = new SiteArt();
   helm.box(P(12, -2, 7.7), [.45, 1.4, .5], dark, true, 'body', rot);
   helm.ring(P(12, -2, 8.25), .58, .07, timber, 'body', [0, SHIP_INTERIOR.yaw, Math.PI / 2]);
-  for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4; helm.beam(P(12, -2, 8.25), P(12, -2 + Math.cos(a) * .7, 8.25 + Math.sin(a) * .7), .045, dark); }
+  for (let n = 0;
+    n < 8;
+    n++) {
+    const a = n * Math.PI / 4;
+    helm.beam(P(12, -2, 8.25), P(12, -2 + Math.cos(a) * .7, 8.25 + Math.sin(a) * .7), .045, dark);
+  }
   const helmCollider = finish(helm, 'COL_FlagshipWheel')!; vessel.attach(helm.root);
-  owned.push({ collider: helmCollider, geometry: helmCollider.bvh.geometry, attr: helmCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute, base: Float32Array.from(helmCollider.bvh.geometry.getAttribute('position').array) });
+  owned.push({
+    collider: helmCollider,
+    geometry: helmCollider.bvh.geometry,
+    attr: helmCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute,
+    base: Float32Array.from(helmCollider.bvh.geometry.getAttribute('position').array)
+  });
   const labels = [
     [FLAGSHIP_NAV.inner, '轮舵左侧 · 沿礁口内线巡航', P(10.3, -2, 8)],
     [FLAGSHIP_NAV.outer, '轮舵右侧 · 沿外侧桅道巡航', P(12, .1, 8)],
@@ -96,29 +121,51 @@ export function createFlagshipNavigation(host: {
   finish(buoys, 'FlagshipChannelBuoys');
   const publicBoard = new SiteArt();
   publicBoard.box(P(2.2, -18, 15), [2.2, 1.6, .12], timber, false, 'body', rot);
-  for (let n = 0; n < 6; n++) publicBoard.box(P(1.35 + n * .32, -17.91, 15), [.23, 1.1, .025], '#dfcda6', false, 'body', rot);
+  for (let n = 0;
+    n < 6;
+    n++) publicBoard.box(P(1.35 + n * .32, -17.91, 15), [.23, 1.1, .025], '#dfcda6', false, 'body', rot);
   finish(publicBoard, 'FlagshipPublicTimetable');
   const warehouse = new SiteArt();
   // The fixed-harbor choice leaves both hatch stairways and the wheel lane clear.
   for (const u of [7, 10, 13]) for (const v of [3.8, -4.2]) warehouse.box(P(u, v, 3.9), [1, 1, 1.4], timber, true, 'body', rot);
   const storeCollider = finish(warehouse, 'COL_FlagshipPublicWarehouse')!; vessel.attach(warehouse.root);
-  owned.push({ collider: storeCollider, geometry: storeCollider.bvh.geometry, attr: storeCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute, base: Float32Array.from(storeCollider.bvh.geometry.getAttribute('position').array) });
+  owned.push({
+    collider: storeCollider,
+    geometry: storeCollider.bvh.geometry,
+    attr: storeCollider.bvh.geometry.getAttribute('position') as THREE.BufferAttribute,
+    base: Float32Array.from(storeCollider.bvh.geometry.getAttribute('position').array)
+  });
 
   const offset = new THREE.Vector3(), previous = new THREE.Vector3();
   let initialized = false, lane: FlagshipLane | null = null, leg = 0, returning = false, paused = false, lastY = NaN;
   // B05→B06: Meyrick's crane holds the whole ship up in its dock until the last cable is cut.
-  const craneHeld = () => host.done.has('b05_complete') && !host.done.has('b06_complete') && !host.done.has('sea_core');
-  const desiredHeight = () => craneHeld() || host.done.has(F.inspect) && !flagshipBridgeLowered(host.done) && !host.done.has('sea_core') ? 6 : 0;
+  const craneHeld = () => host.done.has('b05_complete') &&
+    !host.done.has('b06_complete') &&
+    !host.done.has('sea_core');
+  const desiredHeight = () => craneHeld() ||
+    host.done.has(F.inspect) &&
+    !flagshipBridgeLowered(host.done) &&
+    !host.done.has('sea_core') ? 6 : 0;
   const moving = () => !!lane || Math.abs(offset.y - desiredHeight()) > .001;
   const atDock = () => Math.hypot(offset.x, offset.z) < .001;
   function refit(entry: typeof owned[number]) {
-    for (let i = 0; i < entry.attr.count; i++) entry.attr.setXYZ(i, entry.base[3 * i] + offset.x, entry.base[3 * i + 1] + offset.y, entry.base[3 * i + 2] + offset.z);
-    entry.attr.needsUpdate = true; entry.geometry.computeBoundingBox(); entry.geometry.computeBoundingSphere(); entry.collider.bvh.refit();
+    for (let i = 0;
+      i < entry.attr.count;
+      i++) entry.attr.setXYZ(i,
+        entry.base[3 * i] + offset.x,
+        entry.base[3 * i + 1] + offset.y,
+        entry.base[3 * i + 2] + offset.z);
+    entry.attr.needsUpdate = true;
+    entry.geometry.computeBoundingBox();
+    entry.geometry.computeBoundingSphere();
+    entry.collider.bvh.refit();
   }
   function sync() {
     vessel.position.copy(offset);
     if (!offset.equals(previous) || !initialized) for (const entry of owned) refit(entry);
-    for (const binding of points) for (let n = 0; n < 3; n++) binding.point[n] = binding.base[n] + offset.getComponent(n);
+    for (const binding of points) for (let n = 0;
+      n < 3;
+      n++) binding.point[n] = binding.base[n] + offset.getComponent(n);
     if (lastY !== offset.y) {
       const center = P(0, 0, 0);
       for (const item of gangGeometries) {
@@ -157,15 +204,31 @@ export function createFlagshipNavigation(host: {
     return owned.some(e => e.collider.enabled && e.collider.bvh.raycastFirst(ray, THREE.DoubleSide, 0, .35));
   }
   offset.y = desiredHeight(); sync();
-  return { root, vessel, colliders, markers, gangwayPoints: FLAGSHIP_MAINTENANCE.map(p => P(...p)),
-    get offset() { return offset.clone(); }, get moving() { return moving(); }, get docked() { return atDock() && !moving(); },
+  return {
+    root, vessel, colliders, markers, gangwayPoints: FLAGSHIP_MAINTENANCE.map(p => P(...p)),
+    get offset() {
+      return offset.clone();
+    },
+    get moving() {
+      return moving();
+    },
+    get docked() {
+      return atDock() &&
+        !moving();
+    },
     get floating() { return offset.y === 0 && !moving(); }, get sailing() { return !!lane; },
     get paused() { return paused; },
     active(id: string) {
       if (id === FLAGSHIP_NAV.stop) return !!lane;
       if (id === FLAGSHIP_NAV.recall) return !!lane && !atDock();
-      if (id === FLAGSHIP_NAV.inner || id === FLAGSHIP_NAV.outer) return !moving() && flagshipBridgeLowered(host.done) && !host.done.has(FLAGSHIP_NAV.fixed);
-      return host.done.has('sea_core') && !moving() && !host.done.has(FLAGSHIP_NAV.shared) && !host.done.has(FLAGSHIP_NAV.fixed);
+      if (id === FLAGSHIP_NAV.inner ||
+        id === FLAGSHIP_NAV.outer) return !moving() &&
+          flagshipBridgeLowered(host.done) &&
+          !host.done.has(FLAGSHIP_NAV.fixed);
+      return host.done.has('sea_core') &&
+        !moving() &&
+        !host.done.has(FLAGSHIP_NAV.shared) &&
+        !host.done.has(FLAGSHIP_NAV.fixed);
     },
     operate(id: string, player: Pick<Player, 'pos' | 'onGround' | 'flying' | 'swimming'>) {
       if (!this.active(id)) return false;
@@ -179,14 +242,19 @@ export function createFlagshipNavigation(host: {
       if (dt <= 0 || blocked) { sync(); return; }
       const aboard = supported(player), before = offset.clone(), step = Math.min(dt, .05);
       // A released crane drops the hull fast (about one second); ordinary hoisting stays slow.
-      if (!lane) offset.y += Math.sign(desiredHeight() - offset.y) * Math.min(Math.abs(desiredHeight() - offset.y), step * (host.done.has('b06_complete') && offset.y > desiredHeight() ? 6 : .8));
+      if (!lane) offset.y += Math.sign(desiredHeight() - offset.y) * Math.min(Math.abs(desiredHeight() - offset.y),
+        step * (host.done.has('b06_complete') &&
+          offset.y > desiredHeight() ? 6 : .8));
       else if (!paused) {
         const path = FLAGSHIP_LANES[lane], target = new THREE.Vector3(...path[returning ? Math.max(0, leg - 1) : leg]);
         const delta = target.sub(offset), distance = delta.length(), speed = 3.5;
         if (distance <= step * speed) {
           offset.add(delta);
           if (returning) { leg--; if (leg <= 0) { lane = null; leg = 0; } }
-          else if (leg >= path.length - 1) { host.commit(lane === 'inner' ? FLAGSHIP_NAV.innerComplete : FLAGSHIP_NAV.outerComplete); returning = true; }
+          else if (leg >= path.length - 1) {
+            host.commit(lane === 'inner' ? FLAGSHIP_NAV.innerComplete : FLAGSHIP_NAV.outerComplete);
+            returning = true;
+          }
           else leg++;
         } else offset.addScaledVector(delta, step * speed / distance);
       }
@@ -196,7 +264,10 @@ export function createFlagshipNavigation(host: {
     },
     dispose() {
       for (const c of colliders) { c.enabled = false; c.bvh.geometry.dispose(); }
-      for (const a of resources) { a.layers.forEach(m => m.geometry.dispose()); Object.values(a.materials).forEach(m => m.dispose()); }
+      for (const a of resources) {
+        a.layers.forEach(m => m.geometry.dispose());
+        Object.values(a.materials).forEach(m => m.dispose());
+      }
       root.removeFromParent();
     },
   };

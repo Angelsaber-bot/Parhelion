@@ -1,9 +1,9 @@
 // Design safeguards independent of the authored route list: a new shortcut must not create
 // a one-way navigation trap, and a neutral perch must not watch every respawn alternative.
 import {describe,expect,it} from 'vitest';
-import {MAPS,getMap} from '../shared/arenaMap.ts';
-import {NavGrid} from '../shared/nav.ts';
-import {groundAt,lineOfSight,type Vec3} from '../shared/map.ts';
+import {MAPS,getMap} from '../shared/maps/arenaMap.ts';
+import {NavGrid} from '../shared/physics/nav.ts';
+import {groundAt,lineOfSight,type Vec3} from '../shared/physics/map.ts';
 import {applyInput,newPlayer,type Input} from '../shared/sim.ts';
 
 function flood(links:number[][],starts:number[]):Set<number>{

@@ -13,7 +13,11 @@ import { EGYPT_TEMPLE_SIDE_DOOR, EGYPT_TEMPLE_WORKS } from '../map/egyptRiverwor
 export function createEgyptTempleMechanisms() {
   const root = new THREE.Group(); root.name = 'EgyptTempleMechanisms';
   const frame = new THREE.Matrix4().makeRotationY(Math.PI); frame.setPosition(EGYPT_OFFSET[0], 0, EGYPT_OFFSET[1]);
-  const local = (x: number, y: number, z: number): [number, number, number] => [EGYPT_OFFSET[0] - x, y, EGYPT_OFFSET[1] - z];
+  const local = (x: number,
+    y: number,
+    z: number): [number,
+      number,
+      number] => [EGYPT_OFFSET[0] - x, y, EGYPT_OFFSET[1] - z];
   const arts: SiteArt[] = [], geometries: THREE.BufferGeometry[] = [], colliders: Collider[] = [];
   const stone = '#d6c39c', wood = '#8c6848', bronze = '#a48b51';
   function finish(art: SiteArt, name: string) {
@@ -31,7 +35,9 @@ export function createEgyptTempleMechanisms() {
     fixed.box([24.5, 34.1, z], [4.65, .35, .5], bronze, true);
     fixed.ring([24.5, 34.35, z], .37, .08, bronze);
   }
-  landscapeWalkway(fixed, [[29, 24, -140], [26.25, 24.8, -140]], { width: 2.8, floor: stone, edge: bronze, steps: true });
+  landscapeWalkway(fixed,
+    [[29, 24, -140], [26.25, 24.8, -140]],
+    { width: 2.8, floor: stone, edge: bronze, steps: true });
   for (const [x, y, z] of [[29.1, 24, -142.3], [24.5, 32, -146.5]]) {
     fixed.box([x, y + .5, z], [.55, 1, .55], stone, true);
     fixed.ring([x, y + 1.15, z], .36, .06, bronze);
@@ -41,7 +47,14 @@ export function createEgyptTempleMechanisms() {
 
   const barge = new SiteArt(), low = 24.8, high = 32;
   barge.box([24.5, low - .16, -140], [3.5, .32, 8.1], wood, true);
-  const outline = [[0, -4.9], [1.8, -3.6], [1.9, 2.9], [1.25, 4.25], [0, 4.9], [-1.25, 4.25], [-1.9, 2.9], [-1.8, -3.6]];
+  const outline = [[0, -4.9],
+  [1.8, -3.6],
+  [1.9, 2.9],
+  [1.25, 4.25],
+  [0, 4.9],
+  [-1.25, 4.25],
+  [-1.9, 2.9],
+  [-1.8, -3.6]];
   const hull: number[] = [];
   for (let i = 0; i < outline.length; i++) {
     const a = outline[i], b = outline[(i + 1) % outline.length];
@@ -78,16 +91,35 @@ export function createEgyptTempleMechanisms() {
   const cables: THREE.Mesh[] = [];
   for (const x of [23, 26]) for (const z of [-143.65, -136.35]) {
     const g = new THREE.CylinderGeometry(.045, .045, 1, 6); geometries.push(g);
-    const cable = new THREE.Mesh(g, cableMaterial); cable.position.set(-x, 0, -1440 - z); root.add(cable); cables.push(cable);
+    const cable = new THREE.Mesh(g, cableMaterial);
+    cable.position.set(-x, 0, -1440 - z);
+    root.add(cable);
+    cables.push(cable);
   }
 
   // Side wings settle first. The central leaf then slides below the water bed.
-  const specimen = new THREE.Group(); specimen.applyMatrix4(frame); specimen.position.x += .5; specimen.position.z -= 34.5; root.add(specimen);
-  const specimenMaterials = [new THREE.MeshStandardMaterial({ color: stone }), new THREE.MeshStandardMaterial({ color: bronze }),
-    new THREE.MeshStandardMaterial({ color: '#69b3be', transparent: true, opacity: .85 }), new THREE.MeshBasicMaterial({ color: '#dbf8e4' })];
-  function prop(size: [number, number, number], p: [number, number, number], material = 0, parent: THREE.Object3D = specimen) {
+  const specimen = new THREE.Group();
+  specimen.applyMatrix4(frame);
+  specimen.position.x += .5;
+  specimen.position.z -= 34.5;
+  root.add(specimen);
+  const specimenMaterials = [new THREE.MeshStandardMaterial({ color: stone }),
+  new THREE.MeshStandardMaterial({ color: bronze }),
+  new THREE.MeshStandardMaterial({ color: '#69b3be', transparent: true, opacity: .85 }),
+  new THREE.MeshBasicMaterial({ color: '#dbf8e4' })];
+  function prop(size: [number,
+    number,
+    number],
+    p: [number,
+      number,
+      number],
+    material = 0,
+    parent: THREE.Object3D = specimen) {
     const geo = new THREE.BoxGeometry(...size); geometries.push(geo);
-    const mesh = new THREE.Mesh(geo, specimenMaterials[material]); mesh.position.fromArray(p); parent.add(mesh); return mesh;
+    const mesh = new THREE.Mesh(geo, specimenMaterials[material]);
+    mesh.position.fromArray(p);
+    parent.add(mesh);
+    return mesh;
   }
   const wings = [-1, 1].map(side => {
     const pivot = new THREE.Group(); pivot.position.set(20 + side * 1.5, 25.6, -168); specimen.add(pivot);
@@ -95,7 +127,9 @@ export function createEgyptTempleMechanisms() {
   });
   const leaf = prop([2.5, 1.2, .25], [20, 26.2, -168.5], 1);
   const water = prop([2.45, .035, 2.8], [20, 25.55, -168], 2);
-  const foam = Array.from({ length: 6 }, (_, i) => prop([.08, .02, .28], [19.2 + (i % 3) * .8, 25.58, -169 + Math.floor(i / 3)], 3));
+  const foam = Array.from({ length: 6 },
+    (_,
+      i) => prop([.08, .02, .28], [19.2 + (i % 3) * .8, 25.58, -169 + Math.floor(i / 3)], 3));
   const door = EGYPT_TEMPLE_SIDE_DOOR, floor = EGYPT_TEMPLE_WORKS.floor;
   const sideArt = new SiteArt();
   sideArt.box([door.x, floor + door.height / 2, door.z], [door.width, door.height, .3], stone, true);
@@ -113,12 +147,48 @@ export function createEgyptTempleMechanisms() {
     stream.rotation.z = (x - door.x) * .065;
   }
   const markers: Marker[] = [
-    { id: S.specimen, type: 'interact', p: local(19.5, 24.9, -135.8), radius: 2.4, label: EGYPT_TEMPLE_WORK_LABELS.get(S.specimen)![0] },
-    { id: S.lower, type: 'interact', p: local(29.1, 25.3, -142.3), radius: 2.3, label: EGYPT_TEMPLE_WORK_LABELS.get(S.lower)![0] },
-    { id: S.upper, type: 'interact', p: local(24.5, 33.3, -146.5), radius: 2.3, label: EGYPT_TEMPLE_WORK_LABELS.get(S.upper)![0] },
-    { id: S.aboard, type: 'interact', p: local(23.1, low + 1.3, -142.4), radius: 2.1, label: EGYPT_TEMPLE_WORK_LABELS.get(S.aboard)![0] },
-    { id: S.seepage, type: 'interact', p: local(17.8, floor + 1.16, -170.7), radius: 2.2, label: EGYPT_TEMPLE_WORK_LABELS.get(S.seepage)![0] },
-    { id: S.sideLatch, type: 'interact', p: local(21.05, floor + 1.1, -174.1), radius: 2.1, label: EGYPT_TEMPLE_WORK_LABELS.get(S.sideLatch)![0] },
+    {
+      id: S.specimen,
+      type: 'interact',
+      p: local(19.5, 24.9, -135.8),
+      radius: 2.4,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.specimen)![0]
+    },
+    {
+      id: S.lower,
+      type: 'interact',
+      p: local(29.1, 25.3, -142.3),
+      radius: 2.3,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.lower)![0]
+    },
+    {
+      id: S.upper,
+      type: 'interact',
+      p: local(24.5, 33.3, -146.5),
+      radius: 2.3,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.upper)![0]
+    },
+    {
+      id: S.aboard,
+      type: 'interact',
+      p: local(23.1, low + 1.3, -142.4),
+      radius: 2.1,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.aboard)![0]
+    },
+    {
+      id: S.seepage,
+      type: 'interact',
+      p: local(17.8, floor + 1.16, -170.7),
+      radius: 2.2,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.seepage)![0]
+    },
+    {
+      id: S.sideLatch,
+      type: 'interact',
+      p: local(21.05, floor + 1.1, -174.1),
+      radius: 2.1,
+      label: EGYPT_TEMPLE_WORK_LABELS.get(S.sideLatch)![0]
+    },
   ];
   let height = low, initialized = false, target = low, demo = -1, demoResult = false, learned = false;
   const sideRise = door.height + .08;
@@ -127,7 +197,10 @@ export function createEgyptTempleMechanisms() {
     const offset = height - low; moving.art.root.position.y = offset;
     const position = moving.geometry.attributes.position;
     for (let i = 0; i < position.count; i++) position.setY(i, base[i * 3 + 1] + offset);
-    position.needsUpdate = true; moving.collider.bvh.refit(); moving.geometry.computeBoundingBox(); moving.geometry.computeBoundingSphere();
+    position.needsUpdate = true;
+    moving.collider.bvh.refit();
+    moving.geometry.computeBoundingBox();
+    moving.geometry.computeBoundingSphere();
     markers[3].p[1] = height + 1.3;
   };
   return {
@@ -139,14 +212,23 @@ export function createEgyptTempleMechanisms() {
     resetSideDoor() { drainTime = 0; },
     demonstrate() { if (demo < 0) { demo = 0; demoResult = false; return true; } return false; },
     takeDemonstrationResult() { const result = demoResult; demoResult = false; return result; },
-    apply(done: ReadonlySet<string>, dt: number, player?: Pick<Player, 'pos' | 'vel' | 'onGround' | 'flying' | 'swimming' | 'gliding'>) {
+    apply(done: ReadonlySet<string>,
+      dt: number,
+      player?: Pick<Player,
+        'pos' | 'vel' | 'onGround' | 'flying' | 'swimming' | 'gliding'>) {
       target = done.has(S.raised) ? high : low; learned = done.has(S.learned);
       if (!initialized) { initialized = true; height = target; moveGeometry(); }
       const step = Math.max(0, Math.min(.05, dt)), before = height;
       if (Math.abs(target - height) > .001 && step > 0) {
-        const x = player ? EGYPT_OFFSET[0] - player.pos.x : Infinity, z = player ? EGYPT_OFFSET[1] - player.pos.z : Infinity;
+        const x = player ? EGYPT_OFFSET[0] - player.pos.x : Infinity,
+          z = player ? EGYPT_OFFSET[1] - player.pos.z : Infinity;
         const aboard = !!player && Math.abs(x - 24.5) < 1.7 && Math.abs(z + 140) < 4
-          && Math.abs(player.pos.y - height) < .16 && player.vel.y <= .5 && !player.flying && !player.swimming && !player.gliding;
+          &&
+          Math.abs(player.pos.y - height) < .16 &&
+          player.vel.y <= .5 &&
+          !player.flying &&
+          !player.swimming &&
+          !player.gliding;
         const underneath = !!player && Math.abs(x - 24.5) < 2.1 && Math.abs(z + 140) < 4.4
           && player.pos.y < height - .2 && player.pos.y + 1.95 >= height - .6;
         if (target > height || !underneath) {
@@ -164,12 +246,19 @@ export function createEgyptTempleMechanisms() {
       const fall = THREE.MathUtils.smoothstep(t, .5, 2.5), open = THREE.MathUtils.smoothstep(t, 3, 4.5);
       wings[0].rotation.z = fall * Math.PI / 2; wings[1].rotation.z = -fall * Math.PI / 2;
       leaf.position.y = 26.2 - open * 1.4; water.visible = open > .75;
-      for (const [i, streak] of foam.entries()) { streak.visible = water.visible; streak.position.z = -169.3 + ((t * .8 + i * .41) % 2.6); }
+      for (const [i,
+        streak] of foam.entries()) {
+        streak.visible = water.visible;
+        streak.position.z = -169.3 + ((t * .8 + i * .41) % 2.6);
+      }
       const secured = done.has(S.shortcut);
       if (secured && !sideSecured) sideHeight = sideRise;
       sideSecured = secured;
       const inDoorway = !!player && Math.abs(player.pos.x - (EGYPT_OFFSET[0] - door.x)) < door.width / 2 + .5
-        && Math.abs(player.pos.z - (EGYPT_OFFSET[1] - door.z)) < 1.05 && player.pos.y >= floor - .3 && player.pos.y < floor + door.height;
+        &&
+        Math.abs(player.pos.z - (EGYPT_OFFSET[1] - door.z)) < 1.05 &&
+        player.pos.y >= floor - .3 &&
+        player.pos.y < floor + door.height;
       if (!inDoorway) drainTime = Math.max(0, drainTime - step);
       const goal = secured || drainTime > 0 ? sideRise : 0;
       if (sideHeight < goal) sideHeight = Math.min(goal, sideHeight + step * 3.2);
@@ -180,8 +269,16 @@ export function createEgyptTempleMechanisms() {
       root.updateMatrixWorld(true);
     },
     dispose() {
-      colliders.forEach(c => { c.enabled = false; }); geometries.forEach(g => g.dispose()); cableMaterial.dispose(); specimenMaterials.forEach(m => m.dispose());
-      for (const art of arts) { for (const layer of art.layers.values()) layer.geometry.dispose(); Object.values(art.materials).forEach(m => m.dispose()); }
+      colliders.forEach(c => {
+        c.enabled = false;
+      });
+      geometries.forEach(g => g.dispose());
+      cableMaterial.dispose();
+      specimenMaterials.forEach(m => m.dispose());
+      for (const art of arts) {
+        for (const layer of art.layers.values()) layer.geometry.dispose();
+        Object.values(art.materials).forEach(m => m.dispose());
+      }
       root.removeFromParent();
     },
   };

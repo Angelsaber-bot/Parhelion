@@ -4,7 +4,9 @@ export const EGYPT_TEMPLE_WORKS_STATE = {
   specimen: 'egypt_temple_gate_specimen', learned: 'egypt_temple_gate_observed',
   lower: 'egypt_temple_barge_lower_control', upper: 'egypt_temple_barge_upper_control',
   aboard: 'egypt_temple_barge_deck_control', raised: 'egypt_temple_barge_raised',
-  seepage: 'egypt_temple_seepage_valve', sideLatch: 'egypt_temple_side_latch', shortcut: 'egypt_temple_service_shortcut',
+  seepage: 'egypt_temple_seepage_valve',
+  sideLatch: 'egypt_temple_side_latch',
+  shortcut: 'egypt_temple_service_shortcut',
 } as const;
 const S = EGYPT_TEMPLE_WORKS_STATE;
 export const EGYPT_TEMPLE_WORK_LABELS = new Map<string, Localized>([

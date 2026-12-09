@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { validSkillPose, type SkillPoseCommand } from '../combat/skillPose';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 import { FirstContract } from './contracts';
 import { ServantAppearance, type ServantOutfit } from './servantAppearance';
 import type { Collider } from '../player/player';
@@ -19,7 +19,7 @@ import { SaberGroundedLocomotion } from '../characters/saberGroundedLocomotion';
 import { SaberIdleCarry } from '../characters/saberLocomotion';
 import { COMPANION_MOTION, companionGait, turnCompanion } from '../characters/companionMotion';
 import { createSaberBrace, type SaberBraceCue } from './saberBrace';
-import { rimLightCharacter } from '../../../shared-client/rimLight';
+import { rimLightCharacter } from '../../../shared-client/rendering/rimLight';
 
 // Only accepted, project-authored outfits; the rejected v1 model is never requested.
 export const SERVANT_MODELS: Record<ServantOutfit, string> = {

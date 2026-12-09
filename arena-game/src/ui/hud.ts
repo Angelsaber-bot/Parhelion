@@ -1,12 +1,22 @@
+import { unlimitedStepActive } from '../../shared/characters/unlimitedStep.ts';
 import { playerName, type PlayerLabel } from './playerName.ts';
-import {heroReadout} from './heroStatus.ts';
-import {tacticalArea,type ArenaMap} from '../../shared/map.ts';
-import { HERO_KILL_NAMES } from '../../shared/heroes.ts';
+import { heroReadout } from './heroStatus.ts';
+import { tacticalArea, type ArenaMap } from '../../shared/physics/map.ts';
+import { HERO_KILL_NAMES } from '../../shared/characters/heroes.ts';
 import { arenaLimitLabel } from './matchBriefing.ts';
-import { bilingual, getLanguage, localizedName, localizeText } from '../../../shared-client/i18n.ts';
+import { bilingual, getLanguage, localizedName, localizeText } from '../../../shared-client/i18n/i18n.ts';
 // DOM HUD. Reads state, never changes it.
 
-import { CHARACTERS, DASH, FRAG_KILL, GRENADE, abilityFor, TICK_HZ, WEAPONS, type Team } from '../../shared/content.ts';
+import {
+  CHARACTERS,
+  DASH,
+  FRAG_KILL,
+  GRENADE,
+  abilityFor,
+  TICK_HZ,
+  WEAPONS,
+  type Team
+} from '../../shared/content.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 import { maxSpreadSlope, type PlayerState } from '../../shared/sim.ts';
 import { displayWeaponName, weaponHud } from './loadout.ts';
@@ -28,7 +38,15 @@ export class Hud {
   private bannerText = '';
   private killer: PlayerLabel = '';
   private boardMarkup = '';
-  private feedRows: { element: HTMLElement; killer: PlayerLabel; victim: PlayerLabel; weapon: number; head: boolean; kTeam: Team; vTeam: Team }[] = [];
+  private feedRows: {
+    element: HTMLElement;
+    killer: PlayerLabel;
+    victim: PlayerLabel;
+    weapon: number;
+    head: boolean;
+    kTeam: Team;
+    vTeam: Team
+  }[] = [];
   private pop: { head: boolean; streak: number } | null = null;
   private language = getLanguage();
 
@@ -69,7 +87,13 @@ export class Hud {
     $('hitmarker').style.opacity = '0'; $('hurt').style.opacity = '0';
   }
 
-  update(dt: number, me: PlayerState | null, snap: Snapshot | null, myId: string, scoreboard: boolean, ping: string, map?:ArenaMap) {
+  update(dt: number,
+    me: PlayerState | null,
+    snap: Snapshot | null,
+    myId: string,
+    scoreboard: boolean,
+    ping: string,
+    map?: ArenaMap) {
     if (this.language !== getLanguage()) {
       this.language = getLanguage();
       this.banner.textContent = localizeText(this.bannerText);
@@ -99,8 +123,8 @@ export class Hud {
     const secs = Math.ceil(snap.phaseT / TICK_HZ);
     $('clock').textContent =
       snap.phase === 'live' ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` :
-      snap.phase === 'countdown' ? bilingual(`开始倒计时 ${secs}`, `Starting in ${secs}`) :
-      snap.phase === 'ended' ? bilingual('本局结束', 'Match over') : bilingual('等待对手…', 'Waiting for opponent…');
+        snap.phase === 'countdown' ? bilingual(`开始倒计时 ${secs}`, `Starting in ${secs}`) :
+          snap.phase === 'ended' ? bilingual('本局结束', 'Match over') : bilingual('等待对手…', 'Waiting for opponent…');
     $('limit').textContent = document.body?.classList.contains('range') ? bilingual('训练场 · 不限时', 'Training range · untimed') : arenaLimitLabel(snap.layout);
     const pingLabel = $('ping');
     if (pingLabel.textContent !== ping) pingLabel.textContent = ping;
@@ -108,7 +132,7 @@ export class Hud {
     const self = snap.players.find((p) => p.id === myId);
     if (me && self) {
       const maxHp = CHARACTERS[me.char].hp;
-      document.getElementById('vitals')?.classList.toggle('low',me.hp/maxHp<=0.3);
+      document.getElementById('vitals')?.classList.toggle('low', me.hp / maxHp <= 0.3);
       ($('hpfill') as HTMLElement).style.width = `${(100 * me.hp) / maxHp}%`;
       $('hptext').textContent = `${Math.ceil(me.hp)}`;
       const ammo = me.ammo[me.weapon];
@@ -131,29 +155,48 @@ export class Hud {
         el.querySelector('small')!.textContent = slot.name;
         el.setAttribute('aria-label', `${el.querySelector('kbd')!.textContent} · ${slot.name}`);
       });
+      const unlimited = unlimitedStepActive(me, Math.max(snap.tick, me.abilityTick));
       const dash = $('dash');
-      cooldown(dash, me.dashCharges > 0 ? 0 : me.dashCd / DASH.cooldown, me.dashCharges > 0 ? 0 : me.dashCd);
+      cooldown(dash, unlimited || me.dashCharges > 0 ? 0 : me.dashCd / DASH.cooldown, unlimited || me.dashCharges > 0 ? 0 : me.dashCd);
       const dashLabel = dash.querySelector('span')!;
-      const dashName = `${bilingual('冲刺', 'Dash')} ×${me.dashCharges}`;
+      const dashName = `${bilingual('冲刺', 'Dash')} ${unlimited ? '∞' : `×${me.dashCharges}`}`;
       if (dashLabel.textContent !== dashName) dashLabel.textContent = dashName;
-      const ability=abilityFor(me.char), a=me.ability, remaining=Math.max(0,a.readyAt-Math.max(snap.tick,me.abilityTick));
-      const readout=heroReadout(map,me,snap);
-      const command=readout.returnAvailable,kind=CHARACTERS[me.char].ability;
-      $('shield').classList.toggle('ability-blocked',readout.tone==='blocked');
-      $('shield').classList.toggle('ability-ready',readout.tone==='ready');
-      cooldown($('shield'), command?0:remaining/ability.cooldown,command?0:remaining);
-      $('shield').querySelector('span')!.textContent=command?(kind==='lens'?bilingual('转向日轮','Redirect sun'):bilingual('再次回位','Return again')):bilingual(ability.name,ability.en);
-      $('shield').title=bilingual(ability.description,ability.english).replace(/\bQ\b/g,$('shield').querySelector('kbd')!.textContent||'Q');
-      let status=document.getElementById('hero-status');if(!status){status=document.createElement('div');status.id='hero-status';status.dataset.noI18n='';$('hud').append(status);}
-      const area=map?tacticalArea(map,me.x,me.z):undefined;
-      const callout=localizedName(area?.name ?? CHARACTERS[me.char].name);
-      status.dataset.tone=readout.tone;status.style.setProperty('--cast-progress',`${readout.progress*100}%`);
-      status.textContent=(readout.text||callout).replace(/\bQ\b/g,$('shield').querySelector('kbd')!.textContent||'Q');
-      const teammate=snap.players.find(p=>p.id!==myId&&p.team===me.team);
-      if(teammate)status.textContent+=' · '+playerName(teammate)+' Q '+(!teammate.alive?bilingual('等待复活','Respawning'):teammate.ability.readyAt<=snap.tick?bilingual('就绪','Ready'):`${Math.ceil((teammate.ability.readyAt-snap.tick)/60)}s`);
-      const marked=snap.marks?.some(m=>m.victim===myId&&m.lifeId===me.lifeId&&m.expires>snap.tick);if(marked)status.textContent+=' · '+bilingual('已被扫描','Scanned');
+      const ability = abilityFor(me.char),
+        a = me.ability,
+        remaining = Math.max(0, a.readyAt - Math.max(snap.tick, me.abilityTick));
+      const readout = heroReadout(map, me, snap);
+      const command = readout.returnAvailable, kind = CHARACTERS[me.char].ability;
+      $('shield').classList.toggle('ability-blocked', readout.tone === 'blocked');
+      $('shield').classList.toggle('ability-ready', readout.tone === 'ready');
+      cooldown($('shield'), unlimited ? 1 - readout.progress : command ? 0 : remaining / ability.cooldown,
+        unlimited ? Math.max(0, a.endTick - Math.max(snap.tick, me.abilityTick)) : command ? 0 : remaining);
+      $('shield').querySelector('span')!.textContent = command ? (kind === 'lens' ? bilingual('转向日轮', 'Redirect sun') : bilingual('再次回位', 'Return again')) : bilingual(ability.name, ability.en);
+      $('shield').title = bilingual(ability.description, ability.english).replace(/\bQ\b/g,
+        $('shield').querySelector('kbd')!.textContent ||
+        'Q');
+      let status = document.getElementById('hero-status');
+      if (!status) {
+        status = document.createElement('div');
+        status.id = 'hero-status';
+        status.dataset.noI18n = '';
+        $('hud').append(status);
+      }
+      const area = map ? tacticalArea(map, me.x, me.z) : undefined;
+      const callout = localizedName(area?.name ?? CHARACTERS[me.char].name);
+      status.dataset.tone = readout.tone; status.style.setProperty('--cast-progress', `${readout.progress * 100}%`);
+      status.textContent = (readout.text ||
+        callout).replace(/\bQ\b/g, $('shield').querySelector('kbd')!.textContent ||
+          'Q');
+      const teammate = snap.players.find(p => p.id !== myId && p.team === me.team);
+      if (teammate) status.textContent += ' · ' + playerName(teammate) + ' Q ' + (!teammate.alive ? bilingual('等待复活', 'Respawning') : teammate.ability.readyAt <= snap.tick ? bilingual('就绪', 'Ready') : `${Math.ceil((teammate.ability.readyAt - snap.tick) / 60)}s`);
+      const marked = snap.marks?.some(m => m.victim === myId &&
+        m.lifeId === me.lifeId &&
+        m.expires > snap.tick);
+      if (marked) status.textContent += ' · ' + bilingual('已被扫描', 'Scanned');
       // Charges first: the dial only greys out once both grenades are spent.
-      cooldown($('utility'), me.utilityCharges > 0 ? 0 : me.utilityCd / GRENADE.cooldown, me.utilityCharges > 0 ? 0 : me.utilityCd);
+      cooldown($('utility'),
+        me.utilityCharges > 0 ? 0 : me.utilityCd / GRENADE.cooldown,
+        me.utilityCharges > 0 ? 0 : me.utilityCd);
       const utilityName = `${me.utility === 'smoke' ? bilingual('烟雾', 'Smoke') : bilingual('手雷', 'Frag')} ×${me.utilityCharges}`;
       if ($('utility').querySelector('span')!.textContent !== utilityName) $('utility').querySelector('span')!.textContent = utilityName;
       const dead = !me.alive;
@@ -193,7 +236,8 @@ export class Hud {
   hurt() { this.hurtT = 0.5; }
 
   private renderKill(row: typeof this.feedRows[number]) {
-    row.element.innerHTML = `<span class="t${row.kTeam}" data-no-i18n>${esc(playerName(row.killer))}</span> <em>${HERO_KILL_NAMES[row.weapon] ? bilingual(...HERO_KILL_NAMES[row.weapon]) : row.weapon === FRAG_KILL ? bilingual('破片手雷', 'Frag grenade') : displayWeaponName(WEAPONS[row.weapon]?.id ?? '')}${row.head ? ' ◎' : ''}</em> <span class="t${row.vTeam}" data-no-i18n>${esc(playerName(row.victim))}</span>`;
+    row.element.innerHTML = `<span class="t${row.kTeam}" data-no-i18n>${esc(playerName(row.killer))}</span> <em>${HERO_KILL_NAMES[row.weapon] ? bilingual(...HERO_KILL_NAMES[row.weapon]) : row.weapon === FRAG_KILL ? bilingual('破片手雷', 'Frag grenade') : displayWeaponName(WEAPONS[row.weapon]?.id ??
+      '')}${row.head ? ' ◎' : ''}</em> <span class="t${row.vTeam}" data-no-i18n>${esc(playerName(row.victim))}</span>`;
   }
   kill(killer: PlayerLabel, victim: PlayerLabel, weapon: number, head: boolean, kTeam: Team, vTeam: Team) {
     const row = { element: document.createElement('div'), killer, victim, weapon, head, kTeam, vTeam };
@@ -206,7 +250,12 @@ export class Hud {
 
   /** Centre-screen kill confirmation with streak name, re-triggering its pop animation. */
   private renderKillPop(head: boolean, streak: number) {
-    const names = [['', ''], ['击杀', 'Elimination'], ['双杀', 'Double kill'], ['三杀', 'Triple kill'], ['四杀', 'Quadra kill'], ['五杀', 'Penta kill']];
+    const names = [['', ''],
+    ['击杀', 'Elimination'],
+    ['双杀', 'Double kill'],
+    ['三杀', 'Triple kill'],
+    ['四杀', 'Quadra kill'],
+    ['五杀', 'Penta kill']];
     const entry = names[Math.min(streak, 5)];
     const name = entry ? bilingual(entry[0], entry[1]) : bilingual(`${streak} 连杀`, `${streak} kill streak`);
     $('killpop').innerHTML = `<b>${name}</b>${head ? `<i>${bilingual('爆头', 'Headshot')}</i>` : ''}`;

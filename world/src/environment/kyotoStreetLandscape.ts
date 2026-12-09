@@ -4,7 +4,12 @@ import type { Collider } from '../player/player';
 import type { Marker } from '../core/types';
 import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
-import { KYOTO_STREET as K, kyotoCargoDown, kyotoStreetPoint as P, kyotoStreetActive } from '../story/kyotoStreetWorks';
+import {
+  KYOTO_STREET as K,
+  kyotoCargoDown,
+  kyotoStreetPoint as P,
+  kyotoStreetActive
+} from '../story/kyotoStreetWorks';
 import { KYOTO_WITNESS as Y } from '../story/kyotoWitness';
 
 export const KYOTO_MAP_WORK = { roof: 'map_kyoto_paper_roof_repaired', grain: 'map_kyoto_granary_handed_over' } as const;
@@ -18,7 +23,13 @@ export function kyotoStreetPhase(done: ReadonlySet<string>): 'peace' | 'sealed' 
 export function createKyotoStreetLandscape(ground: (x: number, z: number, ceiling: number) => number | null) {
   const root = new THREE.Group(); root.name = 'KyotoStreetAndCheckpoints';
   const art = new SiteArt(), wood = '#826249', dark = '#493c34', rope = '#b6a17c';
-  const floor = (x: number, z: number, ceiling: number) => { const p = P(x, 0, z); return ground(p[0], p[2], ceiling) ?? ceiling - 2; };
+  const floor = (x: number,
+    z: number,
+    ceiling: number) => {
+    const p = P(x, 0, z);
+    return ground(p[0], p[2], ceiling) ??
+      ceiling - 2;
+  };
   const resources: THREE.BufferGeometry[] = [], arts: SiteArt[] = [art], colliders: Collider[] = [];
   const markers: Marker[] = [
     { id: KYOTO_MAP_WORK.roof, type: 'interact', label: '纸铺外廊 · 补回烧毁的屋瓦', p: P(177, 7.25, 58.2), radius: 2.3 },
@@ -27,7 +38,9 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
   function solid(a: SiteArt, name: string) {
     a.finish('kyoto'); root.add(a.root);
     const geo = mergeParts(a.solids); a.solids.forEach(g => g.dispose()); a.solids.length = 0; resources.push(geo);
-    const collider: Collider = { name, bvh: new MeshBVH(geo), enabled: true }; colliders.push(collider); return { collider, geo };
+    const collider: Collider = { name, bvh: new MeshBVH(geo), enabled: true };
+    colliders.push(collider);
+    return { collider, geo };
   }
   // The east case is independent of the suspended crates and never a weapon target.
   art.box(P(174, 5.64, -77), [1.6, .88, .85], wood, true);
@@ -57,9 +70,9 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
     art.beam(P(x - 2, 10.9, z), P(x + 2, 10.9, z), .28, dark);
     // One side of the sheave is tangent to the vertical fall. Both carriers
     // travel with their slings; the sheaves and their bearings stay overhead.
-    art.cyl(P(x+.26,10.63,z),.26,.15,wood,false,'body',[Math.PI/2,0,0]);
-    art.cyl(P(x+.26,10.63,z),.055,.41,'#535951',false,'metal',[Math.PI/2,0,0]);
-    for (const dz of [-.15,.15]) art.box(P(x+.26,10.75,z+dz),[.12,.37,.08],dark);
+    art.cyl(P(x + .26, 10.63, z), .26, .15, wood, false, 'body', [Math.PI / 2, 0, 0]);
+    art.cyl(P(x + .26, 10.63, z), .055, .41, '#535951', false, 'metal', [Math.PI / 2, 0, 0]);
+    for (const dz of [-.15, .15]) art.box(P(x + .26, 10.75, z + dz), [.12, .37, .08], dark);
     const { collider, geo } = solid(a, `COL_KyotoHangingCargo_${index}`);
     const positions = geo.getAttribute('position') as THREE.BufferAttribute;
     const base = Float32Array.from(positions.array);
@@ -83,13 +96,19 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
       art.box(stand(.15, 2.625, side * .50), [1.23, .082, .094], '#765941');
       art.box(stand(.29, 1.95, side * .39), [.22, .98, .084], '#6e4b37');
       const pitch = Math.atan2(.29, .62);
-      art.box(stand(.15 + side * .31, 2.78, 0), [Math.hypot(.62, .29), .08, 1.58], '#586966', false, 'body', [0, 0, side * pitch]);
+      art.box(stand(.15 + side * .31, 2.78, 0),
+        [Math.hypot(.62, .29), .08, 1.58],
+        '#586966',
+        false,
+        'body',
+        [0, 0, side * pitch]);
       art.box(stand(.15 + side * .61, 2.60, 0), [.08, .08, 1.64], '#414c4b');
     }
     for (const h of [1.55, 2.35]) art.box(stand(.20, h, 0), [.4, .112, .91], dark);
     art.box(stand(.12, 2.57, 0), [.60, .13, 1.34], '#84694e');
     art.box(stand(.15, 2.947, 0), [.14, .10, 1.64], '#74837b');
-    const signal = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .14), new THREE.MeshStandardMaterial({ color: '#c4baa0' }));
+    const signal = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .14),
+      new THREE.MeshStandardMaterial({ color: '#c4baa0' }));
     signal.position.fromArray(stand(.3, 1.95, 0)); signal.rotation.y = Math.PI / 2; root.add(signal);
     return { ...spec, art: a, collider, signal };
   });
@@ -100,11 +119,16 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
   const sheets = new THREE.Group(); root.add(sheets);
   const sheetMaterial = new THREE.MeshStandardMaterial({ color: '#a6a8a0', side: THREE.DoubleSide });
   for (let n = 0; n < 4; n++) {
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.25), sheetMaterial); sheet.position.fromArray(P(173.8 + n * .75, 7.58, 55.02)); sheets.add(sheet);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.25), sheetMaterial);
+    sheet.position.fromArray(P(173.8 + n * .75, 7.58, 55.02));
+    sheets.add(sheet);
   }
   const cableMaterial = new THREE.MeshStandardMaterial({ color: rope });
   const cables = cargo.map(({ x, z }) => {
-    const cable = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 6), cableMaterial); cable.position.fromArray(P(x, 9, z)); root.add(cable); return cable;
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1, 6), cableMaterial);
+    cable.position.fromArray(P(x, 9, z));
+    root.add(cable);
+    return cable;
   });
   const repair = new SiteArt(); arts.push(repair);
   // Repair stock remains at the outside edge of the drying gallery. Neither
@@ -171,17 +195,30 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
   let progress = 0, initialized = false, lastOffset = NaN, previous: THREE.Vector3 | null = null;
   const inside = (p: THREE.Vector3, bounds: readonly number[]) => {
     const x = 720 - p.x, z = -1440 - p.z;
-    return x > bounds[0] && x < bounds[1] && z > bounds[2] && z < bounds[3] && p.y > bounds[4] - 1 && p.y < bounds[4] + 4;
+    return x > bounds[0] &&
+      x < bounds[1] &&
+      z > bounds[2] &&
+      z < bounds[3] &&
+      p.y > bounds[4] - 1 &&
+      p.y < bounds[4] + 4;
   };
   return {
     root, colliders, targets: [pin], markers,
     enteredWithoutPermit(player: THREE.Vector3, playable: boolean, done: ReadonlySet<string>): string | null {
       const before = previous; previous = player.clone();
-      if (!playable || !before || before.distanceTo(player) > 8 || !kyotoStreetActive(done) || done.has('fire_core') || done.has('musashi_contract')) return null;
+      if (!playable ||
+        !before ||
+        before.distanceTo(player) > 8 ||
+        !kyotoStreetActive(done) ||
+        done.has('fire_core') ||
+        done.has('musashi_contract')) return null;
       for (const [bounds, permit, alert] of [
         [[-145, -55, 0, 90, 4.6], K.templePermit, K.templeAlert],
         [[-247, -217, 157, 179, 14], K.campPermit, K.campAlert],
-      ] as const) if (!done.has(permit) && !done.has(alert) && !inside(before, bounds) && inside(player, bounds)) return alert;
+      ] as const) if (!done.has(permit) &&
+        !done.has(alert) &&
+        !inside(before, bounds) &&
+        inside(player, bounds)) return alert;
       return null;
     },
     apply(done: ReadonlySet<string>, dt: number, player?: THREE.Vector3) {
@@ -194,7 +231,14 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
       const lowered = kyotoCargoDown(done);
       if (!initialized || !lowered) progress = Number(lowered);
       // Stop above an occupied landing zone. Cargo cannot materialize through a player.
-      const occupied = player && cargo.some(c => { const p = P(c.x, 5.2, c.z); return Math.abs(player.x - p[0]) < 1.75 && Math.abs(player.z - p[2]) < 1.2 && player.y < 5.2 + 1.52 + (1 - progress) * 3.2 && player.y > 3; });
+      const occupied = player &&
+        cargo.some(c => {
+          const p = P(c.x, 5.2, c.z);
+          return Math.abs(player.x - p[0]) < 1.75 &&
+            Math.abs(player.z - p[2]) < 1.2 &&
+            player.y < 5.2 + 1.52 + (1 - progress) * 3.2 &&
+            player.y > 3;
+        });
       if (initialized && lowered && !occupied && dt > 0) progress = Math.min(1, progress + Math.min(dt, .05) / 3);
       initialized = true;
       const offset = (1 - progress) * 3.2;
@@ -202,11 +246,18 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
         for (const c of cargo) {
           c.art.root.position.y = offset;
           for (let n = 0; n < c.positions.count; n++) c.positions.setY(n, c.base[n * 3 + 1] + offset);
-          c.positions.needsUpdate = true; c.geo.computeBoundingBox(); c.geo.computeBoundingSphere(); c.collider.bvh.refit();
+          c.positions.needsUpdate = true;
+          c.geo.computeBoundingBox();
+          c.geo.computeBoundingSphere();
+          c.collider.bvh.refit();
         }
         lastOffset = offset;
       }
-      for (const cable of cables) { const bottom = 7.33 + offset; cable.position.y = (10.63 + bottom) / 2; cable.scale.y = 10.63 - bottom; }
+      for (const cable of cables) {
+        const bottom = 7.33 + offset;
+        cable.position.y = (10.63 + bottom) / 2;
+        cable.scale.y = 10.63 - bottom;
+      }
       pin.visible = !lowered;
       sheetMaterial.color.set(done.has(K.dry) ? '#eee5cb' : '#a6a8a0');
       const legacy = !kyotoStreetActive(done) || done.has('fire_core') || done.has('musashi_contract');
@@ -218,10 +269,18 @@ export function createKyotoStreetLandscape(ground: (x: number, z: number, ceilin
     },
     dispose() {
       colliders.forEach(c => { c.enabled = false; }); resources.forEach(g => g.dispose());
-      for (const a of arts) { for (const layer of a.layers.values()) layer.geometry.dispose(); for (const material of Object.values(a.materials)) material.dispose(); }
+      for (const a of arts) {
+        for (const layer of a.layers.values()) layer.geometry.dispose();
+        for (const material of Object.values(a.materials)) material.dispose();
+      }
       for (const gate of gates) { gate.signal.geometry.dispose(); gate.signal.material.dispose(); }
       sheets.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      cables.forEach(c => c.geometry.dispose()); pin.geometry.dispose(); pinMaterial.dispose(); sheetMaterial.dispose(); cableMaterial.dispose(); root.removeFromParent();
+      cables.forEach(c => c.geometry.dispose());
+      pin.geometry.dispose();
+      pinMaterial.dispose();
+      sheetMaterial.dispose();
+      cableMaterial.dispose();
+      root.removeFromParent();
     },
   };
 }

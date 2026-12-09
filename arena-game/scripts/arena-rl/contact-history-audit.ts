@@ -2,14 +2,14 @@
 // visible spots. After contact the rival waits at the same covered spot in both replays. Compare
 // blind movement in the current life or following a normal three-second respawn. No game-side changes.
 import { parseArgs } from 'node:util';
-import { MAPS } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
-import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/botNeuralControl.ts';
+import { MAPS } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
+import { greedyAction, neuralBotControl, playAction, seededRandom } from '../../shared/ai/botNeuralControl.ts';
 import { RESPAWN_TICKS, TICK_HZ, type Team } from '../../shared/content.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { lineOfSight, type Vec3 } from '../../shared/map.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { lineOfSight, type Vec3 } from '../../shared/physics/map.ts';
 import type { Controller, Match } from '../../shared/match.ts';
-import { decisionTicks, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { decisionTicks, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 import { createMatch, loadModel } from './env.ts';
 

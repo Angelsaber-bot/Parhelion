@@ -1,4 +1,4 @@
-import { wrapAngle } from '../../shared/humanCombat.ts';
+import { wrapAngle } from '../../shared/combat/humanCombat.ts';
 
 /** Training credit for actually turning to search a clear opening. Each angular improvement is available
  * only once per life. Reaching a sightline or passing a stationary target with the camera fixed cannot earn it. */

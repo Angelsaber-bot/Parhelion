@@ -1,13 +1,13 @@
 // node --import tsx scripts/audit-contact-duels.ts candidate.json incumbent.json seed [seed...]
 import { readFileSync } from 'node:fs';
-import { getMap } from '../shared/arenaMap.ts';
-import { Bot, BOT_SKILL, navFor } from '../shared/bot.ts';
-import { learnedTactics } from '../shared/botTactics.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL, navFor } from '../shared/ai/bot.ts';
+import { learnedTactics } from '../shared/ai/botTactics.ts';
 import tacticsModel from '../shared/botTacticsModel.json';
 import { randomBotHero, randomBotLoadout, randomBotUtility, TICK_HZ, WEAPONS, type Team } from '../shared/content.ts';
-import { humanObservation, wrapAngle } from '../shared/humanCombat.ts';
+import { humanObservation, wrapAngle } from '../shared/combat/humanCombat.ts';
 import { Match } from '../shared/match.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import { trialSeed } from './self-play-seeds.ts';
 
 const tactics = learnedTactics(tacticsModel.weights, tacticsModel.margin);

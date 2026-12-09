@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent } from '../shared/ai/learnedOpponent.ts';
 import { spawnReviewModel } from '../scripts/arena-rl/env.ts';
 
 describe('ordinary spawn review in training', () => {
@@ -20,7 +20,9 @@ describe('ordinary spawn review in training', () => {
   it('collects the ordinary-route observations without leaking the override into subsequent matches or evaluation', () => {
     const dir = mkdtempSync(join(tmpdir(), 'arena-spawn-review-'));
     try {
-      const model = { ...bundledOpponent, observe: { lanes: 3, memory: 'match' as const } };
+      // Release 8 uses live-search navigation instead of drawing opening lanes.
+      // Pin the lane-based fixture so this checks the override independently of the bundled release.
+      const model = { ...bundledOpponent, release: 7, observe: { lanes: 3, memory: 'match' as const } };
       const policy = join(dir, 'candidate.json'), baseline = join(dir, 'shortest.json');
       writeFileSync(policy, JSON.stringify(model));
       writeFileSync(baseline, JSON.stringify(spawnReviewModel(model, true)));

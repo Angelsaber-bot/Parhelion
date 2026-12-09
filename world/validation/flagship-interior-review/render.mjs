@@ -1,6 +1,6 @@
 /** Actual Black Sail core/visual meshes and the production record-hold component.
  * This local WebGL inspection omits the rest of the world; no FPS claim. */
-import { chromium } from '/Users/lejiazhang/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const output = fileURLToPath(new URL('.', import.meta.url));
@@ -26,7 +26,7 @@ window.review={draw:(eye,target)=>{camera.position.fromArray(P(...eye));camera.l
 await renderer.compileAsync(scene,camera);window.review.draw([8,1.2,4.9],[1,0,6.6]);window.review.ready=true;
 </script></body></html>`;
 const browser = await chromium.launch({ headless: true,
-  executablePath: '/Users/lejiazhang/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];

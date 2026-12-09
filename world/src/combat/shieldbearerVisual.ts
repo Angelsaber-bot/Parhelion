@@ -28,7 +28,14 @@ export function createShieldKit() {
   const geos: THREE.BufferGeometry[] = [];
   const g = <T extends THREE.BufferGeometry>(x: T) => { geos.push(x); return x; };
   const extrude = (w: number, h: number, depth: number, bevel: number) => new THREE.ExtrudeGeometry(heater(w, h),
-    bevel > 0 ? { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel * .8, bevelSegments: 2, curveSegments: 14 } : { depth, bevelEnabled: false, curveSegments: 14 });
+    bevel > 0 ? {
+      depth,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelThickness: bevel * .8,
+      bevelSegments: 2,
+      curveSegments: 14
+    } : { depth, bevelEnabled: false, curveSegments: 14 });
   const board = g(bow(extrude(W + .035, H + .035, .055, 0), .26));     // oak backing, proud of the rim
   const rim = g(bow(extrude(W, H, .05, .018), .26));                   // gilt border
   const fillet = g(bow(extrude(W - .045, H - .045, .025, .008), .26)); // inner fillet, separates border from field
@@ -48,7 +55,7 @@ export function createShieldKit() {
   const buckle = g(new THREE.TorusGeometry(.018, .005, 5, 10));
   const pennant = g(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(
     [-.11, 0, 0, .11, 0, 0, -.11, -.2, .01, .11, 0, 0, .11, -.2, .01, -.11, -.2, .01,
-      -.11, -.2, .01, .11, -.2, .01, 0, -.3, .015], 3)));
+    -.11, -.2, .01, .11, -.2, .01, 0, -.3, .015], 3)));
   pennant.computeVertexNormals();
   const mats = {
     oak: new THREE.MeshStandardMaterial({ name: 'ShieldBoardOak', color: 0x6a4a30, roughness: .92, side: THREE.DoubleSide }),
@@ -58,14 +65,33 @@ export function createShieldKit() {
     quarter: new THREE.MeshStandardMaterial({ name: 'ShieldFieldQuarter', color: 0x2f4b8e, metalness: .18, roughness: .5 }),
     band: new THREE.MeshStandardMaterial({ name: 'ShieldBandSilver', color: 0xc2cad4, metalness: .85, roughness: .24 }),
     bandEdge: new THREE.MeshStandardMaterial({ name: 'ShieldBandEdge', color: 0x7f8894, metalness: .7, roughness: .5 }),
-    sun: new THREE.MeshStandardMaterial({ name: 'ShieldSunBoss', color: 0xf4cd73, emissive: 0x6b4710, emissiveIntensity: .22, metalness: .75, roughness: .26 }),
+    sun: new THREE.MeshStandardMaterial({
+      name: 'ShieldSunBoss',
+      color: 0xf4cd73,
+      emissive: 0x6b4710,
+      emissiveIntensity: .22,
+      metalness: .75,
+      roughness: .26
+    }),
     leather: new THREE.MeshStandardMaterial({ name: 'ShieldStrapLeather', color: 0x4a3324, roughness: .88 }),
     cloth: new THREE.MeshStandardMaterial({ name: 'ShieldPennant', color: 0x8d2b33, roughness: .9, side: THREE.DoubleSide }),
   };
   function build() {
     const root = new THREE.Group(); root.name = 'ShieldbearerTowerShield'; root.userData.visualOnly = true;
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
-      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; root.add(m); return m;
+    const add = (geo: THREE.BufferGeometry,
+      mat: THREE.Material,
+      x: number,
+      y: number,
+      z: number,
+      rot: [number,
+        number,
+        number] = [0, 0, 0]) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(...rot);
+      m.castShadow = true;
+      root.add(m);
+      return m;
     };
     add(board, mats.oak, 0, 0, -.055);
     add(rim, mats.rim, 0, 0, -.018);
@@ -87,11 +113,17 @@ export function createShieldKit() {
       place(rayLong, .155, 0); place(rayShort, .128, Math.PI / 8);
     }
     for (const [x, y] of [[-W * .40, H * .2], [W * .40, H * .2], [0, H * .43], [0, -H * .37],
-      [-W * .21, H * .43], [W * .21, H * .43], [-W * .33, -H * .12], [W * .33, -H * .12]] as const) add(rivet, mats.band, x, y, .07);
+    [-W * .21, H * .43],
+    [W * .21, H * .43],
+    [-W * .33, -H * .12],
+    [W * .33, -H * .12]] as const) add(rivet, mats.band, x, y, .07);
     // scalloped base trim, reading as the reinforced point of the shield
     for (let i = -2; i <= 2; i++) add(scallop, mats.rim, i * .075, -H * .45 + Math.abs(i) * .052, .052);
     // back: two forearm straps, a wrapped grip and buckles
-    for (const y of [.11, -.06]) { add(strap, mats.leather, 0, y, -.1); add(buckle, mats.rim, .07, y, -.1, [0, Math.PI / 2, 0]); }
+    for (const y of [.11, -.06]) {
+      add(strap, mats.leather, 0, y, -.1);
+      add(buckle, mats.rim, .07, y, -.1, [0, Math.PI / 2, 0]);
+    }
     add(grip, mats.leather, 0, .025, -.13);
     add(pennant, mats.cloth, 0, -H * .5 + .02, .02);
     return root;

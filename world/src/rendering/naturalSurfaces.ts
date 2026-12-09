@@ -39,16 +39,20 @@ function surfaceAtlas() {
   // so a crown never shows a rectangular seam, even in close-up.
   function leaf(cx: number, cy: number, angle: number, length: number, width: number) {
     const c = Math.cos(angle), s = Math.sin(angle), bound = Math.ceil(length + width);
-    for (let y = Math.floor(cy) - bound; y <= cy + bound; y++) for (let x = Math.floor(cx) - bound; x <= cx + bound; x++) {
-      const dx = x - cx, dy = y - cy;
-      const t = (dx * c + dy * s) / length;
-      if (Math.abs(t) >= 1) continue;
-      const across = (-dx * s + dy * c) / width;
-      const edge = 1 - Math.abs(t) ** 1.55 - Math.abs(across);
-      if (edge <= 0) continue;
-      const i = 4 * (((y + size) % size) * size + ((x + size) % size)) + 2;
-      bytes[i] += (Math.min(210, 160 + across * 55) - bytes[i]) * Math.min(1, edge * width);
-    }
+    for (let y = Math.floor(cy) - bound;
+      y <= cy + bound;
+      y++) for (let x = Math.floor(cx) - bound;
+        x <= cx + bound;
+        x++) {
+        const dx = x - cx, dy = y - cy;
+        const t = (dx * c + dy * s) / length;
+        if (Math.abs(t) >= 1) continue;
+        const across = (-dx * s + dy * c) / width;
+        const edge = 1 - Math.abs(t) ** 1.55 - Math.abs(across);
+        if (edge <= 0) continue;
+        const i = 4 * (((y + size) % size) * size + ((x + size) % size)) + 2;
+        bytes[i] += (Math.min(210, 160 + across * 55) - bytes[i]) * Math.min(1, edge * width);
+      }
   }
   for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
     const u = col / 4, v = row / 4, n = tileNoise(u, v, 4, 4, 81);
@@ -101,14 +105,15 @@ const pigment: Record<Surface, string> = {
 export function applyNaturalSurface(material: THREE.Material, surface: Surface) {
   const shade = material.onBeforeCompile, program = material.customProgramCacheKey();
   material.customProgramCacheKey = () => program + '/nature-' + surface;
-  material.onBeforeCompile = function(shader, renderer) {
+  material.onBeforeCompile = function (shader, renderer) {
     shade.call(this, shader, renderer);
     shader.uniforms.uNaturalSurface = { value: surfaceAtlas() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNaturalRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvNaturalRest = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vNaturalRest;\nuniform sampler2D uNaturalSurface;')
+      .replace('#include <common>',
+        '#include <common>\nvarying vec3 vNaturalRest;\nuniform sampler2D uNaturalSurface;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float naturalHeight = 0.0;`)
       .replace('#include <alphamap_fragment>', `{
@@ -129,7 +134,8 @@ export function applyNaturalSurface(material: THREE.Material, surface: Surface) 
       }
       #include <alphamap_fragment>`);
     if (surface !== 'leaves') {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
         {
           vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
           vec3 tx = cross(dy, normal), ty = cross(normal, dx);

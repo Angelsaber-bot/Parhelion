@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { scoreSearchProgress } from '../scripts/search-progress.ts';
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import type { MapData } from '../shared/map.ts';
-import { legacyOpponent as bundledOpponent } from '../shared/legacyOpponent.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
+import type { MapData } from '../shared/physics/map.ts';
+import { legacyOpponent as bundledOpponent } from '../shared/ai/legacyOpponent.ts';
 import { assess, fixtures, passesSpawnSearch } from '../scripts/evaluation/evaluate-spawn-search.ts';
 const bounds: MapData['bounds'] = { min: [-20, 0, -20], max: [20, 6, 20] };
 function measuredTrial(path: (i: number) => [number, number, number], length = 16, resetAt = -1, forward: number | ((i: number) => number) = 0) {

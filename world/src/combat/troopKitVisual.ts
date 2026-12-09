@@ -19,8 +19,21 @@ export function troopVariant(id: string): TroopVariant {
   return TROOP_VARIANTS[h % TROOP_VARIANTS.length];
 }
 
-const put = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; parent.add(m); return m;
+const put = (geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  rot: [number,
+    number,
+    number] = [0, 0, 0]) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(...rot);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
 };
 
 export function createTroopKit() {

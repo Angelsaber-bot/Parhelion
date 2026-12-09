@@ -7,8 +7,19 @@ import * as THREE from 'three';
  * Visual only; the simulation decides every behaviour. One shared kit per EnemyVisuals.
  */
 type Rot = [number, number, number];
-const place = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: Rot = [0, 0, 0]) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; parent.add(m); return m;
+const place = (geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  rot: Rot = [0, 0, 0]) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(...rot);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
 };
 
 export function createBombardierKit() {
@@ -84,7 +95,11 @@ export function createBreakerKit() {
       place(gorget, mats.plate, body, 0, 1.46, 0);
       place(gorget, mats.trim, body, 0, 1.432, 0).scale.setScalar(.93);
       // A brow bar with a nasal, set on the helmet rather than across the mouth.
-      if (head) { place(visor, mats.plateDark, face, 0, 1.676, .092); place(visor, mats.trim, face, 0, 1.693, .088).scale.set(.9, .35, .85); place(nasal, mats.plateDark, face, 0, 1.638, .1); }
+      if (head) {
+        place(visor, mats.plateDark, face, 0, 1.676, .092);
+        place(visor, mats.trim, face, 0, 1.693, .088).scale.set(.9, .35, .85);
+        place(nasal, mats.plateDark, face, 0, 1.638, .1);
+      }
       actor.add(body); actor.updateWorldMatrix(true, true); chest.attach(body);
       if (head) { actor.add(face); actor.updateWorldMatrix(true, true); head.attach(face); }
       return { remove() { body.removeFromParent(); face.removeFromParent(); } };

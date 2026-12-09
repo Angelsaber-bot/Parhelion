@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { sanitize } from '../shared/match.ts';
 import { BTN, pressedButtons, quantAngle } from '../shared/sim.ts';
-import { Controls } from '../src/player/controls.ts';
-import { GestureAim, HAND_FRAME_TIMEOUT_MS } from '../src/player/gestureAim.ts';
+import { Controls } from '../src/input/controls.ts';
+import { GestureAim, HAND_FRAME_TIMEOUT_MS } from '../src/input/gestureAim.ts';
 import { gestureHand } from './fixtures/gestureHand.ts';
 
 afterEach(() => vi.unstubAllGlobals());

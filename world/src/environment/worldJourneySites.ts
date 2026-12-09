@@ -11,7 +11,13 @@ import { createSettlementNpcs } from '../settlements/npcs';
 import type { SettlementPlacement } from '../settlements/types';
 import { SiteArt } from '../story/campaignSites';
 import { createLookbackDeck } from './lookbackDeck';
-import { JOURNEY as J, JOURNEY_DISPATCH, journeyEnabled, journeyStepReady, type JourneyPoint } from '../story/worldJourney';
+import {
+  JOURNEY as J,
+  JOURNEY_DISPATCH,
+  journeyEnabled,
+  journeyStepReady,
+  type JourneyPoint
+} from '../story/worldJourney';
 
 type Height = (x: number, z: number, ceiling?: number) => number | null;
 type Clear = (p: THREE.Vector3) => boolean;
@@ -30,9 +36,13 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   const pinMaterial = new THREE.MeshStandardMaterial({ color: amber, emissive: '#a35f14', emissiveIntensity: .36 });
   function floor(preferred: JourneyPoint): JourneyPoint {
     const [x, y, z] = preferred;
-    for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [4, 2], [-4, 2], [4, -2], [-4, -2], [0, 6], [0, -6]]) {
+    for (const [dx,
+      dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [4, 2], [-4, 2], [4, -2], [-4, -2], [0, 6], [0, -6]]) {
       const sample = ground(x + dx, z + dz, y + 2.1);
-      if (sample !== null && Math.abs(sample - y) <= 2.2 && sample > 1.15 && clear(new THREE.Vector3(x + dx, sample + .04, z + dz))) return [x + dx, sample, z + dz];
+      if (sample !== null &&
+        Math.abs(sample - y) <= 2.2 &&
+        sample > 1.15 &&
+        clear(new THREE.Vector3(x + dx, sample + .04, z + dz))) return [x + dx, sample, z + dz];
     }
     return [x, ground(x, z, y + 2.1) ?? y, z];
   }
@@ -111,7 +121,12 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   bench.box([townDesk[0], townDesk[1] + .89, townDesk[2] - .68], [1.52, .14, .63], wood);
   for (const dx of [-.59, .59]) bench.box([townDesk[0] + dx, townDesk[1] + .43, townDesk[2] - .68], [.14, .83, .47], metal);
   bench.box([townDesk[0] + .36, townDesk[1] + 1.05, townDesk[2] - .7], [.47, .2, .35], verdigris);
-  for (const dx of [-.42, -.14]) bench.ring([townDesk[0] + dx, townDesk[1] + 1, townDesk[2] - .63], .105, .025, metal, 'metal', [Math.PI / 2, 0, 0]);
+  for (const dx of [-.42, -.14]) bench.ring([townDesk[0] + dx, townDesk[1] + 1, townDesk[2] - .63],
+    .105,
+    .025,
+    metal,
+    'metal',
+    [Math.PI / 2, 0, 0]);
   bench.finish('alpha');
   bench.root.name = 'LookbackVisitorWorkbench';
   a.root.add(bench.root);
@@ -139,7 +154,9 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   const bridgeGateMaterial = new THREE.MeshStandardMaterial({ color: metal });
   const bridgeGate = new THREE.Mesh(bridgeGateGeometry, bridgeGateMaterial);
   bridgeGate.name = 'JourneyLookbackGate'; a.root.add(bridgeGate);
-  const rearGateGeometry = new THREE.BoxGeometry(.17, 1.5, 1.58).translate(bx + 7.7, bridgeGround(bx + 7.7, rearZ) + .75, rearZ);
+  const rearGateGeometry = new THREE.BoxGeometry(.17, 1.5, 1.58).translate(bx + 7.7,
+    bridgeGround(bx + 7.7, rearZ) + .75,
+    rearZ);
   const rearGate = new THREE.Mesh(rearGateGeometry, bridgeGateMaterial);
   rearGate.name = 'JourneyLookbackRearGate'; a.root.add(rearGate);
   const repair = new SiteArt(), repairZ = southZ;
@@ -155,7 +172,9 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
     const delta = to.clone().sub(from), mid = from.clone().lerp(to, .5);
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), delta.clone().normalize());
     const angle = new THREE.Euler().setFromQuaternion(turn).toArray().slice(0, 3) as JourneyPoint;
-    const deck = new THREE.PlaneGeometry(delta.length() + .22, 3.45).rotateX(-Math.PI / 2).applyQuaternion(turn).translate(mid.x, mid.y, mid.z);
+    const deck = new THREE.PlaneGeometry(delta.length() + .22, 3.45).rotateX(-Math.PI / 2).applyQuaternion(turn).translate(mid.x,
+      mid.y,
+      mid.z);
     repair.solids.push(deck.toNonIndexed()); deck.dispose();
     repair.box([mid.x, mid.y - .12, mid.z], [delta.length() + .05, .23, 3.45], '#98846d', false, 'body', angle);
     for (const edge of [-1.59, 1.59]) {
@@ -233,10 +252,14 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   const cargoMarker = markers.at(-1)!;
   const railStart = cargo[0] + 2, railLength = 42, railZ = cargo[2] - 2.45;
   const cart = new THREE.Group(); cart.name = 'JourneyCargoCart'; a.root.add(cart);
-  const cargoMaterials = [new THREE.MeshStandardMaterial({ color: wood }), new THREE.MeshStandardMaterial({ color: metal }), pinMaterial];
+  const cargoMaterials = [new THREE.MeshStandardMaterial({ color: wood }),
+  new THREE.MeshStandardMaterial({ color: metal }),
+    pinMaterial];
   const cartBed = new THREE.Mesh(new THREE.BoxGeometry(2.25, .25, 1.62), cargoMaterials[1]); cartBed.position.y = .43;
-  const cargoCrate = new THREE.Mesh(new THREE.BoxGeometry(1.6, .83, 1.21), cargoMaterials[0]); cargoCrate.position.y = .95;
-  const cartPin = new THREE.Mesh(new THREE.BoxGeometry(.42, .42, .27), pinMaterial); cartPin.name = 'JourneyCargoCoupler';
+  const cargoCrate = new THREE.Mesh(new THREE.BoxGeometry(1.6, .83, 1.21), cargoMaterials[0]);
+  cargoCrate.position.y = .95;
+  const cartPin = new THREE.Mesh(new THREE.BoxGeometry(.42, .42, .27), pinMaterial);
+  cartPin.name = 'JourneyCargoCoupler';
   cartPin.position.set(-.94, .71, .84); cartPin.userData.target = J.cargoPin; targets.push(cartPin);
   cart.add(cartBed, cargoCrate, cartPin);
   const railY = (x: number, z: number) => ground(x, z, cargo[1] + 3) ?? cargo[1];
@@ -291,7 +314,8 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   const startWater = upstream.clone().lerp(downstream, .15), endWater = upstream.clone().lerp(downstream, .85);
   const angle = Math.atan2(startWater.z - endWater.z, endWater.x - startWater.x);
   const boat = new THREE.Group(); boat.name = 'JourneyEgyptFerry';
-  const ferryMaterials = [new THREE.MeshStandardMaterial({ color: wood }), new THREE.MeshStandardMaterial({ color: sandstone })];
+  const ferryMaterials = [new THREE.MeshStandardMaterial({ color: wood }),
+  new THREE.MeshStandardMaterial({ color: sandstone })];
   const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, .38, 1.22), ferryMaterials[0]); hull.position.y = .2;
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.18, .8, .8), ferryMaterials[1]); cabin.position.y = .71;
   boat.add(hull, cabin); boat.rotation.y = angle; a.root.add(boat);
@@ -301,12 +325,20 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   const battery = stand(J.orleansBattery, '桥头堡炮台 · 拆下击发杆', [-716.5, 14.2, -1152.5], regionalArt.Orleans);
   const batteryBrace = shotPin(J.orleansBrace, [battery[0] + 3.5, battery[1] + 1.4, battery[2] - 2.4]);
   regionalArt.Orleans.cyl([battery[0] + 2.3, battery[1] + .52, battery[2] - 2.4], 1.2, 1.04, wood);
-  regionalArt.Orleans.cyl([battery[0] + 2.35, battery[1] + 1.45, battery[2] - 1.9], .32, 2.4, metal, false, 'metal', [Math.PI / 2, 0, 0]);
+  regionalArt.Orleans.cyl([battery[0] + 2.35, battery[1] + 1.45, battery[2] - 1.9],
+    .32,
+    2.4,
+    metal,
+    false,
+    'metal',
+    [Math.PI / 2, 0, 0]);
   const reliefFlags = new THREE.Group(); a.root.add(reliefFlags);
   const flagMaterial = new THREE.MeshStandardMaterial({ color: '#a23836', side: THREE.DoubleSide });
   for (const x of [orleans[0] - 2, orleans[0] + 2]) {
     regionalArt.Orleans.box([x, orleans[1] + 1.65, orleans[2]], [.13, 3.3, .13], wood);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1, .65), flagMaterial); flag.position.set(x + .48, orleans[1] + 2.7, orleans[2]); reliefFlags.add(flag);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1, .65), flagMaterial);
+    flag.position.set(x + .48, orleans[1] + 2.7, orleans[2]);
+    reliefFlags.add(flag);
   }
   stand(J.qinRead, '工匠镇 · 封陵册', local(qinToWorld, -182, 22.5, 103), regionalArt.Qin);
   const march = stand(J.qinMarch, '军阵中轴 · 行令', local(qinToWorld, -17, 28, -111), regionalArt.Qin);
@@ -315,7 +347,9 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
 
   const firstBearing = stand(J.skyBearing, '镜湖北岸 · 第一组天穹方位', [-38, 2.5, -78]);
   const secondBearing = stand(J.skySight, '幻日塔外 · 第二组天穹方位', [13, 5, -111]);
-  for (const [x, y, z] of [firstBearing, secondBearing]) a.beam([x - .22, y + 1.25, z - .73], [x + .4, y + 1.64, z - 1.58], .21, metal);
+  for (const [x,
+    y,
+    z] of [firstBearing, secondBearing]) a.beam([x - .22, y + 1.25, z - .73], [x + .4, y + 1.64, z - 1.58], .21, metal);
   stand(J.handover, '回望桥 · 地面维护交接', [bx + 11, by, bz + 3.3]);
   stand(J.groundWatch, '幻日塔 · 独立线路联检', [5, 5, -95]);
   stand(J.launch, '幻日塔顶 · 天穹接驳架', [4.5, 30.5, -151.2]);
@@ -328,10 +362,42 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   }
 
   const residents = createSettlementNpcs([
-    { id: medicineWorker, region: 'alpha', role: ['药箱搬运员', 'Medicine porter'], position: medicineFallback.toArray(), appearance: { coat: 0x637e73 }, lines: [] },
-    { id: 'journey_visitor_actor', region: 'alpha', role: ['王城访客', 'Kingdom visitor'], position: [bx, by, bz], yaw: Math.PI / 2, appearance: { coat: 0xa4885a, carry: 'sack' }, lines: [] },
-    { id: 'journey_qin_work_actor', region: 'alpha', worldRegion: 'qin', role: ['工匠', 'Worker'], position: [march[0] - 3.2, march[1], march[2]], appearance: { coat: 0x7f6249, carry: 'sack' }, lines: [] },
-    { id: 'journey_orleans_relief_actor', region: 'alpha', worldRegion: 'orleans', role: ['接应队', 'Relief crew'], position: orleans, yaw: Math.PI / 2, appearance: { coat: 0x864b42, carry: 'sack' }, lines: [] },
+    {
+      id: medicineWorker,
+      region: 'alpha',
+      role: ['药箱搬运员', 'Medicine porter'],
+      position: medicineFallback.toArray(),
+      appearance: { coat: 0x637e73 },
+      lines: []
+    },
+    {
+      id: 'journey_visitor_actor',
+      region: 'alpha',
+      role: ['王城访客', 'Kingdom visitor'],
+      position: [bx, by, bz],
+      yaw: Math.PI / 2,
+      appearance: { coat: 0xa4885a, carry: 'sack' },
+      lines: []
+    },
+    {
+      id: 'journey_qin_work_actor',
+      region: 'alpha',
+      worldRegion: 'qin',
+      role: ['工匠', 'Worker'],
+      position: [march[0] - 3.2, march[1], march[2]],
+      appearance: { coat: 0x7f6249, carry: 'sack' },
+      lines: []
+    },
+    {
+      id: 'journey_orleans_relief_actor',
+      region: 'alpha',
+      worldRegion: 'orleans',
+      role: ['接应队', 'Relief crew'],
+      position: orleans,
+      yaw: Math.PI / 2,
+      appearance: { coat: 0x864b42, carry: 'sack' },
+      lines: []
+    },
   ]);
   const visitorActor = residents.group.getObjectByName('Resident_journey_visitor_actor');
   const medicineActor = residents.group.getObjectByName('Resident_' + medicineWorker);
@@ -344,14 +410,22 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
   fixtureSolids.forEach(g => g.dispose());
   const bridgeCollider: Collider = { name: 'COL_JourneyLookbackGate', bvh: new MeshBVH(bridgeGateGeometry), enabled: false };
   const rearCollider: Collider = { name: 'COL_JourneyLookbackRearGate', bvh: new MeshBVH(rearGateGeometry), enabled: false };
-  const colliders: Collider[] = [{ name: 'COL_JourneyFixtures', bvh: new MeshBVH(solids), enabled: true }, bridgeCollider, rearCollider,
-    northDeck.collider, southDeck.collider, repairCollider, ...gates.map(gate => gate.collider)];
+  const colliders: Collider[] = [{ name: 'COL_JourneyFixtures', bvh: new MeshBVH(solids), enabled: true },
+    bridgeCollider,
+    rearCollider,
+  northDeck.collider, southDeck.collider, repairCollider, ...gates.map(gate => gate.collider)];
   let bridgeOpen = false, visitTravel = 0, waterOpen = false, boatTravel = 0;
   let visitorReceived = false, visitorAtTown = false;
   let route: 'north' | 'south' | 'rear' | undefined, bridgeDrop = 0, bridgeRepaired = false;
   let marchOrdered = false, halted = false, marchTravel = 0;
   let reliefMoving = false, reliefTravel = 0;
-  let cartDistance = 0, brakeAt = 0, cartStarted = false, cartParked = false, cartTurned = false, cartBraked = false, cartClaimed = false;
+  let cartDistance = 0,
+    brakeAt = 0,
+    cartStarted = false,
+    cartParked = false,
+    cartTurned = false,
+    cartBraked = false,
+    cartClaimed = false;
   const brakingStops = [5, 9, 13, 17, 21, 25, 29, 33, 37, 42];
   const brakeFlag = (distance: number) => `journey_cargo_brake_${distance}`;
   function placeCart() {
@@ -371,8 +445,16 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
     route = nextRoute;
     bridgeOpen = nextOpen;
     bridgeRepaired = nextRepaired;
-    bridgeCollider.enabled = journeyEnabled(done) && !nextRepaired && (!nextOpen || route === 'rear' || route === 'south');
-    rearCollider.enabled = journeyEnabled(done) && !nextRepaired && !done.has(J.visitor) && (!nextOpen || route !== 'rear');
+    bridgeCollider.enabled = journeyEnabled(done) &&
+      !nextRepaired &&
+      (!nextOpen ||
+        route === 'rear' ||
+        route === 'south');
+    rearCollider.enabled = journeyEnabled(done) &&
+      !nextRepaired &&
+      !done.has(J.visitor) &&
+      (!nextOpen ||
+        route !== 'rear');
     bridgeGate.visible = bridgeCollider.enabled;
     rearGate.visible = rearCollider.enabled;
     repair.root.visible = repairCollider.enabled = bridgeRepaired;
@@ -488,7 +570,9 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
     if (distributed.visible) distributed.position.copy(medicinePoint).add(new THREE.Vector3(.81, .145, .28));
     const porterOffset = travel >= 1 ? .95 : -.86;
     residents.pose(medicineWorker, [
-      medicinePoint.x + Math.sin(medicineHeading) * porterOffset, medicinePoint.y, medicinePoint.z + Math.cos(medicineHeading) * porterOffset,
+      medicinePoint.x + Math.sin(medicineHeading) * porterOffset,
+      medicinePoint.y,
+      medicinePoint.z + Math.cos(medicineHeading) * porterOffset,
     ], medicineHeading);
   }
   function placeBridge() {
@@ -525,7 +609,11 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
       visitorAtTown = true;
       residents.pose('journey_visitor_actor', townVisitor.toArray(), -.6);
     }
-    if (medicineAvailable && medicineTravel !== undefined && medicineTravel < 1 && dt > 0 && player.distanceToSquared(medicinePoint) < 42 ** 2) {
+    if (medicineAvailable &&
+      medicineTravel !== undefined &&
+      medicineTravel < 1 &&
+      dt > 0 &&
+      player.distanceToSquared(medicinePoint) < 42 ** 2) {
       medicineTravel = Math.min(1, medicineTravel + dt / medicineTravelSeconds);
       placeMedicine();
     }
@@ -546,7 +634,9 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
     }
     if (marchOrdered && (workerActor?.visible || !halted)) {
       if (!halted && marchTravel < 1) marchTravel = Math.min(1, marchTravel + dt / 8);
-      residents.pose('journey_qin_work_actor', [march[0] - 3.2, march[1], THREE.MathUtils.lerp(march[2], halt[2] - 2, marchTravel)], 0);
+      residents.pose('journey_qin_work_actor',
+        [march[0] - 3.2, march[1], THREE.MathUtils.lerp(march[2], halt[2] - 2, marchTravel)],
+        0);
     }
     if (reliefMoving && reliefTravel < 1) {
       reliefTravel = Math.min(1, reliefTravel + dt / 4);
@@ -557,13 +647,24 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
       boatTravel = Math.min(1, boatTravel + dt / 11);
       placeBoat();
     }
-    if (!cartStarted || cartParked || dt <= 0 || Math.hypot(player.x - cart.position.x, player.z - cart.position.z) > 90) return false;
+    if (!cartStarted ||
+      cartParked ||
+      dt <= 0 ||
+      Math.hypot(player.x - cart.position.x, player.z - cart.position.z) > 90) return false;
     const stop = cartTurned ? 33 : cartBraked ? brakeAt : railLength;
     cartDistance = Math.min(stop, cartDistance + dt * (cartBraked ? 1.4 : 3.15));
     placeCart();
     return cartDistance >= stop;
   }
-  return { root: a.root, markers, targets, colliders, homecoming, apply, update, visitorArrived: () => visitTravel >= 1,
+  return {
+    root: a.root,
+    markers,
+    targets,
+    colliders,
+    homecoming,
+    apply,
+    update,
+    visitorArrived: () => visitTravel >= 1,
     lakeBrace(player: THREE.Vector3) {
       if (!(lakeWaiting && player.distanceToSquared(bracePosition) < 34 ** 2 ||
         lakeMeeting && player.distanceToSquared(lakeApproach) < 24 ** 2)) return;
@@ -579,16 +680,34 @@ export function createWorldJourneySites(residence: SettlementPlacement, ground: 
       done.add(brakeFlag(stop));
     },
     dispose() {
-    residents.dispose();
-    northDeck.dispose(); southDeck.dispose();
-    a.root.removeFromParent();
-    const geometries = new Set<THREE.BufferGeometry>();
-    a.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
-    geometries.forEach(geometry => geometry.dispose());
-    solids.dispose(); repairGeometry.dispose();
-    [...Object.values(a.materials), ...Object.values(repair.materials), ...Object.values(guide.materials), ...Object.values(bench.materials), ...Object.values(mealArt.materials),
+      residents.dispose();
+      northDeck.dispose(); southDeck.dispose();
+      a.root.removeFromParent();
+      const geometries = new Set<THREE.BufferGeometry>();
+      a.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
+      geometries.forEach(geometry => geometry.dispose());
+      solids.dispose(); repairGeometry.dispose();
+      [...Object.values(a.materials),
+      ...Object.values(repair.materials),
+      ...Object.values(guide.materials),
+      ...Object.values(bench.materials),
+      ...Object.values(mealArt.materials),
       ...Object.values(regionalArt).flatMap(art => Object.values(art.materials))].forEach(material => material.dispose());
-    for (const material of new Set([pinMaterial, bridgeGateMaterial, plateMaterial, flagMaterial, lampMaterial, transmitterMaterial, ridgeLantern.material, ceramic, soup, trolleyWood, trolleyMetal, medicalBoxMaterial, ...cargoMaterials, ...ferryMaterials])) material.dispose();
-    for (const collider of colliders) collider.enabled = false;
-  } };
+      for (const material of new Set([pinMaterial,
+        bridgeGateMaterial,
+        plateMaterial,
+        flagMaterial,
+        lampMaterial,
+        transmitterMaterial,
+        ridgeLantern.material,
+        ceramic,
+        soup,
+        trolleyWood,
+        trolleyMetal,
+        medicalBoxMaterial,
+        ...cargoMaterials,
+        ...ferryMaterials])) material.dispose();
+      for (const collider of colliders) collider.enabled = false;
+    }
+  };
 }

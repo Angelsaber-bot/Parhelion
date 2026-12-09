@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
-import { botObserver, V5_FEATURES } from '../shared/botObservation.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
+import { botObserver, V5_FEATURES } from '../shared/ai/botObservation.ts';
 import { SMOKE, TICK_HZ } from '../shared/content.ts';
 import { Match } from '../shared/match.ts';
 import { midfightSmokePractice, pairedSmokeSites } from '../scripts/arena-rl/midfight-smoke.ts';

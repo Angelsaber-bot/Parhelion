@@ -1,4 +1,4 @@
-import { bilingual, createLanguageToggle, onLanguageChange } from '../../shared-client/i18n';
+import { bilingual, createLanguageToggle, onLanguageChange } from '../../shared-client/i18n/i18n';
 import { mountStarterDownload } from './starter';
 
 function openPeerInvite() {

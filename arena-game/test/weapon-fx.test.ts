@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { WeaponFx, WEAPON_FX_BUDGET, streakTiming, surfaceNormal } from '../src/rendering/weaponFx.ts';
-import { buildMap, type MapData } from '../shared/map.ts';
+import { buildMap, type MapData } from '../shared/physics/map.ts';
 
 const box = (id: string, position: [number, number, number], size: [number, number, number]) => ({ id, type: 'box', position, size, material: '', collision: true, role: 'wall' });
 const map = buildMap({

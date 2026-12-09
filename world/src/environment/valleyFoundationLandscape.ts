@@ -3,7 +3,11 @@ import { MeshBVH } from 'three-mesh-bvh';
 import type { Collider } from '../player/player';
 import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
-import { VALLEY_FOUNDATION_ROUTE, VALLEY_FOUNDATION_RETURN, type FoundationPoint as Point } from '../map/valleyFoundationPlan';
+import {
+  VALLEY_FOUNDATION_ROUTE,
+  VALLEY_FOUNDATION_RETURN,
+  type FoundationPoint as Point
+} from '../map/valleyFoundationPlan';
 import { landscapeWalkway } from './landscapeWalkway';
 
 type Ground = (x: number, z: number, ceiling: number) => number | null;
@@ -21,9 +25,10 @@ export function createValleyFoundationLandscape(ground: Ground) {
     const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
     const nx = (b[2] - a[2]) / run * thickness / 2, nz = -(b[0] - a[0]) / run * thickness / 2;
     const corners = [[a[0] - nx, a[1], a[2] - nz], [a[0] + nx, a[1], a[2] + nz],
-      [b[0] + nx, b[1], b[2] + nz], [b[0] - nx, b[1], b[2] - nz]];
+    [b[0] + nx, b[1], b[2] + nz], [b[0] - nx, b[1], b[2] - nz]];
     const vertices = [...corners, ...corners.map(p => [p[0], p[1] + height, p[2]])];
-    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices.flat(), 3));
+    const g = new THREE.BufferGeometry().setAttribute('position',
+      new THREE.Float32BufferAttribute(vertices.flat(), 3));
     g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
       1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
     g.computeVertexNormals(); art.add(g, color, [0, 0, 0], [1, 1, 1], true); g.dispose();
@@ -31,8 +36,10 @@ export function createValleyFoundationLandscape(ground: Ground) {
   function gallery(route: readonly Point[]) {
     const offset = route.map((p, i): Point => {
       const before = route[Math.max(0, i - 1)], after = route[Math.min(route.length - 1, i + 1)];
-      const a = new THREE.Vector2(i === 0 ? after[0] - p[0] : p[0] - before[0], i === 0 ? after[2] - p[2] : p[2] - before[2]).normalize();
-      const b = new THREE.Vector2(i === route.length - 1 ? a.x : after[0] - p[0], i === route.length - 1 ? a.y : after[2] - p[2]).normalize();
+      const a = new THREE.Vector2(i === 0 ? after[0] - p[0] : p[0] - before[0],
+        i === 0 ? after[2] - p[2] : p[2] - before[2]).normalize();
+      const b = new THREE.Vector2(i === route.length - 1 ? a.x : after[0] - p[0],
+        i === route.length - 1 ? a.y : after[2] - p[2]).normalize();
       const normal = new THREE.Vector2(a.y + b.y, -a.x - b.x).normalize();
       const scale = 3.08 / Math.max(.3, normal.dot(new THREE.Vector2(a.y, -a.x)));
       return [normal.x * scale, 0, normal.y * scale];
@@ -66,7 +73,9 @@ export function createValleyFoundationLandscape(ground: Ground) {
   // The floor sits above the regional water level, with real cut retaining walls.
   slab(-180, 2.4, 30, 40, 36);
   for (const [a, b] of [[[-200, 2.4, 12], [-200, 2.4, 48]], [[-200, 2.4, 12], [-160, 2.4, 12]],
-    [[-160, 2.4, 12], [-160, 2.4, 26.7]], [[-160, 2.4, 33.3], [-160, 2.4, 48]]] as [Point, Point][]) wall(a, b, 7.1, .6, stone);
+  [[-160, 2.4, 12], [-160, 2.4, 26.7]],
+  [[-160, 2.4, 33.3], [-160, 2.4, 48]]] as [Point,
+    Point][]) wall(a, b, 7.1, .6, stone);
   for (const [x, w] of [[-192, 16], [-167, 14]]) art.box([x, 5.95, 48], [w, 7.1, .6], stone, true);
   // Exposed quarry benches follow the retaining faces. Unequal cuts, drill
   // seams and weathered coping distinguish the excavation from a walled yard.
@@ -162,7 +171,8 @@ export function createValleyFoundationLandscape(ground: Ground) {
   const geometry = mergeParts(art.solids); art.solids.forEach(g => g.dispose());
   const collider: Collider = { name: 'COL_ValleyQuarryAndLakeFoundation', bvh: new MeshBVH(geometry), enabled: true };
   art.finish('alpha'); art.root.name = 'ValleyQuarryAndLakeFoundation';
-  return { root: art.root, collider,
+  return {
+    root: art.root, collider,
     update(player: THREE.Vector3) { art.root.visible = player.y < 125 && Math.hypot(player.x + 70, player.z) < 430; },
     dispose() {
       collider.enabled = false; geometry.dispose(); for (const mesh of art.layers.values()) mesh.geometry.dispose();

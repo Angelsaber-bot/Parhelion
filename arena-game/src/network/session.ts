@@ -4,18 +4,18 @@ import {CONTENT_MANIFEST,assertContentManifest} from '../../shared/manifest.ts';
 // it is the same shared Match running in the browser with bots. The game code is identical.
 
 import { Client, ErrorCode, MatchMakeError } from '@colyseus/sdk';
-import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
-import { learnedOpponent } from '../../shared/learnedOpponent.ts';
-import type { ExplorationModel } from '../../shared/exploration.ts';
-import type { NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { getMap, mapIdOf } from '../../shared/maps/arenaMap.ts';
+import { learnedOpponent } from '../../shared/ai/learnedOpponent.ts';
+import type { ExplorationModel } from '../../shared/ai/exploration.ts';
+import type { NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { randomBotHero, DT, TEAM_CAPACITY, randomBotLoadout, randomBotUtility, type Team } from '../../shared/content.ts';
-import type { ArenaMap } from '../../shared/map.ts';
+import type { ArenaMap } from '../../shared/physics/map.ts';
 import { Match, type ImmediateDamage, type Snapshot } from '../../shared/match.ts';
-import { applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange, RANGE_MAP_ID } from '../../shared/trainingRange.ts';
+import { applyPracticeLoadout, fieldPracticePosts, getRangeMap, resetDummies, setupRange, RANGE_MAP_ID } from '../../shared/maps/trainingRange.ts';
 import type { Loadout, UtilityId } from '../../shared/content.ts';
-import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, ROOM_NO_SEAT, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
+import { isWorkerUrl, normalizeRoomCode, MAX_INPUTS_PER_MESSAGE, PRIVATE_ROOM_NAME, ROOM_NAME, ROOM_NO_SEAT, RULES_VERSION, assertRulesVersion, type JoinOptions, type RoomFeedback, type RoomAction, type RoomActionResult, type ServerMessages } from '../../shared/protocol.ts';
 import type { Input } from '../../shared/sim.ts';
-import type { MatchRecord } from '../../shared/weaponStats.ts';
+import type { MatchRecord } from '../../shared/combat/weaponStats.ts';
 
 export interface Session {
   readonly id: string;
@@ -32,6 +32,8 @@ export interface Session {
   readonly closeReason?: string;
   /** An empty queue is omitted from receipts. Older rooms may send receipts without measuring depth. */
   readonly hasInputQueueDepth?: boolean;
+  roomAction?: (action: RoomAction) => void;
+  onRoomActionResult?: (result: RoomActionResult) => void;
   send(inputs: Input[]): void;
   onSnapshot: (s: Snapshot) => void;
   onDamage?: (events: ImmediateDamage[]) => void;
@@ -127,6 +129,7 @@ export async function joinOnline(url: string, opts: JoinOptions, signal?: AbortS
     rematch: () => { if (!closed) room.send('rematch', true); },
     setPaused: () => {},
   };
+  room.onMessage('roomActionResult', (result: RoomActionResult) => { if (!closed) s.onRoomActionResult?.(result); });
   room.onMessage('damage', (events: ImmediateDamage[]) => { if (!closed) s.onDamage?.(events); });
   room.onMessage('pong', token => roomRtt?.pong(token));
   room.onMessage('feedback', (feedback: RoomFeedback) => { if (!closed && roomRtt) s.onFeedback?.(feedback); });
@@ -155,6 +158,7 @@ export async function joinOnline(url: string, opts: JoinOptions, signal?: AbortS
       try {
         assertRulesVersion(welcome.rulesVersion);
         assertContentManifest(welcome.contentManifest);
+        if (welcome.roomLobby) s.roomAction = action => { if (!closed) room.send('roomAction', action); };
         Object.assign(s, { hasInputQueueDepth: welcome.inputQueueDepth === true });
         if (welcome.fastFeedback === true) roomRtt ??= startRoomRtt(token => room.send('ping', token), ms => s.onRoomRtt?.(ms));
         resolve();
@@ -203,6 +207,7 @@ function joinWorker(url: string, opts: JoinOptions, signal?: AbortSignal): Promi
       }
       else if (msg.t === 'damage' && Array.isArray(msg.d)) s?.onDamage?.(msg.d as ImmediateDamage[]);
       else if (msg.t === 'pong') roomRtt?.pong(msg.d);
+      else if (msg.t === 'roomActionResult') s?.onRoomActionResult?.(msg.d as RoomActionResult);
       else if (msg.t === 'feedback' && roomRtt) s?.onFeedback?.(msg.d as RoomFeedback);
       else if (msg.t === 'welcome' && !s) {
         clearTimeout(timeout);
@@ -213,6 +218,7 @@ function joinWorker(url: string, opts: JoinOptions, signal?: AbortSignal): Promi
         s = {
           id: welcome.id,
           online: true,
+          ...(welcome.roomLobby ? { roomAction: (action: RoomAction) => { if (!terminal && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'roomAction', d: action })); } } : {}),
           hasInputQueueDepth: welcome.inputQueueDepth === true,
           // A private room plays its first player's map, whatever this player had selected.
           map: getMap(welcome.map ?? opts.map),
@@ -255,7 +261,7 @@ export function startOffline(opts: JoinOptions, difficulty: 'easy' | 'normal' | 
   for (const t of ['A', 'B'] as Team[]) {
     for (let i = match.teamCount(t); i < TEAM_CAPACITY[opts.layout][t]; i++) {
       const n = seed++, k = kit();
-      const bot = learnedOpponent(neural);
+      const bot = learnedOpponent(neural, difficulty === 'easy' ? 'easy' : 'hard');
       match.addPlayer(`bot-${n}`, { name: `Bot ${n - 6}`, team: t, char: randomBotHero([...match.slots.values()].map(s => ({ team: s.info.team, char: s.state.char })), t, rand), skins: [n % 2, n % 2, n % 2], loadout: k.loadout, utility: k.utility, bot: true }, bot);
     }
   }

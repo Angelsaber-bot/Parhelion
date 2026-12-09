@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { Bot, BOT_SKILL, predictContact } from '../shared/bot.ts';
-import { explorationScene, EXPLORATION_TICKS, newExplorationCheckpoint, trainExploration } from '../shared/exploration.ts';
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
+import { Bot, BOT_SKILL, predictContact } from '../shared/ai/bot.ts';
+import { explorationScene, EXPLORATION_TICKS, newExplorationCheckpoint, trainExploration } from '../shared/ai/exploration.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
 import { BTN } from '../shared/sim.ts';
-import { tacticScore, TACTIC_FEATURES } from '../shared/botTactics.ts';
+import { tacticScore, TACTIC_FEATURES } from '../shared/ai/botTactics.ts';
 import tacticsModel from '../shared/botTacticsModel.json';
-import { buildMap, lineOfSight, type MapObject } from '../shared/map.ts';
+import { buildMap, lineOfSight, type MapObject } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
 
 const box = (id: string, position: MapObject['position'], size: MapObject['size']): MapObject =>

@@ -1,7 +1,7 @@
 """Parhelion Arena TRAINING RANGE 0.1.0 (offline practice, never an online map).
 
 Same data format as the chapter maps. The player stands at a firing line on the west side and
-looks east down four marked lanes. Dummies (shared/trainingRange.ts) stand on the posts below.
+looks east down four marked lanes. Dummies (shared/maps/trainingRange.ts) stand on the posts below.
 
     north (-Z)
     +----------------------------------------------------------------------+

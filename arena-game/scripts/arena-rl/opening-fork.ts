@@ -1,7 +1,7 @@
-import { navFor } from '../../shared/botLocomotion.ts';
-import { lanePath, openingLanes } from '../../shared/botObservation.ts';
-import { lineOfSight, type ArenaMap } from '../../shared/map.ts';
-import type { NavNode } from '../../shared/nav.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
+import { lanePath, openingLanes } from '../../shared/ai/botObservation.ts';
+import { lineOfSight, type ArenaMap } from '../../shared/physics/map.ts';
+import type { NavNode } from '../../shared/physics/nav.ts';
 import type { Team } from '../../shared/content.ts';
 
 type Point = { x: number; y: number; z: number };

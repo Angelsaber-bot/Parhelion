@@ -48,7 +48,9 @@ export function escortPoseAt(route: EscortRoute, distance: number, active: boole
     yaw = start + Math.atan2(Math.sin(delta), Math.cos(delta)) * t * t * (3 - 2 * t);
   }
   return {
-    point: [leg.from[0] + leg.dx * offset, leg.from[1] + (leg.to[1] - leg.from[1]) * offset / leg.span, leg.from[2] + leg.dz * offset],
+    point: [leg.from[0] + leg.dx * offset,
+    leg.from[1] + (leg.to[1] - leg.from[1]) * offset / leg.span,
+    leg.from[2] + leg.dz * offset],
     yaw, destination: route.destination, active,
   };
 }
@@ -63,5 +65,9 @@ export function advanceEscort(route: EscortRoute, distance: number, player: Esco
   // Reaching a turn is sufficient to take it; the player need not hit an exact coordinate.
   const atTurn = Math.hypot(player[0] - leg.to[0], player[2] - leg.to[2]) < .65;
   const remaining = leg.start + leg.span - distance;
-  return { distance: Math.min(route.length, distance + Math.max(0, Math.min(atTurn ? remaining : along, remaining, dt * 4))), waiting: false };
+  return {
+    distance: Math.min(route.length,
+      distance + Math.max(0, Math.min(atTurn ? remaining : along, remaining, dt * 4))),
+    waiting: false
+  };
 }

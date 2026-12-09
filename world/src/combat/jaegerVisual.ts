@@ -36,15 +36,33 @@ export function createJaegerKit() {
       const body = new THREE.Group(), hoodGroup = new THREE.Group();
       body.name = 'JaegerCape'; hoodGroup.name = 'JaegerHood';
       body.userData.visualOnly = hoodGroup.userData.visualOnly = true;
-      const add = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; parent.add(m); return m;
+      const add = (geo: THREE.BufferGeometry,
+        mat: THREE.Material,
+        parent: THREE.Object3D,
+        x: number,
+        y: number,
+        z: number,
+        rot: [number,
+          number,
+          number] = [0, 0, 0]) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.rotation.set(...rot);
+        m.castShadow = true;
+        parent.add(m);
+        return m;
       };
       // Bind-pose root-space metres (model faces +Z).
       add(cape, mats.snow, body, 0, 1.30, -.01);
       add(capeHem, mats.snowShade, body, 0, 1.152, -.01);
       add(cord, mats.leather, body, 0, 1.432, -.01, [Math.PI / 2, 0, 0]);
       add(collar, mats.fur, body, 0, 1.462, -.005);
-      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(tuft, mats.furLight, body, Math.cos(a) * .098, 1.472 + Math.sin(i) * .01, Math.sin(a) * .098); }
+      for (let i = 0;
+        i < 9;
+        i++) {
+        const a = i / 9 * Math.PI * 2;
+        add(tuft, mats.furLight, body, Math.cos(a) * .098, 1.472 + Math.sin(i) * .01, Math.sin(a) * .098);
+      }
       // right hip: cartridge pouch with paper rounds standing in it, and a powder horn alongside
       add(pouch, mats.leather, body, -.17, 1.09, .085, [0, 0, .12]);
       add(flap, mats.leather, body, -.17, 1.14, .087, [0, 0, .12]);

@@ -6,13 +6,27 @@
 import * as THREE from 'three';
 
 export type DamageKind = 'melee' | 'ranged' | 'skill' | 'servant' | 'ultimate' | 'counter' | 'punish' | 'blocked' | 'precise';
-interface Label { el: HTMLElement; p: THREE.Vector3; age: number; life: number; drift: number; stack: number; on: boolean }
+interface Label {
+  el: HTMLElement;
+  p: THREE.Vector3;
+  age: number;
+  life: number;
+  drift: number;
+  stack: number;
+  on: boolean
+}
 
 const POOL = 24, LIFE = .85;
 const scratch = new THREE.Vector3();
 
 /** How a hit reads, most important first: a punish beats a counter, a block beats both. */
-export function damageKind(hit: { source?: string; punish?: boolean; counter?: boolean; blocked?: boolean; precise?: boolean }): DamageKind {
+export function damageKind(hit: {
+  source?: string;
+  punish?: boolean;
+  counter?: boolean;
+  blocked?: boolean;
+  precise?: boolean
+}): DamageKind {
   if (hit.blocked) return 'blocked';
   if (hit.punish) return 'punish';
   if (hit.counter) return 'counter';
@@ -30,7 +44,9 @@ export class DamageNumbers {
   private ensure() {
     if (this.root || this.failed) return this.root;
     try {
-      const root = document.createElement('div'); root.id = 'world-damage-numbers'; root.setAttribute('aria-hidden', 'true');
+      const root = document.createElement('div');
+      root.id = 'world-damage-numbers';
+      root.setAttribute('aria-hidden', 'true');
       for (let i = 0; i < POOL; i++) {
         const el = document.createElement('b'); el.hidden = true; root.append(el);
         this.labels.push({ el, p: new THREE.Vector3(), age: 0, life: LIFE, drift: 0, stack: 0, on: false });
@@ -62,7 +78,8 @@ export class DamageNumbers {
       if (t >= 1 || !camera) { l.on = false; l.el.hidden = true; continue; }
       scratch.copy(l.p).project(camera);
       if (scratch.z > 1 || scratch.z < -1) { l.el.style.opacity = '0'; continue; }
-      const x = (scratch.x * .5 + .5) * width + l.drift * Math.min(1, t * 3), y = (-scratch.y * .5 + .5) * height - 46 * Math.sqrt(t) - l.stack * 24;
+      const x = (scratch.x * .5 + .5) * width + l.drift * Math.min(1, t * 3),
+        y = (-scratch.y * .5 + .5) * height - 46 * Math.sqrt(t) - l.stack * 24;
       // pop in (overshoot), hold, then fade
       const scale = t < .12 ? .6 + t / .12 * .65 : t < .22 ? 1.25 - (t - .12) / .1 * .25 : 1;
       l.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${scale.toFixed(3)})`;

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
-import { navFor } from '../shared/botLocomotion.ts';
-import { seededRandom } from '../shared/botNeuralControl.ts';
-import { botObserver, enemyFront, openingLanes, teamOpeningLane, V5_FEATURES } from '../shared/botObservation.ts';
-import { bundledOpponent, learnedOpponent, opponentWithLaneRandom } from '../shared/learnedOpponent.ts';
-import { lineOfSight, type Vec3 } from '../shared/map.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { navFor } from '../shared/ai/botLocomotion.ts';
+import { seededRandom } from '../shared/ai/botNeuralControl.ts';
+import { botObserver, enemyFront, openingLanes, teamOpeningLane, V5_FEATURES } from '../shared/ai/botObservation.ts';
+import { bundledOpponent, learnedOpponent, opponentWithLaneRandom } from '../shared/ai/learnedOpponent.ts';
+import { lineOfSight, type Vec3 } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { parseNeuralPolicy } from '../shared/neuralPolicy.ts';
+import { parseNeuralPolicy } from '../shared/ai/neuralPolicy.ts';
 import { createMatch, retreatController, scriptedController } from '../scripts/arena-rl/env.ts';
 
 const MAPS = ['homeward', 'aster', 'camlann', 'blackflag', 'frostcourt', 'sakura', 'lishan', 'suntemple', 'orleans'];

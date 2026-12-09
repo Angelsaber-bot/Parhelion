@@ -22,7 +22,11 @@ export class FrameWorkBudget {
     this.active = state.active;
     this.revision = state.revision;
     this.initialized = true;
-    if (!changed && !stopped && !clockReset && !(state.active && nowMs - this.last + 1e-7 >= this.intervalMs)) return false;
+    if (!changed &&
+      !stopped &&
+      !clockReset &&
+      !(state.active &&
+        nowMs - this.last + 1e-7 >= this.intervalMs)) return false;
     // No accumulated debt/catch-up bursts after hidden tabs, pauses or long stalls.
     this.last = nowMs;
     return true;

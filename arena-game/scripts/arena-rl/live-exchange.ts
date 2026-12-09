@@ -1,8 +1,8 @@
 // Trainer-only paired ordinary duels. The rival keeps its neural controller and its actual
 // view of the match. Only its two movement samples differ briefly after natural contact.
-import { cameraObservation } from '../../shared/botObservation.ts';
+import { cameraObservation } from '../../shared/ai/botObservation.ts';
 import type { Match } from '../../shared/match.ts';
-import { seededRandom } from '../../shared/botNeuralControl.ts';
+import { seededRandom } from '../../shared/ai/botNeuralControl.ts';
 import { TICK_HZ } from '../../shared/content.ts';
 import type { PlayerState } from '../../shared/sim.ts';
 

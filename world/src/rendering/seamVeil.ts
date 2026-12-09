@@ -19,11 +19,21 @@ export function seamVeilMaterial(mesh: THREE.Mesh): THREE.ShaderMaterial {
   mesh.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(mesh);
   const material = new THREE.ShaderMaterial({
-    name: 'M_SeamVeil', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    name: 'M_SeamVeil',
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false,
     vertexColors: !!(mesh.geometry as THREE.BufferGeometry).attributes.color,
     // The authored boxes are 80 m tall and sunk about a tenth into the ground: the curtain starts near ground
     // level and has faded out within `reach` metres, well below the box's top.
-    uniforms: { uTime: timeUniform, uBase: { value: box.min.y + (box.max.y - box.min.y) * SEAM_VEIL.sunk }, uHeight: { value: Math.max(1, Math.min(SEAM_VEIL.reach, box.max.y - box.min.y)) }, uOpacity: { value: SEAM_VEIL.opacity } },
+    uniforms: {
+      uTime: timeUniform,
+      uBase: { value: box.min.y + (box.max.y - box.min.y) * SEAM_VEIL.sunk },
+      uHeight: { value: Math.max(1, Math.min(SEAM_VEIL.reach, box.max.y - box.min.y)) },
+      uOpacity: { value: SEAM_VEIL.opacity }
+    },
     vertexShader: /* glsl */ `
       varying vec3 vWorld; varying vec3 vNormalW; varying vec3 vTint;
       void main() {

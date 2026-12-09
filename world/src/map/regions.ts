@@ -23,33 +23,38 @@ export const REGIONS: RegionDef[] = [
   { id: 'blacksail', file: 'world_blacksail', offset: [720, -720], play: [-360, 360, -360, 360] },
   { id: 'winter', file: 'world_winter', offset: [0, -720], play: [-360, 360, -360, 360] },
   { id: 'kyoto', file: 'world_kyoto', offset: [720, -1440], rotated: true, play: [-360, 360, -360, 360] },
-  ...EXPANSION_PLANS.map(plan => ({id:plan.id,file:`world_${plan.id}`,offset:plan.offset,rotated:plan.rotated,
-    play:[-360,360,-360,360] as [number,number,number,number]})),
+  ...EXPANSION_PLANS.map(plan => ({
+    id: plan.id, file: `world_${plan.id}`, offset: plan.offset, rotated: plan.rotated,
+    play: [-360, 360, -360, 360] as [number, number, number, number]
+  })),
 ];
 /** Region-local (GLB/layout) → world. */
-export function regionToWorld(def:Pick<RegionDef,'offset'|'rotated'>,x:number,z:number):[number,number]{
-  return def.rotated?[def.offset[0]-x,def.offset[1]-z]:[def.offset[0]+x,def.offset[1]+z];
+export function regionToWorld(def: Pick<RegionDef, 'offset' | 'rotated'>, x: number, z: number): [number, number] {
+  return def.rotated ? [def.offset[0] - x, def.offset[1] - z] : [def.offset[0] + x, def.offset[1] + z];
 }
 /** World → region-local (GLB/layout). */
-export function worldToRegion(def:Pick<RegionDef,'offset'|'rotated'>,x:number,z:number):[number,number]{
-  return def.rotated?[def.offset[0]-x,def.offset[1]-z]:[x-def.offset[0],z-def.offset[1]];
+export function worldToRegion(def: Pick<RegionDef, 'offset' | 'rotated'>, x: number, z: number): [number, number] {
+  return def.rotated ? [def.offset[0] - x, def.offset[1] - z] : [x - def.offset[0], z - def.offset[1]];
 }
 /** Pre-relayout world → world for content authored in a moved region's old world frame. */
-export function legacyToWorld(region:'blacksail'|'kyoto',x:number,z:number):[number,number]{
-  return region==='blacksail'?[x,z-720]:[720-x,-720-z];
+export function legacyToWorld(region: 'blacksail' | 'kyoto', x: number, z: number): [number, number] {
+  return region === 'blacksail' ? [x, z - 720] : [720 - x, -720 - z];
 }
 /** The same move as a matrix (for authored art and its colliders). */
-export function legacyFrameMatrix(region:'blacksail'|'kyoto'):THREE.Matrix4{
-  return region==='blacksail'?new THREE.Matrix4().makeTranslation(0,0,-720):new THREE.Matrix4().makeTranslation(720,0,-720).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+export function legacyFrameMatrix(region: 'blacksail' | 'kyoto'): THREE.Matrix4 {
+  return region === 'blacksail' ? new THREE.Matrix4().makeTranslation(0, 0, -720) : new THREE.Matrix4().makeTranslation(720, 0, -720).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
 }
 /** Put a region's loaded scene at its world place (position and half turn). */
-export function placeRegion(object:THREE.Object3D,def:Pick<RegionDef,'offset'|'rotated'>){
-  object.position.set(def.offset[0],0,def.offset[1]);object.rotation.set(0,def.rotated?Math.PI:0,0);
+export function placeRegion(object: THREE.Object3D, def: Pick<RegionDef, 'offset' | 'rotated'>) {
+  object.position.set(def.offset[0], 0, def.offset[1]); object.rotation.set(0, def.rotated ? Math.PI : 0, 0);
 }
 
 /** Historical story approach locations; continuous land is walkable outside these roads too. */
 // Black Sail's west pass now opens onto 永冬; Kyoto's torii approach (turned south) onto Black Sail.
-export const LINKS: [number, number, number, number][] = [[316, 410, -706, -674], [-410, -316, -46, -14], [-46, 46, -410, -316], [634, 726, -1130, -1036]];
+export const LINKS: [number,
+  number,
+  number,
+  number][] = [[316, 410, -706, -674], [-410, -316, -46, -14], [-46, 46, -410, -316], [634, 726, -1130, -1036]];
 
 /** Where Black Sail's west pass crosses from 永冬 into 黑帆尽头 (world coordinates, ground height). */
 export const PASS_POINT: [number, number, number] = [360, 16, -690];
@@ -88,12 +93,16 @@ export function regionAt(x: number, z = 0, climateWeights?: Float64Array): Regio
   }
   return REGIONS[closest];
 }
-export function regionContains(r:RegionDef,x:number,z:number):boolean {
-  return x>=GRID.x0&&x<=GRID.x0+GRID.span&&z>=GRID.z0&&z<=GRID.z0+GRID.spanZ&&regionAt(x,z).id===r.id;
+export function regionContains(r: RegionDef, x: number, z: number): boolean {
+  return x >= GRID.x0 &&
+    x <= GRID.x0 + GRID.span &&
+    z >= GRID.z0 &&
+    z <= GRID.z0 + GRID.spanZ &&
+    regionAt(x, z).id === r.id;
 }
-export function regionDistance(r:RegionDef,p:{x:number;z:number}):number {
-  const x=p.x-r.offset[0],z=p.z-r.offset[1];
-  return Math.hypot(Math.max(-360-x,0,x-360),Math.max(-360-z,0,z-360));
+export function regionDistance(r: RegionDef, p: { x: number; z: number }): number {
+  const x = p.x - r.offset[0], z = p.z - r.offset[1];
+  return Math.hypot(Math.max(-360 - x, 0, x - 360), Math.max(-360 - z, 0, z - 360));
 }
 
 export interface RegionLayout { def: RegionDef; layout: Layout }
@@ -116,7 +125,12 @@ export function mergeLayouts(parts: RegionLayout[]) {
   }
   const base = parts[0].layout;
   const out: Layout & { objectives: { region: string; objective: Layout['objective'] }[] } = {
-    world: { ...base.world, id: 'parhelion_world', name: parts.map(p=>p.layout.world.name).join(' · '), nameEn: 'Parhelion World' },
+    world: {
+      ...base.world,
+      id: 'parhelion_world',
+      name: parts.map(p => p.layout.world.name).join(' · '),
+      nameEn: 'Parhelion World'
+    },
     areas: [], paths: [], markers: [], updrafts: [], lights: [],
     objective: base.objective,
     objectives: [],
@@ -132,18 +146,30 @@ export function mergeLayouts(parts: RegionLayout[]) {
       return { ...m, id: id(m.id), p: [x, m.p[1], z], requires: m.requires?.map(id) };
     }));
     out.updrafts!.push(...(layout.updrafts ?? []).map((u) => { const [x, z] = w(u.x, u.z); return { ...u, x, z }; }));
-    out.lights!.push(...(layout.lights ?? []).map((l) => { const [x, z] = w(l.p[0], l.p[2]); return { ...l, p: [x, l.p[1], z] as [number, number, number] }; }));
-    out.objectives.push({ region: def.id, objective: { ...layout.objective, steps: layout.objective.steps.map((s) => ({ ...s, done: s.done.map(id) })) } });
+    out.lights!.push(...(layout.lights ??
+      []).map((l) => {
+        const [x,
+          z] = w(l.p[0], l.p[2]);
+        return {
+          ...l, p: [x, l.p[1], z] as [number,
+            number,
+            number]
+        };
+      }));
+    out.objectives.push({
+      region: def.id,
+      objective: { ...layout.objective, steps: layout.objective.steps.map((s) => ({ ...s, done: s.done.map(id) })) }
+    });
   }
   return out;
 }
 
 /** Only the outside of the entire world has a safety boundary. No interior region walls. */
 export function boundaryWalls(): THREE.BufferGeometry {
-  const positions:number[]=[];
-  for(const [x,z,w,d] of [[-1081,-720,2,2164],[1081,-720,2,2164],[0,-1801,2164,2],[0,361,2164,2]]) {
-    const g=new THREE.BoxGeometry(w,300,d).toNonIndexed();g.translate(x,130,z);
-    for(const v of g.attributes.position.array)positions.push(v);g.dispose();
+  const positions: number[] = [];
+  for (const [x, z, w, d] of [[-1081, -720, 2, 2164], [1081, -720, 2, 2164], [0, -1801, 2164, 2], [0, 361, 2164, 2]]) {
+    const g = new THREE.BoxGeometry(w, 300, d).toNonIndexed(); g.translate(x, 130, z);
+    for (const v of g.attributes.position.array) positions.push(v); g.dispose();
   }
-  return new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
 }

@@ -11,7 +11,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { SmokeVolumePass } from '../src/rendering/smokeVolume.ts';
 import { OutlinePass } from '../src/rendering/outline.ts';
 import { buildFighter, FighterAnimator } from '../src/player/fighter.ts';
-import type { Smoke } from '../shared/grenade.ts';
+import type { Smoke } from '../shared/combat/grenade.ts';
 
 const log = document.createElement('pre'); document.body.append(log);
 const report = (text: string) => { log.textContent += text+'\n'; };

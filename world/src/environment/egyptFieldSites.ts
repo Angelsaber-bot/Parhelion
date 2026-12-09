@@ -21,7 +21,10 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
   const salvage = sandFlag && place(offset(sandFlag, -4.1, 0, 4.8), 9);
   const mailTable = place([151, 14, -1554], 12);
   if (sandFlag && mailStern && salvage && mailTable) {
-    interact(EM.flag, sandFlag); interact(EM.locker, mailStern); interact(EM.late, salvage); interact(EM.return, mailTable);
+    interact(EM.flag, sandFlag);
+    interact(EM.locker, mailStern);
+    interact(EM.late, salvage);
+    interact(EM.return, mailTable);
     const art = scenery('EgyptOverturnedMailboat');
     const [x, y, z] = mailStern;
     const vessel = group(art.root, [x, y, z - 2.2], 'EgyptInvertedMailHull');
@@ -33,18 +36,40 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
     }
     for (const side of [-1, 1]) art.box([x + side * 1.7, y + .85, z - 2.12], [.21, 1.7, 5.43], faded, true);
     art.box([x, y + 2.57, z - 2.12], [2.66, .18, 5.51], wood, true);
-    const shutter = mesh(art.root, new THREE.BoxGeometry(2.88, 2.1, .14), materials.wood, [x, y + 1.04, z - 4.76], 'EgyptMailHoldLatch');
-    const closed = { name: 'COL_EgyptMailHoldLatch', bvh: new MeshBVH(shutter.geometry.clone().translate(...shutter.position.toArray())), enabled: true };
+    const shutter = mesh(art.root,
+      new THREE.BoxGeometry(2.88, 2.1, .14),
+      materials.wood,
+      [x, y + 1.04, z - 4.76],
+      'EgyptMailHoldLatch');
+    const closed = {
+      name: 'COL_EgyptMailHoldLatch',
+      bvh: new MeshBVH(shutter.geometry.clone().translate(...shutter.position.toArray())),
+      enabled: true
+    };
     colliders.push(closed);
     art.beam(offset(sandFlag, .32, 0, -.79), offset(sandFlag, 1.12, 1.71, -.79), .061, wood);
-    mesh(art.root, new THREE.BoxGeometry(.77, .54, .04), materials.red, offset(sandFlag, 1.25, 1.63, -.79), 'EgyptBuriedMailFlag');
+    mesh(art.root,
+      new THREE.BoxGeometry(.77, .54, .04),
+      materials.red,
+      offset(sandFlag, 1.25, 1.63, -.79),
+      'EgyptBuriedMailFlag');
     table(art, salvage); table(art, mailTable);
     art.paper(...offset(mailTable, -.39, .915, -.85), .43, .31);
     const bag = new THREE.SphereGeometry(.31, 12, 8).scale(1, .61, .77);
     const hold = mesh(art.root, bag, materials.blue, [x + .82, y + .33, z - 1.26], 'EgyptMailHoldBag');
     const rack = mesh(art.root, bag, materials.blue, offset(salvage, .2, .96, -.86), 'EgyptSalvageRackBag');
-    const posted = mesh(art.root, new THREE.BoxGeometry(.55, .037, .33), materials.beacon, offset(mailTable, .3, .93, -.86), 'EgyptDeliveredMail');
-    const shortcut = walkway('EgyptMailBoatShortcut', 'alpha', [[x, y + .045, z - 4.87], [x, y + .19, z - 7.1]], 2.45, faded, false, false);
+    const posted = mesh(art.root,
+      new THREE.BoxGeometry(.55, .037, .33),
+      materials.beacon,
+      offset(mailTable, .3, .93, -.86),
+      'EgyptDeliveredMail');
+    const shortcut = walkway('EgyptMailBoatShortcut',
+      'alpha',
+      [[x, y + .045, z - 4.87], [x, y + .19, z - 7.1]],
+      2.45,
+      faded,
+      false,
+      false);
     finish(art, 'alpha');
     updates.push(done => {
       const recovered = done.has(EM.locker) || done.has(EM.late), late = done.has(JOURNEY.egyptDone);
@@ -85,7 +110,11 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
       mesh(chip, new THREE.BoxGeometry(.15, .13, .035), i ? materials.red : materials.blue, [0, .15, -.057]);
       return chip;
     });
-    const charm = mesh(art.root, new THREE.TorusGeometry(.14, .035, 8, 17), materials.beacon, offset(reedFinish, -.55, .46, -.86), 'EgyptWovenReedCharm');
+    const charm = mesh(art.root,
+      new THREE.TorusGeometry(.14, .035, 8, 17),
+      materials.beacon,
+      offset(reedFinish, -.55, .46, -.86),
+      'EgyptWovenReedCharm');
     finish(art, 'alpha');
     let race: { t: number; faster: number; guess: number; first: boolean } | null = null;
     let runs = 0;
@@ -127,12 +156,21 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
       offset(hingeStall, .53, .83, -.58), 'EgyptRustedHingePin');
     pin.userData.target = EH.pin;
     targets.push(pin);
-    markers.push({ id: EH.pin, type: 'objective', p: pin.position.toArray(), label: FIELD_SIDE_STEPS.get(EH.pin)!.label[0] });
+    markers.push({
+      id: EH.pin,
+      type: 'objective',
+      p: pin.position.toArray(),
+      label: FIELD_SIDE_STEPS.get(EH.pin)!.label[0]
+    });
     const [x, y, z] = offset(shieldStand, 0, 0, -1.38);
     const shutter = group(art.root, [x, y + .1, z], 'EgyptConfluenceFoldingShield');
     mesh(shutter, new THREE.BoxGeometry(3.16, 1.77, .18), materials.wood, [0, .9, 0]);
     for (const dx of [-1.2, 1.2]) mesh(shutter, new THREE.BoxGeometry(.19, 1.92, .24), materials.metal, [dx, .9, 0]);
-    const collider = { name: 'COL_EgyptConfluenceFoldingShield', bvh: new MeshBVH(new THREE.BoxGeometry(3.16, 1.8, .18).translate(x, y + .98, z)), enabled: false };
+    const collider = {
+      name: 'COL_EgyptConfluenceFoldingShield',
+      bvh: new MeshBVH(new THREE.BoxGeometry(3.16, 1.8, .18).translate(x, y + .98, z)),
+      enabled: false
+    };
     colliders.push(collider);
     finish(art, 'alpha');
     shieldsWave = (a, b) => {
@@ -165,12 +203,33 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
     mesh(wheel, new THREE.TorusGeometry(1.16, .086, 9, 26), materials.dark, [0, 0, 0]);
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * 2 * Math.PI;
-      mesh(wheel, new THREE.BoxGeometry(.074, 1.06, .082), materials.wood, [Math.sin(a) * .51, Math.cos(a) * .51, 0]).rotation.z = -a;
-      mesh(wheel, new THREE.BoxGeometry(.31, .16, .42), materials.wood, [Math.sin(a) * 1.11, Math.cos(a) * 1.11, 0]).rotation.z = -a;
+      mesh(wheel,
+        new THREE.BoxGeometry(.074, 1.06, .082),
+        materials.wood,
+        [Math.sin(a) * .51, Math.cos(a) * .51, 0]).rotation.z = -a;
+      mesh(wheel,
+        new THREE.BoxGeometry(.31, .16, .42),
+        materials.wood,
+        [Math.sin(a) * 1.11, Math.cos(a) * 1.11, 0]).rotation.z = -a;
     }
-    const gate = mesh(art.root, new THREE.BoxGeometry(.51, .64, .13), materials.beacon, offset(roof, -1.73, .51, -1.34), 'EgyptHighChannelBaffle');
-    walkway('EgyptWheelServiceRamp', 'alpha', [offset(wheelFoot, 0, .045), offset(roof, 2.62, .025, .59)], 2.03, faded, true, false);
-    const crossing = walkway('EgyptHighChannelShortcut', 'alpha', [offset(roof, -2.66, .035, -.62), offset(wheelExit, 0, .06)], 2.03, faded, false);
+    const gate = mesh(art.root,
+      new THREE.BoxGeometry(.51, .64, .13),
+      materials.beacon,
+      offset(roof, -1.73, .51, -1.34),
+      'EgyptHighChannelBaffle');
+    walkway('EgyptWheelServiceRamp',
+      'alpha',
+      [offset(wheelFoot, 0, .045), offset(roof, 2.62, .025, .59)],
+      2.03,
+      faded,
+      true,
+      false);
+    const crossing = walkway('EgyptHighChannelShortcut',
+      'alpha',
+      [offset(roof, -2.66, .035, -.62), offset(wheelExit, 0, .06)],
+      2.03,
+      faded,
+      false);
     finish(art, 'alpha');
     let speed = -.95;
     updates.push((done, dt, p) => {
@@ -191,7 +250,10 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
   const herdSupply = pen && place(offset(pen, .1, 0, 3.8), 6);
   const newPen = place([156, 14.1, -1544], 13.5);
   if (herdBank && herdRope && pen && herdSupply && newPen) {
-    interact(EG.bell, herdBank); interact(EG.rig, herdRope); interact(EG.settle, pen); interact(EG.supplies, herdSupply);
+    interact(EG.bell, herdBank);
+    interact(EG.rig, herdRope);
+    interact(EG.settle, pen);
+    interact(EG.supplies, herdSupply);
     const art = scenery('EgyptHerdUphill');
     const [a, b] = [offset(herdRope, 0, .055), offset(pen, 0, .055)];
     const bridge = walkway('EgyptHerdFloatBridge', 'alpha', [a, b], 2.69, faded, false, false);
@@ -199,7 +261,11 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
       art.box(offset(p, 0, .48, -1.17), [.22, .96, .22], wood, true);
       art.ring(offset(p, 0, .68, -1.04), .145, .033, bronze, 'metal');
     }
-    const float = mesh(art.root, new THREE.BoxGeometry(2.5, .16, 1.22), materials.wood, offset(herdRope, -.47, -.08, -1.78), 'EgyptUnriggedHerdFloat');
+    const float = mesh(art.root,
+      new THREE.BoxGeometry(2.5, .16, 1.22),
+      materials.wood,
+      offset(herdRope, -.47, -.08, -1.78),
+      'EgyptUnriggedHerdFloat');
     const buildPen = (p: Point) => {
       for (const dx of [-2.1, -1.08, .13, 1.29, 2.43]) {
         art.box(offset(p, dx, .47, -1.68), [.12, .95, .13], faded);
@@ -208,14 +274,17 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
     };
     buildPen(pen); buildPen(newPen);
     const herder = createSettlementNpcs([
-      { id: 'egypt_river_herder', region: 'alpha', worldRegion: 'egypt', position: offset(herdBank, .82, 0, -.72),
-        role: ['河岸牧人', 'River herder'], appearance: { coat: 0x9b7657, trim: 0x577c76 }, lines: [] },
+      {
+        id: 'egypt_river_herder', region: 'alpha', worldRegion: 'egypt', position: offset(herdBank, .82, 0, -.72),
+        role: ['河岸牧人', 'River herder'], appearance: { coat: 0x9b7657, trim: 0x577c76 }, lines: []
+      },
     ]);
     art.root.add(herder.group); actorCleanup.push(() => herder.dispose());
     const bottle = mesh(art.root, new THREE.SphereGeometry(.165, 10, 9).scale(1, 1.41, .6), materials.blue,
       offset(herdSupply, -.46, .98, -.82), 'EgyptHerderWaterskin');
     table(art, herdSupply);
-    const fur = [new THREE.MeshStandardMaterial({ color: '#cbb28b' }), new THREE.MeshStandardMaterial({ color: '#7c604e' })];
+    const fur = [new THREE.MeshStandardMaterial({ color: '#cbb28b' }),
+    new THREE.MeshStandardMaterial({ color: '#7c604e' })];
     const goats = Array.from({ length: 3 }, (_, i) => {
       const animal = group(art.root, offset(herdBank, .85 + .44 * i, 0, 1.38 + i * .41), 'EgyptUphillGoat_' + i);
       const coat = fur[i % 2], body = new THREE.SphereGeometry(1, 12, 9);
@@ -260,7 +329,8 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
         const stepping = rigged && t > 0 && t < 1;
         if (animal.position.x !== x || animal.position.z !== z) animal.position.set(x, ground(x, z, y + .85) ?? y, z);
         animal.rotation.y = stepping ? Math.atan2(target[0] - start.x, target[2] - start.z) : .65 + i * .3;
-        for (const [n, leg] of legs.entries()) leg.rotation.x = stepping ? Math.sin(clock * 12 + i * .43 + n * Math.PI) * .29 : 0;
+        for (const [n,
+          leg] of legs.entries()) leg.rotation.x = stepping ? Math.sin(clock * 12 + i * .43 + n * Math.PI) * .29 : 0;
       }
     });
   }
@@ -286,7 +356,13 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
         [n * .2 + (i - 1.5) * .11, .05, n * .081 + .071 * Math.sin(i)]);
       stroke.rotation.y = n * .39 * Math.sin(i + .6);
     }
-    walkway('EgyptSunThroneRamp', 'alpha', [offset(throneFoot, 0, .04), offset(seat, 3.17, .045, .72)], 2.31, faded, true, false);
+    walkway('EgyptSunThroneRamp',
+      'alpha',
+      [offset(throneFoot, 0, .04), offset(seat, 3.17, .045, .72)],
+      2.31,
+      faded,
+      true,
+      false);
     finish(art, 'alpha');
   }
 
@@ -294,6 +370,13 @@ export function createEgyptFieldSites({ place, interact, scenery, finish, table,
     startReedRace(choice: 'short' | 'long', first: boolean) { return startReeds?.(choice, first) ?? false; },
     readReedOutcome() { const result = reedResult; reedResult = null; return result; },
     get herdSafe() { return herdSafe; },
-    shieldBlocksWater(origin: { x: number; y: number; z: number }, player: THREE.Vector3) { return shieldsWave(origin, player); },
+    shieldBlocksWater(origin: {
+      x: number;
+      y: number;
+      z: number
+    },
+      player: THREE.Vector3) {
+      return shieldsWave(origin, player);
+    },
   };
 }

@@ -1,6 +1,6 @@
-import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint } from '../player/gestureFourFingers.ts';
-import { GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../player/gestureAim.ts';
-import { bilingual, onLanguageChange } from '../../../shared-client/i18n.ts';
+import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint } from '../input/gestureFourFingers.ts';
+import { GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../input/gestureAim.ts';
+import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n.ts';
 import './gestureControls.css';
 
 export type GestureStatus = 'off' | 'starting' | 'searching' | 'tracking' | 'error';

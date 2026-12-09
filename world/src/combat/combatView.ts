@@ -9,7 +9,7 @@ import { CombatFeedback } from './combatFeedback';
 import { StoryEncounterDirector, type StoryEncounterSpec, type StoryEncounterStartResult } from '../story/storyEncounters';
 import type { Collider } from '../player/player';
 import type { Layout } from '../core/types';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 import { BOSSES, COMBAT, WorldCombatState, makeWildernessSpawns, distanceXZ, isMeleePunishWindow, type Enemy, type Point3, type HitContext } from './combat';
 import { weaponAmmoPresentation } from '../weapons/weaponReadiness';
 import '../ui/combat.css';

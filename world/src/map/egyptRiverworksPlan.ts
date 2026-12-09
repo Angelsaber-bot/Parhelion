@@ -8,7 +8,7 @@ export const EGYPT_STILLING_BASIN = { x: 67, z: 198, width: 15, depth: 14, floor
 /** The west diversion crosses the lower processional road before reaching the
  * deep harbor. Continuous falling levels; no water climbs a terrain overlay. */
 export const EGYPT_WEST_DIVERSION = [[-8, 14, 120], [-20, 13.2, 130], [-55, 12.7, 135],
-  [-89, 11.8, 153], [-110, 9.45, 177]] as const;
+[-89, 11.8, 153], [-110, 9.45, 177]] as const;
 export const EGYPT_ROYAL_CAUSEWAY = [[-30, 10.15, 140], [0, 13.15, 110]] as const;
 export const EGYPT_ROYAL_REPLACEMENT = [[-42, 152], [-30, 140], [0, 110], [12, 98]] as const;
 export const EGYPT_FIELD_TERRACES = [
@@ -20,11 +20,11 @@ export const EGYPT_FIELD_WORKSHOP = { x: 18, z: 249, width: 10, depth: 8, floor:
 export const EGYPT_MAINTENANCE_DESCENT = [[-55, 16, 27], [-42, 10, 47], [-29, 10, 47], [-17, 17.9, 66]] as const;
 export const EGYPT_WHEEL_TRENCH = { x0: -43.6, x1: -31.5, z0: 43.5, z1: 51.8, floor: 8.3 } as const;
 export const EGYPT_WHEEL_BYPASS = [[-55, 16, 27], [-61.5, 16.5, 33], [-57, 17.5, 49], [-46, 18.2, 58],
-  [-28, 18.2, 62], [-28, 18.2, 69], [-22, 18.2, 70], [-17, 17.9, 70], [-17, 17.9, 66]] as const;
+[-28, 18.2, 62], [-28, 18.2, 69], [-22, 18.2, 70], [-17, 17.9, 70], [-17, 17.9, 66]] as const;
 export const EGYPT_HIGH_STAIR = [[-17, 17.9, 66], [-10, 17.9, 66], [-10, 20.7, 76],
-  [-10, 24.3, 83], [-12, 24.3, 83], [-12, 24.3, 87]] as const;
+[-10, 24.3, 83], [-12, 24.3, 83], [-12, 24.3, 87]] as const;
 export const EGYPT_WATER_LIFT_APPROACH = [[-17, 17.9, 66], [-5, 17.9, 66], [-5, 17.9, 97],
-  [-18.6, 17.9, 97], [-18.6, 17.9, 95.8]] as const;
+[-18.6, 17.9, 97], [-18.6, 17.9, 95.8]] as const;
 export const EGYPT_SOLAR_DEPARTURE = [-17, 24, 82] as const;
 export const EGYPT_SOLAR_FORK = [-17, 25.6, 74] as const;
 export const EGYPT_SOLAR_MERGE = [-14, 36, -92] as const;
@@ -39,7 +39,11 @@ export const EGYPT_HIGH_CHANNEL = [EGYPT_SOLAR_DEPARTURE, ...EGYPT_HIGH_BRANCH, 
 export const EGYPT_COLUMN_CHANNEL = [EGYPT_SOLAR_DEPARTURE, ...EGYPT_COLUMN_BRANCH, EGYPT_SOLAR_ARRIVAL] as const;
 /** Constant-offset inspection ledge. Unit-normal miters keep the ledge outside
  * sharp channel bends, including the hairpin at the shaded colonnade. */
-export function egyptInspectionWalk(points: readonly (readonly [number, number, number])[]): [number, number, number][] {
+export function egyptInspectionWalk(points: readonly (readonly [number,
+  number,
+  number])[]): [number,
+    number,
+    number][] {
   const normal = (a: readonly number[], b: readonly number[]) => {
     const dx = b[0] - a[0], dz = b[2] - a[2], n = Math.hypot(dx, dz) || 1;
     return [dz / n, -dx / n];
@@ -54,12 +58,12 @@ export function egyptInspectionWalk(points: readonly (readonly [number, number, 
   });
 }
 export const EGYPT_HIGH_WALK_ENTRY = [[-12, 24.3, 87], [3, 28.4, 89], [16, 32.1, 89],
-  [24, 35.8, 86], [24, 36.2, 74], [15, 36.2, 67], [10.8, 34, 68], egyptInspectionWalk(EGYPT_HIGH_BRANCH)[2]] as const;
+[24, 35.8, 86], [24, 36.2, 74], [15, 36.2, 67], [10.8, 34, 68], egyptInspectionWalk(EGYPT_HIGH_BRANCH)[2]] as const;
 export const EGYPT_TEMPLE_WORKS = { x0: 8, x1: 32, z0: -176, z1: -124, floor: 24, gallery: 32 } as const;
 export const EGYPT_TEMPLE_SIDE_DOOR = { x: 20, z: -173, width: 2.8, height: 2.65 } as const;
 export const EGYPT_TEMPLE_SIDE_WALK = [[20, 24, -173], [20, 24, -185.5], [22, 24, -185.5],
-  [28.1, 27.8, -185.5], [30, 27.8, -185.5], [30, 27.8, -183.1], [30, 32, -174],
-  [30, 32, -172.9], [24.5, 32, -172.9], [24.5, 32, -171]] as const;
+[28.1, 27.8, -185.5], [30, 27.8, -185.5], [30, 27.8, -183.1], [30, 32, -174],
+[30, 32, -172.9], [24.5, 32, -172.9], [24.5, 32, -171]] as const;
 export const EGYPT_TEMPLE_STAIR_CUT = { x0: 17, x1: 31.7, z0: -188, z1: -172, floor: 24 } as const;
 export const EGYPT_MARKET_SITES = {
   market: { x: -176, z: 144, width: 13, depth: 9.4 },
@@ -109,7 +113,10 @@ function distance(x: number, z: number, path: readonly (readonly [number, number
 }
 const overflowPlan = EGYPT_OVERFLOW.map(p => [p[0], p[2]] as const);
 export function egyptRiverworksClearance(x: number, z: number, crown = 0) {
-  return EGYPT_RIVERWORKS_CLEARANCE.some(r => x > r[0] - crown && x < r[2] + crown && z > r[1] - crown && z < r[3] + crown)
+  return EGYPT_RIVERWORKS_CLEARANCE.some(r => x > r[0] - crown &&
+    x < r[2] + crown &&
+    z > r[1] - crown &&
+    z < r[3] + crown)
     || EGYPT_RIVERWORKS_PATHS.some(path => distance(x, z, path) < 3 + crown)
     || distance(x, z, overflowPlan) < 3.5 + crown
     || distance(x, z, EGYPT_WEST_DIVERSION.map(p => [p[0], p[2]] as const)) < 6.5 + crown

@@ -14,22 +14,39 @@ import { landscapeWalkway, type LandscapePoint as Point } from './landscapeWalkw
  * an independently sinking central gate. It dresses the existing encounter;
  * neither the live control sockets nor its fighting floor are moved. */
 export function createEgyptConfluenceLandscape(ground: (x: number, z: number, ceiling: number) => number | null) {
-  const art = new SiteArt(), stone = '#b99c70', pale = '#dfc797', dark = '#816b4d', bronze = '#aa884e', blue = '#477b7b';
+  const art = new SiteArt(),
+    stone = '#b99c70',
+    pale = '#dfc797',
+    dark = '#816b4d',
+    bronze = '#aa884e',
+    blue = '#477b7b';
   const frame = new THREE.Matrix4().makeRotationY(Math.PI); frame.setPosition(EGYPT_OFFSET[0], 0, EGYPT_OFFSET[1]);
   const floor = (x: number, z: number) => { const [wx, wz] = egyptToWorld(x, z); return ground(wx, wz, 26) ?? 10; };
   const at = (x: number, z: number): Point => [x, floor(x, z) + .15, z];
   const high = 16.2;
   const bank: Point[] = [at(-32, 118), [-23, high, 128], [-23, high, 152], [-23, high, 177],
-    [-10, high, 184], [14, high, 184], [23, high, 174], [23, high, 150], [23, high, 133], at(36, 115)];
+  [-10, high, 184], [14, high, 184], [23, high, 174], [23, high, 150], [23, high, 133], at(36, 115)];
   const openings = [{ p: [-23, high, 139] as Point, radius: 4 }, { p: [-23, high, 164] as Point, radius: 4.5 },
-    { p: [23, high, 174] as Point, radius: 4.5 }, { p: [23, high, 150] as Point, radius: 3.6 },
-    { p: [-23, high, 169] as Point, radius: 3.3 }, { p: [23, high, 169] as Point, radius: 3.3 }];
-  landscapeWalkway(art, bank, { width: 4.5, floor: pale, edge: bronze, rails: true, steps: true, supports: floor, railOpenings: openings });
+  { p: [23, high, 174] as Point, radius: 4.5 }, { p: [23, high, 150] as Point, radius: 3.6 },
+  { p: [-23, high, 169] as Point, radius: 3.3 }, { p: [23, high, 169] as Point, radius: 3.3 }];
+  landscapeWalkway(art,
+    bank,
+    {
+      width: 4.5,
+      floor: pale,
+      edge: bronze,
+      rails: true,
+      steps: true,
+      supports: floor,
+      railOpenings: openings
+    });
   landscapeWalkway(art, [[-23, high, 164], [-42, high, 164], at(-60, 185), at(-65, 181)],
     { width: 4.5, floor: stone, edge: bronze, rails: true, steps: true, supports: floor });
   landscapeWalkway(art, [[23, high, 174], [46, high, 177], [51, 12.5, 192], [51, 7.4, 205], at(43, 218), at(43, 202)],
-    { width: 3.4, floor: stone, edge: bronze, rails: true, steps: true, supports: floor,
-      railOpenings: [{ p: [51, 12.5, 192], radius: 3.7 }] });
+    {
+      width: 3.4, floor: stone, edge: bronze, rails: true, steps: true, supports: floor,
+      railOpenings: [{ p: [51, 12.5, 192], radius: 3.7 }]
+    });
   landscapeWalkway(art, [[-23, high, 139], [-14, 12, 120], [-8, 12, 120], at(0, 132)],
     { width: 3.2, floor: stone, edge: bronze, rails: true, steps: true, supports: floor });
   // Retaining buttresses frame the central natural riverbed, leaving the
@@ -85,8 +102,13 @@ export function createEgyptConfluenceLandscape(ground: (x: number, z: number, ce
     const a = new THREE.Vector3(...EGYPT_OVERFLOW[i - 1]), b = new THREE.Vector3(...EGYPT_OVERFLOW[i]);
     // The broad pool owns the water surface between its two mouths.
     if (i === 5) continue;
-    const direction = b.clone().sub(a), run = Math.hypot(direction.x, direction.z), side = new THREE.Vector3(direction.z / run, 0, -direction.x / run);
-    const corners = [a.clone().addScaledVector(side, -2), a.clone().addScaledVector(side, 2), b.clone().addScaledVector(side, 2), b.clone().addScaledVector(side, -2)];
+    const direction = b.clone().sub(a),
+      run = Math.hypot(direction.x, direction.z),
+      side = new THREE.Vector3(direction.z / run, 0, -direction.x / run);
+    const corners = [a.clone().addScaledVector(side, -2),
+    a.clone().addScaledVector(side, 2),
+    b.clone().addScaledVector(side, 2),
+    b.clone().addScaledVector(side, -2)];
     for (const vertex of [0, 2, 1, 0, 3, 2]) waterVertices.push(...corners[vertex].toArray());
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan2(direction.y, run), Math.atan2(direction.x, direction.z), 0, 'YXZ'));
     const e = new THREE.Euler().setFromQuaternion(q), rotation: Point = [e.x, e.y, e.z];
@@ -160,10 +182,19 @@ export function createEgyptConfluenceLandscape(ground: (x: number, z: number, ce
     safetyArt.finish('alpha'); safetyArt.root.name = 'EgyptWingReceivingSlotBarrier'; art.root.add(safetyArt.root);
     return { side, art: wingArt, safetyArt, standing, landed, safety, fall: 0 };
   });
-  const overflowGeometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(waterVertices, 3));
+  const overflowGeometry = new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute(waterVertices, 3));
   overflowGeometry.computeVertexNormals();
-  const waterMaterial = new THREE.MeshStandardMaterial({ color: '#66b0bb', roughness: .3, metalness: .2, transparent: true, opacity: .84, side: THREE.DoubleSide });
-  const overflowWater = new THREE.Mesh(overflowGeometry, waterMaterial); overflowWater.name = 'EgyptIndependentOverflowWater';
+  const waterMaterial = new THREE.MeshStandardMaterial({
+    color: '#66b0bb',
+    roughness: .3,
+    metalness: .2,
+    transparent: true,
+    opacity: .84,
+    side: THREE.DoubleSide
+  });
+  const overflowWater = new THREE.Mesh(overflowGeometry, waterMaterial);
+  overflowWater.name = 'EgyptIndependentOverflowWater';
   const poolGeometry = new THREE.PlaneGeometry(13.3, 13.3).rotateX(-Math.PI / 2);
   const poolWater = new THREE.Mesh(poolGeometry, waterMaterial); poolWater.position.set(basin.x, basin.water, basin.z);
   art.root.add(overflowWater, poolWater);
@@ -184,7 +215,10 @@ export function createEgyptConfluenceLandscape(ground: (x: number, z: number, ce
   }
   const markerPosition = new THREE.Vector3(-23, high, 164).applyMatrix4(frame).toArray();
   const markers: Marker[] = [{ id: 'egypt_confluence_high_bank', type: 'poi', label: '汇水台 · 高岸检修环道', p: markerPosition }];
-  return { root: art.root, colliders: [collision, blocker, ...wings.flatMap(w => [w.standing, w.landed, w.safety])], markers,
+  return {
+    root: art.root,
+    colliders: [collision, blocker, ...wings.flatMap(w => [w.standing, w.landed, w.safety])],
+    markers,
     apply(done: ReadonlySet<string>) {
       overflowWater.visible = poolWater.visible = done.has(JOURNEY.egyptWeir);
       open = done.has(climaxCleared('egypt'));
@@ -203,14 +237,23 @@ export function createEgyptConfluenceLandscape(ground: (x: number, z: number, ce
       poseWings();
     },
     dispose() {
-      collision.enabled = blocker.enabled = false; fixed.dispose(); blockerGeometry.dispose(); gateGeometry.dispose(); material.dispose();
+      collision.enabled = blocker.enabled = false;
+      fixed.dispose();
+      blockerGeometry.dispose();
+      gateGeometry.dispose();
+      material.dispose();
       overflowGeometry.dispose(); poolGeometry.dispose(); waterMaterial.dispose();
       wingGeometries.forEach(g => g.dispose());
       for (const wing of wings) {
         wing.standing.enabled = wing.landed.enabled = wing.safety.enabled = false;
-        for (const part of [wing.art, wing.safetyArt]) { for (const mesh of part.layers.values()) mesh.geometry.dispose(); for (const m of Object.values(part.materials)) m.dispose(); }
+        for (const part of [wing.art, wing.safetyArt]) {
+          for (const mesh of part.layers.values()) mesh.geometry.dispose();
+          for (const m of Object.values(part.materials)) m.dispose();
+        }
       }
-      for (const mesh of art.layers.values()) mesh.geometry.dispose(); for (const m of Object.values(art.materials)) m.dispose(); art.root.removeFromParent();
+      for (const mesh of art.layers.values()) mesh.geometry.dispose();
+      for (const m of Object.values(art.materials)) m.dispose();
+      art.root.removeFromParent();
     },
   };
 }

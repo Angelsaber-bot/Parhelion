@@ -1,6 +1,6 @@
 import {campaignSourceContext} from './campaign-source-context';
 import {WORLD_RIFLE} from '../src/core/worldBalance';
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import { getEraProgressReaction } from '../src/story/eraStories';
 import { FortCannon, FORT_CANNON } from '../src/environment/fortCannon';

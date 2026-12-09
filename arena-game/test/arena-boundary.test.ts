@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { blockedAt, buildMap, constrainToBounds, groundAt, insideMovementBounds, type ArenaMap } from '../shared/map.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { blockedAt, buildMap, constrainToBounds, groundAt, insideMovementBounds, type ArenaMap } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { NavGrid } from '../shared/nav.ts';
+import { NavGrid } from '../shared/physics/nav.ts';
 import { applyInput, BTN, clonePlayer, newPlayer, type Input, type PlayerState } from '../shared/sim.ts';
 
 const input = (seq: number, yaw: number, buttons = 0): Input =>

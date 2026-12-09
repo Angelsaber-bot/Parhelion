@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { V5_FEATURES } from '../shared/botObservation.ts';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
-import { createNeuralPolicy, featureCount, parseNeuralPolicy } from '../shared/neuralPolicy.ts';
+import { V5_FEATURES } from '../shared/ai/botObservation.ts';
+import { bundledOpponent } from '../shared/ai/learnedOpponent.ts';
+import { createNeuralPolicy, featureCount, parseNeuralPolicy } from '../shared/ai/neuralPolicy.ts';
 
 const columns = featureCount(bundledOpponent);
 const zeros = (width: number) => Array.from({ length: 3 }, () => Array(width).fill(0));

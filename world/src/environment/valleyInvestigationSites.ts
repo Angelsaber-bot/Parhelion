@@ -13,7 +13,10 @@ type Ground = (x: number, z: number, ceiling: number) => number | null;
 type Apply = (done: ReadonlySet<string>, dt: number) => void;
 const near = (p: Point, x = 0, y = 0, z = 0): Point => [p[0] + x, p[1] + y, p[2] + z];
 
-export function createValleyInvestigationSites(residence: Point, existing: readonly Marker[], water: number, ground: Ground,
+export function createValleyInvestigationSites(residence: Point,
+  existing: readonly Marker[],
+  water: number,
+  ground: Ground,
   clear: (position: THREE.Vector3) => boolean) {
   const root = new THREE.Group(); root.name = 'ValleyInvestigations';
   const markers: Marker[] = [], colliders: Collider[] = [], art: SiteArt[] = [], animate: Apply[] = [];
@@ -27,8 +30,13 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
         const a = i * Math.PI / 6, x = guess[0] + Math.cos(a) * radius, z = guess[2] + Math.sin(a) * radius;
         if (!accepts(x, z)) continue;
         const y = ground(x, z, guess[1] + 2);
-        if (y === null || y <= water + .08 || Math.abs(y - guess[1]) > 4 || !clear(new THREE.Vector3(x, y + .04, z))) continue;
-        if ([...existing, ...markers].some(m => m.type === 'interact' && Math.abs(m.p[1] - y - .9) < 2 && Math.hypot(m.p[0] - x, m.p[2] - z) < 2.3)) continue;
+        if (y === null ||
+          y <= water + .08 ||
+          Math.abs(y - guess[1]) > 4 ||
+          !clear(new THREE.Vector3(x, y + .04, z))) continue;
+        if ([...existing, ...markers].some(m => m.type === 'interact' &&
+          Math.abs(m.p[1] - y - .9) < 2 &&
+          Math.hypot(m.p[0] - x, m.p[2] - z) < 2.3)) continue;
         return [x, y, z];
       }
     }
@@ -79,10 +87,16 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
       marker(R.gate, near(exit, 0, 0, 1.64));
       upright(a, start);
       a.box(near(start, 0, 1.36, -.94), [1.26, .73, .055], chalk);
-      for (let i = 0; i < 5; i++) a.box(near(start, -.43 + i * .21, 1.39, -.9), [.026, i === 4 ? .029 : .28, .019], stone);
+      for (let i = 0;
+        i < 5;
+        i++) a.box(near(start, -.43 + i * .21, 1.39, -.9), [.026, i === 4 ? .029 : .28, .019], stone);
       const mouth = passageGate(a, near(tunnel, 0, 0, -1.08), 'ValleyDryChannelGrate');
       const back = passageGate(a, near(exit, 0, 0, .91), 'ValleyFifthRoadBackGate');
-      lock = object(a.root, new THREE.BoxGeometry(.27, .36, .19), painted, near(tunnel, .02, 1.03, -.943), 'ValleyFifthRoadRustLock');
+      lock = object(a.root,
+        new THREE.BoxGeometry(.27, .36, .19),
+        painted,
+        near(tunnel, .02, 1.03, -.943),
+        'ValleyFifthRoadRustLock');
       for (let i = 0; i < 5; i++) {
         const t = i / 5;
         const cx = THREE.MathUtils.lerp(x, exit[0], t);
@@ -129,7 +143,8 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     Math.abs(x - basin[0]) >= 4.6 || Math.abs(z - basin[2]) >= 4.1);
   if (gauge && flap && inlet && town && drain && basin) {
     const a = new SiteArt();
-    for (const [id, point] of [[W.gauge, gauge], [W.seal, flap], [W.fill, inlet], [W.divert, town], [W.drain, drain]] as const) {
+    for (const [id,
+      point] of [[W.gauge, gauge], [W.seal, flap], [W.fill, inlet], [W.divert, town], [W.drain, drain]] as const) {
       marker(id, point); upright(a, point, stone);
     }
     marker(W.restore, drain);
@@ -141,13 +156,25 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     const waterMaterial = new THREE.MeshStandardMaterial({ color: '#568f93', transparent: true, opacity: .75, roughness: .29, side: THREE.DoubleSide });
     const reservoirSurface = object(reservoirArt, new THREE.PlaneGeometry(2.26, 1.35).rotateX(-Math.PI / 2),
       waterMaterial, [0, .53, 0], 'QuarryReservoirWater');
-    const float = object(reservoirArt, new THREE.CylinderGeometry(.155, .155, .075, 12), glow, [0, .6, 0], 'QuarryWaterFloat');
+    const float = object(reservoirArt,
+      new THREE.CylinderGeometry(.155, .155, .075, 12),
+      glow,
+      [0, .6, 0],
+      'QuarryWaterFloat');
     a.box(near(inlet, 2.1, .86, -.86), [.036, .58, .041], wood);
     a.box(near(inlet, 2.1, 1.04, -.83), [.26, .033, .035], chalk);
-    const sluice = object(a.root, new THREE.BoxGeometry(.78, .38, .14), painted, near(flap, 0, .43, -.67), 'ValleyLeakingFlap');
+    const sluice = object(a.root,
+      new THREE.BoxGeometry(.78, .38, .14),
+      painted,
+      near(flap, 0, .43, -.67),
+      'ValleyLeakingFlap');
     const pipe = [gauge, flap, inlet, town];
-    for (let i = 1; i < pipe.length; i++) a.beam(near(pipe[i - 1], .34, .09, -.96), near(pipe[i], .34, .09, -.96), .1, metal);
-    const wheelRoot = new THREE.Group(); wheelRoot.position.fromArray(near(town, 1.4, 1.03, -.78)); a.root.add(wheelRoot);
+    for (let i = 1;
+      i < pipe.length;
+      i++) a.beam(near(pipe[i - 1], .34, .09, -.96), near(pipe[i], .34, .09, -.96), .1, metal);
+    const wheelRoot = new THREE.Group();
+    wheelRoot.position.fromArray(near(town, 1.4, 1.03, -.78));
+    a.root.add(wheelRoot);
     const hoop = object(wheelRoot, new THREE.TorusGeometry(.62, .055, 7, 24), dark, [0, 0, 0], 'ValleyBackupWheel');
     for (let i = 0; i < 8; i++) {
       const angle = i * Math.PI / 4;
@@ -156,7 +183,11 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     }
 
     const [x, y, z] = basin;
-    const pool = object(a.root, new THREE.PlaneGeometry(5.9, 4.85).rotateX(-Math.PI / 2), waterMaterial, near(basin, 0, .69), 'MirrorLakeServicePool');
+    const pool = object(a.root,
+      new THREE.PlaneGeometry(5.9, 4.85).rotateX(-Math.PI / 2),
+      waterMaterial,
+      near(basin, 0, .69),
+      'MirrorLakeServicePool');
     for (const side of [-1, 1]) a.box(near(basin, side * 3, .48), [.24, .96, 5.1], stone, true);
     a.box(near(basin, 0, .49, -2.45), [6.2, .98, .24], stone, true);
     for (const side of [-1, 1]) a.box(near(basin, side * 2.1, .46, 2.5), [1.76, .92, .24], stone, true);
@@ -171,7 +202,8 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     site('ValleyFreightFoundations', foundation); site('MirrorLakeWaterworks', a);
     waterBounds = { x, y, z, radius: 3.4 };
     animate.push((done, dt) => {
-      reservoir = reservoirInitialized && done.has(W.fill) ? Math.min(1, reservoir + dt * .48) : Number(done.has(W.fill));
+      reservoir = reservoirInitialized &&
+        done.has(W.fill) ? Math.min(1, reservoir + dt * .48) : Number(done.has(W.fill));
       reservoirInitialized = true;
       reservoirSurface.position.y = .53 + .41 * reservoir;
       float.position.y = reservoirSurface.position.y + .067;
@@ -209,19 +241,35 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
   const rack = broadcast && choose(near(broadcast, .48, 0, -4.15), 4.5);
   if (broadcast && panel && bell && rack) {
     const a = new SiteArt();
-    marker(B.desk, broadcast); marker(B.plate, panel); marker(B.bell, bell); marker(B.cache, rack); marker(B.compare, broadcast);
+    marker(B.desk, broadcast);
+    marker(B.plate, panel);
+    marker(B.bell, bell);
+    marker(B.cache, rack);
+    marker(B.compare, broadcast);
     upright(a, rack); upright(a, bell);
     for (const sx of [-1, 1]) a.box(near(broadcast, sx * 1.83, 1.46, -1.64), [.19, 2.92, .19], wood, true);
     a.box(near(broadcast, 0, 2.85, -1.67), [3.9, .18, 1.25], metal, true);
     a.box(near(broadcast, .73, 1.49, -1.42), [1.63, 1.04, .21], metal, true);
     a.box(near(broadcast, .73, 1.52, -1.296), [1.38, .79, .035], '#89998a');
-    const still = object(a.root, new THREE.PlaneGeometry(.35, .29), glow, near(broadcast, .9, 1.53, -1.269), 'BroadcastRecordedPlate');
+    const still = object(a.root,
+      new THREE.PlaneGeometry(.35, .29),
+      glow,
+      near(broadcast, .9, 1.53, -1.269),
+      'BroadcastRecordedPlate');
     still.rotation.z = .51;
     for (const y of [1.21, 2.17]) a.box(near(broadcast, -.91, y, -1.42), [1.41, .09, .22], wood);
     for (const x of [-1.62, -.2]) a.box(near(broadcast, x, 1.68, -1.42), [.085, 1.04, .21], wood);
-    const real = object(a.root, new THREE.BoxGeometry(.69, .58, .041), painted, near(panel, 0, 1.19, -.66), 'BroadcastActualPlate');
+    const real = object(a.root,
+      new THREE.BoxGeometry(.69, .58, .041),
+      painted,
+      near(panel, 0, 1.19, -.66),
+      'BroadcastActualPlate');
     const stripe = object(real, new THREE.BoxGeometry(.47, .064, .046), glow, [0, 0, 0]); stripe.rotation.z = .61;
-    const signalBell = object(a.root, new THREE.CylinderGeometry(.13, .24, .28, 14), dark, near(bell, .1, 1.52, -.75), 'BroadcastTestBell');
+    const signalBell = object(a.root,
+      new THREE.CylinderGeometry(.13, .24, .28, 14),
+      dark,
+      near(bell, .1, 1.52, -.75),
+      'BroadcastTestBell');
     a.beam(near(rack, 0, 1.1, -.66), near(broadcast, .73, 1.01, -1.47), .049, metal);
     a.paper(...near(broadcast, -.6, .94, -.83));
     const wing = new THREE.ConeGeometry(.045, .19, 3).rotateZ(Math.PI / 2);
@@ -240,10 +288,14 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
       signalBell.rotation.z = birdAlarm > 0 ? Math.sin(birdAlarm * 24) * .17 : 0;
       for (let i = 0; i < recording.length; i++) {
         const t = (age * .29 + i * .13) % 1;
-        recording[i].position.set(broadcast[0] + .18 + t * .92, broadcast[1] + 1.73 + Math.sin(t * 6) * .1, broadcast[2] - 1.249);
+        recording[i].position.set(broadcast[0] + .18 + t * .92,
+          broadcast[1] + 1.73 + Math.sin(t * 6) * .1,
+          broadcast[2] - 1.249);
         const j = (age * .23 + i * .16) % 1;
         const scatter = birdAlarm > 0 ? (2.4 - birdAlarm) * (i + 1) : 0;
-        flock[i].position.set(broadcast[0] - 1.6 + j * 1.23 - scatter * .15, broadcast[1] + 1.52 + j * .39 + scatter * .22, broadcast[2] - 1.72 - scatter * .18);
+        flock[i].position.set(broadcast[0] - 1.6 + j * 1.23 - scatter * .15,
+          broadcast[1] + 1.52 + j * .39 + scatter * .22,
+          broadcast[2] - 1.72 - scatter * .18);
       }
     });
   }
@@ -254,10 +306,19 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     floatReady: () => reservoir >= 1,
     waterChanging: () => waterTarget !== null || waterComplete !== null,
     waterContains(point?: THREE.Vector3) {
-      return !!point && !!waterBounds && Math.abs(point.y - waterBounds.y) < 2 && Math.abs(point.x - waterBounds.x) < waterBounds.radius
+      return !!point &&
+        !!waterBounds &&
+        Math.abs(point.y - waterBounds.y) < 2 &&
+        Math.abs(point.x - waterBounds.x) < waterBounds.radius
         && Math.abs(point.z - waterBounds.z) < waterBounds.radius;
     },
-    moveWater(low: boolean) { if (waterBounds && waterTarget === null) { waterTarget = low; return true; } return false; },
+    moveWater(low: boolean) {
+      if (waterBounds &&
+        waterTarget === null) {
+        waterTarget = low;
+        return true;
+      } return false;
+    },
     waterResult() { const result = waterComplete; waterComplete = null; return result; },
     flipPlate() { plateState = !plateState; },
     ringBell() { birdAlarm = 2.4; },
@@ -265,7 +326,12 @@ export function createValleyInvestigationSites(residence: Point, existing: reado
     dispose() {
       const geos = new Set<THREE.BufferGeometry>(colliders.map(c => c.bvh.geometry));
       const materials = new Set<THREE.Material>([painted, dark, glow, ...art.flatMap(a => Object.values(a.materials))]);
-      root.traverse(node => { if (node instanceof THREE.Mesh) { geos.add(node.geometry); for (const m of [node.material].flat()) materials.add(m); } });
+      root.traverse(node => {
+        if (node instanceof THREE.Mesh) {
+          geos.add(node.geometry);
+          for (const m of [node.material].flat()) materials.add(m);
+        }
+      });
       geos.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); root.removeFromParent();
     },
   };

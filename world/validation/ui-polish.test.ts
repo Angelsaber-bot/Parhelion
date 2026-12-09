@@ -48,7 +48,7 @@ test('progress panels in the lower middle keep clear of the prompt, and toasts l
   assert.ok(main.includes("Object.assign(relayChannelHud.style,{position:'fixed',left:'50%',bottom:'max(18%, 176px)',"));
   const sync = main.slice(main.indexOf('function syncChannelClearance()'), main.indexOf('function renderCompactRelayHud()'));
   assert.ok(sync.includes('if (hud.hidden) continue;') && sync.includes("'--world-channel-top'") && sync.includes('if (value !== channelClearance)'), 'hidden panels clear the lift; the style is only written when it changes');
-  assert.ok(main.includes("renderCompactRelayHud(); if (typeof syncChannelClearance === 'function') syncChannelClearance(); }"));
+  assert.match(main, /renderCompactRelayHud\(\);\s*if \(typeof syncChannelClearance === 'function'\) syncChannelClearance\(\);\s*\}/);
 });
 
 test('off-screen objective marker rides the HUD-safe ellipse but stays out of the toast and prompt column', async () => {

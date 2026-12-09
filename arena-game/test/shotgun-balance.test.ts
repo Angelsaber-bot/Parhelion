@@ -1,8 +1,8 @@
 import {expect,it} from 'vitest';
-import {buildMap,type MapData} from '../shared/map.ts';
+import {buildMap,type MapData} from '../shared/physics/map.ts';
 import {WEAPONS,falloff,SPAWN_PROTECTION_TICKS} from '../shared/content.ts';
 import {applyInput,newPlayer,BTN} from '../shared/sim.ts';
-import {rayPlayer} from '../shared/hit.ts';
+import {rayPlayer} from '../shared/combat/hit.ts';
 import {Match, type ImmediateDamage} from '../shared/match.ts';
 const flat=buildMap({mapId:'sg-range',version:'1',bounds:{min:[-30,-1,-40],max:[30,10,30]},player:{radius:.32,height:1.8,eyeHeight:1.65,walkSpeed:5.2,stepHeight:.28},objects:[{id:'floor',type:'box',position:[0,-.1,0],size:[60,.2,80],material:'',collision:true,role:'floor'}],anchors:[{id:'a',kind:'spawn',team:'west',position:[0,0,0]},{id:'b',kind:'spawn',team:'east',position:[0,0,-2]}],routes:[]} as MapData);
 function samples(distance:number){return Array.from({length:128},(_,seq)=>{

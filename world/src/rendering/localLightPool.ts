@@ -19,8 +19,20 @@ export class LocalLightPool {
   private yielded = new Set<THREE.PointLight>();
   private disposed = false;
   constructor(sources: readonly AuthoredLocalLight[], count = 8, readonly hysteresis = 20) {
-    if (!Number.isInteger(count) || count < 1 || count > 32 || !Number.isFinite(hysteresis) || hysteresis < 0) throw new RangeError('Invalid local light budget');
-    if (sources.some(s => s.p.length !== 3 || !s.p.every(Number.isFinite) || !Number.isFinite(s.intensity) || s.intensity < 0 || !Number.isFinite(s.distance) || s.distance <= 0 || (s.decay !== undefined && (!Number.isFinite(s.decay) || s.decay < 0)))) throw new RangeError('Invalid authored local light');
+    if (!Number.isInteger(count) ||
+      count < 1 ||
+      count > 32 ||
+      !Number.isFinite(hysteresis) ||
+      hysteresis < 0) throw new RangeError('Invalid local light budget');
+    if (sources.some(s => s.p.length !== 3 ||
+      !s.p.every(Number.isFinite) ||
+      !Number.isFinite(s.intensity) ||
+      s.intensity < 0 ||
+      !Number.isFinite(s.distance) ||
+      s.distance <= 0 ||
+      (s.decay !== undefined &&
+        (!Number.isFinite(s.decay) ||
+          s.decay < 0)))) throw new RangeError('Invalid authored local light');
     this.sources = sources.map(s => ({ ...s, p: [...s.p] as [number, number, number] }));
     this.root.name = 'AuthoredLocalLightPool';
     this.slots = Array.from({ length: count }, (_, index) => {
@@ -41,7 +53,12 @@ export class LocalLightPool {
   update(position: Readonly<THREE.Vector3>, dt = 1 / 60) {
     if (this.disposed || ![position.x, position.y, position.z].every(Number.isFinite)) return;
     const incumbents = new Set(this.selectedSources);
-    const ranked = this.sources.map((source, id) => ({ id, score: Math.max(0, Math.hypot(position.x - source.p[0], position.y - source.p[1], position.z - source.p[2]) - source.distance) - (incumbents.has(id) ? this.hysteresis : 0) }));
+    const ranked = this.sources.map((source,
+      id) => ({
+        id,
+        score: Math.max(0,
+          Math.hypot(position.x - source.p[0], position.y - source.p[1], position.z - source.p[2]) - source.distance) - (incumbents.has(id) ? this.hysteresis : 0)
+      }));
     ranked.sort((a, b) => a.score - b.score || a.id - b.id);
     const selected = new Set(ranked.slice(0, this.slots.length).map(s => s.id));
     const assigned = new Set<number>();
@@ -73,9 +90,17 @@ export class LocalLightPool {
       for (const light of back) { this.yielded.delete(light); light.visible = true; }
     }
     if (this.yielded.size < n) {
-      const give = this.slots.map(s => s.light).filter(l => !this.yielded.has(l)).sort((a, b) => a.intensity - b.intensity).slice(0, n - this.yielded.size);
+      const give = this.slots.map(s => s.light).filter(l => !this.yielded.has(l)).sort((a,
+        b) => a.intensity - b.intensity).slice(0,
+          n - this.yielded.size);
       for (const light of give) { this.yielded.add(light); light.visible = false; }
     }
   }
-  dispose() { if (this.disposed) return; this.disposed = true; this.root.removeFromParent(); this.root.clear(); for (const light of this.lights) light.dispose(); }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.root.removeFromParent();
+    this.root.clear();
+    for (const light of this.lights) light.dispose();
+  }
 }

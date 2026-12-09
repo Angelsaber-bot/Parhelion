@@ -217,3 +217,25 @@ it('releases the seat and stops negotiating when a guest cancels the connection'
   vi.stubGlobal('RTCPeerConnection', undefined);
   expect((await join(false)).transport).toBe('peer-relay');
 });
+
+it.each(['direct', 'relay'])('prepares and starts a private room over %s with authoritative acknowledgements', async route => {
+  const prepare = (host: boolean) => joinPeerRoom({ ...options, lobby: true }, 'b'.repeat(32), host, new AbortController().signal)
+    .then(session => { sessions.push(session); return session; });
+  if (route === 'relay') vi.stubGlobal('RTCPeerConnection', undefined);
+  const host = await prepare(true), pending = prepare(false);
+  if (route === 'direct') await openDirect();
+  const guest = await pending;
+  const snapshots: Snapshot[] = [], replies = vi.fn();
+  guest.onSnapshot = snap => snapshots.push(snap); guest.onRoomActionResult = replies;
+  await vi.advanceTimersByTimeAsync(150);
+  expect(snapshots.at(-1)?.roomLobby?.hostId).toBe(host.id);
+  guest.roomAction!({ kind: 'start' }); await vi.advanceTimersByTimeAsync(0);
+  expect(replies).toHaveBeenLastCalledWith(expect.objectContaining({ ok: false }));
+  guest.roomAction!({ kind: 'ready', ready: true }); host.roomAction!({ kind: 'ready', ready: true });
+  await vi.advanceTimersByTimeAsync(150);
+  expect(replies).toHaveBeenLastCalledWith({ ok: true });
+  expect(snapshots.at(-1)?.roomLobby?.ready).toEqual(expect.arrayContaining([host.id, guest.id]));
+  host.roomAction!({ kind: 'start' }); await vi.advanceTimersByTimeAsync(150);
+  expect(snapshots.at(-1)?.roomLobby).toBeUndefined();
+  expect(snapshots.at(-1)?.phase).toBe('countdown');
+});

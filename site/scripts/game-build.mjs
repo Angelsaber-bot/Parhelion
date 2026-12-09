@@ -34,9 +34,16 @@ export async function installHomepage(output) {
   const { build } = await import('../../arena-game/node_modules/esbuild/lib/main.js');
   const web = path.join(site, 'web'), target = path.join(output, 'site');
   await fs.mkdir(target, { recursive: true });
-  await fs.cp(web, target, { recursive: true, filter: file => !file.endsWith('.ts') && !path.basename(file).startsWith('.') });
+  await fs.cp(web,
+    target,
+    {
+      recursive: true, filter: file => !file.endsWith('.ts') &&
+        !path.basename(file).startsWith('.')
+    });
   await fs.rename(path.join(target, 'index.html'), path.join(output, 'index.html'));
   await fs.rename(path.join(target, 'starter-worker.js'), path.join(output, 'starter-worker.js'));
-  await build({ entryPoints: [path.join(web, 'home.ts')], outfile: path.join(target, 'home-language.js'),
-    bundle: true, format: 'esm', target: 'es2022', minify: true, logLevel: 'warning' });
+  await build({
+    entryPoints: [path.join(web, 'home.ts')], outfile: path.join(target, 'home-language.js'),
+    bundle: true, format: 'esm', target: 'es2022', minify: true, logLevel: 'warning'
+  });
 }

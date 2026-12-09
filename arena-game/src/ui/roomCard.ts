@@ -1,9 +1,15 @@
 import { playerName } from './playerName.ts';
-import { bilingual, getLanguage, localizedName } from '../../../shared-client/i18n.ts';
+import { bilingual, getLanguage, localizedName } from '../../../shared-client/i18n/i18n.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, TEAM_CAPACITY } from '../../shared/content.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 import { arenaShareOrigin, normalizePeerCode, validPeerInvite } from '../../shared/peerInvite.ts';
 import { normalizeRoomCode } from '../../shared/protocol.ts';
+import { openRoomLoadout } from './roomLoadout.ts';
+import { displayWeaponName } from './loadout.ts';
+import { WEAPONS, weaponIndex } from '../../shared/content.ts';
+import { MAPS } from '../../shared/maps/arenaMap.ts';
+import { getLanguage as language } from '../../../shared-client/i18n/i18n.ts';
+import type { RoomAction, RoomActionResult } from '../../shared/protocol.ts';
 import { heroIcon } from './heroIcon.ts';
 
 /** Extract room identity only. An invitation never changes the recipient's server settings. */
@@ -41,14 +47,16 @@ export function mountRoomCard() {
   const status = byId('room-copy-status');
   const manual = byId('manual-share') as HTMLInputElement;
   const field = byId('resume');
-  let room: { code?: string; link?: string; playerId: string } | undefined;
+  let room: { code?: string; link?: string; playerId: string; mapId?: string; action?: (action: RoomAction) => void; remember?: (choice: Extract<RoomAction, {kind: 'loadout'}>) => void } | undefined;
+  let pending: RoomAction | undefined;
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
   let snapshot: Snapshot | undefined;
   let inviting = false;
 
   function write(node: HTMLElement, value: string) {
     if (node.textContent !== value) node.textContent = value;
   }
-  function makeSeat(player?: PlayerSnap, self = false) {
+  function makeSeat(player?: PlayerSnap, self = false, position = 0) {
     const seat = document.createElement('li');
     seat.className = 'room-seat';
     const avatar = document.createElement('span');
@@ -62,7 +70,14 @@ export function mountRoomCard() {
     if (!player) {
       seat.classList.add('empty');
       avatar.textContent = '+';
-      name.textContent = bilingual('空位', 'Open slot');
+      name.textContent = bilingual('等待玩家加入', 'Waiting for a player');
+      if (snapshot?.roomLobby && room?.action && TEAM_CAPACITY[snapshot.layout].A + TEAM_CAPACITY[snapshot.layout].B >= 3) {
+        const move = document.createElement('button'); move.type = 'button';
+        move.textContent = bilingual('移至此位', 'Move here'); move.disabled = !!pending;
+        move.setAttribute('aria-label', bilingual(`移至位置 ${position + 1}`, `Move to slot ${position + 1}`));
+        move.onclick = () => send({ kind: 'slot', slot: position });
+        identity.append(move);
+      }
       return seat;
     }
     seat.dataset.playerId = player.id;
@@ -89,6 +104,19 @@ export function mountRoomCard() {
     const details = document.createElement('small');
     details.textContent = hero ? localizedName(hero.name) : '';
     if (details.textContent) identity.append(details);
+    const kit = document.createElement('small'); kit.className = 'room-kit';
+    kit.textContent = player.loadout.map(id => {
+      const weapon = WEAPONS[weaponIndex(id)], skin = weapon.skins[player.skins[weaponIndex(id)]] ?? weapon.skins[0];
+      return displayWeaponName(id) + ' · ' + localizedName(skin.name);
+    }).join(' / ');
+    identity.append(kit);
+    if (snapshot?.roomLobby) {
+      const badge = document.createElement('small'); badge.className = 'room-ready-state';
+      badge.textContent = (snapshot.roomLobby.hostId === player.id ? bilingual('房主 · ', 'Host · ') : '') +
+        (snapshot.roomLobby.ready.includes(player.id) || player.bot ? bilingual('已就绪 ✓', 'Ready ✓') : bilingual('准备中', 'Preparing'));
+      identity.append(badge);
+    }
+    seat.classList.toggle('is-self', self);
     return seat;
   }
   function renderRoster() {
@@ -96,13 +124,33 @@ export function mountRoomCard() {
     const seats = TEAM_CAPACITY[snapshot.layout];
     const humans = snapshot.players.filter(player => !player.bot).length;
     const count = `${humans}/${seats.A + seats.B}`;
-    const phase = snapshot.phase === 'waiting' ? bilingual('等待对手', 'Waiting for an opponent')
+    const phase = snapshot.roomLobby ? bilingual('房间整备中', 'Room preparation') : snapshot.phase === 'waiting' ? bilingual('等待对手', 'Waiting for an opponent')
       : snapshot.phase === 'countdown' ? bilingual('即将开局', 'Starting soon')
-      : snapshot.phase === 'live' ? bilingual('对局进行中', 'Match in progress') : bilingual('对局结束', 'Match over');
+        : snapshot.phase === 'live' ? bilingual('对局进行中', 'Match in progress') : bilingual('对局结束', 'Match over');
     write(state, bilingual(`${phase} · 玩家 ${count}`, `${phase} · ${count} players`));
     waitingNote.hidden = snapshot.phase !== 'waiting';
+    waitingNote.textContent = snapshot.roomLobby
+      ? bilingual('自动分队。确认配装并就绪，由房主开始。更换位置或配装后需重新就绪。', 'Teams are assigned automatically. Confirm your loadout and Ready up; the host starts the match. Slot or loadout changes clear Ready.')
+      : bilingual('双方入场后自动倒计时。', 'The countdown begins when both teams have a player.');
+    const preparing = !!snapshot.roomLobby && !!room.action;
+    byId('room-map-change').hidden = !preparing || snapshot.roomLobby?.hostId !== room.playerId;
+    byId('room-controls').hidden = !preparing;
+    (field as HTMLButtonElement).disabled = preparing;
+    field.hidden = preparing;
+    (byId('room-edit') as HTMLButtonElement).disabled = !!pending;
+    (byId('room-ready') as HTMLButtonElement).disabled = !!pending;
+    byId('room-edit').textContent = bilingual('编辑从者与配装', 'Edit hero & loadout');
+    const isReady = !!snapshot.roomLobby?.ready.includes(room.playerId);
+    byId('room-ready').textContent = isReady ? bilingual('取消就绪', 'Cancel Ready') : bilingual('准备就绪 ✓', 'Ready up ✓');
+    byId('room-ready').setAttribute('aria-pressed', String(isReady));
+    const start = byId('room-start') as HTMLButtonElement;
+    start.hidden = snapshot.roomLobby?.hostId !== room.playerId;
+    start.textContent = bilingual('开始对局 →', 'Start match →');
+    start.disabled = !!pending || !snapshot.players.some(p => p.team === 'A') || !snapshot.players.some(p => p.team === 'B') || snapshot.players.some(p => !p.bot && !snapshot!.roomLobby?.ready.includes(p.id));
+    for (const [index, team] of ['A', 'B'].entries()) byId('room-team-' + team.toLowerCase()).textContent = snapshot.layout === '1v1'
+      ? bilingual(`玩家 ${index + 1}`, `Player ${index + 1}`) : bilingual(`${team} 队`, `Team ${team}`);
     const key = JSON.stringify([getLanguage(), room.playerId, snapshot.layout,
-      snapshot.players.map(p => [p.id, p.name, p.char, p.team, p.bot])]);
+    snapshot.roomLobby, !!pending, snapshot.players.map(p => [p.id, p.name, p.char, p.team, p.bot, p.loadout, p.skins])]);
     if (key === rosterKey) return;
     rosterKey = key;
     const players = snapshot.players.filter(p => !p.bot);
@@ -116,25 +164,36 @@ export function mountRoomCard() {
     }
     for (const [index, team] of (['A', 'B'] as const).entries()) {
       const members = snapshot.players.filter(player => player.team === team);
-      const cards = members.map(player => {
-        const seat = makeSeat(player, player.id === room!.playerId);
-        if (joined.includes(player)) seat.classList.add('just-joined');
+      const start = team === 'A' ? 0 : seats.A;
+      const cards = Array.from({ length: seats[team] }, (_, offset) => {
+        const position = start + offset;
+        const player = snapshot!.roomLobby
+          ? members.find(p => snapshot!.roomLobby!.slots[p.id] === position)
+          : members[offset];
+        const seat = makeSeat(player, player?.id === room!.playerId, position);
+        if (player && joined.includes(player)) seat.classList.add('just-joined');
         return seat;
       });
-      while (cards.length < seats[team]) cards.push(makeSeat());
       sides[index].replaceChildren(...cards);
     }
     roster.hidden = false;
   }
   function render() {
     card.hidden = !room;
+    byId('room-home').hidden = !room;
+    if (!room) { field.hidden = false; (field as HTMLButtonElement).disabled = false; byId('room-controls').hidden = true; }
+    const map = MAPS.find(m => m.id === room?.mapId);
+    byId('room-map-summary').textContent = map ? bilingual('战场 · ', 'BATTLEFIELD · ') + (language() === 'en' && map.englishName ? map.englishName : localizedName(map.name)) : '';
     byId('pause').classList.toggle('inviting', inviting);
     field.textContent = inviting ? bilingual('进入战场', 'Enter battlefield') : bilingual('继续', 'Resume');
     ticket.hidden = !room?.code && !room?.link;
     codeButton.classList.toggle('hidden', !room?.code);
     codeButton.previousElementSibling?.classList.toggle('hidden', !room?.code);
     codeButton.textContent = room?.code ?? '';
-    codeButton.setAttribute('aria-label', bilingual(`复制房间码 ${room?.code ?? ''}`, `Copy room code ${room?.code ?? ''}`));
+    codeButton.setAttribute('aria-label',
+      bilingual(`复制房间码 ${room?.code ??
+        ''}`, `Copy room code ${room?.code ??
+        ''}`));
     codeButton.dataset.action = bilingual('复制', 'Copy');
     linkButton.classList.toggle('hidden', !room?.link);
     linkButton.textContent = bilingual('复制邀请链接', 'Copy invite link');
@@ -160,11 +219,48 @@ export function mountRoomCard() {
       manual.classList.remove('hidden'); manual.focus(); manual.select();
     }
   }
+  function result(value: RoomActionResult) {
+    if (!pending) return;
+    clearTimeout(pendingTimer);
+    const action = pending; pending = undefined;
+    const editor = document.querySelector<HTMLDialogElement>('#room-loadout-dialog');
+    if (value.ok && action.kind === 'loadout') { room?.remember?.(action); editor?.close(); }
+    const message = value.ok ? bilingual('房间已更新 ✓', 'Room updated ✓') : (value.message ? value.message.split(' / ')[language() === 'en' ? 1 : 0] ?? value.message : bilingual('操作失败，请重试。', 'Could not update. Try again.'));
+    byId('room-action-status').textContent = message;
+    if (editor) {
+      editor.querySelector('[data-status]')!.textContent = message;
+      editor.querySelector<HTMLButtonElement>('[data-confirm]')!.disabled = false;
+    }
+    rosterKey = ''; render();
+  }
+  function send(action: RoomAction) {
+    if (!room?.action) return;
+    if (pending) {
+      const editor = document.querySelector<HTMLDialogElement>('#room-loadout-dialog');
+      if (editor) { editor.querySelector<HTMLButtonElement>('[data-confirm]')!.disabled = false; editor.querySelector('[data-status]')!.textContent = bilingual('正在同步房间，请稍后重试。', 'The room is syncing. Please try again shortly.'); }
+      return;
+    }
+    pending = action; byId('room-action-status').textContent = bilingual('正在同步…', 'Syncing…');
+    pendingTimer = setTimeout(() => result({ ok: false, message: '房间暂未回应，请重试 / Room did not respond. Try again.' }), 8000);
+    renderRoster(); room.action(action);
+  }
+  byId('room-edit').onclick = () => {
+    const self = snapshot?.players.find(p => p.id === room?.playerId);
+    if (self && snapshot?.roomLobby) {
+      if (snapshot.roomLobby.ready.includes(self.id)) send({ kind: 'ready', ready: false });
+      openRoomLoadout(self, send);
+    }
+  };
+  byId('room-ready').onclick = () => send({ kind: 'ready', ready: !snapshot?.roomLobby?.ready.includes(room!.playerId) });
+  byId('room-start').onclick = () => send({ kind: 'start' });
   codeButton.onclick = () => void copy(room?.code);
   linkButton.onclick = () => void copy(room?.link);
   render();
   return {
     open(next: typeof room, inviteFirst = false) {
+      clearTimeout(pendingTimer); pending = undefined; byId('room-action-status').textContent = '';
+      document.querySelector<HTMLDialogElement>('#armory-dialog')?.close();
+      document.querySelector<HTMLDialogElement>('#room-loadout-dialog')?.close();
       room = next; inviting = !!room && inviteFirst; snapshot = undefined; rosterKey = ''; previousHumans = undefined;
       clearTimeout(announcementTimer); write(arrivals, '');
       roster.hidden = true; status.textContent = ''; manual.value = '';
@@ -174,8 +270,13 @@ export function mountRoomCard() {
     playing() { if (inviting) { inviting = false; render(); } },
     update(next: Snapshot) {
       snapshot = next;
+      if (!next.roomLobby && document.getElementById('room-loadout-dialog')) {
+        document.querySelector<HTMLDialogElement>('#armory-dialog')?.close();
+        document.querySelector<HTMLDialogElement>('#room-loadout-dialog')?.close();
+      }
       if (!byId('pause').classList.contains('hidden')) renderRoster();
     },
+    result,
     render,
   };
 }

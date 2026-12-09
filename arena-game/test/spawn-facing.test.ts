@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAPS, getMap } from '../shared/arenaMap.ts';
+import { MAPS, getMap } from '../shared/maps/arenaMap.ts';
 import { CHARACTERS, DT } from '../shared/content.ts';
-import { buildMap, type MapAnchor } from '../shared/map.ts';
+import { buildMap, type MapAnchor } from '../shared/physics/map.ts';
 import { Match, spawnYaw, type NetEvent, type Snapshot } from '../shared/match.ts';
 import { applyInput, forward, type Input } from '../shared/sim.ts';
 import { Game } from '../src/game.ts';

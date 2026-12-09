@@ -20,17 +20,31 @@ function point(x: number, z: number, radius: number, angle: number, height: Surf
   return [px, height(px, pz), pz];
 }
 
-function face(art: SiteArt, vertices: readonly Point[], color: string, layer: 'body' | 'ground' = 'body', solid = false) {
+function face(art: SiteArt,
+  vertices: readonly Point[],
+  color: string,
+  layer: 'body' | 'ground' = 'body',
+  solid = false) {
   const triangles = vertices.length === 3 ? vertices : [vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]];
-  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(triangles.flat(), 3));
+  const geometry = new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute(triangles.flat(), 3));
   art.add(geometry, color, [0, 0, 0], undefined, solid, layer);
   geometry.dispose();
 }
 
 function ring(art: SiteArt, x: number, z: number, inner: Section, outer: Section, height: Surface,
-  segments: number, color: (index: number) => string, options: { seam?: number; turn?: number; layer?: 'body' | 'ground'; solid?: boolean } = {}) {
+  segments: number,
+  color: (index: number) => string,
+  options: {
+    seam?: number;
+    turn?: number;
+    layer?: 'body' | 'ground';
+    solid?: boolean
+  } = {}) {
   const step = Math.PI * 2 / segments, inset = (options.seam ?? 0) / (inner[0] + outer[0]);
-  const at = (section: Section, angle: number) => point(x, z, section[0], angle, (px, pz) => height(px, pz) + section[1]);
+  const at = (section: Section,
+    angle: number) => point(x, z, section[0], angle, (px,
+      pz) => height(px, pz) + section[1]);
   for (let i = 0; i < segments; i++) {
     const start = (i + (options.turn ?? 0)) * step + inset, end = (i + 1 + (options.turn ?? 0)) * step - inset;
     const vertices = inner[0] > 0 ? [at(inner, start), at(inner, end), at(outer, end), at(outer, start)]
@@ -56,9 +70,18 @@ function squarePaving(surface: Surface) {
     const inner = 2.36 + band * 1.94, outer = inner + 1.91;
     const segments = Math.max(12, Math.round((inner + outer) * Math.PI / 2.25 / 4) * 4);
     ring(art, x, z, [inner, .027], [outer, .027], surface, segments,
-      i => STONE[(i * 11 + band * 7 + (i * i) % 5) % STONE.length], { seam: .029, turn: band % 2 / 2, layer: 'ground' });
+      i => STONE[(i * 11 + band * 7 + (i * i) % 5) % STONE.length],
+      { seam: .029, turn: band % 2 / 2, layer: 'ground' });
   }
-  ring(art, x, z, [21.81, .025], [22.14, .015], surface, 72, i => i % 3 ? '#a49c8a' : TRIM, { seam: .028, layer: 'ground' });
+  ring(art,
+    x,
+    z,
+    [21.81, .025],
+    [22.14, .015],
+    surface,
+    72,
+    i => i % 3 ? '#a49c8a' : TRIM,
+    { seam: .028, layer: 'ground' });
   for (let band = 0; band < 3; band++) {
     const start = 22.18 + band * .825;
     ring(art, x, z, [start, .025], [start + .80, .023], surface, 96,
@@ -125,7 +148,15 @@ function marketCounter(art: SiteArt, x: number, z: number, floor: Surface) {
     art.box([x, top + .04, z + i * .28], [2.30, .08, .269], i ? '#986e49' : '#a37d54', true);
   // Hollow, tapered picking baskets. Their rims and bands catch the light
   // above the shaded counter, with a line of fruit visible over each lip.
-  const profile = [[.21, 0], [.24, .03], [.35, .25], [.34, .31], [.33, .33], [.30, .31], [.29, .27], [.18, .05], [0, .05]];
+  const profile = [[.21, 0],
+  [.24, .03],
+  [.35, .25],
+  [.34, .31],
+  [.33, .33],
+  [.30, .31],
+  [.29, .27],
+  [.18, .05],
+  [0, .05]];
   const basket = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 18);
   const fruit = new THREE.IcosahedronGeometry(1, 1);
   const groups = [['#ab503b', '#b96540', '#943e34'], ['#99a052', '#adb05c', '#81974d']];
@@ -139,7 +170,13 @@ function marketCounter(art: SiteArt, x: number, z: number, floor: Surface) {
       const angle = i * 2.4 + group, radius = i < 7 ? .212 : .103;
       const fx = cx + radius * Math.cos(angle), fz = z + radius * Math.sin(angle);
       const fy = bottom + (i < 7 ? .275 : .382) + .007 * (i % 3);
-      art.add(fruit, groups[group][i % 3], [fx, fy, fz], [.103, group ? .12 : .097, .103], false, 'body', [0, angle, .14]);
+      art.add(fruit,
+        groups[group][i % 3],
+        [fx, fy, fz],
+        [.103, group ? .12 : .097, .103],
+        false,
+        'body',
+        [0, angle, .14]);
       if (i >= 7) art.beam([fx, fy + .084, fz], [fx + .013, fy + .144, fz], .014, DARK_TIMBER);
     }
   }
@@ -149,7 +186,13 @@ function marketCounter(art: SiteArt, x: number, z: number, floor: Surface) {
 
 function marketAwning(art: SiteArt, x: number, eave: number, z: number) {
   const at = (dx: number, y: number, dz: number): Point => [x + dx, eave + y, z + dz];
-  art.cyl(at(0, .056, MARKET_REAR - .04), .084, MARKET_HALF_SPAN * 2 + .14, DARK_TIMBER, false, 'body', [0, 0, Math.PI / 2]);
+  art.cyl(at(0, .056, MARKET_REAR - .04),
+    .084,
+    MARKET_HALF_SPAN * 2 + .14,
+    DARK_TIMBER,
+    false,
+    'body',
+    [0, 0, Math.PI / 2]);
   for (const dx of [-MARKET_HALF_SPAN, 0, MARKET_HALF_SPAN]) {
     // Braces run back to the existing post line, with the projecting arms
     // supported from below. The three front eyes pin the cloth to the frame.
@@ -174,7 +217,7 @@ function gardenArbor(art: SiteArt, x: number, eave: number, z: number, floor: Su
   for (const side of [-1, 1]) {
     const start = x + side * 3.15, base = floor(start, back);
     const trunk: Point[] = [[start, base, back], [start - side * .19, base + 1.28, back - .045],
-      [start + side * .05, eave - .56, back], [start - side * .53, eave - .16, back]];
+    [start + side * .05, eave - .56, back], [start - side * .53, eave - .16, back]];
     for (let i = 1; i < trunk.length; i++) art.beam(trunk[i - 1], trunk[i], .115 - .015 * i, '#68543d');
     let tip = trunk[3];
     for (let i = 0; i < 5; i++) {
@@ -198,7 +241,8 @@ function shelter(site: readonly [number, number, number], pitch: number, garden:
   const art = new SiteArt();
   const [x, , z] = homeWorld(site);
   const foot = floor(x, z), eave = foot + 3.05, ridge = eave + 2.37 * Math.tan(pitch);
-  const roofLength = 7.1, metalRoof = garden ? ['#55716b', '#617972', '#647c75', '#526d66'] : ['#ad795c', '#a56e55', '#b28165', '#9b6751'];
+  const roofLength = 7.1,
+    metalRoof = garden ? ['#55716b', '#617972', '#647c75', '#526d66'] : ['#ad795c', '#a56e55', '#b28165', '#9b6751'];
   const at = (dx: number, y: number, dz: number): Point => [x + dx, y, z + dz];
   const roofY = (dz: number) => ridge - Math.abs(dz) * Math.tan(pitch);
   const blocks = [-3.06, 0, 3.06];
@@ -219,7 +263,12 @@ function shelter(site: readonly [number, number, number], pitch: number, garden:
       art.box(at(0, roofY(dzCenter) + .06, side * dzCenter), [roofLength, .15, .483 / Math.cos(pitch)],
         metalRoof[row % metalRoof.length], true, 'body', [side * pitch, 0, 0]);
       const seam = (row + 1) * 2.39 / 5;
-      art.box(at(0, roofY(seam) + .152, side * seam), [roofLength + .025, .038, .075], METAL, false, 'metal', [side * pitch, 0, 0]);
+      art.box(at(0, roofY(seam) + .152, side * seam),
+        [roofLength + .025, .038, .075],
+        METAL,
+        false,
+        'metal',
+        [side * pitch, 0, 0]);
     }
     art.box(at(0, eave - .04, side * 2.39), [roofLength + .08, .16, .15], DARK_TIMBER);
   }
@@ -264,7 +313,11 @@ function gardenApron(surface: Surface) {
       const dx = (east - west) / count;
       const x0 = x + west + col * dx + .018, x1 = x0 + dx - .039;
       const vertex = (px: number, pz: number): Point => [px, surface(px, pz) + .022, pz];
-      face(art, [vertex(x0, z0), vertex(x0, z1), vertex(x1, z1), vertex(x1, z0)], STONE[(row * 3 + col * 11) % STONE.length], 'ground', true);
+      face(art,
+        [vertex(x0, z0), vertex(x0, z1), vertex(x1, z1), vertex(x1, z0)],
+        STONE[(row * 3 + col * 11) % STONE.length],
+        'ground',
+        true);
     }
   }
   art.materials.body.userData.noGroundGrime = true;
@@ -288,7 +341,13 @@ function squareTreePits(surface: Surface) {
     art.cyl([x, y + .26, z], .38, .24, '#80644a');
     for (const [index, dx, dz] of [[0, -1.20, .58], [1, 1.15, .47], [2, .12, -1.18]] as const) {
       art.beam([x, y + 2.35, z], [x + dx, y + height - .53, z + dz], .17, '#735a43');
-      art.add(leaves, colors[index], [x + dx, y + height - .18, z + dz], [1.35, 1.29, 1.45], false, 'body', [0, index * .55, .13]);
+      art.add(leaves,
+        colors[index],
+        [x + dx, y + height - .18, z + dz],
+        [1.35, 1.29, 1.45],
+        false,
+        'body',
+        [0, index * .55, .13]);
     }
     art.add(leaves, colors[0], [x + .13, y + height + .85, z - .32], [1.54, 1.42, 1.43], false, 'body', [0, .38, -.1]);
   }
@@ -310,7 +369,7 @@ function gardenBeds(surface: Surface) {
     const atGround = (dx: number, dz: number, lift: number): Point =>
       [x + dx, surface(x + dx, z + dz) + lift, z + dz];
     face(art, [atGround(-2.02, -.71, .12), atGround(-2.02, .71, .12),
-      atGround(2.02, .71, .12), atGround(2.02, -.71, .12)], '#7b654e', 'body', true);
+    atGround(2.02, .71, .12), atGround(2.02, -.71, .12)], '#7b654e', 'body', true);
     for (const side of [-1, 1]) {
       for (let k = 0; k < 6; k++) {
         const dx = (k - 2.5) * .70;
@@ -321,8 +380,20 @@ function gardenBeds(surface: Surface) {
     for (let k = 0; k < 7; k++) {
       const dx = (k - 3) * .51, dz = k % 2 ? -.22 : .20;
       const height = .31 + (k * 3 % 5) * .046;
-      art.add(foliage, k % 2 ? '#6b8657' : '#7c955e', atGround(dx, dz, height), [.25, .26, .31], false, 'body', [.13, k * .76, -.15]);
-      art.add(foliage, flowers[k % flowers.length], atGround(dx + .057, dz - .025, height + .26), [.14, .102, .125], false, 'body', [0, k * .74, .12]);
+      art.add(foliage,
+        k % 2 ? '#6b8657' : '#7c955e',
+        atGround(dx, dz, height),
+        [.25, .26, .31],
+        false,
+        'body',
+        [.13, k * .76, -.15]);
+      art.add(foliage,
+        flowers[k % flowers.length],
+        atGround(dx + .057, dz - .025, height + .26),
+        [.14, .102, .125],
+        false,
+        'body',
+        [0, k * .74, .12]);
     }
   }
   foliage.dispose();

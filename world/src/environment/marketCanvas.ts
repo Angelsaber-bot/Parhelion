@@ -62,7 +62,11 @@ function linenMaterial() {
 }
 
 export function makeMarketCanvas() {
-  const positions: number[] = [], windPositions: number[] = [], colors: number[] = [], uvs: number[] = [], indices: number[] = [];
+  const positions: number[] = [],
+    windPositions: number[] = [],
+    colors: number[] = [],
+    uvs: number[] = [],
+    indices: number[] = [];
   const widths = 6, stripes = 8;
   const depths = [0, .2, .45, .7, .90, 1, 1, 1, 1];
   const rows = depths.length;

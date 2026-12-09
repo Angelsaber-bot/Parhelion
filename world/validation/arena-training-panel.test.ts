@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';
-import {createArenaTrainingPanel} from '../src/ui/arenaTrainingPanel';import {setLanguage} from '../../shared-client/i18n';
+import {createArenaTrainingPanel} from '../src/ui/arenaTrainingPanel';import {setLanguage} from '../../shared-client/i18n/i18n';
 import {echoHallHref} from '../src/story/echoHall';
 test('practice entry is regional, save-gated, explicit and invalid after close/dispose',()=>{
  const dom=new JSDOM('<body><button id="open">open</button></body>',{url:'https://example.test/world/',pretendToBeVisual:true});

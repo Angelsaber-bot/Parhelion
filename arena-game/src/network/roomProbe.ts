@@ -31,7 +31,8 @@ async function measureEdge(worker: string, signal?: AbortSignal) {
       if (!response.ok) break;
       if (i > 0) {
         measured.push(performance.now() - started);
-        const colo = response.headers.get('x-arena-colo') ?? response.headers.get('cf-ray')?.match(/-([a-z0-9]{3})$/i)?.[1];
+        const colo = response.headers.get('x-arena-colo') ??
+          response.headers.get('cf-ray')?.match(/-([a-z0-9]{3})$/i)?.[1];
         if (colo) ingressColos.add(colo.toUpperCase());
       }
       // Exclude connection warmup and leave the pooled connection available for the next request.
@@ -117,7 +118,17 @@ function observe(session: Session) {
       for (let i = 0; i < count; i++) {
         const seq = ++sequence;
         applied.set(seq, now); snapshotAck.set(seq, now); samples.inputs++;
-        batch.push({ seq, mx: seq % 120 < 60 ? 1 : -1, mz: 0, yaw: 0, pitch: 0, buttons: 0, weapon: 0, view: latest?.tick ?? 0 });
+        batch.push({
+          seq,
+          mx: seq % 120 < 60 ? 1 : -1,
+          mz: 0,
+          yaw: 0,
+          pitch: 0,
+          buttons: 0,
+          weapon: 0,
+          view: latest?.tick ??
+            0
+        });
       }
       if (batch.length) session.send(batch);
       return (1 / TICK_HZ - elapsedBudget) * 1000;
@@ -166,7 +177,15 @@ export interface ProbeOptions {
 }
 
 export async function runRoomProbe(options: ProbeOptions) {
-  const { url, layout = '1v1', seconds = 30, seat = 'both', placement = 'recommended', signal, onProgress, onSeated } = options;
+  const {
+    url,
+    layout = '1v1',
+    seconds = 30,
+    seat = 'both',
+    placement = 'recommended',
+    signal,
+    onProgress,
+    onSeated } = options;
   if (seat !== 'both' && layout !== '1v1') throw new Error('A two-device test requires a private 1v1 room.');
   if (seat === 'B' && !options.room) throw new Error('Joining seat B requires the host’s private room code.');
   const room = options.room ?? newRoomCode();
@@ -180,7 +199,20 @@ export async function runRoomProbe(options: ProbeOptions) {
   }
   const routeComparison = routeCheck?.selection;
   const requestedPlacement = placement === 'recommended' ? routeComparison?.placement ?? 'auto' : placement;
-  const opts: JoinOptions = { layout, room, ...(worker && seat !== 'B' ? { roomPlacement: requestedPlacement } : {}), map: 'aster', team: 'A', name: 'Latency A', char: 0, bots: false, skins: [], loadout: ['lumen', 'corona', 'blade'], utility: 'smoke' };
+  const opts: JoinOptions = {
+    layout,
+    room,
+    ...(worker &&
+      seat !== 'B' ? { roomPlacement: requestedPlacement } : {}),
+    map: 'aster',
+    team: 'A',
+    name: 'Latency A',
+    char: 0,
+    bots: false,
+    skins: [],
+    loadout: ['lumen', 'corona', 'blade'],
+    utility: 'smoke'
+  };
   const peers: ReturnType<typeof observe>[] = [];
   const joinsMs: number[] = [];
   const teams: Team[] = seat === 'both' ? ['A', 'B'] : [seat];
@@ -216,7 +248,8 @@ export async function runRoomProbe(options: ProbeOptions) {
         const me = snap.players.find(player => player.id === p.session.id);
         const other = me && snap.players.find(player => player.id !== me.id && player.team !== me.team && !player.bot);
         if (seat !== 'both' && (snap.players.some(player => player.bot) || (me && me.team !== seat) ||
-          (other && other.name !== 'Latency ' + other.team))) throw new Error('Use a dedicated private room with one diagnostic client on each team.');
+          (other &&
+            other.name !== 'Latency ' + other.team))) throw new Error('Use a dedicated private room with one diagnostic client on each team.');
         if (other && snap.phase === 'live') {
           const locked = oppositeIds.get(p.session.id);
           if (locked && locked !== other.id) throw new Error('The other seat changed during the live measurement.');
@@ -253,7 +286,7 @@ export async function runRoomProbe(options: ProbeOptions) {
     if (seat !== 'both') {
       // Allow the other device to finish its return path without extending this seat's sample window.
       for (const { session } of peers) {
-        session.onSnapshot = () => {}; session.onFeedback = undefined; session.onRoomRtt = undefined;
+        session.onSnapshot = () => { }; session.onFeedback = undefined; session.onRoomRtt = undefined;
       }
       await wait(1800);
     }
@@ -268,7 +301,11 @@ export async function runRoomProbe(options: ProbeOptions) {
     const echo = await measureEdgeEcho(url, signal);
     signal?.throwIfAborted();
     if (echo?.samples.length) {
-      edgeWebSocket = { ingress: echo.ingress, roundTripMs: distribution(echo.samples), under30Pct: under30ms(echo.samples) };
+      edgeWebSocket = {
+        ingress: echo.ingress,
+        roundTripMs: distribution(echo.samples),
+        under30Pct: under30ms(echo.samples)
+      };
     }
   }
   onProgress?.('edge', seconds);
@@ -276,7 +313,10 @@ export async function runRoomProbe(options: ProbeOptions) {
   signal?.throwIfAborted();
   return {
     url, layout, room, seatMode: seat, liveSeconds: seconds,
-    requestedPlacement: worker && seat !== 'B' ? requestedPlacement : undefined, routeComparison: routeComparison ?? undefined,
+    requestedPlacement: worker &&
+      seat !== 'B' ? requestedPlacement : undefined,
+    routeComparison: routeComparison ??
+      undefined,
     routeCheck: routeCheck ? { health: routeCheck.health, candidates: routeCheck.candidates, outcome: routeCheck.outcome } : undefined,
     edgeWebSocket, edgeHealth,
     seats: peers.map((p, i) => ({

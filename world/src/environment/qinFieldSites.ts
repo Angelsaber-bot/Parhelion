@@ -42,8 +42,26 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
     for (const x of [-.58, .58]) mesh(tags, new THREE.BoxGeometry(.14, .24, .04), materials.red, [x, -.11, .02]);
     finish(art, 'alpha');
     const peopleRig = createSettlementNpcs([
-      { id: 'qin_family_clerk', region: 'alpha', worldRegion: 'qin', role: ['周弭', 'Zhou Mi'], position: shift(people, .9, 0, -1.22), yaw: -.7, appearance: { coat: 0x86644b, trim: 0x524e3b }, lines: [] },
-      { id: 'qin_family_carver', region: 'alpha', worldRegion: 'qin', role: ['刻木学徒', 'Woodcarving apprentice'], position: shift(tools, .83, 0, -.76), yaw: -.6, appearance: { coat: 0x758065, trim: 0x493b38 }, lines: [] },
+      {
+        id: 'qin_family_clerk',
+        region: 'alpha',
+        worldRegion: 'qin',
+        role: ['周弭', 'Zhou Mi'],
+        position: shift(people, .9, 0, -1.22),
+        yaw: -.7,
+        appearance: { coat: 0x86644b, trim: 0x524e3b },
+        lines: []
+      },
+      {
+        id: 'qin_family_carver',
+        region: 'alpha',
+        worldRegion: 'qin',
+        role: ['刻木学徒', 'Woodcarving apprentice'],
+        position: shift(tools, .83, 0, -.76),
+        yaw: -.6,
+        appearance: { coat: 0x758065, trim: 0x493b38 },
+        lines: []
+      },
     ]);
     art.root.add(peopleRig.group); actorCleanup.push(() => peopleRig.dispose());
     updates.push((done, dt, player) => {
@@ -59,7 +77,11 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
   const endpoint = place(local(89, 43, -115), 4.5);
   let cartTime = 0, pushing = false, pushed = false;
   if (found && lift && spare && handles && endpoint) {
-    interact(cart.find, found); interact(cart.align, lift); interact(cart.wheel, spare); interact(cart.push, handles); interact(cart.cache, endpoint);
+    interact(cart.find, found);
+    interact(cart.align, lift);
+    interact(cart.wheel, spare);
+    interact(cart.push, handles);
+    interact(cart.cache, endpoint);
     const art = scenery('QinFoundryCartSiding');
     const center = shift(handles, 1.48, .3);
     const work = group(art.root, shift(lift, .45, 0, -.58), 'QinCartWorkerEffigy');
@@ -80,13 +102,23 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
     const wheels = [-.49, .49].map(z => {
       const wheel = group(wagon, [0, .12, z], 'QinCartWheel');
       mesh(wheel, new THREE.TorusGeometry(.34, .041, 7, 20), materials.dark, [0, 0, 0]);
-      for (let i = 0; i < 6; i++) mesh(wheel, new THREE.BoxGeometry(.044, .63, .041), materials.wood, [0, 0, 0]).rotation.z = i * Math.PI / 6;
+      for (let i = 0;
+        i < 6;
+        i++) mesh(wheel, new THREE.BoxGeometry(.044, .63, .041), materials.wood, [0, 0, 0]).rotation.z = i * Math.PI / 6;
       return wheel;
     });
-    const spareWheel = mesh(art.root, new THREE.TorusGeometry(.34, .041, 7, 20), materials.dark, shift(spare, .33, .87, -.81), 'QinLooseCartWheel');
+    const spareWheel = mesh(art.root,
+      new THREE.TorusGeometry(.34, .041, 7, 20),
+      materials.dark,
+      shift(spare, .33, .87, -.81),
+      'QinLooseCartWheel');
     table(art, spare);
     for (const z of [-.46, .46]) art.beam(shift(center, -.86, -.23, z), shift(endpoint, -.62, .05, z), .067, slate);
-    const cache = mesh(art.root, new THREE.BoxGeometry(.71, .34, .53), materials.metal, shift(endpoint, -.69, .17, -.36), 'QinCartSupplyCache');
+    const cache = mesh(art.root,
+      new THREE.BoxGeometry(.71, .34, .53),
+      materials.metal,
+      shift(endpoint, -.69, .17, -.36),
+      'QinCartSupplyCache');
     finish(art, 'alpha');
     const from = new THREE.Vector3(...center), destination = new THREE.Vector3(...shift(endpoint, -.3, .31));
     let restored = false;
@@ -124,8 +156,17 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
       art.beam(shift(p, x, -3.05, -.67), shift(p, x, .88, -.67), .13, slate, true);
     }
     for (const x of [-.67, .67]) art.ring(shift(view, x, 1.31, .84), .34, .048, '#b88752', 'metal');
-    const crossing = walkway('QinAstronomerHingedDeck', 'alpha', [shift(latch, 0, 0, .82), shift(far, 0, 0, -.76)], 2.67, ash, false);
-    const hinge = mesh(art.root, new THREE.BoxGeometry(2.55, .19, 4.45), materials.wood, shift(latch, 0, 2.03, 1.2), 'QinRaisedSurveyDeck');
+    const crossing = walkway('QinAstronomerHingedDeck',
+      'alpha',
+      [shift(latch, 0, 0, .82), shift(far, 0, 0, -.76)],
+      2.67,
+      ash,
+      false);
+    const hinge = mesh(art.root,
+      new THREE.BoxGeometry(2.55, .19, 4.45),
+      materials.wood,
+      shift(latch, 0, 2.03, 1.2),
+      'QinRaisedSurveyDeck');
     hinge.rotation.x = Math.PI / 2;
     finish(art, 'alpha');
     updates.push(done => {
@@ -140,7 +181,10 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
   const second = first && place(shift(first, -3.6, 0, .15), 4.5);
   const outer = second && place(shift(second, -1.4, 0, 5.2), 6);
   if (trace && first && second && outer) {
-    interact(oldRank.traces, trace); interact(oldRank.first, first); interact(oldRank.second, second); interact(oldRank.exit, outer);
+    interact(oldRank.traces, trace);
+    interact(oldRank.first, first);
+    interact(oldRank.second, second);
+    interact(oldRank.exit, outer);
     const art = scenery('QinOldRankServicePortal');
     const pair = [first, second].map((p, i) => {
       const position = shift(p, 0, 0, 1.04);
@@ -196,7 +240,13 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
     art.box(shift(near, 0, -.34), [2.1, .68, 1.79], ash, true);
     art.box(shift(far, 0, -.47), [2.2, .94, 1.84], ash, true);
     art.box(shift(near, .65, -.55, -1.29), [.8, .46, .8], ash, true);
-    const jump = walkway('QinAcrobatJumpBoard', 'alpha', [shift(near, 0, .015, .25), shift(near, .9, .07, 1.6)], 1.21, ash, false, false);
+    const jump = walkway('QinAcrobatJumpBoard',
+      'alpha',
+      [shift(near, 0, .015, .25), shift(near, .9, .07, 1.6)],
+      1.21,
+      ash,
+      false,
+      false);
     art.lantern(...shift(ledge, .59, 1.33, .83));
     finish(art, 'alpha');
     updates.push(done => { jump.art.root.visible = jump.collider.enabled = done.has(troupe.frame); });
@@ -225,7 +275,11 @@ export function createQinFieldSites({ place, interact, scenery, finish, table, m
     const bolt = mesh(art.root, new THREE.CylinderGeometry(.037, .037, .87, 6).rotateX(Math.PI / 2), materials.metal,
       shift(origin, 0, .88), 'QinPracticeBolt');
     const arena = prior.get(climaxMarker('qin', 'start'))?.p ?? local(-17, 28, -162);
-    const sideSign = mesh(art.root, new THREE.BoxGeometry(.48, .035, .48), materials.beacon, shift(arena, 2.2, -.84, .45), 'QinSealGeneralRangeMark');
+    const sideSign = mesh(art.root,
+      new THREE.BoxGeometry(.48, .035, .48),
+      materials.beacon,
+      shift(arena, 2.2, -.84, .45),
+      'QinSealGeneralRangeMark');
     finish(art, 'alpha');
     updates.push((done, dt, p) => {
       sideSign.visible = done.has(range.start);

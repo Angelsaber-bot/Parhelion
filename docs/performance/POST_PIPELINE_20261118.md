@@ -106,7 +106,7 @@ Left over:
 Arena map textures now use up to 8× anisotropic filtering, so distant floor tile seams stay crisp. World terrain is mostly vertex-coloured, so this matters less there.
 
 Four style candidates were compared on frozen frames (comparison page shared with the owner):
-- **Chosen:** B, the character rim light (`shared-client/rimLight.ts`). It is a fresnel edge added at load time to lit character materials in both games: World player, companions and character kits, and every Arena hero. It costs nothing measurable, and in World it eases to 45% at full night.
+- **Chosen:** B, the character rim light (`shared-client/rendering/rimLight.ts`). It is a fresnel edge added at load time to lit character materials in both games: World player, companions and character kits, and every Arena hero. It costs nothing measurable, and in World it eases to 45% at full night.
 - **Not chosen, code removed:**
   - A: colour grade, +0.3–0.5 ms in World.
   - C: vignette.

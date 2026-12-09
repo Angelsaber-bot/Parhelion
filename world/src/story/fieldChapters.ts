@@ -101,7 +101,12 @@ export function createFieldChapters(h: FieldChapterHooks) {
     const entry = byId.get(id); if (!entry) return false;
     const before = new Set(h.done);
     if (!commitFieldAction(entry.a, h.done, entry.set.actions)) return false;
-    if (!h.save()) { h.done.clear(); before.forEach(f => h.done.add(f)); h.toast(['保存失败，现场状态尚未提交。', 'Save failed. The field state has not been committed.']); return false; }
+    if (!h.save()) {
+      h.done.clear();
+      before.forEach(f => h.done.add(f));
+      h.toast(['保存失败，现场状态尚未提交。', 'Save failed. The field state has not been committed.']);
+      return false;
+    }
     h.changed(); h.toast(entry.a.line); return true;
   }
   const segments = (id: string) => { let n = 0; while (n < 3 && h.done.has(`${id}_${n + 1}`)) n++; return n; };
@@ -150,7 +155,8 @@ export function createFieldChapters(h: FieldChapterHooks) {
         return null;
       }
       const a = byId.get(escort.id)!.a, route = routes.get(escort.id)!;
-      const leg = route.legs.find(leg => escort!.distance < leg.start + leg.span - .0001) ?? route.legs[route.legs.length - 1];
+      const leg = route.legs.find(leg => escort!.distance < leg.start + leg.span - .0001) ??
+        route.legs[route.legs.length - 1];
       const distance = escort.waiting ? escort.distance : Math.min(leg.start + leg.span, escort.distance + 2.8);
       const label: Localized = escort.waiting ? ['队伍停下了。回到他们身边，再一起前进。', 'The party is waiting. Return to them and walk on together.'] : a.escort!.instruction;
       return { id: escort.id, p: escortPoseAt(route, distance, true).point, label };
@@ -168,7 +174,11 @@ export function createFieldChapters(h: FieldChapterHooks) {
     ready: (id: string) => { const e = byId.get(id); return !!e && fieldActionReady(e.a, h.done, e.set.actions); },
     interact(id: string) {
       const e = byId.get(id); if (!e || !h.reachable(id)) return false;
-      if (!fieldActionReady(e.a, h.done, e.set.actions)) { h.toast(['先完成这一章当前的现场目标。已做的工作会保留。', 'Finish the current field objective of this chapter first. Completed work remains.']); return true; }
+      if (!fieldActionReady(e.a, h.done, e.set.actions)) {
+        h.toast(['先完成这一章当前的现场目标。已做的工作会保留。',
+          'Finish the current field objective of this chapter first. Completed work remains.']);
+        return true;
+      }
       if (e.a.kind === 'shot') { h.toast(['用枪击中标出的部件。', 'Shoot the marked part.']); return true; }
       if (e.a.kind === 'escort') {
         const route = routes.get(id);
@@ -183,22 +193,33 @@ export function createFieldChapters(h: FieldChapterHooks) {
       }
       if (e.a.kind === 'work') {
         working = id; work = 0;
-        h.toast(['开始作业。留在现场即可推进；离开或暂停会停下，已完成的段落会保留。', 'Work started. Stay on site to progress; leaving or pausing stops it, finished segments remain.']);
+        h.toast(['开始作业。留在现场即可推进；离开或暂停会停下，已完成的段落会保留。',
+          'Work started. Stay on site to progress; leaving or pausing stops it, finished segments remain.']);
         return true;
       }
       if (e.a.kind === 'fight') {
         const p = h.position(id); if (!p) return true;
         const foes = e.a.foes ?? [['lancer'], ['musketeer']];
         const offsets: [number, number][] = [[-4, 6], [4, 6], [0, 8]];
-        const spec: StoryEncounterSpec = { id: fieldEncounterId(id), anchor: { x: p[0], y: p[1] - .9, z: p[2] },
-          actors: foes.slice(0, 3).map(([role, title], i) => ({ role, offset: offsets[i], ...(title ? { title } : {}) })) };
+        const spec: StoryEncounterSpec = {
+          id: fieldEncounterId(id), anchor: { x: p[0], y: p[1] - .9, z: p[2] },
+          actors: foes.slice(0, 3).map(([role,
+            title],
+            i) => ({ role, offset: offsets[i], ...(title ? { title } : {}) }))
+        };
         if (h.start(spec)) pending = spec.id;
-        else h.toast(['现场仍有战斗或落点受阻，请清出空间后重试。', 'Another fight is active or the landing is blocked. Clear space and retry.']);
+        else h.toast(['现场仍有战斗或落点受阻，请清出空间后重试。',
+          'Another fight is active or the landing is blocked. Clear space and retry.']);
         return true;
       }
       return finish(id);
     },
-    hit(id: string) { const e = byId.get(id); if (e?.a.kind !== 'shot') return false; if (fieldActionReady(e.a, h.done, e.set.actions)) finish(id); return true; },
+    hit(id: string) {
+      const e = byId.get(id);
+      if (e?.a.kind !== 'shot') return false;
+      if (fieldActionReady(e.a, h.done, e.set.actions)) finish(id);
+      return true;
+    },
     victory(encounter: string) {
       if (!encounter.startsWith('chapter_') || !byId.has(encounter.slice(8))) return false;
       if (pending !== encounter) return true;
@@ -242,7 +263,11 @@ export interface FieldProp {
   readonly color: number;
   readonly rot?: V3;
   readonly show?: (d: ReadonlySet<string>) => boolean;
-  readonly moved?: { readonly when: string | ((d: ReadonlySet<string>) => boolean); readonly off: V3; readonly rot?: V3 };
+  readonly moved?: {
+    readonly when: string | ((d: ReadonlySet<string>) => boolean);
+    readonly off: V3;
+    readonly rot?: V3
+  };
   readonly target?: string;
   /** Draw a modelled object of this size instead of a plain block (visual only). */
   readonly model?: 'chaser' | 'pennant' | 'standard' | 'shell' | 'stretcher' | 'receiving-mat' | 'muster-board';

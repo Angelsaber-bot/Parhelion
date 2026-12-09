@@ -1,10 +1,10 @@
 // Environment fixtures and outcome rewards for PPO. None of these routines control the learner.
-import { HUMAN_FEATURES, wrapAngle } from '../shared/humanCombat.ts';
+import { HUMAN_FEATURES, wrapAngle } from '../shared/combat/humanCombat.ts';
 import { TICK_HZ } from '../shared/content.ts';
-import { lineOfSight, type ArenaMap, type Vec3 } from '../shared/map.ts';
+import { lineOfSight, type ArenaMap, type Vec3 } from '../shared/physics/map.ts';
 import type { Controller } from '../shared/match.ts';
-import type { NavGrid, NavNode } from '../shared/nav.ts';
-import { playerHitbox } from '../shared/hit.ts';
+import type { NavGrid, NavNode } from '../shared/physics/nav.ts';
+import { playerHitbox } from '../shared/combat/hit.ts';
 import { forward } from '../shared/sim.ts';
 
 export type ContactDrill = 'retreat' | 'corner' | 'smoke';

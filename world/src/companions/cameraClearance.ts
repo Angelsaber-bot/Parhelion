@@ -21,13 +21,19 @@ export function blocksView(body: THREE.Vector3Like, eye: THREE.Vector3Like, focu
 export class CameraClearance {
   private readonly cleared = new Map<THREE.Object3D, Map<THREE.Object3D, number>>();
   private readonly body = new THREE.Vector3();
-  update(roots: readonly (THREE.Object3D | null | undefined)[], eye: THREE.Vector3, focus: THREE.Vector3, enabled: boolean) {
+  update(roots: readonly (THREE.Object3D | null | undefined)[],
+    eye: THREE.Vector3,
+    focus: THREE.Vector3,
+    enabled: boolean) {
     const live = new Set<THREE.Object3D>();
     for (const root of roots) {
       if (!root) continue; live.add(root);
       this.body.copy(root.position); this.body.y += CLEARANCE.chest;
       const block = enabled && root.visible && blocksView(this.body, eye, focus);
-      if (block && !this.cleared.has(root)) this.hide(root); else if (!block && this.cleared.has(root)) this.show(root);
+      if (block &&
+        !this.cleared.has(root)) this.hide(root);
+      else if (!block &&
+        this.cleared.has(root)) this.show(root);
     }
     for (const root of [...this.cleared.keys()]) if (!live.has(root)) this.show(root);
   }

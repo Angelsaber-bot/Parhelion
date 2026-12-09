@@ -9,8 +9,8 @@ const CREAM = '#e4d9bc', INK = '#485e63';
 function returnLamp(art: SiteArt, x: number, y: number, z: number) {
   // One turned profile carries the load from a flared foot to the hexagonal light.
   const profile = [[.38, 0], [.38, .10], [.29, .14], [.29, .26], [.23, .30],
-    [.21, .76], [.25, .81], [.25, .90], [.16, .96], [.10, 3.95], [.16, 4.02], [.16, 4.13],
-    [.12, 4.16], [.13, 4.45], [.31, 4.57], [.32, 4.63]];
+  [.21, .76], [.25, .81], [.25, .90], [.16, .96], [.10, 3.95], [.16, 4.02], [.16, 4.13],
+  [.12, 4.16], [.13, 4.45], [.31, 4.57], [.32, 4.63]];
   const shaft = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), 16);
   art.add(shaft, IRON, [x, y, z]);
   shaft.dispose();

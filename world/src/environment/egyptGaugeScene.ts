@@ -17,7 +17,9 @@ export function createEgyptGaugeScene(ground: Ground, clear: (p: THREE.Vector3) 
     const [x, z] = egyptToWorld(lx, lz);
     for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) {
       const floor = ground(x + dx, z + dz, y + 2);
-      if (floor !== null && Math.abs(floor - y) <= 2 && clear(new THREE.Vector3(x + dx, floor + .05, z + dz))) return [x + dx, floor, z + dz];
+      if (floor !== null &&
+        Math.abs(floor - y) <= 2 &&
+        clear(new THREE.Vector3(x + dx, floor + .05, z + dz))) return [x + dx, floor, z + dz];
     }
     return null;
   }
@@ -57,9 +59,14 @@ export function createEgyptGaugeScene(ground: Ground, clear: (p: THREE.Vector3) 
   const head = new THREE.Mesh(new THREE.ConeGeometry(.11, .21, 4).rotateZ(-Math.PI / 2), floatMaterial);
   head.position.x = .45; pointer.add(bar, head); root.add(pointer);
   pointer.position.set(wx, wy + .28, wallZ + .3);
-  const people = createSettlementNpcs([{ id: 'egypt_gauge_keeper_pahek', role: EGYPT_GAUGE_KEEPER, region: 'alpha', worldRegion: 'egypt',
+  const people = createSettlementNpcs([{
+    id: 'egypt_gauge_keeper_pahek',
+    role: EGYPT_GAUGE_KEEPER,
+    region: 'alpha',
+    worldRegion: 'egypt',
     position: keeper, yaw: Math.PI / 4, appearance: { coat: 0xd8c297, trim: 0x387c72, accent: 0xb58f4d },
-    lines: [['昨晚的浪还没到，我已经听见井里响了。', 'I heard the well ring before the wave arrived last night.']] }]);
+    lines: [['昨晚的浪还没到，我已经听见井里响了。', 'I heard the well ring before the wave arrived last night.']]
+  }]);
   root.add(people.group);
   const markers: Marker[] = EGYPT_GAUGE_STEPS.map((step, i) => {
     const [x, y, z] = [start, well, keeper][i];

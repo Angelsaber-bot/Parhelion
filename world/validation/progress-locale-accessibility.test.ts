@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {createProgressPanel} from '../src/ui/progressPanel';
 import {WorldProgress} from '../src/core/progress';
-import {setLanguage} from '../../shared-client/i18n';
+import {setLanguage} from '../../shared-client/i18n/i18n';
 test('restore failure feedback follows locale changes without altering saved data',async()=>{
  const dom=new JSDOM('<!doctype html><body></body>'),old=new Map(['window','document'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  Object.defineProperty(globalThis,'window',{configurable:true,value:dom.window});Object.defineProperty(globalThis,'document',{configurable:true,value:dom.window.document});

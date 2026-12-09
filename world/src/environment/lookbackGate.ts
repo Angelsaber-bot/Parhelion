@@ -13,7 +13,8 @@ type Masonry = Map<string, number[]>;
 const joint = .018;
 const mortar = '#7f786a';
 function rectangle(z: number, y: number, width: number, height: number) {
-  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v]) => new THREE.Vector2(-z + u*width/2, y + v*height/2));
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u,
+    v]) => new THREE.Vector2(-z + u * width / 2, y + v * height / 2));
 }
 
 /** Each cut stone has a dressed margin, chipped arrises, and shallow chisel strokes.
@@ -23,57 +24,57 @@ function dressedStone(faces: Masonry, quad: THREE.Vector2[], x: number, depth: n
   const noise = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
   const base = new THREE.Color(tint);
   const tone = (factor: number) => '#' + base.clone().multiplyScalar(factor).getHexString();
-  const center = quad.reduce((sum,p) => sum.add(p), new THREE.Vector2()).multiplyScalar(.25);
+  const center = quad.reduce((sum, p) => sum.add(p), new THREE.Vector2()).multiplyScalar(.25);
   const rim: THREE.Vector2[] = [];
   const chippedCorner = seed % 4;
-  quad.forEach((p,i) => {
-    for (const neighbor of [quad[(i+3)%4], quad[(i+1)%4]]) {
-      const chip = (i === chippedCorner ? .054 : .009) + noise()*.023;
-      rim.push(p.clone().lerp(neighbor, chip/p.distanceTo(neighbor)));
+  quad.forEach((p, i) => {
+    for (const neighbor of [quad[(i + 3) % 4], quad[(i + 1) % 4]]) {
+      const chip = (i === chippedCorner ? .054 : .009) + noise() * .023;
+      rim.push(p.clone().lerp(neighbor, chip / p.distanceTo(neighbor)));
     }
   });
-  const world = (p: THREE.Vector2, dx: number) => new THREE.Vector3(x+dx, p.y, -p.x);
+  const world = (p: THREE.Vector2, dx: number) => new THREE.Vector3(x + dx, p.y, -p.x);
   function tri(c: string, a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) {
     let points = faces.get(c);
     if (!points) faces.set(c, points = []);
-    points.push(a.x,a.y,a.z,b.x,b.y,b.z,d.x,d.y,d.z);
+    points.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z);
   }
-  const shoulder = depth/2-.024;
-  for (let i=0;i<rim.length;i++) {
-    const a = rim[i], b = rim[(i+1)%rim.length];
-    const lo = world(a,-shoulder), hi = world(a,shoulder);
-    const endLo = world(b,-shoulder), endHi = world(b,shoulder);
-    tri(tint,lo,endLo,hi); tri(tint,endLo,endHi,hi);
+  const shoulder = depth / 2 - .024;
+  for (let i = 0; i < rim.length; i++) {
+    const a = rim[i], b = rim[(i + 1) % rim.length];
+    const lo = world(a, -shoulder), hi = world(a, shoulder);
+    const endLo = world(b, -shoulder), endHi = world(b, shoulder);
+    tri(tint, lo, endLo, hi); tri(tint, endLo, endHi, hi);
   }
-  for (const sign of [-1,1]) {
-    const faceX = sign*depth/2;
-    const edge = rim.map(p => p.clone().addScaledVector(center.clone().sub(p).normalize(),.012+noise()*.016));
-    const cut = tone(.94), centerPoint = world(center,faceX+sign*.002);
-    const facet = (c:string,a:THREE.Vector3,b:THREE.Vector3,d:THREE.Vector3) =>
-      sign>0 ? tri(c,a,b,d) : tri(c,a,d,b);
-    for(let i=0;i<edge.length;i++) {
-      const j=(i+1)%edge.length, a=world(edge[i],faceX), b=world(edge[j],faceX);
-      const outerA=world(rim[i],sign*shoulder), outerB=world(rim[j],sign*shoulder);
-      facet(i%2===0 ? cut : tint,outerA,outerB,a); facet(cut,outerB,b,a);
-      facet(tone([1,.991,1.004,.997][(i+seed)%4]),a,b,centerPoint);
+  for (const sign of [-1, 1]) {
+    const faceX = sign * depth / 2;
+    const edge = rim.map(p => p.clone().addScaledVector(center.clone().sub(p).normalize(), .012 + noise() * .016));
+    const cut = tone(.94), centerPoint = world(center, faceX + sign * .002);
+    const facet = (c: string, a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3) =>
+      sign > 0 ? tri(c, a, b, d) : tri(c, a, d, b);
+    for (let i = 0; i < edge.length; i++) {
+      const j = (i + 1) % edge.length, a = world(edge[i], faceX), b = world(edge[j], faceX);
+      const outerA = world(rim[i], sign * shoulder), outerB = world(rim[j], sign * shoulder);
+      facet(i % 2 === 0 ? cut : tint, outerA, outerB, a); facet(cut, outerB, b, a);
+      facet(tone([1, .991, 1.004, .997][(i + seed) % 4]), a, b, centerPoint);
     }
     // Interrupted diagonal strokes sit a few millimetres proud of the flat face.
     // Their alternating light/dark lips stay legible in the approach and reverse view.
-    const uv = (u:number,v:number) => quad[0].clone().lerp(quad[1],u)
-      .lerp(quad[3].clone().lerp(quad[2],u),v);
-    const groups = depth>.95 ? 2 : 1;
-    for (let cluster=0;cluster<groups;cluster++) {
-      const startU=.11+cluster*.43+noise()*.14, startV=.24+noise()*.37;
-      const uAxis=quad[0].distanceTo(quad[1]),vAxis=quad[0].distanceTo(quad[3]);
-      const step=Math.min(.032/uAxis,.04), width=.006/uAxis;
-      for(let n=0;n<4;n++) {
-        const u=startU+n*step, v=startV+noise()*.045;
-        const du=(.032+noise()*.024)/uAxis, dv=(.03+noise()*.046)/vAxis;
-        const a=world(uv(u,v),faceX+sign*.003), b=world(uv(u+du,v+dv),faceX+sign*.003);
-        const middle=uv(u+du*.52,v+dv*.54);
-        const tip=world(middle,faceX+sign*.0045);
-        facet(tone(.82),a,tip,world(uv(u+du*.52-width,v+dv*.54),faceX+sign*.003));
-        facet(tone(1.065),a,world(uv(u+du*.52+width,v+dv*.54),faceX+sign*.003),b);
+    const uv = (u: number, v: number) => quad[0].clone().lerp(quad[1], u)
+      .lerp(quad[3].clone().lerp(quad[2], u), v);
+    const groups = depth > .95 ? 2 : 1;
+    for (let cluster = 0; cluster < groups; cluster++) {
+      const startU = .11 + cluster * .43 + noise() * .14, startV = .24 + noise() * .37;
+      const uAxis = quad[0].distanceTo(quad[1]), vAxis = quad[0].distanceTo(quad[3]);
+      const step = Math.min(.032 / uAxis, .04), width = .006 / uAxis;
+      for (let n = 0; n < 4; n++) {
+        const u = startU + n * step, v = startV + noise() * .045;
+        const du = (.032 + noise() * .024) / uAxis, dv = (.03 + noise() * .046) / vAxis;
+        const a = world(uv(u, v), faceX + sign * .003), b = world(uv(u + du, v + dv), faceX + sign * .003);
+        const middle = uv(u + du * .52, v + dv * .54);
+        const tip = world(middle, faceX + sign * .0045);
+        facet(tone(.82), a, tip, world(uv(u + du * .52 - width, v + dv * .54), faceX + sign * .003));
+        facet(tone(1.065), a, world(uv(u + du * .52 + width, v + dv * .54), faceX + sign * .003), b);
       }
     }
   }
@@ -93,24 +94,24 @@ export function buildLookbackGate(art: SiteArt, ground: Ground) {
     // The buried core keeps the original pier contact and collision footprint.
     art.box([x, (base + lintel) / 2, z], [1.18, lintel - base, 1.18], '#706b5d', true);
     // Keep the broad footing as the original solid; only its dressed surface is irregular.
-    const footing = new THREE.BoxGeometry(1.65,.56,1.65).toNonIndexed().translate(x,base+.27,z);
-    art.solids.push(new THREE.BufferGeometry().setAttribute('position',footing.getAttribute('position')));
+    const footing = new THREE.BoxGeometry(1.65, .56, 1.65).toNonIndexed().translate(x, base + .27, z);
+    art.solids.push(new THREE.BufferGeometry().setAttribute('position', footing.getAttribute('position')));
     footing.dispose();
-    dressedStone(faces,rectangle(z,base+.27,1.65,.56),x,1.65,'#988b76',++block);
-    art.box([x, (base + lintel)/2, z], [1.268, lintel-base, 1.268], mortar);
+    dressedStone(faces, rectangle(z, base + .27, 1.65, .56), x, 1.65, '#988b76', ++block);
+    art.box([x, (base + lintel) / 2, z], [1.268, lintel - base, 1.268], mortar);
     const course = (lintel - base - .55) / 9;
     for (let row = 0; row < 9; row++) {
       const y = base + .55 + (row + .5) * course;
       const cut = row % 2 ? .23 : -.19;
-      for (const [a,b] of [[-.65,cut-joint/2],[cut+joint/2,.65]]) {
-        const offset=(a+b)/2, len=b-a;
-        const outline=rectangle(z+(row%2 ? 0 : offset),y,row%2 ? 1.30 : len,course-joint);
-        dressedStone(faces,outline,x+(row%2 ? offset : 0),row%2 ? len : 1.30,
-          gateStone[(row*7+(a<-.6 ? 0 : 2)+Math.floor(row/3)+piers.indexOf(z))%4],++block);
+      for (const [a, b] of [[-.65, cut - joint / 2], [cut + joint / 2, .65]]) {
+        const offset = (a + b) / 2, len = b - a;
+        const outline = rectangle(z + (row % 2 ? 0 : offset), y, row % 2 ? 1.30 : len, course - joint);
+        dressedStone(faces, outline, x + (row % 2 ? offset : 0), row % 2 ? len : 1.30,
+          gateStone[(row * 7 + (a < -.6 ? 0 : 2) + Math.floor(row / 3) + piers.indexOf(z)) % 4], ++block);
       }
     }
-    dressedStone(faces,rectangle(z,pedestalTop,1.66,.25),x,1.67,gateStone[3],++block);
-    dressedStone(faces,rectangle(z,lintel-.11,1.55,.24),x,1.60,gateStone[0],++block);
+    dressedStone(faces, rectangle(z, pedestalTop, 1.66, .25), x, 1.67, gateStone[3], ++block);
+    dressedStone(faces, rectangle(z, lintel - .11, 1.55, .24), x, 1.60, gateStone[0], ++block);
   }
 
   // Cut each voussoir radially. The bevel catches grazing light on both faces.
@@ -120,47 +121,52 @@ export function buildLookbackGate(art: SiteArt, ground: Ground) {
   }
   const blocks = 17;
   const bed = new THREE.Shape();
-  for (let i=0;i<=blocks;i++) {
-    const p=archPoint(radius+.025,-arc+2*arc*i/blocks);
-    if (i===0) bed.moveTo(p.x,p.y); else bed.lineTo(p.x,p.y);
+  for (let i = 0; i <= blocks; i++) {
+    const p = archPoint(radius + .025, -arc + 2 * arc * i / blocks);
+    if (i === 0) bed.moveTo(p.x, p.y); else bed.lineTo(p.x, p.y);
   }
-  for (let i=blocks;i>=0;i--) {
-    const p=archPoint(radius+.46,-arc+2*arc*i/blocks);
-    bed.lineTo(p.x,p.y);
+  for (let i = blocks; i >= 0; i--) {
+    const p = archPoint(radius + .46, -arc + 2 * arc * i / blocks);
+    bed.lineTo(p.x, p.y);
   }
-  const bedding=new THREE.ExtrudeGeometry(bed,{depth:1.105,bevelEnabled:false});
-  art.add(bedding,mortar,[x-1.105/2,crown,center],[1,1,1],false,'body',[0,Math.PI/2,0]);
+  const bedding = new THREE.ExtrudeGeometry(bed, { depth: 1.105, bevelEnabled: false });
+  art.add(bedding, mortar, [x - 1.105 / 2, crown, center], [1, 1, 1], false, 'body', [0, Math.PI / 2, 0]);
   bedding.dispose();
-  for (let i=0;i<blocks;i++) {
-    const keystone=i===8, gap=joint/(2*radius);
-    const a=-arc+i/blocks*2*arc+gap, b=-arc+(i+1)/blocks*2*arc-gap;
-    const inside=keystone ? radius-.12 : radius, outside=radius+(keystone ? .66 : .49);
-    const origin=new THREE.Vector2(-center,crown);
-    const outline=[archPoint(inside,a),archPoint(inside,b),archPoint(outside,b),archPoint(outside,a)].map(p=>p.add(origin));
-    dressedStone(faces,outline,x,keystone ? 1.29 : 1.15,keystone ? '#cdbda0' : gateStone[(i*3+Math.floor(i/3))%4],++block);
+  for (let i = 0; i < blocks; i++) {
+    const keystone = i === 8, gap = joint / (2 * radius);
+    const a = -arc + i / blocks * 2 * arc + gap, b = -arc + (i + 1) / blocks * 2 * arc - gap;
+    const inside = keystone ? radius - .12 : radius, outside = radius + (keystone ? .66 : .49);
+    const origin = new THREE.Vector2(-center, crown);
+    const outline = [archPoint(inside, a), archPoint(inside, b), archPoint(outside, b), archPoint(outside, a)].map(p => p.add(origin));
+    dressedStone(faces,
+      outline,
+      x,
+      keystone ? 1.29 : 1.15,
+      keystone ? '#cdbda0' : gateStone[(i * 3 + Math.floor(i / 3)) % 4],
+      ++block);
   }
   // One stone draw for both piers and the whole arch. Keep grain to physical scale
   // on faces and reveals; the remaining body draw also contains untreated wood.
   const positions: number[] = [], colors: number[] = [];
-  for (const [shade,points] of faces) {
+  for (const [shade, points] of faces) {
     const color = new THREE.Color(shade);
-    for (let i=0;i<points.length;i+=3) {
-      positions.push(points[i],points[i+1],points[i+2]);
-      colors.push(color.r,color.g,color.b);
+    for (let i = 0; i < points.length; i += 3) {
+      positions.push(points[i], points[i + 1], points[i + 2]);
+      colors.push(color.r, color.g, color.b);
     }
   }
   const stoneGeometry = new THREE.BufferGeometry()
-    .setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
-    .setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   stoneGeometry.computeVertexNormals();
-  scaleCraftUvs(stoneGeometry,'stone');
-  const stoneMaterial = applyCraftSurface(art.materials.body.clone(),'stone');
-  const masonry = new THREE.Mesh(stoneGeometry,stoneMaterial);
+  scaleCraftUvs(stoneGeometry, 'stone');
+  const stoneMaterial = applyCraftSurface(art.materials.body.clone(), 'stone');
+  const masonry = new THREE.Mesh(stoneGeometry, stoneMaterial);
   masonry.name = 'LookbackGateMasonry';
   masonry.receiveShadow = true;
   art.root.add(masonry);
   // The site owns the mesh and its private material. The craft textures are shared.
-  art.materials.body.addEventListener('dispose',() => { stoneGeometry.dispose(); stoneMaterial.dispose(); });
+  art.materials.body.addEventListener('dispose', () => { stoneGeometry.dispose(); stoneMaterial.dispose(); });
   for (const dz of [-4.6, -3.3, 3.3, 4.6]) {
     const topOfArch = crown - radius + Math.sqrt((radius + .49) ** 2 - dz ** 2);
     art.box([x, (topOfArch + lintel) / 2, center + dz], [.40, lintel - topOfArch + .04, .28], oak);
@@ -176,7 +182,12 @@ export function buildLookbackGate(art: SiteArt, ground: Ground) {
         const z = center + end * (1.6 + (bay + .5) * .94);
         art.box([x + side * halfRoof / 2, (ridge + eave) / 2, z],
           [Math.hypot(halfRoof, ridge - eave), .12, .94], sheet[bay % 4], false, 'metal', [0, 0, -side * wingPitch]);
-        art.beam([x, ridge + .064, z + end * .46], [x + side * halfRoof, eave + .064, z + end * .46], .047, '#76918a', false, 'metal');
+        art.beam([x, ridge + .064, z + end * .46],
+          [x + side * halfRoof, eave + .064, z + end * .46],
+          .047,
+          '#76918a',
+          false,
+          'metal');
       }
       art.box([x + side * halfRoof, eave - .065, center + end * 4.42], [.15, .20, 5.66], oak);
     }
@@ -216,7 +227,12 @@ export function buildLookbackGate(art: SiteArt, ground: Ground) {
     art.box([x, (peak + tip) / 2, center + side * lip / 2],
       [3.83, .15, Math.hypot(lip, peak - tip)], '#476c67', false, 'metal', [side * slope, 0, 0]);
     for (const dx of [-1.87, -.60, .60, 1.87])
-      art.beam([x + dx, peak + .079, center], [x + dx, tip + .079, center + side * lip], .065, '#80948a', false, 'metal');
+      art.beam([x + dx, peak + .079, center],
+        [x + dx, tip + .079, center + side * lip],
+        .065,
+        '#80948a',
+        false,
+        'metal');
     art.box([x, tip - .035, center + side * lip], [3.9, .15, .17], oak);
   }
   art.box([x, peak + .09, center], [3.94, .13, .18], copper, false, 'metal');

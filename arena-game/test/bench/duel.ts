@@ -1,6 +1,6 @@
 // New bot vs the previous baseline bot, 1v1 on both maps. Run: npx tsx test/bench/duel.ts
-import { getMap } from '../../shared/arenaMap.ts';
-import { Bot, BOT_SKILL } from '../../shared/bot.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../../shared/ai/bot.ts';
 import { TICK_HZ } from '../../shared/content.ts';
 import { Match } from '../../shared/match.ts';
 import { Bot as OldBot, BOT_SKILL as OLD } from './botBaseline.ts';

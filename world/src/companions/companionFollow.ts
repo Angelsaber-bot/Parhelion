@@ -21,15 +21,26 @@ export class CompanionFollow {
   get prioritizePlayer() {
     if (this.returning) return true;
     if (!this.engaged) return this.travellingFor > 0;
-    return this.sprintingFor > 0 || (this.movingFor > COMBAT_LEASH.travelSeconds && this.separation > COMBAT_LEASH.travel);
+    return this.sprintingFor > 0 ||
+      (this.movingFor > COMBAT_LEASH.travelSeconds &&
+        this.separation > COMBAT_LEASH.travel);
   }
-  reset() { this.returning = false; this.lastPlayer = undefined; this.travellingFor = 0; this.movingFor = 0; this.sprintingFor = 0; this.engaged = false; this.separation = 0; }
+  reset() {
+    this.returning = false;
+    this.lastPlayer = undefined;
+    this.travellingFor = 0;
+    this.movingFor = 0;
+    this.sprintingFor = 0;
+    this.engaged = false;
+    this.separation = 0;
+  }
   /** `engaged`: an enemy within reach of the player is (or could be) this companion's target. */
   update(separation: number, player: { x: number; z: number }, dt: number, engaged = false) {
     if (dt > 0) {
       this.travellingFor = Math.max(0, this.travellingFor - dt);
       this.sprintingFor = Math.max(0, this.sprintingFor - dt);
-      const speed = this.lastPlayer ? Math.hypot(player.x - this.lastPlayer.x, player.z - this.lastPlayer.z) / dt : 0, moving = speed > 4;
+      const speed = this.lastPlayer ? Math.hypot(player.x - this.lastPlayer.x, player.z - this.lastPlayer.z) / dt : 0,
+        moving = speed > 4;
       if (moving) this.travellingFor = .25;
       if (speed > COMBAT_LEASH.sprint) this.sprintingFor = .25;
       this.movingFor = moving ? this.movingFor + dt : Math.max(0, this.movingFor - dt * 2);
@@ -62,7 +73,13 @@ export class PursuitMemory {
     if (preyId !== this.id) { this.id = preyId; this.best = distance; this.stalled = 0; return; }
     if (!preyId || !Number.isFinite(distance)) return;
     if (distance < this.best - .3) { this.best = distance; this.stalled = 0; } else this.stalled += dt;
-    if (distance > 2.4 && (stuckSeconds > 1.2 || this.stalled > 2.5)) { this.blocked.set(preyId, this.clock + 6); this.reset(); }
-    if (this.blocked.size > 24) for (const [key, until] of this.blocked) if (until <= this.clock) this.blocked.delete(key);
+    if (distance > 2.4 &&
+      (stuckSeconds > 1.2 ||
+        this.stalled > 2.5)) {
+      this.blocked.set(preyId, this.clock + 6);
+      this.reset();
+    }
+    if (this.blocked.size > 24) for (const [key,
+      until] of this.blocked) if (until <= this.clock) this.blocked.delete(key);
   }
 }

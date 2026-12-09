@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 import { WorldCombatState, isMeleePunishWindow, COMBAT, BOSSES, type EnemyMode } from '../src/combat/combat.ts';
 import type { Layout } from '../src/core/types.ts';
 registerHooks({load(url,context,next){return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,context);}});

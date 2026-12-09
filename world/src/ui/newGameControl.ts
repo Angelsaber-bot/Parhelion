@@ -1,4 +1,4 @@
-import { bilingual, onLanguageChange } from '../../../shared-client/i18n';
+import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n';
 
 /** New games begin only from the Quest save panel. Gameplay has no reset binding. */
 export function installNewGameControl(root: HTMLElement, onConfirm: () => void) {
@@ -57,5 +57,13 @@ export function installNewGameControl(root: HTMLElement, onConfirm: () => void) 
   });
   dialog.addEventListener('close', () => { if (settings.open) button.focus(); });
   settings.addEventListener('close', dismiss);
-  return { dispose() { settings.removeEventListener('close', dismiss); dismiss(); unsubscribe(); button.remove(); dialog.remove(); } };
+  return {
+    dispose() {
+      settings.removeEventListener('close', dismiss);
+      dismiss();
+      unsubscribe();
+      button.remove();
+      dialog.remove();
+    }
+  };
 }

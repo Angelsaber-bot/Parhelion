@@ -32,8 +32,20 @@ export function createPowderKit() {
     attach(actor: THREE.Object3D) {
       const chest = actor.getObjectByName('chest'); if (!chest) return null;
       const root = new THREE.Group(); root.name = 'PowderKeg'; root.userData.visualOnly = true;
-      const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; root.add(m); return m;
+      const add = (geo: THREE.BufferGeometry,
+        mat: THREE.Material,
+        x: number,
+        y: number,
+        z: number,
+        rot: [number,
+          number,
+          number] = [0, 0, 0]) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.rotation.set(...rot);
+        m.castShadow = true;
+        root.add(m);
+        return m;
       };
       // Coopered barrel: a solid core so no light leaks, faced with alternating light and dark staves.
       add(core, mats.woodDark, 0, 0, 0);
@@ -46,7 +58,12 @@ export function createPowderKit() {
       add(bung, mats.woodDark, .06, .212, .04);
       for (const y of [.115, -.115]) {
         add(hoop, mats.iron, 0, y, 0);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(rivet, mats.ironBright, Math.cos(a) * .203, y, Math.sin(a) * .203); }
+        for (let i = 0;
+          i < 6;
+          i++) {
+          const a = i / 6 * Math.PI * 2;
+          add(rivet, mats.ironBright, Math.cos(a) * .203, y, Math.sin(a) * .203);
+        }
       }
       add(rope, mats.rope, 0, .03, -.01, [.1, 0, .62]);
       const f = add(fuse, mats.fuse, .05, .225, .02, [.4, 0, 0]);
@@ -57,7 +74,11 @@ export function createPowderKit() {
       actor.add(root); actor.updateWorldMatrix(true, true); chest.attach(root);
       return {
         remove() { root.removeFromParent(); },
-        update(e: { mode: string }, t: number) { sp.visible = e.mode === 'windup'; if (sp.visible) sp.scale.setScalar(1 + Math.sin(t * 40) * .4); },
+        update(e: { mode: string },
+          t: number) {
+          sp.visible = e.mode === 'windup';
+          if (sp.visible) sp.scale.setScalar(1 + Math.sin(t * 40) * .4);
+        },
       };
     },
     dispose() { geos.forEach(x => x.dispose()); Object.values(mats).forEach(m => m.dispose()); },

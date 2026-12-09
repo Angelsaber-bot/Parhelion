@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
 import { MATCH_TICKS, SCORE_LIMIT, TICK_HZ } from '../shared/content.ts';
-import { Bot, navFor } from '../shared/bot.ts';
+import { Bot, navFor } from '../shared/ai/bot.ts';
 import { Match } from '../shared/match.ts';
-import { lineOfSight } from '../shared/map.ts';
-import { wrapAngle } from '../shared/humanCombat.ts';
+import { lineOfSight } from '../shared/physics/map.ts';
+import { wrapAngle } from '../shared/combat/humanCombat.ts';
 import { cameraLimitedScript, clearsWall, evaluationMaps, play, score } from '../scripts/evaluation/evaluate-self-play.ts';
 import { sightlineGates } from '../scripts/evaluation/evaluate-sightlines.ts';
 
@@ -108,7 +108,7 @@ it('runs a complete 2v2 to the score limit or the official clock', () => {
 
 it('scores hidden trigger, one-frame locking and eventual reacquisition on the same real smoke reveal', async () => {
   const { contactTransition, compareTransitions } = await import('../scripts/evaluation/evaluate-self-play.ts');
-  const { playerHitbox } = await import('../shared/hit.ts');
+  const { playerHitbox } = await import('../shared/combat/hit.ts');
   const { BTN, playerEye } = await import('../shared/sim.ts');
   const probe = (gain: number, holdTrigger: boolean) => cameraLimitedScript({ think(match, id) {
     const me = match.player(id)!;

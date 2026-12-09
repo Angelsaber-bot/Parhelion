@@ -24,7 +24,7 @@ function reedProfile(rings: readonly [number, number, number][]) {
 }
 const stalk = reedProfile([[.055, 1.0, .06], [.16, 1.02, .15], [.59, 1.02, .11], [.755, 1.0, .035]]);
 const bell = reedProfile([[.77, 1.05, .04], [.795, 1.05, .07], [.845, 1.14, .12],
-  [.91, 1.60, .13], [.945, 1.82, .07], [.96, 1.85, .04]]);
+[.91, 1.60, .13], [.945, 1.82, .07], [.96, 1.85, .04]]);
 
 export function papyrusCapital(art: SiteArt, x: number, y: number, z: number, r: number, h: number) {
   const scale: P = [r, h, r];
@@ -64,7 +64,12 @@ export function waterPorticoRoof(art: SiteArt, p: readonly number[], yaw: number
     // The approaching boat sees light between the lower roof and its raised centre.
     for (const side of [-1, 1]) {
       const dx = 2.56 * side;
-      art.box([x + Math.cos(yaw) * dx, y + 6.95, z - Math.sin(yaw) * dx], [.57, .71, 2.30], shadowStone, false, 'body', rot);
+      art.box([x + Math.cos(yaw) * dx, y + 6.95, z - Math.sin(yaw) * dx],
+        [.57, .71, 2.30],
+        shadowStone,
+        false,
+        'body',
+        rot);
     }
     stone(7.32, [5.94, .17, 2.5], faience);
     art.add(lanternCornice, limestone, [x, y + 7.4, z], [1, .67, 1], false, 'body', rot);
@@ -86,7 +91,7 @@ export function sunGateRelief(art: SiteArt) {
   art.box([x, y, z + .07], [9.12, 1.78, .08], lapis);
   for (const s of [-1, 1]) {
     const wing = carving([[.38, .23], [1.35, .40], [2.75, .40], [4.20, .79], [4.04, .37],
-      [3.65, .02], [2.42, -.38], [1.28, -.52], [.50, -.29]], .09, s);
+    [3.65, .02], [2.42, -.38], [1.28, -.52], [.50, -.29]], .09, s);
     const feather = carving([[0, 0], [.24, .08], [.07, -.20], [-.42, -.44], [-.31, -.21]], .045, s);
     art.add(wing, gold, [x, y, z + .12]);
     for (let i = 0; i < 8; i++) {

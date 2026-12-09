@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs';
-import { getMap } from '../shared/arenaMap.ts';
-import { Bot, BOT_SKILL, navFor } from '../shared/bot.ts';
-import { learnedTactics, TACTIC_FEATURES, TACTIC_TICKS, type TacticalCandidate, type TacticalPolicy, type TacticalWeights } from '../shared/botTactics.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL, navFor } from '../shared/ai/bot.ts';
+import { learnedTactics, TACTIC_FEATURES, TACTIC_TICKS, type TacticalCandidate, type TacticalPolicy, type TacticalWeights } from '../shared/ai/botTactics.ts';
 import { CHARACTERS, PLAYABLE_HERO_INDICES, randomBotLoadout, randomBotUtility, TICK_HZ, WEAPONS } from '../shared/content.ts';
-import { lineOfSight } from '../shared/map.ts';
+import { lineOfSight } from '../shared/physics/map.ts';
 import { Match, type PlayerInfo } from '../shared/match.ts';
-import type { NavNode } from '../shared/nav.ts';
+import type { NavNode } from '../shared/physics/nav.ts';
 import { playerEye } from '../shared/sim.ts';
 
 const TRAIN_MAPS = ['homeward', 'aster', 'camlann', 'frostcourt'];

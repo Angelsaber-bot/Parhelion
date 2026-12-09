@@ -11,7 +11,9 @@ export function cartBodyClear(surface: CartSurface, point: Point3, radius = 1.6,
   if (surface.cast({ x: point.x, y: point.y + .15, z: point.z }, { x: 0, y: 1, z: 0 }, height)) return false;
   for (let i = 0; i < 8; i++) {
     const angle = i * Math.PI / 4;
-    if (surface.cast({ x: point.x, y: point.y + .65, z: point.z }, { x: Math.cos(angle), y: 0, z: Math.sin(angle) }, radius)) return false;
+    if (surface.cast({ x: point.x, y: point.y + .65, z: point.z },
+      { x: Math.cos(angle), y: 0, z: Math.sin(angle) },
+      radius)) return false;
   }
   return true;
 }
@@ -37,11 +39,16 @@ export function medicineCartPathClear(surface: CartSurface, from: AdventurePoint
     const [x, z] = offsets[n];
     if (offsets.slice(0, n).some(([a, b]) => Math.hypot(a - x, b - z) < 1e-8)) continue;
     for (const height of [.35, 1]) {
-      if (surface.cast({ x: from[0] + x, y: from[1] + height, z: from[2] + z }, { x: dx, y: dy, z: dz }, distance + .7)) return false;
+      if (surface.cast({ x: from[0] + x, y: from[1] + height, z: from[2] + z },
+        { x: dx, y: dy, z: dz },
+        distance + .7)) return false;
     }
     for (const point of points) {
       const floor = surface.ground(point.x + x, point.z + z, point.y + 1.2);
-      if (!floor || Math.abs(floor.point.y - point.floor) > .6 || Math.abs(floor.face?.normal.y ?? 0) < .7) return false;
+      if (!floor ||
+        Math.abs(floor.point.y - point.floor) > .6 ||
+        Math.abs(floor.face?.normal.y ??
+          0) < .7) return false;
       // The cart stays upright: raising each wheel's clearance ray independently
       // would let the low side of the cart intersect a sloping river bank.
       if (!cartBodyClear(surface, { x: point.x + x, y: point.floor + .04, z: point.z + z }, .15, 1.3)) return false;

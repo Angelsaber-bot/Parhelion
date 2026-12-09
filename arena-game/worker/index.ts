@@ -18,7 +18,7 @@ import { normalizePeerCode, directPeerInvite, peerRoomCode, PEER_CODE_IN_USE, PE
 import { INACTIVE_PEER_CODE, PEER_ROOM_LIFETIME_MS, PeerCodeDirectory, randomCode } from './peerCodes.ts';
 import { PeerSignaling } from './peerSignaling.ts';
 import { WorldRelayCore, WORLD_COOP_VERSION, validWorldRoomCode } from './worldRelay.ts';
-import { sanitizeRecord, type MatchRecord } from '../shared/weaponStats.ts';
+import { sanitizeRecord, type MatchRecord } from '../shared/combat/weaponStats.ts';
 import { trainingRequest, trainingStore, type ArenaTraining } from './training.ts';
 export { ArenaTraining } from './training.ts';
 
@@ -366,6 +366,7 @@ export class ArenaRoomDO extends DurableObject<Env> {
       try { msg = JSON.parse(typeof ev.data === 'string' ? ev.data : ''); } catch { return; }
       if (msg.t === 'input') this.core?.input(id, msg.d);
       else if (msg.t === 'rematch') this.core?.rematch();
+      else if (msg.t === 'roomAction') ws.send(JSON.stringify({ t: 'roomActionResult', d: this.core?.roomAction(id, msg.d) }));
       else if (msg.t === 'ping' && this.core?.acceptsPing(id, msg.d)) ws.send(JSON.stringify({ t: 'pong', d: msg.d }));
     });
     const gone = () => this.drop(id);

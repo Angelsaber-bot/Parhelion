@@ -6,7 +6,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { FirstContract } from '../src/companions/contracts.ts';
 import { ContractServant, SERVANT_MODELS, SERVANT_CLIPS } from '../src/companions/servant.ts';
 import { ServantAppearance, SERVANT_APPEARANCE_KEY } from '../src/companions/servantAppearance.ts';
-import { setLanguage } from '../../shared-client/i18n.ts';
+import { setLanguage } from '../../shared-client/i18n/i18n.ts';
 const marker = { id: 'saber_contract', type: 'interact' as const, label: 'Saber', p: [10,0,0] as [number,number,number] };
 function model() {
   const root = new THREE.Group();

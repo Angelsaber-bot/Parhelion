@@ -3,7 +3,8 @@ import { SKY_SHUTTER_FLAGS, SKY_SUPPORT, SKY_SUPPORT_RADIUS, skySupportFlag, typ
 
 export const SKY_ORIGIN: JourneyPoint = [250, 212, 160];
 export const SKY_BOSS: JourneyPoint = [SKY_ORIGIN[0], SKY_ORIGIN[1] + 2.3, SKY_ORIGIN[2] - 28];
-export const SKY_SHUTTERS: JourneyPoint[] = [[SKY_ORIGIN[0] - 10, SKY_ORIGIN[1], SKY_ORIGIN[2] - 15], [SKY_ORIGIN[0] + 10, SKY_ORIGIN[1], SKY_ORIGIN[2] - 15]];
+export const SKY_SHUTTERS: JourneyPoint[] = [[SKY_ORIGIN[0] - 10, SKY_ORIGIN[1], SKY_ORIGIN[2] - 15],
+[SKY_ORIGIN[0] + 10, SKY_ORIGIN[1], SKY_ORIGIN[2] - 15]];
 export const SHUTTER_SPAN = 8;
 const PHASE_HP = [135, 170, 185];
 const TOTAL_HP = PHASE_HP.reduce((sum, value) => sum + value, 0);
@@ -79,7 +80,13 @@ export function createHelionFight(h: HelionHooks) {
     const shape: Shape = lastWrite ? 'write' : pressurePulse && cycle % 3 === 2 ? 'pulse' : 'beam';
     const offset = phase === 1 ? (attackingEmitter ? 12 : -12) : 0;
     const from: JourneyPoint = [SKY_BOSS[0] + offset, SKY_BOSS[1], SKY_BOSS[2]];
-    tell = { shape, from, x: p.x, z: p.z, width: shape === 'pulse' ? (phase === 2 ? 6.2 : 5) : shape === 'write' ? 3.6 : 1.65 };
+    tell = {
+      shape,
+      from,
+      x: p.x,
+      z: p.z,
+      width: shape === 'pulse' ? (phase === 2 ? 6.2 : 5) : shape === 'write' ? 3.6 : 1.65
+    };
     changedAfterLock.fill(false);
     setBeat('tracking', lastWrite ? 1.45 : 1.15);
   }
@@ -96,7 +103,11 @@ export function createHelionFight(h: HelionHooks) {
     if (helionAttackHits(incoming, p, stop)) {
       const effect = guard ? SKY_SUPPORT[guard.id].effect : null;
       const covered = guard && distance2D(guard.position, p) <= SKY_SUPPORT_RADIUS &&
-        (effect === 'cover' || (effect === 'beam' && incoming.shape !== 'pulse') || (effect === 'pulse' && incoming.shape === 'pulse'));
+        (effect === 'cover' ||
+          (effect === 'beam' &&
+            incoming.shape !== 'pulse') ||
+          (effect === 'pulse' &&
+            incoming.shape === 'pulse'));
       if (covered) guard = null;
       else h.hurt(damage);
     }
@@ -127,7 +138,10 @@ export function createHelionFight(h: HelionHooks) {
     return true;
   }
   function canSupport(id: SkySupporter) {
-    if (phase < 0 || supporters.has(id) || h.done.has(skySupportFlag(id)) || !h.done.has(SKY_SUPPORT[id].unlock)) return false;
+    if (phase < 0 ||
+      supporters.has(id) ||
+      h.done.has(skySupportFlag(id)) ||
+      !h.done.has(SKY_SUPPORT[id].unlock)) return false;
     const effect = SKY_SUPPORT[id].effect;
     if (effect === 'opening') return beat === 'recovering';
     if (effect === 'delay') return beat !== 'recovering';
@@ -135,12 +149,29 @@ export function createHelionFight(h: HelionHooks) {
   }
   return {
     get active() { return phase >= 0; }, get phase() { return phase; }, get hp() { return hp; },
-    get maxHp() { return PHASE_HP[phase] ?? 1; }, get beat() { return beat; }, get exposedEmitter() { return attackingEmitter; },
+    get maxHp() {
+      return PHASE_HP[phase] ??
+        1;
+    },
+    get beat() {
+      return beat;
+    },
+    get exposedEmitter() {
+      return attackingEmitter;
+    },
     get totalHp() { return phase >= 0 ? hp + PHASE_HP.slice(phase + 1).reduce((sum, value) => sum + value, 0) : 0; },
     get maxTotalHp() { return TOTAL_HP; },
     get guard() { return guard; },
     emitterOnline(index: number) { return phase === 1 && emitters[index] > 0; },
-    get tell() { return tell; }, get flash() { return flashFor > 0 ? flash : null; }, get flashLength() { return flashLength; },
+    get tell() {
+      return tell;
+    },
+    get flash() {
+      return flashFor > 0 ? flash : null;
+    },
+    get flashLength() {
+      return flashLength;
+    },
     get shutters() { return shutters as readonly boolean[]; },
     get vulnerable() { return beat === 'recovering'; },
     start, hit, reset,

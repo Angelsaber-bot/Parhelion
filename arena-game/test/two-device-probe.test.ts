@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { RoomCore } from '../shared/room.ts';
 import { guestInviteUrl, runRoomProbe } from '../src/network/roomProbe.ts';

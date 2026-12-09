@@ -16,7 +16,10 @@ type Animate = (done: ReadonlySet<string>, dt: number, player: THREE.Vector3) =>
 const shift = (p: Point, x = 0, y = 0, z = 0): Point => [p[0] + x, p[1] + y, p[2] + z];
 const plank = '#9c805b', iron = '#465766', stone = '#808575', brass = '#bc9d63', cloth = '#638c83';
 
-export function createValleyCommunitySites(residence: Point, existing: readonly Marker[], water: number, ground: Ground,
+export function createValleyCommunitySites(residence: Point,
+  existing: readonly Marker[],
+  water: number,
+  ground: Ground,
   clear: (position: THREE.Vector3) => boolean) {
   const root = new THREE.Group(); root.name = 'ValleyCommunitySites';
   const art = new SiteArt(), markers: Marker[] = [], colliders: Collider[] = [], animate: Animate[] = [];
@@ -31,15 +34,26 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
     for (let r = 0; r <= radius; r += 1.5) for (let i = 0; i < (r ? 12 : 1); i++) {
       const x = p[0] + r * Math.cos(i * Math.PI / 6), z = p[2] + r * Math.sin(i * Math.PI / 6);
       const y = ground(x, z, p[1] + 2.3);
-      if (y === null || y <= water + .12 || Math.abs(y - p[1]) > 3.6 || !clear(new THREE.Vector3(x, y + .04, z))) continue;
-      if (existing.some(m => m.type === 'interact' && Math.hypot(x - m.p[0], z - m.p[2]) < 2.4 && Math.abs(y + .9 - m.p[1]) < 2)) continue;
+      if (y === null ||
+        y <= water + .12 ||
+        Math.abs(y - p[1]) > 3.6 ||
+        !clear(new THREE.Vector3(x, y + .04, z))) continue;
+      if (existing.some(m => m.type === 'interact' &&
+        Math.hypot(x - m.p[0], z - m.p[2]) < 2.4 &&
+        Math.abs(y + .9 - m.p[1]) < 2)) continue;
       if (markers.some(m => Math.hypot(x - m.p[0], z - m.p[2]) < 2.2 && Math.abs(y + .9 - m.p[1]) < 2)) continue;
       return [x, y, z] as Point;
     }
     return null;
   }
   function marker(id: string, p: Point) {
-    markers.push({ id, p: shift(p, 0, .9), label: VALLEY_COMMUNITY_STEPS.get(id)!.label[0], type: 'interact', radius: 1.85 });
+    markers.push({
+      id,
+      p: shift(p, 0, .9),
+      label: VALLEY_COMMUNITY_STEPS.get(id)!.label[0],
+      type: 'interact',
+      radius: 1.85
+    });
   }
   function mesh(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, p: Point, name = '') {
     const model = new THREE.Mesh(g, m); model.name = name;
@@ -110,7 +124,8 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
   const intake = find([141, 4, -46], 9), upper = find([163, 7, -48], 13.5);
   const lower = find([177, 2.4, -63], 9), hatch = find([184, 2.4, -62], 6), safe = find([175, 2.4, -60], 7.5);
   if (intake && upper && lower && hatch && safe) {
-    for (const [id, p] of [[M.intake, intake], [M.upper, upper], [M.lower, lower], [M.hatch, hatch], [M.safe, safe]] as const) marker(id, p);
+    for (const [id,
+      p] of [[M.intake, intake], [M.upper, upper], [M.lower, lower], [M.hatch, hatch], [M.safe, safe]] as const) marker(id, p);
     sign(intake, cloth);
     for (const p of [upper, lower]) {
       art.beam(shift(p, .7, .13, -.82), shift(p, .7, 1.3, -.82), .104, iron);
@@ -126,8 +141,12 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
     resources.add(hatchFloor); colliders.push(barrier);
     const portal: Point = [162.4, 2.4, -60];
     const ramps = [movableRail(safe, portal, 2.52, 'ValleyMistMaintenanceRamp'),
-      movableRail(portal, upper, 2.52, 'ValleyMistMaintenanceTurn')];
-    const rescueNpc = person('valley_mist_lineman', shift(hatch, 0, 0, -1.35), ['检修工罗河', 'Lineman Luo He'], 0x647875, 'sack');
+    movableRail(portal, upper, 2.52, 'ValleyMistMaintenanceTurn')];
+    const rescueNpc = person('valley_mist_lineman',
+      shift(hatch, 0, 0, -1.35),
+      ['检修工罗河', 'Lineman Luo He'],
+      0x647875,
+      'sack');
     performance.set(M.hatch, rescueNpc.gesture); performance.set(M.safe, rescueNpc.gesture);
     for (let i = 0; i < 4; i++) art.box(shift(safe, -.78 + i * .52, .036, -.39), [.37, .03, .1], brass);
     const patch = new THREE.Group(); patch.name = 'ValleyOutpostRepairedCanopy'; root.add(patch);
@@ -135,7 +154,9 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
     if (shelter) {
       patch.position.fromArray(shift(shelter, 0, 0, -1.15));
       for (const x of [-1.42, 1.42]) box(patch, [x, 1.28, 0], [.16, 2.56, .17], steel);
-      for (let i = 0; i < 5; i++) box(patch, [-1.39 + i * .69, 2.54 - i * .045, -.46], [.72, .1, 2.16], i % 2 ? enamel : timber);
+      for (let i = 0;
+        i < 5;
+        i++) box(patch, [-1.39 + i * .69, 2.54 - i * .045, -.46], [.72, .1, 2.16], i % 2 ? enamel : timber);
     }
     animate.push((done, dt, player) => {
       const open = done.has(M.hatch);
@@ -158,13 +179,17 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
   const review = hoist && find(shift(hoist, 3.5, 0, -.13));
   if (yard && west && east && hoist && review) {
     for (const [id, p] of [[Y.notice, yard], [Y.practice, yard], [Y.decision, yard], [Y.west, west], [Y.east, east],
-      [Y.variant, east], [Y.variantDone, west], [Y.load, hoist], [Y.loadTest, review]] as const) marker(id, p);
+    [Y.variant, east], [Y.variantDone, west], [Y.load, hoist], [Y.loadTest, review]] as const) marker(id, p);
     sign(yard);
     const proposals = createSettlementNpcs([
-      { id: 'valley_yard_meng', role: ['公共厨房孟槐', 'Meng Huai from the public kitchen'], region: 'alpha',
-        position: shift(yard, -1.8, 0, -.36), appearance: { coat: 0x80584d, trim: 0xb2966d }, lines: [] },
-      { id: 'valley_yard_xu', role: ['机械师许青', 'Mechanic Xu Qing'], region: 'alpha',
-        position: shift(yard, 1.65, 0, -.36), appearance: { coat: 0x466571, trim: 0x937653 }, lines: [] },
+      {
+        id: 'valley_yard_meng', role: ['公共厨房孟槐', 'Meng Huai from the public kitchen'], region: 'alpha',
+        position: shift(yard, -1.8, 0, -.36), appearance: { coat: 0x80584d, trim: 0xb2966d }, lines: []
+      },
+      {
+        id: 'valley_yard_xu', role: ['机械师许青', 'Mechanic Xu Qing'], region: 'alpha',
+        position: shift(yard, 1.65, 0, -.36), appearance: { coat: 0x466571, trim: 0x937653 }, lines: []
+      },
     ]);
     root.add(proposals.group); cleanup.push(() => proposals.dispose());
     performance.set(Y.notice, () => { proposals.gesture('valley_yard_meng'); proposals.gesture('valley_yard_xu'); });
@@ -213,7 +238,8 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
   const stop = mile && find(shift(mile, 8.8, 0, -2), 9);
   const seat = stop && find(shift(stop, .5, 0, 3.2));
   if (ticketStart && mile && stop && seat) {
-    for (const [id, p] of [[T.meet, ticketStart], [T.mile, mile], [T.terminus, stop], [T.seat, seat]] as const) marker(id, p);
+    for (const [id,
+      p] of [[T.meet, ticketStart], [T.mile, mile], [T.terminus, stop], [T.seat, seat]] as const) marker(id, p);
     sign(mile, cloth); sign(stop, cloth);
     for (const [a, b] of [[ticketStart, mile], [mile, stop]]) for (let i = 0; i < 8; i++) {
       const t = i / 8, x = THREE.MathUtils.lerp(a[0], b[0], t), z = THREE.MathUtils.lerp(a[2], b[2], t);
@@ -252,7 +278,8 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
   const view = handoff && find(shift(handoff, 1.8, 0, 5));
   const end = handoff && find(shift(handoff, 10.5, 0, .9), 9);
   if (orders && brake && lash && handoff && view && end) {
-    for (const [id, p] of [[N.orders, orders], [N.brake, brake], [N.load, lash], [N.handoff, handoff], [N.view, view]] as const) marker(id, p);
+    for (const [id,
+      p] of [[N.orders, orders], [N.brake, brake], [N.load, lash], [N.handoff, handoff], [N.view, view]] as const) marker(id, p);
     sign(orders); sign(view, cloth);
     for (const x of [-1.2, 1.2]) art.box(shift(view, x, 1.36, -.93), [.15, 2.72, .16], iron, true);
     art.box(shift(view, 0, 2.7, -1.18), [2.86, .16, 1.76], plank, true);
@@ -299,7 +326,11 @@ export function createValleyCommunitySites(residence: Point, existing: readonly 
   }
   return {
     root, colliders, markers,
-    update(done: ReadonlySet<string>, dt: number, player: THREE.Vector3) { for (const update of animate) update(done, dt, player); },
+    update(done: ReadonlySet<string>,
+      dt: number,
+      player: THREE.Vector3) {
+      for (const update of animate) update(done, dt, player);
+    },
     cue(id: string) { performance.get(id)?.(); },
     workerSafe: () => rescue >= 1, hoistReady: () => hoistTravel >= 1,
     taoAtMile: () => taoTravel >= .5, taoReady: () => taoTravel >= 1,

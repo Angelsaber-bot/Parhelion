@@ -17,9 +17,9 @@ function read(key: string): TrainingReceipt | undefined {
   try {
     const r = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (r && key === PREFIX + r.capture && typeof r.map === 'string' &&
-        Number.isFinite(r.startedAt) && Number.isInteger(r.submitted) &&
-        Number.isInteger(r.completed) && Number.isInteger(r.status) &&
-        (r.acceptedAt === null || Number.isFinite(r.acceptedAt))) return r;
+      Number.isFinite(r.startedAt) && Number.isInteger(r.submitted) &&
+      Number.isInteger(r.completed) && Number.isInteger(r.status) &&
+      (r.acceptedAt === null || Number.isFinite(r.acceptedAt))) return r;
   } catch { /* Browser storage is optional. */ }
 }
 

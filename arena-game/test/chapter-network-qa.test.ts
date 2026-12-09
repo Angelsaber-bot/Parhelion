@@ -4,7 +4,7 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { Client, type Room } from '@colyseus/sdk';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { ArenaRoom } from '../server/ArenaRoom.ts';
-import { MAPS } from '../shared/arenaMap.ts';
+import { MAPS } from '../shared/maps/arenaMap.ts';
 import { RULES_VERSION } from '../shared/protocol.ts';
 import { BTN } from '../shared/sim.ts';
 import { joinOnline, type Session } from '../src/network/session.ts';

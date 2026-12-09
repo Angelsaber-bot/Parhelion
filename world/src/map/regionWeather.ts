@@ -21,18 +21,89 @@ export interface WeatherPreset {
   /** share of the cloud that is lit in this era (snow is thick, valley air is light) */ density: number;
 }
 export const REGION_WEATHER: Readonly<Record<RegionId, WeatherPreset>> = Object.freeze({
-  orleans: {a:{shape:'mote',color:0xded8ba,size:.09,fall:-.3},b:{shape:'ember',color:0xd28b58,size:.13,fall:.22},split:.85,wind:[1.3,.4],opacity:.7,density:.35},
-  home: {a:{shape:'mote',color:0xf0e6c4,size:.08,fall:-.25},b:{shape:'mote',color:0xffffff,size:.06,fall:-.2},split:.8,wind:[1.1,.3],opacity:.55,density:.25},
-  egypt: {a:{shape:'mote',color:0xf1d593,size:.1,fall:-.1},b:{shape:'streak',color:0xe4c48c,size:.14,fall:-.35},split:.8,wind:[2.3,.5],opacity:.65,density:.4},
-  qin: {a:{shape:'mote',color:0xd1c8aa,size:.08,fall:-.2},b:{shape:'leaf',color:0xa9b67c,size:.18,fall:-.5},split:.7,wind:[.6,.3],opacity:.65,density:.3},
-  alpha: { a: { shape: 'mote', color: 0xfffacc, size: .09, fall: -.32 }, b: { shape: 'petal', color: 0xffc8e0, size: .2, fall: -.38 }, split: .6, wind: [.95, .35], opacity: 1, density: .45 },
-  britain: { a: { shape: 'mote', color: 0xffd7a0, size: .085, fall: -.25 }, b: { shape: 'leaf', color: 0xd27a35, size: .26, fall: -.7 }, split: .55, wind: [1.25, .5], opacity: 1, density: .6 },
-  blacksail: { a: { shape: 'mote', color: 0xe2f4ff, size: .08, fall: -.6 }, b: { shape: 'streak', color: 0xcfe4ee, size: .26, fall: -6.5 }, split: .45, wind: [3.4, 1.1], opacity: .8, density: .8 },
-  winter: { a: { shape: 'flake', color: 0xffffff, size: .2, fall: -.85 }, b: { shape: 'flake', color: 0xe4f0ff, size: .32, fall: -1.15 }, split: .55, wind: [.55, .25], opacity: 1, density: 1 },
-  kyoto: { a: { shape: 'ember', color: 0xffa54e, size: .14, fall: .55 }, b: { shape: 'petal', color: 0xffb3d0, size: .2, fall: -.4 }, split: .45, wind: [.7, .3], opacity: 1, density: .6 },
+  orleans: {
+    a: { shape: 'mote', color: 0xded8ba, size: .09, fall: -.3 },
+    b: { shape: 'ember', color: 0xd28b58, size: .13, fall: .22 },
+    split: .85,
+    wind: [1.3, .4],
+    opacity: .7,
+    density: .35
+  },
+  home: {
+    a: { shape: 'mote', color: 0xf0e6c4, size: .08, fall: -.25 },
+    b: { shape: 'mote', color: 0xffffff, size: .06, fall: -.2 },
+    split: .8,
+    wind: [1.1, .3],
+    opacity: .55,
+    density: .25
+  },
+  egypt: {
+    a: { shape: 'mote', color: 0xf1d593, size: .1, fall: -.1 },
+    b: { shape: 'streak', color: 0xe4c48c, size: .14, fall: -.35 },
+    split: .8,
+    wind: [2.3, .5],
+    opacity: .65,
+    density: .4
+  },
+  qin: {
+    a: { shape: 'mote', color: 0xd1c8aa, size: .08, fall: -.2 },
+    b: { shape: 'leaf', color: 0xa9b67c, size: .18, fall: -.5 },
+    split: .7,
+    wind: [.6, .3],
+    opacity: .65,
+    density: .3
+  },
+  alpha: {
+    a: { shape: 'mote', color: 0xfffacc, size: .09, fall: -.32 },
+    b: { shape: 'petal', color: 0xffc8e0, size: .2, fall: -.38 },
+    split: .6,
+    wind: [.95, .35],
+    opacity: 1,
+    density: .45
+  },
+  britain: {
+    a: { shape: 'mote', color: 0xffd7a0, size: .085, fall: -.25 },
+    b: { shape: 'leaf', color: 0xd27a35, size: .26, fall: -.7 },
+    split: .55,
+    wind: [1.25, .5],
+    opacity: 1,
+    density: .6
+  },
+  blacksail: {
+    a: { shape: 'mote', color: 0xe2f4ff, size: .08, fall: -.6 },
+    b: { shape: 'streak', color: 0xcfe4ee, size: .26, fall: -6.5 },
+    split: .45,
+    wind: [3.4, 1.1],
+    opacity: .8,
+    density: .8
+  },
+  winter: {
+    a: { shape: 'flake', color: 0xffffff, size: .2, fall: -.85 },
+    b: { shape: 'flake', color: 0xe4f0ff, size: .32, fall: -1.15 },
+    split: .55,
+    wind: [.55, .25],
+    opacity: 1,
+    density: 1
+  },
+  kyoto: {
+    a: { shape: 'ember', color: 0xffa54e, size: .14, fall: .55 },
+    b: { shape: 'petal', color: 0xffb3d0, size: .2, fall: -.4 },
+    split: .45,
+    wind: [.7, .3],
+    opacity: 1,
+    density: .6
+  },
 });
 
-function mulberry32(a: number) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mulberry32(a: number) {
+  return () => {
+    a |= 0;
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
 
 /** Seconds for the air to clear on stepping under a roof, and to return on stepping out. */
 export const SHELTER_FADE = Object.freeze({ out: .35, back: .9 });
@@ -43,7 +114,10 @@ export function makeRegionWeather(count = 1600, size = 70) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
   const uniforms = {
-    uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSize: { value: size }, uScale: { value: typeof innerHeight === 'number' ? innerHeight * .5 : 400 },
+    uTime: { value: 0 },
+    uCam: { value: new THREE.Vector3() },
+    uSize: { value: size },
+    uScale: { value: typeof innerHeight === 'number' ? innerHeight * .5 : 400 },
     uDrift: { value: new THREE.Vector4() }, // x, z wind travel; y travel of kind A; w travel of kind B
     uShape: { value: new THREE.Vector2() }, uColA: { value: new THREE.Color() }, uColB: { value: new THREE.Color() },
     uSizes: { value: new THREE.Vector2() }, uSplit: { value: .6 }, uAlpha: { value: 0 }, uDensity: { value: 1 },
@@ -98,7 +172,9 @@ export function makeRegionWeather(count = 1600, size = 70) {
     const w = REGION_WEATHER[region];
     uniforms.uShape.value.set(SHAPES[w.a.shape], SHAPES[w.b.shape]);
     uniforms.uColA.value.setHex(w.a.color); uniforms.uColB.value.setHex(w.b.color);
-    uniforms.uSizes.value.set(w.a.size, w.b.size); uniforms.uSplit.value = w.split; uniforms.uDensity.value = w.density;
+    uniforms.uSizes.value.set(w.a.size, w.b.size);
+    uniforms.uSplit.value = w.split;
+    uniforms.uDensity.value = w.density;
     current = region;
   }
   let open = 1;
@@ -117,7 +193,14 @@ export function makeRegionWeather(count = 1600, size = 70) {
       // Turning back during a fade cancels the departed region immediately.
       pending = region === current ? null : region;
       // Fade the old air out, swap presets, fade the new air in.
-      if (pending && pending !== current) { fade = Math.max(0, fade - dt / .8); if (fade === 0) { apply(pending); pending = null; } }
+      if (pending &&
+        pending !== current) {
+        fade = Math.max(0, fade - dt / .8);
+        if (fade === 0) {
+          apply(pending);
+          pending = null;
+        }
+      }
       else { pending = null; fade = Math.min(1, fade + dt / 1.2); }
       const w = REGION_WEATHER[current!];
       open = sheltered ? Math.max(0, open - dt / SHELTER_FADE.out) : Math.min(1, open + dt / SHELTER_FADE.back);
@@ -125,7 +208,10 @@ export function makeRegionWeather(count = 1600, size = 70) {
       drift.x += w.wind[0] * dt; drift.z += w.wind[1] * dt; drift.y += w.a.fall * dt; drift.w += w.b.fall * dt;
       // Keep the integrators small; the shader wraps positions anyway.
       const wrap = size * 64;
-      if (Math.abs(drift.x) > wrap || Math.abs(drift.y) > wrap || Math.abs(drift.z) > wrap || Math.abs(drift.w) > wrap) drift.set(0, 0, 0, 0);
+      if (Math.abs(drift.x) > wrap ||
+        Math.abs(drift.y) > wrap ||
+        Math.abs(drift.z) > wrap ||
+        Math.abs(drift.w) > wrap) drift.set(0, 0, 0, 0);
     },
     dispose() { g.dispose(); mat.dispose(); points.removeFromParent(); },
   };

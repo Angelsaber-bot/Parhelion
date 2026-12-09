@@ -8,7 +8,10 @@ import type { Collider } from '../player/player';
 
 /** The mill fork is a place to work and recover, visible before choosing a
  * withdrawal route. Its workshop and rear door are actual walk-in spaces. */
-export function createWinterMillArchitecture(north: Point, ground: (x: number, z: number, ceiling?: number) => number | null) {
+export function createWinterMillArchitecture(north: Point,
+  ground: (x: number,
+    z: number,
+    ceiling?: number) => number | null) {
   const a = new SiteArt(), root = a.root;
   // West of the shared x = 40 convoy road: both withdrawal carts need 1.6 m of body
   // clearance along x = 40, z = -620 and z = -609, so the workshop stands beside the
@@ -17,7 +20,14 @@ export function createWinterMillArchitecture(north: Point, ground: (x: number, z
   const y = ground(x, z, north[1] + 4) ?? north[1];
   const stone = '#8e9295', timber = '#746255', dark = '#4c4b4d', snow = '#d5e4ed', plaster = '#b6b0a1';
   const at = (dx: number, dy: number, dz: number): Point => [x + dx, y + dy, z + dz];
-  const box = (dx: number, dy: number, dz: number, w: number, h: number, depth: number, color: string, solid = false) => a.box(at(dx, dy, dz), [w, h, depth], color, solid);
+  const box = (dx: number,
+    dy: number,
+    dz: number,
+    w: number,
+    h: number,
+    depth: number,
+    color: string,
+    solid = false) => a.box(at(dx, dy, dz), [w, h, depth], color, solid);
   box(0, -.33, 0, 11.8, .6, 14.8, stone);
   // Top-only floor preserves both flush thresholds and never adds an invisible step.
   const floor = new THREE.PlaneGeometry(11.8, 14.8).rotateX(-Math.PI / 2).translate(x, y, z);
@@ -64,9 +74,21 @@ export function createWinterMillArchitecture(north: Point, ground: (x: number, z
       const dz = -7.31 + section * 1.33;
       const eave = 5.33 + ((section * 7 + side + 1) % 6) * .13;
       const middle = (.10 + eave) / 2;
-      a.add(slab, section % 3 ? snow : '#c6d7df', at(side * middle, roof(middle) + .058, dz), [(eave - .1) / Math.cos(pitch), .115, 1.33], false, 'body', rotation);
+      a.add(slab,
+        section % 3 ? snow : '#c6d7df',
+        at(side * middle, roof(middle) + .058, dz),
+        [(eave - .1) / Math.cos(pitch), .115, 1.33],
+        false,
+        'body',
+        rotation);
       const rafter = (eave + 6.32) / 2;
-      a.add(slab, timber, at(side * rafter, roof(rafter) + .018, dz + .41), [(6.32 - eave) / Math.cos(pitch), .056, .08], false, 'body', rotation);
+      a.add(slab,
+        timber,
+        at(side * rafter, roof(rafter) + .018, dz + .41),
+        [(6.32 - eave) / Math.cos(pitch), .056, .08],
+        false,
+        'body',
+        rotation);
     }
     box(side * 6.31, roof(6.31) - .06, 0, .18, .26, 16.1, dark);
     for (const end of [-1, 1]) a.beam(at(side * 6.2, 5.23, end * 7.9), at(0, 8.04, end * 7.9), .2, timber);
@@ -77,16 +99,16 @@ export function createWinterMillArchitecture(north: Point, ground: (x: number, z
   gable.moveTo(-5.72, -.10); gable.lineTo(5.72, -.10);
   gable.lineTo(5.72, .02); gable.lineTo(0, 2.64); gable.lineTo(-5.72, .02); gable.closePath();
   const vent = new THREE.Path();
-  vent.moveTo(-.72,.65); vent.lineTo(-.72,1.52); vent.lineTo(.72,1.52); vent.lineTo(.72,.65); vent.closePath();
+  vent.moveTo(-.72, .65); vent.lineTo(-.72, 1.52); vent.lineTo(.72, 1.52); vent.lineTo(.72, .65); vent.closePath();
   gable.holes.push(vent);
-  const infill = new THREE.ExtrudeGeometry(gable, {depth:.17, bevelEnabled:false});
-  infill.translate(0,0,-.085);
-  for (const end of [-1,1]) {
-    a.add(infill, plaster, at(0,5.4,end*7), [1,1,1], true);
-    for (const side of [-1,1]) box(side*.76,6.49,end*7.02,.10,.99,.23,dark);
-    for (const h of [6.05,6.92]) box(0,h,end*7.02,1.58,.10,.24,timber);
-    for (const h of [6.27,6.53,6.79])
-      a.box(at(0,h,end*7.02), [1.44,.11,.29], timber, false, 'body', [end*.32,0,0]);
+  const infill = new THREE.ExtrudeGeometry(gable, { depth: .17, bevelEnabled: false });
+  infill.translate(0, 0, -.085);
+  for (const end of [-1, 1]) {
+    a.add(infill, plaster, at(0, 5.4, end * 7), [1, 1, 1], true);
+    for (const side of [-1, 1]) box(side * .76, 6.49, end * 7.02, .10, .99, .23, dark);
+    for (const h of [6.05, 6.92]) box(0, h, end * 7.02, 1.58, .10, .24, timber);
+    for (const h of [6.27, 6.53, 6.79])
+      a.box(at(0, h, end * 7.02), [1.44, .11, .29], timber, false, 'body', [end * .32, 0, 0]);
   }
   infill.dispose();
   box(0, 8.1, 0, .3, .26, 16.3, dark);
@@ -129,7 +151,13 @@ export function createWinterMillArchitecture(north: Point, ground: (x: number, z
       for (let plank = 0; plank < count; plank++) {
         const p = start.clone().lerp(end, (plank + .5) / count); p.y += .005;
         const shade = (plank + n) % 5 < 2 ? '#867160' : '#7c695a';
-        a.add(slab, shade, p.toArray(), [width - .045, .025, length / count - .022], false, 'body', [turn.x, turn.y, turn.z]);
+        a.add(slab,
+          shade,
+          p.toArray(),
+          [width - .045, .025, length / count - .022],
+          false,
+          'body',
+          [turn.x, turn.y, turn.z]);
       }
     }
   }
@@ -155,7 +183,9 @@ export function createWinterMillArchitecture(north: Point, ground: (x: number, z
     root, collider,
     dispose() {
       collider.enabled = false; collision.dispose();
-      for (const mesh of a.layers.values()) mesh.geometry.dispose(); for (const material of Object.values(a.materials)) material.dispose(); root.removeFromParent();
+      for (const mesh of a.layers.values()) mesh.geometry.dispose();
+      for (const material of Object.values(a.materials)) material.dispose();
+      root.removeFromParent();
     },
   };
 }

@@ -19,7 +19,13 @@ import {
   KYOTO_PASS as KP, KYOTO_PAPERLINE as KL,
   HARBOR_KEEPSAKES as HK, CAPTAINS_CHAIR as CC,
   WINTER_BREAD as WB, WINTER_SHOES as WS, WINTER_RANGE as WR,
-  VALLEY_RADIO as V, SKY_MAINTENANCE as S, EGYPT_SEEDS as E, ORLEANS_SOUP as O, QIN_QUIET_ROOM as Q, fieldSideReady, harborCustomsGone,
+  VALLEY_RADIO as V,
+  SKY_MAINTENANCE as S,
+  EGYPT_SEEDS as E,
+  ORLEANS_SOUP as O,
+  QIN_QUIET_ROOM as Q,
+  fieldSideReady,
+  harborCustomsGone,
 } from '../story/fieldSideStories';
 import { SKY_APPROACH_DECKS as DECK } from './skyCrownApproach';
 
@@ -54,9 +60,15 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         const a = i * Math.PI * 2 / samples;
         const x = guess[0] + Math.cos(a) * distance, z = guess[2] + Math.sin(a) * distance;
         const y = ground(x, z, guess[1] + headroom);
-        if (y === null || y < water + .06 || Math.abs(y - guess[1]) > 4.2 || !clear(new THREE.Vector3(x, y + .04, z))) continue;
-        if (reserved.some(point => Math.hypot(x - point[0], z - point[2]) < 2.3 && Math.abs(y - point[1]) < 2)) continue;
-        if (layout.some(marker => marker.type === 'interact' && Math.hypot(x - marker.p[0], z - marker.p[2]) < 2.15 && Math.abs(y + .9 - marker.p[1]) < 2)) continue;
+        if (y === null ||
+          y < water + .06 ||
+          Math.abs(y - guess[1]) > 4.2 ||
+          !clear(new THREE.Vector3(x, y + .04, z))) continue;
+        if (reserved.some(point => Math.hypot(x - point[0], z - point[2]) < 2.3 &&
+          Math.abs(y - point[1]) < 2)) continue;
+        if (layout.some(marker => marker.type === 'interact' &&
+          Math.hypot(x - marker.p[0], z - marker.p[2]) < 2.15 &&
+          Math.abs(y + .9 - marker.p[1]) < 2)) continue;
         const point: Point = [x, y, z]; reserved.push(point); return point;
       }
     }
@@ -66,7 +78,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     const label = FIELD_SIDE_STEPS.get(id)?.label ?? FIELD_SERVICE_LABELS.get(id)!;
     markers.push({ id, label: label[0], p: offset(p, 0, .9), radius: 2, type: 'interact' });
   }
-  function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, p: Point, name?: string) {
+  function mesh(parent: THREE.Object3D,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    p: Point,
+    name?: string) {
     const node = new THREE.Mesh(geometry, material);
     node.position.set(...p);
     if (name) node.name = name;
@@ -97,11 +113,21 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
   }
   function beamMesh(parent: THREE.Object3D, a: Point, b: Point, radius: number, mat = materials.metal) {
     const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), direction = end.clone().sub(start);
-    const node = mesh(parent, new THREE.CylinderGeometry(radius, radius, direction.length(), 8), mat, start.lerp(end, .5).toArray());
+    const node = mesh(parent,
+      new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
+      mat,
+      start.lerp(end, .5).toArray());
     node.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
     return node;
   }
-  function walkway(name: string, region: Parameters<SiteArt['finish']>[0], points: [Point, Point], width: number, color: string, enabled: boolean, rails = true) {
+  function walkway(name: string,
+    region: Parameters<SiteArt['finish']>[0],
+    points: [Point,
+      Point],
+    width: number,
+    color: string,
+    enabled: boolean,
+    rails = true) {
     const art = scenery(name);
     const from = new THREE.Vector3(...points[0]), to = new THREE.Vector3(...points[1]);
     const run = to.clone().sub(from), length = run.length();
@@ -131,8 +157,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
   }
 
   const lake = prior.get('disc_lake_lady')?.p;
-  let ferry: { board(side: 0 | 1): 'sailing' | 'called' | 'boarding'; update(dt: number): void;
-    seat: THREE.Vector3; yaw: number; riding: boolean; landing: Point | null; cancel(): void } | null = null;
+  let ferry: {
+    board(side: 0 | 1): 'sailing' | 'called' | 'boarding'; update(dt: number): void;
+    seat: THREE.Vector3; yaw: number; riding: boolean; landing: Point | null; cancel(): void
+  } | null = null;
   if (lake) {
     const shed = place(offset(lake, 4, .25, 6.7), 10.5);
     const crank = shed && place(offset(shed, -2.7, 0, -2.9), 4.5);
@@ -149,35 +177,62 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         art.box(offset(shed, x, 1.21, -5), [.2, 2.42, .19], wood);
       }
       art.box(offset(shed, 0, 2.49, -3.85), [3.75, .19, 2.66], shade, false, 'body', [-.11, 0, 0]);
-      for (let i = -4; i <= 4; i++) art.box(offset(shed, i * .405, 2.61, -3.84), [.033, .07, 2.66], faded, false, 'body', [-.11, 0, 0]);
+      for (let i = -4;
+        i <= 4;
+        i++) art.box(offset(shed, i * .405, 2.61, -3.84), [.033, .07, 2.66], faded, false, 'body', [-.11, 0, 0]);
       art.lantern(shed[0] - 1.48, shed[1] + 1.6, shed[2] - 2.64, shade);
       for (const x of [-.56, .56]) art.beam(offset(crank, x, .045, -1), offset(hullWork, x, .05, -2), .08, steel);
       art.box(offset(crank, 0, .58, -.94), [.21, 1.16, .23], wood);
       art.ring(offset(crank, 0, .94, -.81), .26, .046, bronze);
       art.box(offset(mooring, .47, .34, -.61), [.23, .68, .22], wood, true);
-      const patch = mesh(art.root, new THREE.BoxGeometry(.66, .055, .31), materials.wood, offset(hullWork, 0, .26, -.71), 'SwordLakeHullPatch');
+      const patch = mesh(art.root,
+        new THREE.BoxGeometry(.66, .055, .31),
+        materials.wood,
+        offset(hullWork, 0, .26, -.71),
+        'SwordLakeHullPatch');
       const boat = group(art.root, offset(shed, 0, .3, -3.8), 'SwordLakeRoyalBoat');
       const hull = new THREE.Shape().moveTo(0, -2.08).quadraticCurveTo(.88, -1.28, .79, -.38).lineTo(.56, 1.61)
         .quadraticCurveTo(0, 1.9, -.56, 1.61).lineTo(-.79, -.38).quadraticCurveTo(-.88, -1.28, 0, -2.08).closePath();
-      const outer = new THREE.ExtrudeGeometry(hull, { depth: .15, bevelEnabled: true, bevelSegments: 2, bevelSize: .085, bevelThickness: .065 }).rotateX(-Math.PI / 2);
+      const outer = new THREE.ExtrudeGeometry(hull,
+        { depth: .15, bevelEnabled: true, bevelSegments: 2, bevelSize: .085, bevelThickness: .065 }).rotateX(-Math.PI / 2);
       mesh(boat, outer, materials.wood, [0, .03, 0]);
       for (const side of [-1, 1]) {
         const rail: Point[] = [[0, .45, -2.08], [side * .62, .37, -1.14], [side * .75, .31, .06], [side * .54, .31, 1.63]];
         for (let i = 1; i < rail.length; i++) {
           beamMesh(boat, rail[i - 1], rail[i], .069, materials.wood);
-          mesh(boat, new THREE.BoxGeometry(.093, .19, Math.hypot(rail[i][0] - rail[i - 1][0], rail[i][2] - rail[i - 1][2])), materials.wood,
+          mesh(boat,
+            new THREE.BoxGeometry(.093,
+              .19,
+              Math.hypot(rail[i][0] - rail[i - 1][0], rail[i][2] - rail[i - 1][2])),
+            materials.wood,
             [(rail[i][0] + rail[i - 1][0]) / 2, .198, (rail[i][2] + rail[i - 1][2]) / 2]).rotation.y =
             Math.atan2(rail[i][0] - rail[i - 1][0], rail[i][2] - rail[i - 1][2]);
         }
       }
       for (const z of [-.83, .52]) mesh(boat, new THREE.BoxGeometry(1.25, .085, .25), materials.wood, [0, .29, z]);
-      const seal = mesh(boat, new THREE.TorusGeometry(.21, .033, 8, 18).rotateX(-Math.PI / 2), materials.beacon, [0, .185, -.17], 'SwordLakeOldOathSeal');
+      const seal = mesh(boat,
+        new THREE.TorusGeometry(.21, .033, 8, 18).rotateX(-Math.PI / 2),
+        materials.beacon,
+        [0, .185, -.17],
+        'SwordLakeOldOathSeal');
       const plank = mesh(boat, new THREE.BoxGeometry(.63, .066, .25), materials.dark, [0, .21, -.15]);
       const crew = createSettlementNpcs([
-        { id: 'field_boat_oren', region: 'britain', position: [.19, .16, .35], yaw: .24, role: ['奥伦 · 船匠', 'Oren · boatbuilder'],
-          appearance: { coat: 0x6d5946, trim: 0x3a5651, accent: 0xac9b78 }, lines: [] },
-        { id: 'field_boat_eve', region: 'britain', position: [-.18, .15, -.83], yaw: .37, role: ['伊芙 · 船匠学徒', 'Eve · boatbuilding apprentice'],
-          appearance: { coat: 0x638178, trim: 0xa5885c, accent: 0xab675c }, lines: [] },
+        {
+          id: 'field_boat_oren',
+          region: 'britain',
+          position: [.19, .16, .35],
+          yaw: .24,
+          role: ['奥伦 · 船匠', 'Oren · boatbuilder'],
+          appearance: { coat: 0x6d5946, trim: 0x3a5651, accent: 0xac9b78 }, lines: []
+        },
+        {
+          id: 'field_boat_eve',
+          region: 'britain',
+          position: [-.18, .15, -.83],
+          yaw: .37,
+          role: ['伊芙 · 船匠学徒', 'Eve · boatbuilding apprentice'],
+          appearance: { coat: 0x638178, trim: 0xa5885c, accent: 0xab675c }, lines: []
+        },
       ]);
       boat.add(crew.group); actorCleanup.push(() => crew.dispose());
       const boatmen = crew.group.children;
@@ -278,7 +333,8 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       }
       art.box(offset(shed, -1.48, 1.38, -2.56), [.57, .46, .06], linen);
       finish(art, 'britain');
-      const dry = new THREE.Vector3(...offset(shed, 0, .3, -3.8)), hauled = new THREE.Vector3(...offset(hullWork, 0, .29, -1.08));
+      const dry = new THREE.Vector3(...offset(shed, 0, .3, -3.8)),
+        hauled = new THREE.Vector3(...offset(hullWork, 0, .29, -1.08));
       const destination = new THREE.Vector3(), crewView = new THREE.Vector3(0, 1, 2);
       const seats = boatmen.map(person => ({
         torso: person.getObjectByName('ResidentTorso')!, legs: person.getObjectByName('ResidentBootsAndLegs')!,
@@ -322,10 +378,17 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         crew.group.visible = launched || done.has(B.shed);
         if (crew.group.visible && near) {
           crew.update(dt, crewView);
-          seats.forEach(seat => { seat.torso.position.y = launched ? .62 : 1.04; seat.legs.scale.y = launched ? .48 : 1; });
+          seats.forEach(seat => {
+            seat.torso.position.y = launched ? .62 : 1.04;
+            seat.legs.scale.y = launched ? .48 : 1;
+          });
           boatmen[0].rotation.y = .23;
           boatmen[1].rotation.y = -.4;
-          if (launched) rowers.forEach((arm, i) => { arm.rotation.x = -.64 + Math.sin(run * 2.6 + i * .68) * .55; arm.rotation.z = -.62; });
+          if (launched) rowers.forEach((arm,
+            i) => {
+            arm.rotation.x = -.64 + Math.sin(run * 2.6 + i * .68) * .55;
+            arm.rotation.z = -.62;
+          });
           wakeMaterial.opacity = .21 + Math.sin(run * 2.6) * .08;
         }
         visited = true;
@@ -355,8 +418,16 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       }
       art.box(offset(store, 0, 1.3, -4), [3.5, 2.6, .2], faded, true);
       art.box(offset(store, 0, 2.68, -2.62), [3.7, .2, 3.1], wood, true);
-      const shutter = mesh(art.root, new THREE.BoxGeometry(3.07, 1.8, .12), materials.wood, offset(store, 0, 1.05, -1.38), 'NassauStoreShutter');
-      const chest = mesh(art.root, new THREE.BoxGeometry(.78, .47, .54), materials.wood, offset(store, -.23, .3, -2.1), 'NassauPayChest');
+      const shutter = mesh(art.root,
+        new THREE.BoxGeometry(3.07, 1.8, .12),
+        materials.wood,
+        offset(store, 0, 1.05, -1.38),
+        'NassauStoreShutter');
+      const chest = mesh(art.root,
+        new THREE.BoxGeometry(.78, .47, .54),
+        materials.wood,
+        offset(store, -.23, .3, -2.1),
+        'NassauPayChest');
       for (const side of [-1, 1]) mesh(chest, new THREE.BoxGeometry(.085, .49, .57), materials.metal, [side * .26, 0, 0]);
       mesh(chest, new THREE.BoxGeometry(.12, .16, .024), materials.metal, [0, .028, .28]);
       const portBell = group(art.root, offset(bell, 0, 2.2, -.65), 'NassauUnloadingBell');
@@ -372,16 +443,25 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const guardAway = place(offset(bell, -1.7, 0, 2), 4.5);
       const miraHome = place(offset(bench, -.4, 0, -2), 4.5);
       const crew = guardHome && guardAway && miraHome ? createSettlementNpcs([
-        { id: 'field_wages_mira', region: 'blacksail', position: miraHome, role: ['米拉 · 修船工', 'Mira · shipwright'],
-          appearance: { coat: 0x496d63, trim: 0x815c42, accent: 0xc29b64 }, lines: [] },
-        { id: 'field_wages_guard', region: 'blacksail', position: guardHome, role: ['海务哨兵', 'Customs sentry'],
-          appearance: { coat: 0x793e3c, trim: 0x253540, accent: 0xd1b776 }, lines: [] },
+        {
+          id: 'field_wages_mira', region: 'blacksail', position: miraHome, role: ['米拉 · 修船工', 'Mira · shipwright'],
+          appearance: { coat: 0x496d63, trim: 0x815c42, accent: 0xc29b64 }, lines: []
+        },
+        {
+          id: 'field_wages_guard', region: 'blacksail', position: guardHome, role: ['海务哨兵', 'Customs sentry'],
+          appearance: { coat: 0x793e3c, trim: 0x253540, accent: 0xd1b776 }, lines: []
+        },
       ]) : null;
       const guard = crew?.group.getObjectByName('Resident_field_wages_guard');
       const walk = guard && residentWalkRig(guard);
       if (crew) { root.add(crew.group); actorCleanup.push(() => crew.dispose()); }
       // The old ramp bypasses the bend around the unloading station after workers lower it.
-      const crossing = walkway('NassauFoldingRamp', 'blacksail', [offset(bell, .65, .12, 1.25), offset(store, .9, .12, 1.2)], 1.85, faded, false);
+      const crossing = walkway('NassauFoldingRamp',
+        'blacksail',
+        [offset(bell, .65, .12, 1.25), offset(store, .9, .12, 1.2)],
+        1.85,
+        faded,
+        false);
       let initialized = false, progress = 0, gait = 0, ringTime = 0, previousOpen = false;
       updates.push((done, dt, player) => {
         const gone = harborCustomsGone(done);
@@ -428,10 +508,13 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     const post = offset(workboatQuay, -.96, 0, -.91);
     art.box(offset(post, 0, .77), [.18, 1.54, .19], faded, true);
     art.box(offset(post, 0, 1.11, .12), [.46, .84, .09], steel);
-    for (let i = 0; i < 5; i++) art.box(offset(post, .075, .75 + .15 * i, .181), [.22 + (i % 2) * .08, .026, .02], bronze);
+    for (let i = 0;
+      i < 5;
+      i++) art.box(offset(post, .075, .75 + .15 * i, .181), [.22 + (i % 2) * .08, .026, .02], bronze);
     const hullShape = new THREE.Shape().moveTo(0, -4.8).quadraticCurveTo(1.76, -3.5, 1.7, -1.4).lineTo(1.56, 3.4)
       .quadraticCurveTo(0, 4.43, -1.56, 3.4).lineTo(-1.7, -1.4).quadraticCurveTo(-1.76, -3.5, 0, -4.8);
-    const hull = new THREE.ExtrudeGeometry(hullShape, { depth: .58, bevelSize: .09, bevelThickness: .09, bevelSegments: 1 }).rotateX(-Math.PI / 2);
+    const hull = new THREE.ExtrudeGeometry(hullShape,
+      { depth: .58, bevelSize: .09, bevelThickness: .09, bevelSegments: 1 }).rotateX(-Math.PI / 2);
     const ship = group(art.root, [release[0] + 5, water + .14, release[2] + 1.6], 'EliNassauWorkboat');
     mesh(ship, hull, materials.wood, [0, 0, 0]);
     for (const side of [-1, 1]) {
@@ -440,15 +523,25 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     }
     const load = group(ship, [.33, .6, .1], 'EliWorkboatMedicine');
     for (let i = 0; i < 3; i++) {
-      mesh(load, new THREE.BoxGeometry(.59, .39, .52), materials.wood, [i % 2 * .53 - .53, .23, Math.floor(i / 2) * .63]);
-      mesh(load, new THREE.BoxGeometry(.23, .11, .026), materials.beacon, [i % 2 * .53 - .53, .27, Math.floor(i / 2) * .63 + .275]);
+      mesh(load,
+        new THREE.BoxGeometry(.59, .39, .52),
+        materials.wood,
+        [i % 2 * .53 - .53, .23, Math.floor(i / 2) * .63]);
+      mesh(load,
+        new THREE.BoxGeometry(.23, .11, .026),
+        materials.beacon,
+        [i % 2 * .53 - .53, .27, Math.floor(i / 2) * .63 + .275]);
     }
     const emptyBoat = group(art.root, [flagStation[0] + 5.3, water + .16, flagStation[2] - 1.2], 'NassauBlackFlagDecoy');
     const small = mesh(emptyBoat, hull, materials.dark, [0, 0, 0]);
     small.scale.set(.67, .62, .55);
     const mast = mesh(emptyBoat, new THREE.CylinderGeometry(.072, .1, 4.7, 8), materials.wood, [0, 2.28, 0]);
     mast.rotation.z = -.065;
-    const flag = mesh(emptyBoat, new THREE.BoxGeometry(1.56, .84, .018), materials.dark, [.68, 1.24, 0], 'NassauRaisedDecoyFlag');
+    const flag = mesh(emptyBoat,
+      new THREE.BoxGeometry(1.56, .84, .018),
+      materials.dark,
+      [.68, 1.24, 0],
+      'NassauRaisedDecoyFlag');
     mesh(flag, new THREE.BoxGeometry(.19, .19, .026), materials.metal, [.44, 0, .015]).rotation.z = Math.PI / 4;
     const beam = group(art.root, offset(gangway, .91, .18, -.84), 'NassauRearGangway');
     mesh(beam, new THREE.BoxGeometry(.93, .12, 3.3), materials.wood, [0, 0, -1.65]);
@@ -463,10 +556,14 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     recovery.lantern(workboatQuay[0] + 1.39, workboatQuay[1] + 1.34, workboatQuay[2] + .7);
     const receptionCollider = finish(recovery, 'blacksail', false)!;
     const sentries = createSettlementNpcs([
-      { id: 'field_workboat_levy', region: 'blacksail', position: offset(release, -.92, 0, -2.4),
-        role: ['征召兵乌里', 'Uri the conscript'], appearance: { coat: 0x746057, trim: 0x424f56 }, lines: [] },
-      { id: 'field_workboat_quayside', region: 'blacksail', position: offset(release, .91, 0, -2.1),
-        role: ['征召兵拉夫', 'Ralph the conscript'], appearance: { coat: 0x77664b, trim: 0x465868 }, lines: [] },
+      {
+        id: 'field_workboat_levy', region: 'blacksail', position: offset(release, -.92, 0, -2.4),
+        role: ['征召兵乌里', 'Uri the conscript'], appearance: { coat: 0x746057, trim: 0x424f56 }, lines: []
+      },
+      {
+        id: 'field_workboat_quayside', region: 'blacksail', position: offset(release, .91, 0, -2.1),
+        role: ['征召兵拉夫', 'Ralph the conscript'], appearance: { coat: 0x77664b, trim: 0x465868 }, lines: []
+      },
     ]);
     art.root.add(sentries.group); actorCleanup.push(() => sentries.dispose());
     const walkers = sentries.group.children.map(actor => {
@@ -482,10 +579,12 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       if (dt > 0 && Math.hypot(player.x - release[0], player.z - release[2]) < 85) clock += dt;
       if (!moving) walkTime = 0;
       else if (!initialized || freed) walkTime = 1;
-      else if (dt > 0 && Math.hypot(player.x - release[0], player.z - release[2]) < 85) walkTime = Math.min(1, walkTime + dt / 4.5);
+      else if (dt > 0 &&
+        Math.hypot(player.x - release[0], player.z - release[2]) < 85) walkTime = Math.min(1, walkTime + dt / 4.5);
       if (!freed) towTime = 0;
       else if (!initialized) towTime = 1;
-      else if (dt > 0 && Math.hypot(player.x - release[0], player.z - release[2]) < 85) towTime = Math.min(1, towTime + dt / 6);
+      else if (dt > 0 &&
+        Math.hypot(player.x - release[0], player.z - release[2]) < 85) towTime = Math.min(1, towTime + dt / 6);
       workboatReady = gone || done.has(HB.fought) || (moving && walkTime >= 1);
       flag.position.y = THREE.MathUtils.damp(flag.position.y, done.has(HB.signal) ? 4.14 : 1.24, 5, dt);
       flag.rotation.y = Math.sin(clock * 2) * .09;
@@ -528,7 +627,12 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     art.box([x - 1.28, y - .74, z], [5.9, .36, 4.8], wood);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
-        art.box([x - 2.6 + i * 1.1, y - .56, z + side * 2.4], [.18, 1.27, .34], '#5d4c46', false, 'body', [side * -.34, 0, 0]);
+        art.box([x - 2.6 + i * 1.1, y - .56, z + side * 2.4],
+          [.18, 1.27, .34],
+          '#5d4c46',
+          false,
+          'body',
+          [side * -.34, 0, 0]);
       }
       art.box([x, y + .61, z + side * 2.52], [6.35, .13, .2], wood, true);
       for (const px of [-2.95, -.98, 1.8]) art.box([x + px, y + .3, z + side * 2.52], [.145, .63, .15], steel, true);
@@ -543,15 +647,35 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     mesh(casework, new THREE.BoxGeometry(.22, .055, .081), materials.dark, [.18, .146, .013]);
     const mast = [x - 2.05, y + 1.64, z - 1.83] as Point;
     art.beam(offset(mast, 0, -1.65), mast, .103, faded, true);
-    const beacon = mesh(art.root, new THREE.SphereGeometry(.23, 12, 8), materials.beacon, mast, 'NassauRepairedWreckBeacon');
+    const beacon = mesh(art.root,
+      new THREE.SphereGeometry(.23, 12, 8),
+      materials.beacon,
+      mast,
+      'NassauRepairedWreckBeacon');
     art.ring(mast, .33, .048, bronze);
     const spar = offset(wreckSight, .9, 1.5, -.72);
     art.beam(offset(wreckSight, .92, 0, -.76), spar, .13, faded, true);
     for (const j of [0, 1, 2]) art.box(offset(wreckSight, .93, .48 + j * .32, -.59), [.18, .036, .053], bronze);
-    const reflection = mesh(art.root, new THREE.OctahedronGeometry(.13), materials.beacon, offset(spar, 0, .09), 'NassauLowWaterReflection');
+    const reflection = mesh(art.root,
+      new THREE.OctahedronGeometry(.13),
+      materials.beacon,
+      offset(spar, 0, .09),
+      'NassauLowWaterReflection');
     const settings = [
-      { id: HK.forward, p: firstWinch, a: [608.86, 26.02, z] as Point, b: [603.23, y, z] as Point, name: 'NassauForwardWreckDeck' },
-      { id: HK.aft, p: secondWinch, a: [603.23, y, z] as Point, b: [600.86, y, z] as Point, name: 'NassauAftWreckDeck' },
+      {
+        id: HK.forward,
+        p: firstWinch,
+        a: [608.86, 26.02, z] as Point,
+        b: [603.23, y, z] as Point,
+        name: 'NassauForwardWreckDeck'
+      },
+      {
+        id: HK.aft,
+        p: secondWinch,
+        a: [603.23, y, z] as Point,
+        b: [600.86, y, z] as Point,
+        name: 'NassauAftWreckDeck'
+      },
     ];
     const trims = settings.map(({ id, p, a, b, name }, i) => {
       const bridge = walkway(name, 'blacksail', [a, b], 2.28, faded, false, i !== 0);
@@ -574,8 +698,16 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       return lever.notch === 2;
     };
     table(art, memorial);
-    const publicCase = mesh(art.root, new THREE.BoxGeometry(.41, .18, .31), materials.metal, offset(memorial, -.35, 1, -.84), 'NassauPublicMemorialCase');
-    const familyCase = mesh(art.root, new THREE.BoxGeometry(.41, .18, .31), materials.wood, offset(memorial, .29, 1, -.84), 'NassauReturnedFamilyCase');
+    const publicCase = mesh(art.root,
+      new THREE.BoxGeometry(.41, .18, .31),
+      materials.metal,
+      offset(memorial, -.35, 1, -.84),
+      'NassauPublicMemorialCase');
+    const familyCase = mesh(art.root,
+      new THREE.BoxGeometry(.41, .18, .31),
+      materials.wood,
+      offset(memorial, .29, 1, -.84),
+      'NassauReturnedFamilyCase');
     finish(art, 'blacksail');
     let tide = 0;
     updates.push((done, dt, player) => {
@@ -593,7 +725,8 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const open = done.has(HK.chest);
       lid.rotation.x = open ? -1.52 : 0;
       keepsake.visible = !open; beacon.visible = open;
-      if (open && Math.hypot(player.x - mast[0], player.z - mast[2]) < 185) beacon.scale.setScalar(1 + .22 * Math.sin(tide * 4.1));
+      if (open &&
+        Math.hypot(player.x - mast[0], player.z - mast[2]) < 185) beacon.scale.setScalar(1 + .22 * Math.sin(tide * 4.1));
       publicCase.visible = done.has(HK.memorial); familyCase.visible = done.has(HK.family);
     });
   }
@@ -607,11 +740,18 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     const tableTop = group(art.root, offset(tavern, 0, .933, -.84), 'NassauThrowingBoard');
     tableTop.rotation.z = -.083;
     for (const side of [-1, 1]) {
-      mesh(tableTop, new THREE.CylinderGeometry(.268, .3, .055, 18), side === -1 ? materials.blue : materials.red, [side * .49, .02, -.03]);
+      mesh(tableTop,
+        new THREE.CylinderGeometry(.268, .3, .055, 18),
+        side === -1 ? materials.blue : materials.red,
+        [side * .49, .02, -.03]);
       for (let i = 0; i < (side === -1 ? 1 : 2); i++)
         mesh(tableTop, new THREE.BoxGeometry(.14, .012, .026), materials.metal, [side * .49, .054, i * .073 - .054]);
     }
-    const chip = mesh(tableTop, new THREE.CylinderGeometry(.071, .071, .025, 16), materials.metal, [0, .08, .28], 'NassauWoodenStake');
+    const chip = mesh(tableTop,
+      new THREE.CylinderGeometry(.071, .071, .025, 16),
+      materials.metal,
+      [0, .08, .28],
+      'NassauWoodenStake');
     const chair = group(art.root, offset(stool, -.13, 0, -.86), 'NassauCaptainsLooseStool');
     mesh(chair, new THREE.BoxGeometry(.64, .115, .54), materials.wood, [0, .49, 0]);
     mesh(chair, new THREE.BoxGeometry(.62, .34, .10), materials.wood, [0, .77, -.22]);
@@ -634,7 +774,9 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       if (toss && Math.hypot(player.x - tavern[0], player.z - tavern[2]) < 14) {
         toss.time = Math.min(1, toss.time + dt / 1.55);
         const t = toss.time;
-        chip.position.set((toss.landed === 'right' ? .49 : -.49) * t, .075 + Math.sin(t * Math.PI) * .56, .28 - .31 * t);
+        chip.position.set((toss.landed === 'right' ? .49 : -.49) * t,
+          .075 + Math.sin(t * Math.PI) * .56,
+          .28 - .31 * t);
         chip.rotation.set(t * Math.PI * 8, t * 9, t * Math.PI * 4);
         if (t === 1) {
           chipOutcome = { won: toss.chosen === toss.landed, first: toss.first };
@@ -660,7 +802,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     art.box(offset(school, 0, 2.61, -2.2), [4.37, .23, 3.44], snow, true);
     art.box(offset(school, 0, 1.27, -3.62), [4.18, 2.54, .24], faded, true);
     for (let i = 0; i < 4; i++) art.box(offset(school, -1.46 + .96 * i, .44, -2.7), [.73, .13, .39], wood);
-    const schoolTray = mesh(art.root, new THREE.BoxGeometry(.64, .056, .43), materials.metal, offset(school, -.22, .932, -.93), 'WinterReturnedBreadTray');
+    const schoolTray = mesh(art.root,
+      new THREE.BoxGeometry(.64, .056, .43),
+      materials.metal,
+      offset(school, -.22, .932, -.93),
+      'WinterReturnedBreadTray');
     const [x, y, z] = offset(warmHouse, -.23, 0, -2.8);
     for (const side of [-1, 1]) art.box([x + side * 2.36, y + 1.13, z], [.22, 2.26, 4.6], faded, true);
     art.box([x, y + 1.12, z - 2.27], [4.77, 2.23, .24], faded, true);
@@ -671,16 +817,37 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     }
     art.box([x, y + 2.32, z], [5.08, .32, 4.78], snow, true);
     art.box([x - 1.38, y + 3.08, z - 1.3], [.62, 1.65, .6], '#7e655c');
-    const flue = mesh(art.root, new THREE.BoxGeometry(.66, .15, .65), materials.metal, [x - 1.38, y + 3.99, z - 1.3], 'WinterHouseRepairedFlue');
+    const flue = mesh(art.root,
+      new THREE.BoxGeometry(.66, .15, .65),
+      materials.metal,
+      [x - 1.38, y + 3.99, z - 1.3],
+      'WinterHouseRepairedFlue');
     const stove = group(art.root, [x - 1.08, y + .38, z - .94], 'WinterWarmHouseStove');
     mesh(stove, new THREE.BoxGeometry(.85, .77, .73), materials.dark, [0, 0, 0]);
     const flame = mesh(stove, new THREE.BoxGeometry(.39, .27, .042), fireColor, [0, -.035, .383]);
     const householdTray = mesh(stove, new THREE.BoxGeometry(.62, .073, .52), materials.metal, [.01, .42, .01]);
-    const roof = walkway('WinterWarmHouseRoofRoute', 'winter', [offset(roofFoot, 0, .03), [x, y + 2.51, z + 2.1]], 1.93, faded, false);
+    const roof = walkway('WinterWarmHouseRoofRoute',
+      'winter',
+      [offset(roofFoot, 0, .03), [x, y + 2.51, z + 2.1]],
+      1.93,
+      faded,
+      false);
     const valleyBread = group(art.root, offset(residence, -3.2, .88, 2.7), 'ValleyBreadFromLuc');
     mesh(valleyBread, new THREE.BoxGeometry(.82, .13, .58), materials.wood, [0, -.12, 0]);
-    for (const px of [-.21, .17]) mesh(valleyBread, new THREE.SphereGeometry(.17, 10, 8), new THREE.MeshStandardMaterial({ color: '#b9864c' }), [px, 0, 0]).scale.set(1, .55, 1.18);
-    markers.push({ id: 'field_winter_warm_house', type: 'poi', label: '卢克的暖屋', p: [x, y + .3, z], radius: 6.5, requires: [WB.leave] });
+    for (const px of [-.21, .17]) mesh(valleyBread,
+      new THREE.SphereGeometry(.17, 10, 8),
+      new THREE.MeshStandardMaterial({ color: '#b9864c' }),
+      [px, 0, 0]).scale.set(1,
+        .55,
+        1.18);
+    markers.push({
+      id: 'field_winter_warm_house',
+      type: 'poi',
+      label: '卢克的暖屋',
+      p: [x, y + .3, z],
+      radius: 6.5,
+      requires: [WB.leave]
+    });
     finish(art, 'winter');
     let clock = 0;
     updates.push((done, dt) => {
@@ -701,7 +868,9 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     interact(WS.line, shoeWell); interact(WS.cellar, shoeDoor); interact(WS.choose, cobblerTable);
     const art = scenery('WinterCobblerStore');
     art.ring(offset(shoeWell, -.7, .43, -.86), .53, .125, steel, 'metal', [Math.PI / 2, 0, 0]);
-    const shoes = [offset(shoeWell, -.1, .12, -.44), offset(shoeWell, .29, .12, -.41), offset(shoeWell, .63, .09, -.58)];
+    const shoes = [offset(shoeWell, -.1, .12, -.44),
+    offset(shoeWell, .29, .12, -.41),
+    offset(shoeWell, .63, .09, -.58)];
     shoes.forEach((p, i) => {
       const leather = i === 2 ? '#996554' : i === 0 ? '#424655' : '#575447';
       art.box(p, [.19 - i * .02, .13, .37 - i * .045], leather);
@@ -728,12 +897,18 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     const stallCollider = finish(stall, 'winter', false)!;
     finish(signage, 'winter'); finish(art, 'winter');
     const actors = createSettlementNpcs([
-      { id: 'winter_cobbler_original', region: 'winter', position: offset(cobblerTable, 1, 0, -.83),
-        role: ['老鞋匠', 'The old cobbler'], appearance: { coat: 0x645349 }, lines: [] },
-      { id: 'winter_cobbler_crossing', region: 'winter', position: offset(shoeLanding, 1, 0, -.83),
-        role: ['渡口鞋匠', 'Crossing cobbler'], appearance: { coat: 0x645349 }, lines: [] },
-      { id: 'winter_cobbler_valley', region: 'alpha', position: offset(residence, 4.1, 0, 4.7),
-        role: ['随药车来的鞋匠', 'Cobbler from the convoy'], appearance: { coat: 0x645349 }, lines: [] },
+      {
+        id: 'winter_cobbler_original', region: 'winter', position: offset(cobblerTable, 1, 0, -.83),
+        role: ['老鞋匠', 'The old cobbler'], appearance: { coat: 0x645349 }, lines: []
+      },
+      {
+        id: 'winter_cobbler_crossing', region: 'winter', position: offset(shoeLanding, 1, 0, -.83),
+        role: ['渡口鞋匠', 'Crossing cobbler'], appearance: { coat: 0x645349 }, lines: []
+      },
+      {
+        id: 'winter_cobbler_valley', region: 'alpha', position: offset(residence, 4.1, 0, 4.7),
+        role: ['随药车来的鞋匠', 'Cobbler from the convoy'], appearance: { coat: 0x645349 }, lines: []
+      },
     ]);
     root.add(actors.group); actorCleanup.push(() => actors.dispose());
     updates.push((done, dt, player) => {
@@ -761,7 +936,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const column = offset(p, .68, .7, -.69);
       art.box(column, [.21, 1.4, .22], wood, true);
       art.ring(offset(column, 0, .61), .26, .039, bronze);
-      return mesh(art.root, new THREE.SphereGeometry(.105, 9, 7), materials.beacon, offset(column, 0, .62), 'WinterRangeLock_' + i);
+      return mesh(art.root,
+        new THREE.SphereGeometry(.105, 9, 7),
+        materials.beacon,
+        offset(column, 0, .62),
+        'WinterRangeLock_' + i);
     });
     const rails = scenery('WinterGunnerMillRailings');
     for (const x of [59.5, 66.1]) {
@@ -776,7 +955,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     const smokeMaterial = new THREE.MeshStandardMaterial({ color: '#b8c4cc', transparent: true, opacity: 0, depthWrite: false });
     const smoke = group(art.root, offset(smokeLever, 1, 0, -3.8), 'WinterGunnerSmokeVolley');
     for (let i = 0; i < 7; i++) {
-      mesh(smoke, new THREE.SphereGeometry(1, 9, 6), smokeMaterial, [(i - 3) * 1.05, .8 + (i % 3) * .33, -.82 * Math.cos(i)]);
+      mesh(smoke,
+        new THREE.SphereGeometry(1, 9, 6),
+        smokeMaterial,
+        [(i - 3) * 1.05, .8 + (i % 3) * .33, -.82 * Math.cos(i)]);
     }
     finish(art, 'winter');
     updates.push((done, dt) => {
@@ -801,18 +983,28 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     interact(I.hear, hear); interact(I.rope, rope); interact(I.raise, hoist); interact(I.choose, hoist);
     const art = scenery('BerezinaFerryBell');
     const winterCamp = scenery('BerezinaLandingMuster');
-    for (const [x, p] of [[-.84, hoist], [.84, hoist]] as const) art.box(offset(p, x, 1.25, -1.18), [.2, 2.5, .23], wood, true);
+    for (const [x,
+      p] of [[-.84, hoist], [.84, hoist]] as const) art.box(offset(p, x, 1.25, -1.18), [.2, 2.5, .23], wood, true);
     art.box(offset(hoist, 0, 2.44, -1.18), [2, .2, .19], wood);
     for (let i = 0; i < 7; i++) {
       const y = i * .095, z = i * .36;
-      art.box(offset(hoist, 1.95 + i * .07, .16 + y, -1.8 - z), [.16, .24, .43], i % 3 ? faded : '#8c9ca8', false, 'body', [0, .3, .17]);
+      art.box(offset(hoist, 1.95 + i * .07, .16 + y, -1.8 - z),
+        [.16, .24, .43],
+        i % 3 ? faded : '#8c9ca8',
+        false,
+        'body',
+        [0, .3, .17]);
       art.box(offset(hoist, 2.43 + i * .1, .08 + y, -1.83 - z), [.17, .22, .45], wood, false, 'body', [0, -.23, .3]);
     }
     const frozenLine = beamMesh(art.root, offset(hear, 0, .45, -.9), offset(rope, 0, .94, -.8), .036);
     const tether = beamMesh(art.root, offset(rope, 0, .94, -.8), offset(hoist, 2.35, .23, -1.5), .046);
     art.box(offset(rope, 0, .56, -.8), [.3, 1.12, .3], wood, true);
     art.ring(offset(rope, 0, .91, -.63), .16, .032, bronze);
-    const pin = mesh(art.root, new THREE.BoxGeometry(.32, .27, .24), materials.metal, offset(rope, 0, 1.01, -.55), 'BerezinaBellClevis');
+    const pin = mesh(art.root,
+      new THREE.BoxGeometry(.32, .27, .24),
+      materials.metal,
+      offset(rope, 0, 1.01, -.55),
+      'BerezinaBellClevis');
     pin.userData.target = I.pin; pin.visible = false; targets.push(pin);
     const mouth = group(art.root, offset(hoist, 0, .4, -1.18), 'BerezinaRecoveredBell');
     mesh(mouth, new THREE.LatheGeometry([
@@ -865,9 +1057,21 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         platform.lantern(x + 1.8, y + 1.12, z + 2.1, wood);
         platform.lantern(x - 2, y + 1.12, z - 2.05, wood);
         finish(platform, 'kyoto');
-        walkway('KinkakuOverlookRamp', 'kyoto', [offset(base, .3, .06, -.1), offset(upper, 2.15, .035, -.15)], 1.9, faded, true);
-        const short = walkway('KinkakuServiceWalk', 'kyoto', [offset(shore, -.4, .08, 1.35), offset(upper, 1, .05, -2.17)], 1.8, faded, false);
-        interact(K.shore, shore); interact(K.upper, offset(upper, 0, 0, .87)); interact(K.inspect, offset(upper, -.3, 0, -1.54));
+        walkway('KinkakuOverlookRamp',
+          'kyoto',
+          [offset(base, .3, .06, -.1), offset(upper, 2.15, .035, -.15)],
+          1.9,
+          faded,
+          true);
+        const short = walkway('KinkakuServiceWalk',
+          'kyoto',
+          [offset(shore, -.4, .08, 1.35), offset(upper, 1, .05, -2.17)],
+          1.8,
+          faded,
+          false);
+        interact(K.shore, shore);
+        interact(K.upper, offset(upper, 0, 0, .87));
+        interact(K.inspect, offset(upper, -.3, 0, -1.54));
         const sight = scenery('KinkakuTwoFacedFlag');
         const post = offset(upper, 1.15, 0, -.45);
         const flag = group(sight.root, offset(post, 0, 2.16), 'KinkakuDispatchCloth');
@@ -908,7 +1112,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const shelter = scenery('KyotoProtectedHandoff');
       table(shelter, register); shelter.paper(...offset(register, -.1, .904, -.87), .6, .35);
       const screenPoint = offset(decision, 0, 0, -2.3);
-      const door = mesh(shelter.root, new THREE.BoxGeometry(2.46, 1.87, .13), materials.dark, offset(screenPoint, 0, .93), 'KyotoHandoffShutter');
+      const door = mesh(shelter.root,
+        new THREE.BoxGeometry(2.46, 1.87, .13),
+        materials.dark,
+        offset(screenPoint, 0, .93),
+        'KyotoHandoffShutter');
       const g = door.geometry.clone().translate(...door.position.toArray());
       const gate = { name: 'COL_KyotoHandoffShutter', bvh: new MeshBVH(g), enabled: true };
       colliders.push(gate);
@@ -918,13 +1126,25 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       }
       shelter.box(offset(screenPoint, 0, 2.7, -1.2), [5.5, .17, 3.3], '#775350', true);
       table(shelter, handoff);
-      const workPass = mesh(shelter.root, new THREE.BoxGeometry(.27, .36, .041), materials.beacon, offset(screenPoint, 1.56, 1.45, .14), 'KyotoWorkNumberPass');
-      const registry = mesh(shelter.root, new THREE.BoxGeometry(.46, .14, .31), materials.red, offset(handoff, .25, .99, -.8), 'KyotoSealedNames');
+      const workPass = mesh(shelter.root,
+        new THREE.BoxGeometry(.27, .36, .041),
+        materials.beacon,
+        offset(screenPoint, 1.56, 1.45, .14),
+        'KyotoWorkNumberPass');
+      const registry = mesh(shelter.root,
+        new THREE.BoxGeometry(.46, .14, .31),
+        materials.red,
+        offset(handoff, .25, .99, -.8),
+        'KyotoSealedNames');
       const family = createSettlementNpcs([
-        { id: 'kyoto_pass_kenta', role: ['搬运工健太', 'Kenta the porter'], region: 'kyoto',
-          position: offset(decision, -1.35, 0, -.35), appearance: { coat: 0x466069, carry: 'sack' }, lines: [] },
-        { id: 'kyoto_pass_household', role: ['健太的家人', 'Kenta’s family'], region: 'kyoto',
-          position: offset(decision, 1.35, 0, -.35), appearance: { coat: 0x805742, carry: 'sack' }, lines: [] },
+        {
+          id: 'kyoto_pass_kenta', role: ['搬运工健太', 'Kenta the porter'], region: 'kyoto',
+          position: offset(decision, -1.35, 0, -.35), appearance: { coat: 0x466069, carry: 'sack' }, lines: []
+        },
+        {
+          id: 'kyoto_pass_household', role: ['健太的家人', 'Kenta’s family'], region: 'kyoto',
+          position: offset(decision, 1.35, 0, -.35), appearance: { coat: 0x805742, carry: 'sack' }, lines: []
+        },
       ]);
       shelter.root.add(family.group); actorCleanup.push(() => family.dispose());
       const walkers = family.group.children.map(residentWalkRig);
@@ -945,7 +1165,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         family.group.children.forEach((resident, i) => {
           const x = decision[0] + (i ? 1.35 : -1.35), z = decision[2] - .35 + left * 8.4;
           resident.position.x = x; resident.position.z = z;
-          walkers[i].update(left * 45, departing && left < 1, (ground(x, z, decision[1] + 1.3) ?? decision[1]) - decision[1]);
+          walkers[i].update(left * 45,
+            departing &&
+            left < 1,
+            (ground(x, z, decision[1] + 1.3) ??
+              decision[1]) - decision[1]);
         });
       });
     }
@@ -958,11 +1182,21 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const nearRoof = offset(shop, -5.55, 2.15, -.25), farRoof = offset(farStreet, .9, 2.15, -1.1);
       interact(KL.shop, shop); interact(KL.rooftop, nearRoof);
       interact(KL.counterweight, offset(farRoof, .67, .22, -1.32)); interact(KL.courier, landing);
-      walkway('KyotoPaperShopRamp', 'kyoto', [offset(shop, 0, .03), offset(nearRoof, 1.92, .035, -.12)], 2.12, faded, true);
+      walkway('KyotoPaperShopRamp',
+        'kyoto',
+        [offset(shop, 0, .03), offset(nearRoof, 1.92, .035, -.12)],
+        2.12,
+        faded,
+        true);
       const direction = new THREE.Vector3(farRoof[0] - nearRoof[0], 0, farRoof[2] - nearRoof[2]).normalize();
       const edge = Math.min(1.675 / Math.abs(direction.x), 1.575 / Math.abs(direction.z)) + .16;
       const dx = direction.x * edge, dz = direction.z * edge;
-      walkway('KyotoPaperRoofBeam', 'kyoto', [offset(nearRoof, dx, .028, dz), offset(farRoof, -dx, .028, -dz)], 1.78, faded, true);
+      walkway('KyotoPaperRoofBeam',
+        'kyoto',
+        [offset(nearRoof, dx, .028, dz), offset(farRoof, -dx, .028, -dz)],
+        1.78,
+        faded,
+        true);
       const farRamp = walkway('KyotoPaperRoofShortcut', 'kyoto',
         [offset(farRoof, -1.79, .025, .56), offset(landing, 0, .05)], 1.89, faded, false);
       table(art, shop); art.paper(...offset(shop, -.11, .91, -.81), .5, .35);
@@ -973,11 +1207,17 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
         art.box(offset(p, .84, .93, -1.14), [.16, 1.86, .16], faded);
         art.ring(offset(p, .84, 1.5, -1.04), .17, .048, steel, 'metal');
         art.lantern(p[0] - .95, p[1] + .35, p[2] + 1.11, wood);
-        for (let j = 0; j < 4; j++) art.box(offset(p, -.74 + j * .46, .46, -1.35), [.38, .71, .025], i === 1 ? paper : '#bcb69d');
+        for (let j = 0;
+          j < 4;
+          j++) art.box(offset(p, -.74 + j * .46, .46, -1.35), [.38, .71, .025], i === 1 ? paper : '#bcb69d');
       }
       const start = offset(nearRoof, .84, 1.47, -1.11), end = offset(farRoof, .84, 1.47, -1.11);
       art.beam(start, end, .025, steel);
-      const weight = mesh(art.root, new THREE.BoxGeometry(.33, .43, .34), materials.metal, offset(farRoof, .83, 1.22, -1.12), 'KyotoJammedPaperWeight');
+      const weight = mesh(art.root,
+        new THREE.BoxGeometry(.33, .43, .34),
+        materials.metal,
+        offset(farRoof, .83, 1.22, -1.12),
+        'KyotoJammedPaperWeight');
       const carrier = group(art.root, start, 'KyotoPaperSampleCarrier');
       mesh(carrier, new THREE.BoxGeometry(.58, .08, .12), materials.dark, [0, -.04, 0]);
       const sample = new THREE.MeshStandardMaterial({ color: paper, roughness: 1, side: THREE.DoubleSide });
@@ -1016,7 +1256,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       const dx = (i - 2) * .34;
       beamMesh(antenna, [dx, 0, -.52 + i * .06], [dx, 0, .52 - i * .06], .019);
     }
-    const readyLight = mesh(art.root, new THREE.SphereGeometry(.047, 12, 7), materials.beacon, offset(casework, .35, -.13, .22));
+    const readyLight = mesh(art.root,
+      new THREE.SphereGeometry(.047, 12, 7),
+      materials.beacon,
+      offset(casework, .35, -.13, .22));
     for (let i = 1; i < 8; i++) {
       const t = i / 8;
       const x = THREE.MathUtils.lerp(desk[0], aerial[0], t), z = THREE.MathUtils.lerp(desk[2], aerial[2], t);
@@ -1034,8 +1277,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
   }
 
   let seedTravel = 0;
-  const authoring = { place, interact, scenery, finish, table, mesh, group, walkway, ground,
-    materials, prior, markers, colliders, targets, updates, actorCleanup };
+  const authoring = {
+    place, interact, scenery, finish, table, mesh, group, walkway, ground,
+    materials, prior, markers, colliders, targets, updates, actorCleanup
+  };
   const egypt = createEgyptFieldSites(authoring);
   const qin = createQinFieldSites(authoring);
   const orleans = createOrleansFieldSites(authoring);
@@ -1121,7 +1366,11 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     art.ring(offset(soupPot, 0, 1.21, -.88), .285, .035, bronze, 'metal', [Math.PI / 2, 0, 0]);
     tableCandleLantern(art, soupPot[0] - .58, soupPot[1] + .89, soupPot[2] - .92, steel);
     for (const x of [-.4, .4]) art.cyl(offset(soupShare, x, .956, -.82), .23, .11, '#c2966e');
-    const ration = mesh(art.root, new THREE.CylinderGeometry(.193, .09, .116, 14), materials.metal, offset(soupShare, 0, .969, -.66), 'OrleansSharedBowl');
+    const ration = mesh(art.root,
+      new THREE.CylinderGeometry(.193, .09, .116, 14),
+      materials.metal,
+      offset(soupShare, 0, .969, -.66),
+      'OrleansSharedBowl');
     finish(art, 'alpha');
     let initial = true;
     updates.push((done, dt) => {
@@ -1149,13 +1398,19 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     art.box(offset(drawing, 0, 1.29, -1.11), [3.9, 2.58, .21], '#907e68', true);
     art.box(offset(drawing, 0, 1.34, -.981), [1.43, .99, .016], '#bca78b');
     const a = offset(drawing, -.42, 1.11, -.96), b = offset(drawing, .42, 1.11, -.96);
-    const c = offset(drawing, .42, 1.58, -.96), d = offset(drawing, -.42, 1.58, -.96), e = offset(drawing, 0, 1.83, -.96);
+    const c = offset(drawing, .42, 1.58, -.96),
+      d = offset(drawing, -.42, 1.58, -.96),
+      e = offset(drawing, 0, 1.83, -.96);
     for (const [from, to] of [[a, b], [b, c], [c, e], [e, d], [d, a]])
       art.beam(from, to, .018, '#4e463c');
     for (let i = 0; i < 4; i++)
       art.box(offset(drawing, -.24 + i * .12, 1.26 + i * .075, -.956), [.097, .019, .015], '#554f40');
     art.lantern(drawing[0] + 1.18, drawing[1] + 1.66, drawing[2] - .94, steel);
-    const cache = mesh(art.root, new THREE.BoxGeometry(.49, .28, .38), materials.wood, offset(drawing, .94, .41, -.73), 'QinQuietRoomCache');
+    const cache = mesh(art.root,
+      new THREE.BoxGeometry(.49, .28, .38),
+      materials.wood,
+      offset(drawing, .94, .41, -.73),
+      'QinQuietRoomCache');
     art.box(offset(drawing, .94, .14, -.73), [.73, .28, .54], '#796957');
     finish(art, 'alpha');
     let initial = true;
@@ -1172,7 +1427,13 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
   const log = offset(DECK.hall.p, -12, 0, -11), play = offset(DECK.hall.p, -19, 0, -11);
   const start = offset(DECK.service.p, 9, 0, -6), repair = offset(DECK.service.p, 18, 0, 4);
   const medicine = offset(DECK.court.p, -7, 0, 5), lookout = offset(DECK.back.p, -8, 0, -8);
-  for (const [id, point] of [[S.log, log], [S.playback, play], [S.conduit, start], [S.repair, repair], [S.medicine, medicine], [S.lookout, lookout]] as const)
+  for (const [id,
+    point] of [[S.log, log],
+    [S.playback, play],
+    [S.conduit, start],
+    [S.repair, repair],
+    [S.medicine, medicine],
+    [S.lookout, lookout]] as const)
     interact(id, point);
   const [lx, ly, lz] = log;
   sky.box([lx, ly + 1.63, lz - 3], [5.8, 3.26, .19], steel, true);
@@ -1184,7 +1445,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
   table(sky, play, steel);
   const reel = group(sky.root, offset(play, -.34, 1.28, -.86), 'SkyOriginalRescueReel');
   for (const side of [-1, 1]) {
-    mesh(reel, new THREE.CylinderGeometry(.22, .22, .045, 15).rotateX(Math.PI / 2), materials.dark, [side * .31, 0, 0]);
+    mesh(reel,
+      new THREE.CylinderGeometry(.22, .22, .045, 15).rotateX(Math.PI / 2),
+      materials.dark,
+      [side * .31, 0, 0]);
     for (let i = 0; i < 3; i++) {
       const a = i * Math.PI * 2 / 3;
       mesh(reel, new THREE.BoxGeometry(.07, .1, .024), materials.metal,
@@ -1204,19 +1468,39 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
     return puppet;
   }
   const operator = memoryFigure('MemoryHelion', memoryWarm, -.49, 1.12);
-  const evacuees = [memoryFigure('MemoryFirstEvacuee', memoryLight, .58, .85), memoryFigure('MemoryLastEvacuee', memoryLight, .77, .72)];
-  const conduit = mesh(sky.root, new THREE.CylinderGeometry(.085, .085, 1.36, 10).rotateZ(Math.PI / 2), materials.metal, offset(repair, 0, .83, -.8), 'SkyLooseLifeContact');
+  const evacuees = [memoryFigure('MemoryFirstEvacuee', memoryLight, .58, .85),
+  memoryFigure('MemoryLastEvacuee', memoryLight, .77, .72)];
+  const conduit = mesh(sky.root,
+    new THREE.CylinderGeometry(.085, .085, 1.36, 10).rotateZ(Math.PI / 2),
+    materials.metal,
+    offset(repair, 0, .83, -.8),
+    'SkyLooseLifeContact');
   for (const p of [start, repair]) table(sky, p, steel);
   for (const x of [-.36, .36]) sky.ring(offset(start, x, 1.04, -.65), .16, .031, glass, 'glow');
-  const route = [offset(start, .77, .11, -.82), offset(start, 3, .11, -.82), offset(repair, -3.2, .11, -.79), offset(repair, -.68, .11, -.79)];
+  const route = [offset(start, .77, .11, -.82),
+  offset(start, 3, .11, -.82),
+  offset(repair, -3.2, .11, -.79),
+  offset(repair, -.68, .11, -.79)];
   for (let i = 1; i < route.length; i++) sky.beam(route[i - 1], route[i], .11, steel);
   sky.box(offset(medicine, 0, .69, -.84), [.78, 1.38, .48], steel, true);
   sky.box(offset(medicine, 0, .98, -.576), [.44, .39, .04], '#f5e2c4');
   for (const size of [[.06, .23, .022], [.23, .06, .022]] as const) sky.box(offset(medicine, 0, .98, -.55), [...size], '#a34a46');
-  const light = mesh(sky.root, new THREE.SphereGeometry(.09, 12, 7), materials.beacon, offset(medicine, 0, 1.34, -.55), 'SkyReserveStatus');
+  const light = mesh(sky.root,
+    new THREE.SphereGeometry(.09, 12, 7),
+    materials.beacon,
+    offset(medicine, 0, 1.34, -.55),
+    'SkyReserveStatus');
   table(sky, lookout, steel);
-  const signal = mesh(sky.root, new THREE.SphereGeometry(.21, 12, 7), materials.beacon, offset(lookout, 0, 1.2, -.86), 'SkyLookoutLamp');
-  const reply = mesh(sky.root, new THREE.SphereGeometry(.19, 12, 7), materials.beacon, offset(residence, -3.9, 2.2, 2.6), 'ValleyReplyLamp');
+  const signal = mesh(sky.root,
+    new THREE.SphereGeometry(.21, 12, 7),
+    materials.beacon,
+    offset(lookout, 0, 1.2, -.86),
+    'SkyLookoutLamp');
+  const reply = mesh(sky.root,
+    new THREE.SphereGeometry(.19, 12, 7),
+    materials.beacon,
+    offset(residence, -3.9, 2.2, 2.6),
+    'ValleyReplyLamp');
   finish(sky, 'alpha');
   let time = 0, pulse = 0, sent = false, playbackTime = 0;
   updates.push((done, dt) => {
@@ -1263,7 +1547,10 @@ export function createFieldSideSites(layout: readonly Marker[], residence: Point
       root.traverse(node => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
       for (const c of colliders) c.bvh.geometry.dispose();
       const owned = new Set<THREE.Material>([...artMaterials, ...Object.values(materials)]);
-      root.traverse(node => { if (node instanceof THREE.Mesh && !Array.isArray(node.material)) owned.add(node.material); });
+      root.traverse(node => {
+        if (node instanceof THREE.Mesh &&
+          !Array.isArray(node.material)) owned.add(node.material);
+      });
       for (const material of owned) material.dispose();
       root.removeFromParent();
     },

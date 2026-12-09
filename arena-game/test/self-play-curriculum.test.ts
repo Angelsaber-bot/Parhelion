@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { humanObservation } from '../shared/humanCombat.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { humanObservation } from '../shared/combat/humanCombat.ts';
 import { Match } from '../shared/match.ts';
 import { curriculum, placeEncounter } from '../scripts/self-play-rollout.ts';
 import { rng } from '../scripts/evaluation/evaluate-spawn-search.ts';

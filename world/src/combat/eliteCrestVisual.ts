@@ -16,8 +16,21 @@ export const ELITE_CRESTS: Readonly<Record<string, EliteCrestColors>> = Object.f
 });
 export const hasEliteCrest = (id: string | undefined): id is string => !!id && id in ELITE_CRESTS;
 
-const put = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, x: number, y: number, z: number, rot: [number, number, number] = [0, 0, 0]) => {
-  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(...rot); m.castShadow = true; parent.add(m); return m;
+const put = (geo: THREE.BufferGeometry,
+  mat: THREE.Material,
+  parent: THREE.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  rot: [number,
+    number,
+    number] = [0, 0, 0]) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(...rot);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
 };
 
 export function createEliteCrestKit(id: string) {
@@ -37,11 +50,25 @@ export function createEliteCrestKit(id: string) {
   const crestBar = g(new THREE.BoxGeometry(.148, .018, .024));
   const rankGem = g(new THREE.OctahedronGeometry(.021));
   const mats = {
-    cloth: new THREE.MeshStandardMaterial({ name: 'EliteBanner', color: c.cloth, roughness: .9, side: THREE.DoubleSide, emissive: c.trim, emissiveIntensity: 0 }),
+    cloth: new THREE.MeshStandardMaterial({
+      name: 'EliteBanner',
+      color: c.cloth,
+      roughness: .9,
+      side: THREE.DoubleSide,
+      emissive: c.trim,
+      emissiveIntensity: 0
+    }),
     trim: new THREE.MeshStandardMaterial({ name: 'EliteBannerTrim', color: c.trim, metalness: .62, roughness: .4 }),
     wood: new THREE.MeshStandardMaterial({ name: 'EliteBannerPole', color: 0x4b3a2a, roughness: .92 }),
     leather: new THREE.MeshStandardMaterial({ name: 'EliteBannerMount', color: 0x37291f, roughness: .9 }),
-    glow: new THREE.MeshStandardMaterial({ name: 'EliteRankGem', color: c.glow, emissive: c.trim, emissiveIntensity: .7, metalness: .3, roughness: .2 }),
+    glow: new THREE.MeshStandardMaterial({
+      name: 'EliteRankGem',
+      color: c.glow,
+      emissive: c.trim,
+      emissiveIntensity: .7,
+      metalness: .3,
+      roughness: .2
+    }),
   };
   return {
     attach(actor: THREE.Object3D) {

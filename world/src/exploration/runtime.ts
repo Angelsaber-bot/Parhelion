@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { RewardBurst } from './rewardBurst';
 import { MeshBVH } from 'three-mesh-bvh';
 import { WORLD_RIFLE } from '../core/worldBalance';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 import { SiteArt } from '../story/campaignSites';
 import type { Collider } from '../player/player';
 import type { Marker } from '../core/types';

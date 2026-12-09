@@ -1,9 +1,9 @@
-import { getMap, mapIdOf } from '../../shared/arenaMap.ts';
+import { getMap, mapIdOf } from '../../shared/maps/arenaMap.ts';
 import { DT, TEAM_CAPACITY, TICK_HZ } from '../../shared/content.ts';
 import { assertContentManifest, CONTENT_MANIFEST } from '../../shared/manifest.ts';
 import type { ImmediateDamage, Snapshot } from '../../shared/match.ts';
 import { MAX_SIGNAL_BYTES, PEER_GAME_BYTES, normalizePeerCode, peerSignalUrl, validPeerInvite } from '../../shared/peerInvite.ts';
-import { assertRulesVersion, RULES_VERSION, type JoinOptions, type RoomFeedback, type ServerMessages } from '../../shared/protocol.ts';
+import { assertRulesVersion, RULES_VERSION, type JoinOptions, type RoomFeedback, type RoomAction, type RoomActionResult, type ServerMessages } from '../../shared/protocol.ts';
 import { RoomCore } from '../../shared/room.ts';
 import { sendInputBatches, startRoomRtt, type Session } from './session.ts';
 
@@ -135,7 +135,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
       if (peer.route === 'relay') {
         // Drop transient gameplay while a busy socket drains, reserving bounded space for control frames.
         if (ws.bufferedAmount > MAX_BUFFERED_BYTES) {
-          if (type !== 'join' && type !== 'welcome' && type !== 'error' && type !== 'rematch') return;
+          if (type !== 'join' && type !== 'welcome' && type !== 'error' && type !== 'roomAction' && type !== 'roomActionResult' && type !== 'rematch') return;
           if (ws.bufferedAmount > MAX_BUFFERED_BYTES + PEER_GAME_BYTES) {
             finish(new Error('The private room relay stopped draining.'));
             return;
@@ -190,6 +190,10 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
         online: true,
         peerRoomCode: roomCode,
         get transport() { return host ? 'peer-host' : peers.get(hostId)?.route === 'relay' ? 'peer-relay' : 'peer'; },
+        ...(welcome.roomLobby ? { roomAction: (action: RoomAction) => {
+          if (host) { const result = host.roomAction(localId, action); session?.onRoomActionResult?.(result); }
+          else transmit(hostId, 'roomAction', action);
+        } } : {}),
         hasInputQueueDepth: welcome.inputQueueDepth === true,
         map: getMap(welcome.map),
         mapId: mapIdOf(welcome.map),
@@ -243,6 +247,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
         if (msg.t === 'input') core.input(id, msg.d);
         if (msg.t === 'ping' && core.acceptsPing(id, msg.d)) transmit(id, 'pong', msg.d);
         if (msg.t === 'rematch') core.rematch();
+        if (msg.t === 'roomAction') transmit(id, 'roomActionResult', core.roomAction(id, msg.d));
         return;
       }
       if (msg.t === 'error') { finish(new Error(String(msg.d))); return; }
@@ -253,6 +258,7 @@ export function joinPeerRoom(opts: JoinOptions, invite: string, hosting: boolean
           unansweredDirectPings = 0;
           rtt?.pong(msg.d);
         }
+        if (msg.t === 'roomActionResult') session.onRoomActionResult?.(msg.d as RoomActionResult);
         if (msg.t === 'feedback') session.onFeedback?.(msg.d as RoomFeedback);
         if (msg.t === 'damage' && Array.isArray(msg.d)) session.onDamage?.(msg.d as ImmediateDamage[]);
         if (msg.t === 'snap') {

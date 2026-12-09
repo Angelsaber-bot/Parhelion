@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
 const bedding = {
-  alpha:    { slope: .42, direction: .45, relief: .10 },
-  britain:  { slope: .28, direction: 1.38, relief: .13 },
-  blacksail:{ slope: .65, direction: -.85, relief: .12 },
-  winter:   { slope: .50, direction: 2.44, relief: .09 },
-  kyoto:    { slope: .72, direction: -.21, relief: .08 },
+  alpha: { slope: .42, direction: .45, relief: .10 },
+  britain: { slope: .28, direction: 1.38, relief: .13 },
+  blacksail: { slope: .65, direction: -.85, relief: .12 },
+  winter: { slope: .50, direction: 2.44, relief: .09 },
+  kyoto: { slope: .72, direction: -.21, relief: .08 },
 };
 type RockRegion = keyof typeof bedding;
 type Vertex = { point: THREE.Vector3; color: THREE.Vector3 };
@@ -17,7 +17,10 @@ function split(polygon: Vertex[], normal: THREE.Vector3, level: number, intersec
     const distance = normal.dot(vertex.point) - level;
     if ((last < 0) !== (distance < 0)) {
       const t = last / (last - distance);
-      const hit = { point: previous.point.clone().lerp(vertex.point, t), color: previous.color.clone().lerp(vertex.color, t) };
+      const hit = {
+        point: previous.point.clone().lerp(vertex.point, t),
+        color: previous.color.clone().lerp(vertex.color, t)
+      };
       below.push(hit); above.push(hit); intersections?.push(hit);
     }
     (distance < 0 ? below : above).push(vertex);
@@ -82,9 +85,11 @@ export function fractureBoulders(region: string, source: THREE.BufferGeometry) {
     }
     if (normal.lengthSq() < 1e-14) return;
     normal.normalize();
-    for (const {point, color} of poly) {
+    for (const { point, color } of poly) {
       positions.push(point.x, point.y, point.z); normals.push(normal.x, normal.y, normal.z);
-      colors.push(Math.min(255, Math.round(color.x * tone * 255)), Math.min(255, Math.round(color.y * tone * 255)), Math.min(255, Math.round(color.z * tone * 255)));
+      colors.push(Math.min(255, Math.round(color.x * tone * 255)),
+        Math.min(255, Math.round(color.y * tone * 255)),
+        Math.min(255, Math.round(color.z * tone * 255)));
     }
     for (let i = 1; i < poly.length - 1; i++) {
       area.subVectors(points[i], points[0]).cross(edge.subVectors(points[i + 1], points[0]));
@@ -103,9 +108,12 @@ export function fractureBoulders(region: string, source: THREE.BufferGeometry) {
     // bevel and prevents a single ledge crossing a face from turning into nine thin triangles.
     const planes = new Map<string, { indices: Set<number>; normal: THREE.Vector3 }>();
     for (let i = 0; i < ids.length; i += 3) {
-      const first = ids[i], nx = sourceNormals.getX(first), ny = sourceNormals.getY(first), nz = sourceNormals.getZ(first);
+      const first = ids[i],
+        nx = sourceNormals.getX(first),
+        ny = sourceNormals.getY(first),
+        nz = sourceNormals.getZ(first);
       const key = nx + ',' + ny + ',' + nz;
-      if (!planes.has(key)) planes.set(key, {indices: new Set<number>(), normal: new THREE.Vector3(nx, ny, nz)});
+      if (!planes.has(key)) planes.set(key, { indices: new Set<number>(), normal: new THREE.Vector3(nx, ny, nz) });
       const set = planes.get(key)!.indices;
       set.add(first); set.add(ids[i + 1]); set.add(ids[i + 2]);
     }
@@ -143,7 +151,7 @@ export function fractureBoulders(region: string, source: THREE.BufferGeometry) {
       const offset = (v: Vertex) => {
         const h = dip.dot(v.point);
         const amount = depth * Math.max(0, Math.min(1, (h - seam) / (lip - seam), (crest - h) / Math.max(.01, crest - lip)));
-        return {point: v.point.clone().addScaledVector(slip, -amount), color: v.color};
+        return { point: v.point.clone().addScaledVector(slip, -amount), color: v.color };
       };
       face(bevel.map(offset), tone * .74);
       face(shoulder.map(offset), tone * 1.035);
@@ -169,7 +177,7 @@ export function fractureBoulders(region: string, source: THREE.BufferGeometry) {
         const ordered = facet.slice(k).concat(facet.slice(0, k));
         const shelf = ordered[1].point.clone().lerp(ordered[3].point, .44).lerp(ordered[2].point, .30);
         shelf.addScaledVector(surface, -Math.min(.12, size.y * .067));
-        const flake = {point: shelf, color: ordered[2].color};
+        const flake = { point: shelf, color: ordered[2].color };
         facePolygons.push([[ordered[0], ordered[1], ordered[4]], 1],
           [[ordered[1], flake, ordered[4]], .98], [[flake, ordered[3], ordered[4]], .96],
           [[ordered[1], ordered[2], flake], 1.08], [[ordered[2], ordered[3], flake], 1.16]);
@@ -187,7 +195,10 @@ export function fractureBoulders(region: string, source: THREE.BufferGeometry) {
       for (const v of boundary) midpoint.add(v.point);
       midpoint.divideScalar(boundary.length);
       const u = new THREE.Vector3(-cheek.z, 0, cheek.x).normalize(), v = new THREE.Vector3().crossVectors(cheek, u);
-      const polar = (a: Vertex) => { edge.subVectors(a.point, midpoint); return Math.atan2(edge.dot(v), edge.dot(u)); };
+      const polar = (a: Vertex) => {
+        edge.subVectors(a.point, midpoint);
+        return Math.atan2(edge.dot(v), edge.dot(u));
+      };
       boundary.sort((a, b) => polar(a) - polar(b));
       const contour = boundary.map(a => {
         edge.subVectors(a.point, midpoint);

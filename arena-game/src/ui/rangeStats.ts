@@ -1,6 +1,6 @@
 /** Training-range readout, built only from authoritative match events: accuracy, headshot
  * rate, damage per second over the last few seconds, last time-to-kill and kills. */
-import { bilingual } from '../../../shared-client/i18n.ts';
+import { bilingual } from '../../../shared-client/i18n/i18n.ts';
 import type { NetEvent } from '../../shared/match.ts';
 
 const WINDOW = 3; // seconds of damage averaged for DPS
@@ -19,7 +19,10 @@ export class RangeStats {
     } else if (e.t === 'kill' && e.killer === me && e.victim !== me) {
       this.kills++;
       const start = this.firstHit.get(e.victim);
-      if (start !== undefined) { this.lastTtk = now - start; this.bestTtk = this.bestTtk === null ? this.lastTtk : Math.min(this.bestTtk, this.lastTtk); }
+      if (start !== undefined) {
+        this.lastTtk = now - start;
+        this.bestTtk = this.bestTtk === null ? this.lastTtk : Math.min(this.bestTtk, this.lastTtk);
+      }
       this.firstHit.delete(e.victim);
     } else if (e.t === 'spawn') this.firstHit.delete(e.id);
   }
@@ -27,7 +30,12 @@ export class RangeStats {
     this.damage = this.damage.filter((d) => now - d.at <= WINDOW);
     return this.damage.reduce((n, d) => n + d.dmg, 0) / WINDOW;
   }
-  reset() { this.shots = this.hits = this.heads = this.kills = 0; this.lastTtk = this.bestTtk = null; this.damage = []; this.firstHit.clear(); }
+  reset() {
+    this.shots = this.hits = this.heads = this.kills = 0;
+    this.lastTtk = this.bestTtk = null;
+    this.damage = [];
+    this.firstHit.clear();
+  }
   render(now: number) {
     const pct = (a: number, b: number) => b ? `${Math.round(Math.min(1, a / b) * 100)}%` : '—';
     const s = (t: number | null) => t === null ? '—' : `${t.toFixed(2)}s`;

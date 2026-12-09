@@ -2,16 +2,16 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { seededRandom } from '../../shared/botNeuralControl.ts';
+import { seededRandom } from '../../shared/ai/botNeuralControl.ts';
 import { trialSeed } from '../self-play-seeds.ts';
-import { getMap } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { SMOKE, TICK_HZ } from '../../shared/content.ts';
-import { settleSmoke } from '../../shared/grenade.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { bundledOpponent, directPolicy, opponentWithLaneRandom } from '../../shared/learnedOpponent.ts';
+import { settleSmoke } from '../../shared/combat/grenade.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { bundledOpponent, directPolicy, opponentWithLaneRandom } from '../../shared/ai/learnedOpponent.ts';
 import { Match } from '../../shared/match.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 
 export function evaluateSmokeEdge(policy: NeuralPolicyModel, seed: number, maps = ['sakura','orleans','aster','camlann'], trialsPerMap = 6) {
   let state = seed;

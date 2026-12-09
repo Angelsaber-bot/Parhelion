@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { DT } from '../shared/content.ts';
-import { getMap } from '../shared/arenaMap.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import type { Input } from '../shared/sim.ts';
 import { Game } from '../src/game.ts';
 import type { Session } from '../src/network/session.ts';

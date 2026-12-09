@@ -6,7 +6,10 @@ export const BLACKSAIL_CIVIL_SITES = {
 } as const;
 export const BLACKSAIL_CIVIL_CLEARANCE = [
   ...Object.values(BLACKSAIL_CIVIL_SITES).map(site =>
-    [site.x - site.width / 2 - 1, site.z - site.depth / 2 - 1, site.x + site.width / 2 + 1, site.z + site.depth / 2 + 1] as const),
+    [site.x - site.width / 2 - 1,
+    site.z - site.depth / 2 - 1,
+    site.x + site.width / 2 + 1,
+    site.z + site.depth / 2 + 1] as const),
   [-34, 62, -28, 76] as const,
 ];
 export const BLACKSAIL_CIVIL_PATHS = [

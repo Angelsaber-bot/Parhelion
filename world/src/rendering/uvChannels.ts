@@ -6,9 +6,29 @@ import * as THREE from 'three';
  * whole material draws nothing. Such textures fall back to the first UV set, which these models share anyway.
  */
 export const MAX_UV_CHANNEL = 3;
-const SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'displacementMap',
-  'lightMap', 'specularMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'sheenRoughnessMap',
-  'transmissionMap', 'thicknessMap', 'iridescenceMap', 'iridescenceThicknessMap', 'specularColorMap', 'specularIntensityMap', 'anisotropyMap'] as const;
+const SLOTS = ['map',
+  'normalMap',
+  'roughnessMap',
+  'metalnessMap',
+  'aoMap',
+  'emissiveMap',
+  'alphaMap',
+  'bumpMap',
+  'displacementMap',
+  'lightMap',
+  'specularMap',
+  'clearcoatMap',
+  'clearcoatNormalMap',
+  'clearcoatRoughnessMap',
+  'sheenColorMap',
+  'sheenRoughnessMap',
+  'transmissionMap',
+  'thicknessMap',
+  'iridescenceMap',
+  'iridescenceThicknessMap',
+  'specularColorMap',
+  'specularIntensityMap',
+  'anisotropyMap'] as const;
 
 /** Returns how many texture slots were moved back to channel 0. */
 export function clampUvChannels(root: THREE.Object3D): number {

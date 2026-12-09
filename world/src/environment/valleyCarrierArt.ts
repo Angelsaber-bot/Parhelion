@@ -57,6 +57,11 @@ export function dressCarrier(art: SiteArt) {
   art.cyl([1.6, 1.17, 1.45], .082, .28, IRON, false, 'metal', [Math.PI / 2, 0, 0]);
   for (let n = 0; n < 3; n++) {
     const angle = n * Math.PI * 2 / 3;
-    art.beam([1.6, 1.17, 1.45], [1.6 + .24 * Math.cos(angle), 1.17 + .24 * Math.sin(angle), 1.45], .041, BRASS, false, 'metal');
+    art.beam([1.6, 1.17, 1.45],
+      [1.6 + .24 * Math.cos(angle), 1.17 + .24 * Math.sin(angle), 1.45],
+      .041,
+      BRASS,
+      false,
+      'metal');
   }
 }

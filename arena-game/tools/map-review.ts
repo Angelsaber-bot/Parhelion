@@ -1,6 +1,6 @@
 // Local-only authoring inspection: uses the actual shipped Arena renderer, geometry and lighting.
 import {ArenaScene} from '../src/rendering/scene.ts';
-import {MAPS,getMap} from '../shared/arenaMap.ts';
+import {MAPS,getMap} from '../shared/maps/arenaMap.ts';
 const canvas=document.querySelector<HTMLCanvasElement>('#review')!,scene=new ArenaScene(canvas,'low');
 const status=document.querySelector<HTMLElement>('#status')!,capture=document.querySelector<HTMLAnchorElement>('#capture')!;
 let id='homeward',generation=0;

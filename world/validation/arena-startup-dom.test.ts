@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {JSDOM} from 'jsdom';
+import { WEAPONS } from '../../arena-game/shared/content';
 import {worldRenderVisible} from '../../arena-game/src/rendering/renderScheduling';
 const root=resolve('../arena-game');
 const mocks:Record<string,string>={
@@ -42,8 +43,8 @@ test('opens the dedicated multiplayer screen and preserves settings and preparat
     const name = h.d.querySelector<HTMLInputElement>('#name')!;
     const layout = h.d.querySelector<HTMLSelectElement>('#layout')!;
     assert.equal(hall.hidden, true);
-    assert.ok(!h.d.getElementById('online-lobby-open')!.hidden);
-    h.click('#online-lobby-open');
+    assert.ok(!h.d.getElementById('online-continue')!.hidden);
+    h.click('#online-continue');
     assert.equal(hall.hidden, false);
     assert.equal(shell.hidden, true);
     assert.equal(shell.inert, true);
@@ -56,30 +57,31 @@ test('opens the dedicated multiplayer screen and preserves settings and preparat
     assert.equal(shell.hidden, false);
     assert.equal(shell.inert, false);
     assert.ok(shell.contains(name));
-    assert.equal(h.d.activeElement, h.d.getElementById('online-lobby-open'));
+    assert.equal(h.d.activeElement, h.d.getElementById('pane-equipment'));
     h.click('[data-id="camlann"]');
-    h.click('#online-lobby-open');
+    h.click('#online-continue');
     assert.ok(hall.contains(name));
     assert.equal(name.value, 'New player');
     assert.equal(layout.value, '1v2');
     assert.equal(h.d.getElementById('multiplayer-map-name')!.textContent, h.d.getElementById('title')!.textContent);
     h.click('#online-lobby-back');
     h.click('[data-mode="offline"]');
-    assert.ok(!h.d.getElementById('online-lobby-open')!.hidden);
+    assert.ok(!h.d.getElementById('online-continue')!.hidden);
     assert.ok(!h.d.getElementById('play')!.classList.contains('hidden'));
   } finally { h.dom.window.close(); }
 });
 test('the full-screen hall and room cover the world, then entering play resumes rendering', async () => {
   const h = await boot();
   try {
-    h.click('#tab-heroes');
+    h.click('[data-mode="online"]');
+    h.click('#deployment-hero');
     assert.equal(worldRenderVisible(h.d), true);
-    h.click('#online-lobby-open');
+    h.click('#online-continue');
     assert.equal(worldRenderVisible(h.d), false);
     assert.equal(h.d.getElementById('pane-heroes')!.hidden, false);
     h.click('#online-lobby-back');
     assert.equal(worldRenderVisible(h.d), true);
-    h.click('#online-lobby-open');
+    h.click('#online-continue');
     h.qa.maps[0].task.resolve();
     h.click('#room-new');
     await h.flush();
@@ -284,6 +286,7 @@ test('Join requires a code, Create generates one and Quick match discards any pr
   const h = await boot(undefined, '/arena/?mode=online');
   try {
     const input = h.d.querySelector<HTMLInputElement>('#room-code')!;
+    h.click('#online-continue');
     h.qa.maps[0].task.resolve();
     for (const value of ['', '00000']) {
       input.value = value;
@@ -391,7 +394,7 @@ test('pending attempt captures mode, ignores duplicate starts, and re-localizes 
  assert.equal(h.d.getElementById('loading-status')!.textContent,'加载地图…');assert.equal(h.d.getElementById('cancel-start')!.textContent,'取消并返回大厅');
  h.qa.maps[0].task.resolve();await h.flush();assert.equal(h.qa.joins.length,1);assert.equal(h.qa.offline,0);assert.equal(h.d.getElementById('loading-status')!.textContent,'正在连接服务器…');
  h.qa.joins[0].task.reject(Error('refused'));await h.flush();assert.match(h.d.getElementById('error')!.textContent!,/连接失败/);
- locale.value='en';locale.dispatchEvent(new h.w.Event('change',{bubbles:true}));assert.match(h.d.getElementById('error')!.textContent!,/Connection failed/);
+ locale.value='en';locale.dispatchEvent(new h.w.Event('change',{bubbles:true}));assert.equal(h.d.getElementById('error')!.textContent,'refused');
 }finally{h.dom.window.close()}});
 test('obsolete rejected join cannot overwrite a newer active attempt or its selected server',async()=>{const h=await boot();try{
  h.qa.maps[0].task.resolve();await h.flush();h.click('[data-mode="online"]');const server=h.d.getElementById('server')as HTMLInputElement;server.value='ws://192.168.1.2:2567';h.click('#play');await h.flush();h.click('#cancel-start');
@@ -413,15 +416,16 @@ test('final page exit stops an already active session once, while BFCache retain
 for(const mode of['offline','online'])test(`production ${mode} startup snapshots actual selected loadout and options once`,async()=>{const h=await boot();try{
  const change=(selector:string,value:string)=>{const el=h.d.querySelector<HTMLSelectElement>(selector)!;assert.ok(el);el.value=value;el.dispatchEvent(new h.w.Event('change',{bubbles:true}));};
  assert.equal(h.d.querySelectorAll('#wslots .wslot').length,3);assert.ok(h.d.getElementById('loadout')!.getAttribute('aria-label'));
- change('[data-slot="0"]','firefly');change('[data-slot="1"]','halo');change('[data-slot="2"]','hammer');
+ const selectWeapon=(slot:number,id:string)=>{h.click('#deployment-loadout');h.click(`[data-slot="${slot}"]`);h.click(`[data-weapon="${id}"]`);assert.equal(h.d.querySelector(`[data-weapon="${id}"]`)!.getAttribute('aria-pressed'),'true');};
+ selectWeapon(0,'firefly');selectWeapon(1,'halo');selectWeapon(2,'hammer');
  change('#layout','1v2');(h.d.getElementById('name')as HTMLInputElement).value='Selected fighter';
  h.click('[data-i="3"]');h.click('[data-id="blackflag"]');h.click(`[data-mode="${mode}"]`);change('#team','B');
  const server=h.d.getElementById('server')as HTMLInputElement;server.value='ws://192.168.1.44:2567';(h.d.getElementById('bots')as HTMLInputElement).checked=true;
- const skinSnapshot:Record<number,number>={};for(const i of[3,2,7]){const select=h.d.querySelector<HTMLSelectElement>(`[data-w="${i}"]`)!;skinSnapshot[i]=Number(select.options[select.options.length-1].value);change(`[data-w="${i}"]`,String(skinSnapshot[i]));}
+ const skinSnapshot:Record<number,number>={};for(const [slot,i] of [[0,3],[1,2],[2,7]]){selectWeapon(slot,WEAPONS[i].id);await h.flush();assert.equal(h.qa.armory.weapon,WEAPONS[i].id);skinSnapshot[i]=WEAPONS[i].skins.length-1;assert.equal(h.qa.armory.equip(i,skinSnapshot[i]).saved,true);}
  const settings=(h.w as any).arena.controls.settings;assert.equal(settings.bind('weapon1','KeyI',true),null);assert.equal(h.d.querySelector('#wslots kbd')!.textContent,'I');
  h.click('#play');h.click('#play');assert.equal(h.qa.offline+h.qa.joins.length,0,'asset readiness remains required');
  // Simulate a queued stale edit while awaiting assets: the accepted request must own its snapshot.
- change('[data-slot="0"]','lumen');(h.d.getElementById('name')as HTMLInputElement).value='Later edit';server.value='ws://later.invalid:2567';
+ selectWeapon(0,'lumen');(h.d.getElementById('name')as HTMLInputElement).value='Later edit';server.value='ws://later.invalid:2567';
  h.qa.maps[1].task.resolve();await h.flush();
  const requests=mode==='online'?h.qa.joins.map(j=>j.opts):h.qa.offlineInputs;assert.equal(requests.length,1);
  const opts=requests[0];assert.deepEqual(Array.from(opts.loadout),['firefly','halo','hammer']);assert.equal(opts.map,'blackflag');assert.equal(opts.layout,'1v2');assert.equal(opts.team,'B');assert.equal(opts.char,3);assert.equal(opts.name,'Selected fighter');assert.equal(opts.bots,true);
@@ -433,19 +437,20 @@ for(const mode of['offline','online'])test(`production ${mode} startup snapshots
 
 // Exercise migration through the production entry point and both save paths.
 test('legacy equipped identities survive catalog curation and startup saves stable IDs',async()=>{const h=await boot({name:'Returning',skins:[6,6,5,5,6,5,5,6]});try{
- assert.equal(h.d.querySelector<HTMLSelectElement>('[data-w="0"]')!.selectedOptions[0].textContent,'琥珀蜂巢 · Amber Apiary');
- assert.equal(h.d.querySelector<HTMLSelectElement>('[data-w="1"]')!.selectedOptions[0].textContent,'深渊巨口 · Abyssal Maw');
+ h.click('#deployment-loadout');
+ assert.equal(h.d.querySelector('[data-weapon="lumen"] small')!.textContent,'Amber Apiary');
+ assert.equal(h.d.querySelector('[data-weapon="corona"] small')!.textContent,'Abyssal Maw');
  h.qa.maps[0].task.resolve();await h.flush();h.click('#play');await h.flush();
  assert.deepEqual(Array.from(h.qa.offlineInputs[0].skins),[1,0,0,0,1,0,1,1]);
  const saved=JSON.parse(h.w.localStorage.getItem('arena-lobby')!);assert.equal(saved.name,'Returning');assert.ok(!('skins'in saved));assert.equal(saved.skinIds.lumen,'amber-apiary');assert.equal(saved.skinIds.blade,'prismwing');
 }finally{h.dom.window.close()}});
 test('workshop equipment saves IDs without erasing other lobby choices and reloads correctly',async()=>{
  const h=await boot({name:'Keep name',layout:'1v2',map:'blackflag',char:1,skins:[7,5,7,4,5,6,6,5]});let saved;try{
- h.click('#armory');await h.flush();assert.ok(h.qa.armory);assert.deepEqual(Array.from(h.qa.armory.skins),[0,0,0,0,0,0,0,0]);
+ h.click('#deployment-loadout');h.click('[data-weapon="lumen"]');await h.flush();assert.ok(h.qa.armory);assert.deepEqual(Array.from(h.qa.armory.skins),[0,0,0,0,0,0,0,0]);
  assert.equal(h.qa.armory.equip(7,1).saved,true);saved=JSON.parse(h.w.localStorage.getItem('arena-lobby')!);
  assert.equal(saved.name,'Keep name');assert.equal(saved.map,'blackflag');assert.equal(saved.layout,'1v2');assert.equal(saved.char,1);assert.equal(saved.skinIds.hammer,'sugar-crash');assert.ok(!('skins'in saved));
 }finally{h.dom.window.close()}
- const restored=await boot(saved);try{restored.click('#armory');await restored.flush();assert.equal(restored.qa.armory.skins[7],1);}finally{restored.dom.window.close()}
+ const restored=await boot(saved);try{restored.click('#deployment-loadout');restored.click('[data-weapon="lumen"]');await restored.flush();assert.equal(restored.qa.armory.skins[7],1);}finally{restored.dom.window.close()}
 });
 
 test('live graphics control preserves lobby choices, persists quality and removes the legacy low URL flag',async()=>{const h=await boot({name:'Keep graphics name',skins:[6,6,5,5,6,5,5,6]});try{

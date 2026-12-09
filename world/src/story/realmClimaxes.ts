@@ -23,39 +23,60 @@ export const REALM_CLIMAXES: Record<RealmClimaxId, Climax> = {
     title: ['吞潮', 'Tide-Eater'],
     start: ['在高岸试洪，迎战吞潮', 'Start the flood trial from the high bank'],
     phases: [
-      { title: ['引离逆流', 'Divert the backflow'], attack: 'line', damage: 21, target: { hp: 86, requires: 'west' },
-        west: { label: ['扳开分流闸，剥掉吞潮的水膜', 'Open the diversion gate to strip the water armor'] } },
-      { title: ['稳住上游', 'Stabilize the upstream feed'], attack: 'circle', damage: 25, target: { hp: 112, requires: 'both' },
+      {
+        title: ['引离逆流', 'Divert the backflow'], attack: 'line', damage: 21, target: { hp: 86, requires: 'west' },
+        west: { label: ['扳开分流闸，剥掉吞潮的水膜', 'Open the diversion gate to strip the water armor'] }
+      },
+      {
+        title: ['稳住上游', 'Stabilize the upstream feed'],
+        attack: 'circle',
+        damage: 25,
+        target: { hp: 112, requires: 'both' },
         west: { label: ['隔断异常支路', 'Isolate the anomalous branch'] },
-        east: { label: ['接通稳定上游', 'Connect the stable upstream feed'], after: 'west' } },
-      { title: ['清水冲洗前池', 'Flush the forebay'],
-        east: { label: ['释放中央基座门', 'Release the central floodgate'] } },
+        east: { label: ['接通稳定上游', 'Connect the stable upstream feed'], after: 'west' }
+      },
+      {
+        title: ['清水冲洗前池', 'Flush the forebay'],
+        east: { label: ['释放中央基座门', 'Release the central floodgate'] }
+      },
     ],
   },
   orleans: {
     title: ['桥堡副将 马修·韦尔', 'Matthew Vale, Bridgefort Lieutenant'],
     start: ['在桥头举旗，向韦尔的防线推进', 'Raise the bridgehead flag and advance on Vale’s line'],
     phases: [
-      { title: ['把旗传过去', 'Pass the flag'], attack: 'line', damage: 18, target: { hp: 62, requires: 'none' },
-        west: { label: ['把旗交给侧翼接应队', 'Pass the flag to the relief crew on the flank'] } },
-      { title: ['拆开交叉火线', 'Break the crossfire'], attack: 'cross', damage: 23, target: { hp: 83, requires: 'none' },
-        east: { label: ['打开侧桥机，为工兵留出掩护', 'Open the side bridge mechanism to shelter the engineers'] } },
-      { title: ['给撤离的人留路', 'Leave a road for the withdrawing garrison'],
-        west: { label: ['发出停火与放行信号', 'Signal the ceasefire and open passage'] } },
+      {
+        title: ['把旗传过去', 'Pass the flag'], attack: 'line', damage: 18, target: { hp: 62, requires: 'none' },
+        west: { label: ['把旗交给侧翼接应队', 'Pass the flag to the relief crew on the flank'] }
+      },
+      {
+        title: ['拆开交叉火线', 'Break the crossfire'], attack: 'cross', damage: 23, target: { hp: 83, requires: 'none' },
+        east: { label: ['打开侧桥机，为工兵留出掩护', 'Open the side bridge mechanism to shelter the engineers'] }
+      },
+      {
+        title: ['给撤离的人留路', 'Leave a road for the withdrawing garrison'],
+        west: { label: ['发出停火与放行信号', 'Signal the ceasefire and open passage'] }
+      },
     ],
   },
   qin: {
     title: ['封陵将', 'The Sealing General'],
     start: ['持工符进入校令台', 'Enter the command court with the workers’ tally'],
     phases: [
-      { title: ['让军道驻阵', 'Halt the ranks'], attack: 'cross', damage: 20, target: { hp: 145, requires: 'guard' },
+      {
+        title: ['让军道驻阵', 'Halt the ranks'], attack: 'cross', damage: 20, target: { hp: 145, requires: 'guard' },
         west: { label: ['向前列发驻令', 'Order the front rank to halt'] },
-        east: { label: ['让载梁工队通过军道', 'Send the beam crew across the ranks'], after: 'haltOrTarget' } },
-      { title: ['让校令台认印', 'Register the new authority'], attack: 'line', damage: 24,
+        east: { label: ['让载梁工队通过军道', 'Send the beam crew across the ranks'], after: 'haltOrTarget' }
+      },
+      {
+        title: ['让校令台认印', 'Register the new authority'], attack: 'line', damage: 24,
         west: { label: ['将横梁固定在校令台前', 'Set the crossbeam at the command court'] },
-        east: { label: ['登记中军符，撤回封陵令', 'Register the central tally and revoke the burial order'], after: 'west' } },
-      { title: ['交给维护道路的人', 'Transfer authority to the people who keep the road'],
-        west: { label: ['把独立工符交给工匠', 'Transfer the independent tally to the workers'] } },
+        east: { label: ['登记中军符，撤回封陵令', 'Register the central tally and revoke the burial order'], after: 'west' }
+      },
+      {
+        title: ['交给维护道路的人', 'Transfer authority to the people who keep the road'],
+        west: { label: ['把独立工符交给工匠', 'Transfer the independent tally to the workers'] }
+      },
     ],
   },
 };
@@ -66,8 +87,15 @@ export const climaxCheckpoint = (id: RealmClimaxId, phase: number) => `realm_${i
 export const climaxCleared = (id: RealmClimaxId) => climaxCheckpoint(id, 2);
 export const QIN_GENERAL_DOWN = 'qin_general_defeated';
 
-export interface ClimaxTell { shape: AttackShape; from: ClimaxPoint; x: number; z: number; width: number; length: number }
-const distance = (a: {x: number; z: number}, b: {x: number; z: number}) => Math.hypot(a.x - b.x, a.z - b.z);
+export interface ClimaxTell {
+  shape: AttackShape;
+  from: ClimaxPoint;
+  x: number;
+  z: number;
+  width: number;
+  length: number
+}
+const distance = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 export function climaxTellHits(tell: ClimaxTell, player: ClimaxPoint) {
   if (tell.shape === 'circle') return distance(player, tell) < tell.width;
   const dx = tell.x - tell.from.x, dz = tell.z - tell.from.z, n = Math.hypot(dx, dz) || 1;
@@ -156,7 +184,11 @@ export function createRealmClimax(id: RealmClimaxId, origin: ClimaxPoint, hooks:
       time -= Math.min(.08, dt);
       if (time > 0) return;
       if (mode === 'locked') {
-        if (!quenched && tell && Math.abs(player.y - origin.y) < 5 && climaxTellHits(tell, player)) hooks.hurt(data().damage ?? 20);
+        if (!quenched &&
+          tell &&
+          Math.abs(player.y - origin.y) < 5 &&
+          climaxTellHits(tell, player)) hooks.hurt(data().damage ??
+            20);
         quenched = false; tell = null; mode = 'recovering'; time = 4.25;
       } else {
         // The independently intercepted gun removes the crossing lane in Vale's second phase.

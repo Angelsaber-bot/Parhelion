@@ -1,6 +1,6 @@
 import { campaignSourceContext } from './campaign-source-context';
-import { SettingsStore } from '../../shared-client/settings.ts';
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { SettingsStore } from '../../shared-client/settings/settings.ts';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import {FortCannon, FORT_CANNON} from '../src/environment/fortCannon.ts';
 import test from 'node:test';

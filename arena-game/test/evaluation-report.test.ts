@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEvaluationReport } from '../shared/evaluationReport.ts';
+import { parseEvaluationReport } from '../shared/training/evaluationReport.ts';
 
 it('retains measured game scores and rejects incomplete or impossible evaluation summaries', () => {
   const report = { rearSeconds: 1.78, referenceRearSeconds: 7.21, smokeBlindFire: 0, wallEscape: 1,

@@ -8,30 +8,56 @@ import { BOSS_HAZARDS, type Hazard } from './bossHazards';
 
 type Point3 = { x: number; y: number; z: number };
 interface Surface { cast(origin: Point3, direction: Point3, max: number): { point: Point3 } | null }
-interface Telegraph { hazard: Hazard; root: THREE.Group; fill: THREE.MeshBasicMaterial; edge: THREE.MeshBasicMaterial; age: number; burst: number }
+interface Telegraph {
+  hazard: Hazard;
+  root: THREE.Group;
+  fill: THREE.MeshBasicMaterial;
+  edge: THREE.MeshBasicMaterial;
+  age: number;
+  burst: number
+}
 
 const DOWN = { x: 0, y: -1, z: 0 };
 const LIFT = .07;
 
 export class BossHazardView {
   private readonly live = new Map<number, Telegraph>();
-  constructor(private readonly group: THREE.Group, private readonly surface: Surface) {}
+  constructor(private readonly group: THREE.Group, private readonly surface: Surface) { }
 
   add(h: Hazard) {
     const color = new THREE.Color(BOSS_HAZARDS[h.boss]?.color ?? '#ff6a4a');
-    const material = (opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const material = (opacity: number) => new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
     const fill = material(.12), edge = material(.9);
     const root = new THREE.Group(); root.name = `BossHazard_${h.id}`; root.renderOrder = 3;
     const shapes: [THREE.BufferGeometry, THREE.MeshBasicMaterial][] = [];
     if (h.shape === 'circle') {
-      shapes.push([new THREE.RingGeometry(.001, h.r, 40, 4), fill], [new THREE.RingGeometry(h.r - .16, h.r, 48, 1), edge]);
+      shapes.push([new THREE.RingGeometry(.001, h.r, 40, 4), fill],
+        [new THREE.RingGeometry(h.r - .16, h.r, 48, 1), edge]);
     } else if (h.shape === 'ring') {
-      shapes.push([new THREE.RingGeometry(h.inner, h.r, 48, 4), fill], [new THREE.RingGeometry(h.r - .16, h.r, 56, 1), edge], [new THREE.RingGeometry(h.inner, h.inner + .16, 40, 1), edge]);
+      shapes.push([new THREE.RingGeometry(h.inner, h.r, 48, 4), fill],
+        [new THREE.RingGeometry(h.r - .16, h.r, 56, 1), edge],
+        [new THREE.RingGeometry(h.inner, h.inner + .16, 40, 1), edge]);
     } else {
       shapes.push([new THREE.PlaneGeometry(h.length, h.width, 30, 3), fill]);
-      for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(h.length, .16, 40, 1); g.translate(0, s * (h.width / 2 - .08), 0); shapes.push([g, edge]); }
+      for (const s of [-1, 1]) {
+        const g = new THREE.PlaneGeometry(h.length, .16, 40, 1);
+        g.translate(0, s * (h.width / 2 - .08), 0);
+        shapes.push([g, edge]);
+      }
     }
-    const angle = h.shape === 'strip' ? Math.atan2(-h.dir[1], h.dir[0]) : 0, cos = Math.cos(angle), sin = Math.sin(angle);
+    const angle = h.shape === 'strip' ? Math.atan2(-h.dir[1], h.dir[0]) : 0,
+      cos = Math.cos(angle),
+      sin = Math.sin(angle);
     for (const [geometry, mat] of shapes) {
       // flat in XZ around the hazard centre, then draped vertex by vertex
       const pos = geometry.attributes.position as THREE.BufferAttribute;
@@ -39,7 +65,9 @@ export class BossHazardView {
         const lx = pos.getX(i), lz = -pos.getY(i);
         const x = h.at.x + lx * cos + lz * sin, z = h.at.z - lx * sin + lz * cos;
         // follow steps and slopes, never climb onto eaves, lanterns or roofs
-        const hit = this.surface.cast({ x, y: h.at.y + 1.4, z }, DOWN, 4), y = hit && hit.point.y < h.at.y + 1.2 ? hit.point.y : h.at.y;
+        const hit = this.surface.cast({ x, y: h.at.y + 1.4, z }, DOWN, 4),
+          y = hit &&
+            hit.point.y < h.at.y + 1.2 ? hit.point.y : h.at.y;
         pos.setXYZ(i, x, y + LIFT, z);
       }
       pos.needsUpdate = true; geometry.computeBoundingSphere();

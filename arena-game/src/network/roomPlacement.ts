@@ -131,8 +131,10 @@ async function compareRoomRoutes(server: string, signal: AbortSignal | undefined
     if (previous) { report.selection = previous; report.outcome = 'compared'; return previous; }
     await Promise.all(routes.map(async route => {
       const { outcome, ingress, samples } = await sampleEcho(origin, route, active);
-      report.candidates[route] = { outcome, ingress: ingress || undefined, n: samples.length,
-        medianMs: samples.length >= 3 ? median(samples) : undefined };
+      report.candidates[route] = {
+        outcome, ingress: ingress || undefined, n: samples.length,
+        medianMs: samples.length >= 3 ? median(samples) : undefined
+      };
     }));
     const base = report.candidates.auto;
     if (!base?.ingress || base.medianMs === undefined) { report.outcome = 'default-unavailable'; return null; }
@@ -181,7 +183,9 @@ export class LobbyRoomPlacement {
     this.controller = controller;
     const result = await measureRoomRoutes(server, controller.signal, ingress => {
       const cache = this.cache;
-      return cache?.origin === origin && cache.result.ingress === ingress && Date.now() - cache.result.measuredAt < ROOM_ROUTE_CACHE_MS
+      return cache?.origin === origin &&
+        cache.result.ingress === ingress &&
+        Date.now() - cache.result.measuredAt < ROOM_ROUTE_CACHE_MS
         ? cache.result : undefined;
     });
     if (controller.signal.aborted || this.controller !== controller) return;

@@ -13,7 +13,7 @@ import {ADVENTURE_ACTIONS} from './adventureSites';
 import { KINGDOM_GATE, gateGuide } from './kingdomGate';
 import type {Layout,Marker} from '../core/types';
 import type {Localized,RegionId} from '../settlements/types';
-import {TEXT_PAIRS} from '../../../shared-client/locales';
+import {TEXT_PAIRS} from '../../../shared-client/i18n/locales';
 import {regionAt} from '../map/regions';
 import {isCampaignRegion,type WorldRegionId} from '../core/regionIdentity';
 import {EXPANSION_PLANS} from '../map/worldPlan';

@@ -4,7 +4,11 @@ import { SiteArt } from '../story/campaignSites';
 import { mergeParts } from '../settlements/merge';
 import type { Collider, Player } from '../player/player';
 import type { Marker } from '../core/types';
-import { WINTER_CUSTOMS_WORKS as W, WINTER_CUSTOMS_LABELS, winterCustomsCartReleased } from '../story/winterCustomsWorks';
+import {
+  WINTER_CUSTOMS_WORKS as W,
+  WINTER_CUSTOMS_LABELS,
+  winterCustomsCartReleased
+} from '../story/winterCustomsWorks';
 import { WC } from '../story/winterChapters';
 import { WINTER_FLAG_RAIL as rail } from '../map/winterCivilPlan';
 import { landscapeWalkway } from './landscapeWalkway';
@@ -52,7 +56,11 @@ export function createWinterCustomsWorks() {
     art.beam([x1 - .14, y, z], [x2 + .14, y, z], .14, '#816245', art === repaired);
     for (const x of [x1, x2]) for (const dx of [-.1, .04]) art.box([x + dx, y, z], [.085, .185, .185], '#b5a27c');
   }
-  fallen.relocate(frame); fallen.finish('winter'); fallen.root.name = 'WinterFallenStandard'; root.add(fallen.root); arts.push(fallen);
+  fallen.relocate(frame);
+  fallen.finish('winter');
+  fallen.root.name = 'WinterFallenStandard';
+  root.add(fallen.root);
+  arts.push(fallen);
   const restoredRail = finish(repaired, 'WinterStandardBridgeRail');
   fallen.root.visible = repaired.root.visible = restoredRail.collider.enabled = false;
   const startX = -87, endX = -73, startY = 9.6 - 4 / 11 * 1.5;
@@ -65,26 +73,61 @@ export function createWinterCustomsWorks() {
   for (const x of [-89.2, -84.8]) wagon.box([x, startY + 1.42, 238], [.15, .74, 2.35], wood, true);
   for (let n = 0; n < 7; n++) wagon.box([startX - 1.8 + n * .6, startY + 1.18, 238], [.04, .02, 2.2], edge);
   for (const z of [237.4, 238.6]) wagon.beam([-84.8, startY + .85, z], [-83.4, startY + .6, z], .14, wood);
-  const moving = finish(wagon, 'WinterCustomsEmptyGrainCart'), base = Float32Array.from(moving.geo.attributes.position.array);
+  const moving = finish(wagon, 'WinterCustomsEmptyGrainCart'),
+    base = Float32Array.from(moving.geo.attributes.position.array);
   const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#393d40', roughness: .85 });
   const wheelRoot = new THREE.Group(); root.add(wheelRoot);
   const wheels = [] as THREE.Group[];
   for (const dx of [-1.5, 1.5]) for (const dz of [-1.35, 1.35]) {
-    const group = new THREE.Group(); group.position.set(startX + dx, startY + .56, 238 + dz - 720); wheelRoot.add(group); wheels.push(group);
-    const ring = new THREE.TorusGeometry(.5, .085, 6, 16); geometries.push(ring); group.add(new THREE.Mesh(ring, wheelMaterial));
-    const hub = new THREE.CylinderGeometry(.12, .12, .25, 8).rotateX(Math.PI / 2); geometries.push(hub); group.add(new THREE.Mesh(hub, wheelMaterial));
+    const group = new THREE.Group();
+    group.position.set(startX + dx, startY + .56, 238 + dz - 720);
+    wheelRoot.add(group);
+    wheels.push(group);
+    const ring = new THREE.TorusGeometry(.5, .085, 6, 16);
+    geometries.push(ring);
+    group.add(new THREE.Mesh(ring, wheelMaterial));
+    const hub = new THREE.CylinderGeometry(.12, .12, .25, 8).rotateX(Math.PI / 2);
+    geometries.push(hub);
+    group.add(new THREE.Mesh(hub, wheelMaterial));
     const spoke = new THREE.BoxGeometry(.07, .97, .08); geometries.push(spoke);
-    for (let n = 0; n < 4; n++) { const mesh = new THREE.Mesh(spoke, wheelMaterial); mesh.rotation.z = n * Math.PI / 4; group.add(mesh); }
+    for (let n = 0;
+      n < 4;
+      n++) {
+      const mesh = new THREE.Mesh(spoke, wheelMaterial);
+      mesh.rotation.z = n * Math.PI / 4;
+      group.add(mesh);
+    }
   }
   const braceArt = new SiteArt();
   for (const z of [236.7, 239.3]) braceArt.beam([-85.5, 8.7, z], [-84.8, startY + 1.3, z], .16, '#b8a167', true);
   const brace = finish(braceArt, 'WinterCustomsCartBrace');
   const targetMaterial = new THREE.MeshStandardMaterial({ color: '#d1b46e', emissive: '#3b3019' });
   const targetGeo = new THREE.BoxGeometry(.32, .45, .2); geometries.push(targetGeo);
-  const target = new THREE.Mesh(targetGeo, targetMaterial); target.position.set(-85.2, startY + 1.1, -483.42); target.userData.target = W.pin; root.add(target);
+  const target = new THREE.Mesh(targetGeo, targetMaterial);
+  target.position.set(-85.2, startY + 1.1, -483.42);
+  target.userData.target = W.pin;
+  root.add(target);
   const markers: Marker[] = [
-    { id: W.cart, type: 'interact', label: WINTER_CUSTOMS_LABELS.get(W.cart)![0], p: [-84.8, ground + 1.4, -479], radius: 2.7 },
-    ...caches.map(([x, y, z], i): Marker => { const id = i ? W.eastAmmo : W.westAmmo; return { id, type: 'interact', label: WINTER_CUSTOMS_LABELS.get(id)![0], p: [x, y + 1.2, z - 720], radius: 2.3 }; }),
+    {
+      id: W.cart,
+      type: 'interact',
+      label: WINTER_CUSTOMS_LABELS.get(W.cart)![0],
+      p: [-84.8, ground + 1.4, -479],
+      radius: 2.7
+    },
+    ...caches.map(([x,
+      y,
+      z],
+      i): Marker => {
+      const id = i ? W.eastAmmo : W.westAmmo;
+      return {
+        id,
+        type: 'interact',
+        label: WINTER_CUSTOMS_LABELS.get(id)![0],
+        p: [x, y + 1.2, z - 720],
+        radius: 2.3
+      };
+    }),
   ];
   const cartFrame = new THREE.Group(); root.add(cartFrame); cartFrame.add(moving.art.root, wheelRoot);
   moving.art.root.position.set(-startX, -startY, -238); wheelRoot.position.set(-startX, -startY, 482);
@@ -100,12 +143,18 @@ export function createWinterCustomsWorks() {
       const px = base[i * 3] - startX, py = base[i * 3 + 1] - startY;
       position.setX(i, x + px * c - py * s); position.setY(i, y + px * s + py * c);
     }
-    position.needsUpdate = true; moving.collider.bvh.refit(); moving.geo.computeBoundingBox(); moving.geo.computeBoundingSphere();
+    position.needsUpdate = true;
+    moving.collider.bvh.refit();
+    moving.geo.computeBoundingBox();
+    moving.geo.computeBoundingSphere();
     for (const wheel of wheels) wheel.rotation.z = -dx / .56;
   }
   return {
     root, colliders, targets: [target], markers,
-    apply(done: ReadonlySet<string>, dt: number, player?: Pick<Player, 'pos' | 'vel' | 'flying' | 'gliding' | 'swimming' | 'onGround'>) {
+    apply(done: ReadonlySet<string>,
+      dt: number,
+      player?: Pick<Player,
+        'pos' | 'vel' | 'flying' | 'gliding' | 'swimming' | 'onGround'>) {
       const released = winterCustomsCartReleased(done);
       const railComplete = done.has(WC.pole);
       fallen.root.visible = !railComplete && (done.has(WC.key) || done.has('winter_core'));
@@ -116,7 +165,13 @@ export function createWinterCustomsWorks() {
       if (released && x < endX && dt > 0) {
         const next = Math.min(endX, x + Math.min(dt, .05) * 3.2);
         const aboard = !!player && Math.abs(player.pos.x - x) < 2.1 && Math.abs(player.pos.z + 482) < 1.1
-          && player.pos.y >= y + 1.05 && player.pos.y < y + 2.4 && player.onGround && !player.flying && !player.swimming && !player.gliding;
+          &&
+          player.pos.y >= y + 1.05 &&
+          player.pos.y < y + 2.4 &&
+          player.onGround &&
+          !player.flying &&
+          !player.swimming &&
+          !player.gliding;
         const inFront = !!player && !aboard && player.pos.x > x - 2.65 && player.pos.x < next + 3.05
           && Math.abs(player.pos.z + 482) < 1.85 && player.pos.y < y + 2.4 && player.pos.y + 1.75 > y;
         if (!inFront) {
@@ -131,8 +186,16 @@ export function createWinterCustomsWorks() {
       root.updateMatrixWorld(true);
     },
     dispose() {
-      colliders.forEach(c => { c.enabled = false; }); geometries.forEach(g => g.dispose()); wheelMaterial.dispose(); targetMaterial.dispose();
-      for (const art of arts) { for (const mesh of art.layers.values()) mesh.geometry.dispose(); Object.values(art.materials).forEach(m => m.dispose()); } root.removeFromParent();
+      colliders.forEach(c => {
+        c.enabled = false;
+      });
+      geometries.forEach(g => g.dispose());
+      wheelMaterial.dispose();
+      targetMaterial.dispose();
+      for (const art of arts) {
+        for (const mesh of art.layers.values()) mesh.geometry.dispose();
+        Object.values(art.materials).forEach(m => m.dispose());
+      } root.removeFromParent();
     },
   };
 }

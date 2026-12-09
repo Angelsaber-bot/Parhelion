@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { SettingsStore } from '../../shared-client/settings.ts';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
+import { SettingsStore } from '../../shared-client/settings/settings.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
 import { Match, sanitize } from '../shared/match.ts';
 import { aimDir, applyInput, BTN, clonePlayer, newPlayer, type Input } from '../shared/sim.ts';
 import { Game } from '../src/game.ts';
-import { Controls } from '../src/player/controls.ts';
+import { Controls } from '../src/input/controls.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 

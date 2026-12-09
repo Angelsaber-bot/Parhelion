@@ -94,7 +94,7 @@ jobs:
           echo "$DIGEST  $RUNNER_TEMP/live.json" | sha256sum -c -
           node --import tsx --input-type=module <<'JS'
           import fs from 'node:fs';
-          import { parseNeuralPolicy } from './shared/neuralPolicy.ts';
+          import { parseNeuralPolicy } from './shared/ai/neuralPolicy.ts';
           function load(path) {
             const model = parseNeuralPolicy(JSON.parse(fs.readFileSync(path, 'utf8')));
             if (model?.version !== 5 || model.synthetic || !model.release) throw Error('Invalid Arena v5 release');

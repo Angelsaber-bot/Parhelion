@@ -39,9 +39,25 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
     }
   }
   const side = new SiteArt();
-  landscapeWalkway(side, sidePath, { width: 3.4, floor: stone, edge: pale, rails: true, steps: true, continuousCorners: true,
-    railOpenings: [...KINGDOM_SIDE_ROUTE.map(([x, z]) => ({ p: sidePath.reduce((a, b) => Math.hypot(a[0] - x, a[2] - z) < Math.hypot(b[0] - x, b[2] - z) ? a : b), radius: 2.3 })), { p: [-169, sidePath.find(p => Math.abs(p[2] + 109) < .01)![1], -109], radius: 3 }, { p: [-151, 13.2, -30], radius: 4 }],
-    supports: (x, z) => local(x, z) });
+  landscapeWalkway(side,
+    sidePath,
+    {
+      width: 3.4,
+      floor: stone,
+      edge: pale,
+      rails: true,
+      steps: true,
+      continuousCorners: true,
+      railOpenings: [...KINGDOM_SIDE_ROUTE.map(([x,
+        z]) => ({
+          p: sidePath.reduce((a,
+            b) => Math.hypot(a[0] - x, a[2] - z) < Math.hypot(b[0] - x, b[2] - z) ? a : b),
+          radius: 2.3
+        })),
+      { p: [-169, sidePath.find(p => Math.abs(p[2] + 109) < .01)![1], -109], radius: 3 },
+      { p: [-151, 13.2, -30], radius: 4 }],
+      supports: (x, z) => local(x, z)
+    });
   const gx = -190 + Math.cos(KINGDOM_SIDE_GATE_ANGLE) * 60, gz = -190 + Math.sin(KINGDOM_SIDE_GATE_ANGLE) * 60;
   const yaw = Math.PI / 2 - KINGDOM_SIDE_GATE_ANGLE;
   // Lintel and columns preserve the military wall around its narrow service door.
@@ -60,8 +76,12 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
     frontPath.push(p);
   }
   const front = new SiteArt();
-  landscapeWalkway(front, frontPath, { width: 8, floor: wood, edge: iron, rails: true, continuousCorners: true,
-    railOpenings: [{ p: gatePoint(0, -4), radius: 6 }, { p: gatePoint(0, 11), radius: 6 }], supports: (x, z) => ground(x, z) });
+  landscapeWalkway(front, frontPath, {
+    width: 8, floor: wood, edge: iron, rails: true, continuousCorners: true,
+    railOpenings: [{ p: gatePoint(0, -4), radius: 6 }, { p: gatePoint(0, 11), radius: 6 }],
+    supports: (x,
+      z) => ground(x, z)
+  });
   const frontCollider = finish(front, 'COL_KingdomPermanentCartBridge', false);
   // Only the finished front-gate plan builds the cart bridge: never solid before the first state apply,
   // or anything placed at load (residents, chapter markers) can land on an invisible deck.
@@ -70,7 +90,10 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
   // The slope falls away below the gate road (y 34), so each column and footing goes down to its own ground;
   // they used to stop at 34 and hang about two metres above the grass until the cart bridge was built.
   for (const s of [-5, 5]) {
-    const top = gatePoint(s, 15, 16.6), base = Math.min(34, (ground(top[0], top[2]) ?? 34)) - .25, height = top[1] - base;
+    const top = gatePoint(s, 15, 16.6),
+      base = Math.min(34, (ground(top[0], top[2]) ??
+        34)) - .25,
+      height = top[1] - base;
     gantry.box([top[0], base + height / 2, top[2]], [.8, height, .8], stone, true);
     gantry.box([top[0], base + .55, top[2]], [1.6, .6, 1.6], stone, true);
   }
@@ -93,29 +116,36 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
   const gateYaw = Math.PI / 4;
   for (const s of [-5, 5]) {
     for (const height of [3.1, 7.2, 11.3, 15.4]) {
-      gantry.box(gatePoint(s, 15, height), [1.02,.19,1.02], '#a8a58f', false, 'body', [0,gateYaw,0]);
+      gantry.box(gatePoint(s, 15, height), [1.02, .19, 1.02], '#a8a58f', false, 'body', [0, gateYaw, 0]);
     }
-    gantry.box(gatePoint(s,15,16.63),[1.26,.4,1.26],pale,false,'body',[0,gateYaw,0]);
-    gantry.beam(gatePoint(s,12.86,17.12),gatePoint(s,17.14,17.12),.32,wood);
-    gantry.beam(gatePoint(s,15,16.8),gatePoint(s,15,18.55),.25,wood);
-    for (const direction of [-1,1]) {
-      gantry.beam(gatePoint(s,15,15.92),gatePoint(s,15 + direction * 1.57,17.12),.21,wood);
-      gantry.beam(gatePoint(s,15,18.55),gatePoint(s,15 + direction * 2.13,17.08),.23,wood);
+    gantry.box(gatePoint(s, 15, 16.63), [1.26, .4, 1.26], pale, false, 'body', [0, gateYaw, 0]);
+    gantry.beam(gatePoint(s, 12.86, 17.12), gatePoint(s, 17.14, 17.12), .32, wood);
+    gantry.beam(gatePoint(s, 15, 16.8), gatePoint(s, 15, 18.55), .25, wood);
+    for (const direction of [-1, 1]) {
+      gantry.beam(gatePoint(s, 15, 15.92), gatePoint(s, 15 + direction * 1.57, 17.12), .21, wood);
+      gantry.beam(gatePoint(s, 15, 18.55), gatePoint(s, 15 + direction * 2.13, 17.08), .23, wood);
     }
   }
   const roofPitch = Math.atan2(1.47, 2.13);
-  const slate = ['#4f6062','#586968','#546565','#627171'];
-  for (const direction of [-1,1]) {
+  const slate = ['#4f6062', '#586968', '#546565', '#627171'];
+  for (const direction of [-1, 1]) {
     const rotation = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(
       new THREE.Euler(direction * roofPitch, gateYaw, 0, 'YXZ')));
     for (let course = 0; course < 4; course++) {
       const offset = (course + .5) * .54;
-      gantry.box(gatePoint(0,15 + direction * offset,18.72 - offset * Math.tan(roofPitch)),
-        [11.58,.13,.54 / Math.cos(roofPitch) + .025],slate[course],false,'body',[rotation.x,rotation.y,rotation.z]);
+      gantry.box(gatePoint(0, 15 + direction * offset, 18.72 - offset * Math.tan(roofPitch)),
+        [11.58, .13, .54 / Math.cos(roofPitch) + .025],
+        slate[course],
+        false,
+        'body',
+        [rotation.x, rotation.y, rotation.z]);
     }
-    gantry.beam(gatePoint(-5.7,15 + direction * 2.13,17.10),gatePoint(5.7,15 + direction * 2.13,17.10),.24,wood);
+    gantry.beam(gatePoint(-5.7, 15 + direction * 2.13, 17.10),
+      gatePoint(5.7, 15 + direction * 2.13, 17.10),
+      .24,
+      wood);
   }
-  gantry.beam(gatePoint(-5.86,15,18.73),gatePoint(5.86,15,18.73),.26,'#697974');
+  gantry.beam(gatePoint(-5.86, 15, 18.73), gatePoint(5.86, 15, 18.73), .26, '#697974');
   finish(gantry, 'COL_KingdomOuterGateGantry', false);
   const shutter = new SiteArt();
   for (let n = 0; n < 12; n++) {
@@ -137,7 +167,8 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
   // overhead during preparations. Its fall becomes part of the broad deck.
   const winch = new SiteArt(), broken = new SiteArt();
   const foot = gatePoint(5.8, 13);
-  const bed = Math.min(...[-.85, .85].flatMap(dx => [-.8, .8].map(dz => ground(foot[0] + dx, foot[2] + dz) ?? 34))) - .1;
+  const bed = Math.min(...[-.85, .85].flatMap(dx => [-.8, .8].map(dz => ground(foot[0] + dx, foot[2] + dz) ??
+    34))) - .1;
   const plinthHeight = Math.max(.15, 34 - bed);
   for (const machine of [winch, broken])
     machine.box([foot[0], 34 - plinthHeight / 2, foot[2]], [1.65, plinthHeight, 1.55], stone, true);
@@ -145,16 +176,33 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
   winch.ring(gatePoint(5.8, 13, 1.6), .65, .12, iron);
   broken.box(gatePoint(5.8, 13, .3), [1.5, .6, 1.1], wood, true);
   broken.beam(gatePoint(5.2, 13, .6), gatePoint(6.7, 14, .15), .2, iron);
-  const winchCollider = finish(winch, 'COL_KingdomIntactOuterWinch', false), brokenCollider = finish(broken, 'COL_KingdomBrokenOuterWinch', false);
+  const winchCollider = finish(winch, 'COL_KingdomIntactOuterWinch', false),
+    brokenCollider = finish(broken, 'COL_KingdomBrokenOuterWinch', false);
   brokenCollider.enabled = false; broken.root.visible = false;
 
   const junctionY = sidePath.find(p => Math.abs(p[2] + 109) < .01)![1];
   const abbeyApproach: Point[] = [[-169, junctionY, -109], [-179, 34, -110], [-186, 34, -110]];
   const abbeySection: Point[] = [[-186, 34, -110], [-198, 34, -110]];
-  const abbeyReturn: Point[] = [[-198, 34, -110], [-214, 34, -110], [-223, 34, -105], [-247, 22, -105], [-250, 22, -92], [-234, local(-230, -80) + .2, -80], [-230, local(-230, -80) + .2, -80]];
+  const abbeyReturn: Point[] = [[-198, 34, -110],
+  [-214, 34, -110],
+  [-223, 34, -105],
+  [-247, 22, -105],
+  [-250, 22, -92],
+  [-234, local(-230, -80) + .2, -80],
+  [-230, local(-230, -80) + .2, -80]];
   const abbey = new SiteArt(), donation = new SiteArt(), closed = new SiteArt();
   for (const path of [abbeyApproach, abbeyReturn]) landscapeWalkway(abbey, path,
-    { width: 3.4, floor: wood, edge: pale, rails: true, steps: true, continuousCorners: true, railOpenings: path.map(p => ({ p, radius: 2.2 })), supports: (x, z) => local(x, z) });
+    {
+      width: 3.4,
+      floor: wood,
+      edge: pale,
+      rails: true,
+      steps: true,
+      continuousCorners: true,
+      railOpenings: path.map(p => ({ p, radius: 2.2 })),
+      supports: (x,
+        z) => local(x, z)
+    });
   landscapeWalkway(donation, abbeySection, { width: 3.4, floor: wood, edge: pale, rails: true });
   for (const x of [-185.2, -198.8]) {
     closed.box([x, 34.65, -110], [.22, 1.3, 3.6], wood, true);
@@ -187,23 +235,35 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
     for (const s of [-1, 1]) reinforcements.beam([x + s * 1.7, y - .15, z], [x + s * 2.3, y - 3.4, z - 2], .28, wood);
   }
   // Render-only support timbers remain below the walk surface.
-  reinforcements.finish('britain'); reinforcements.root.position.x = -720; root.add(reinforcements.root); arts.push(reinforcements);
+  reinforcements.finish('britain');
+  reinforcements.root.position.x = -720;
+  root.add(reinforcements.root);
+  arts.push(reinforcements);
 
   const controls = new SiteArt();
   const markerPositions: [string, Point][] = [[K.front, gatePoint(-5, -7, 1.5)], [K.side, gatePoint(-8, -7, 1.5)],
-    [K.start, gatePoint(-5, -11, 1.5)]];
+  [K.start, gatePoint(-5, -11, 1.5)]];
   for (const [, p] of markerPositions) {
     controls.box([p[0], p[1] - .95, p[2]], [.65, 1.1, .65], wood, true);
     controls.paper(p[0], p[1] - .38, p[2], .6, .6);
   }
   finish(controls, 'COL_KingdomRoadPlanningTables', false);
-  const markers: Marker[] = markerPositions.map(([id, p]) => ({ id, p, type: 'interact', label: KINGDOM_ROAD_LABELS[id][0], radius: 2.4 }));
+  const markers: Marker[] = markerPositions.map(([id,
+    p]) => ({ id, p, type: 'interact', label: KINGDOM_ROAD_LABELS[id][0], radius: 2.4 }));
   // The same saved action follows the prepared works. Carry out the decision where it changes the road.
   const frontHandle = gatePoint(4.45, 13, 1.3), sideHandle = world([-184, 35, -110]);
-  const handle: Marker = { id: K.finish, p: frontHandle, type: 'interact', radius: 2.4, label: KINGDOM_ROAD_LABELS[K.finish][0] };
+  const handle: Marker = {
+    id: K.finish,
+    p: frontHandle,
+    type: 'interact',
+    radius: 2.4,
+    label: KINGDOM_ROAD_LABELS[K.finish][0]
+  };
   markers.push(handle);
-  markers.push({ id: 'disc_kingdom_abbey_bridge', p: world([-211, 34, -110]), type: 'discovery', radius: 4,
-    label: '修院外桥与集会台', note: '桥上的梁可加固旧水道。拆走中段后，这里的集会必须迁到下城，旧桥两端会封起。' });
+  markers.push({
+    id: 'disc_kingdom_abbey_bridge', p: world([-211, 34, -110]), type: 'discovery', radius: 4,
+    label: '修院外桥与集会台', note: '桥上的梁可加固旧水道。拆走中段后，这里的集会必须迁到下城，旧桥两端会封起。'
+  });
   let t = 1, finished = false, initialized = false;
   function apply(done: ReadonlySet<string>, dt = 0) {
     const completed = done.has(K.finish), choice = kingdomRoadChoice(done);
@@ -223,9 +283,20 @@ export function createKingdomRoadLandscape(ground: (x: number, z: number) => num
     relocation.root.visible = sideDone; relocationCollider.enabled = sideDone;
     reinforcements.root.visible = sideDone;
   }
-  return { root, colliders, markers, sidePath: sidePath.map(world), frontPath,
+  return {
+    root, colliders, markers, sidePath: sidePath.map(world), frontPath,
     abbeyPaths: [abbeyApproach, abbeySection, abbeyReturn].map(path => path.map(world)), apply,
     update(p: THREE.Vector3) { root.visible = Math.hypot(p.x + 900, p.z + 90) < 450 && p.y < 130; },
-    dispose() { colliders.forEach(c => { c.enabled = false; c.bvh.geometry.dispose(); }); arts.forEach(a => { a.layers.forEach(m => m.geometry.dispose()); Object.values(a.materials).forEach(m => m.dispose()); }); root.removeFromParent(); },
+    dispose() {
+      colliders.forEach(c => {
+        c.enabled = false;
+        c.bvh.geometry.dispose();
+      });
+      arts.forEach(a => {
+        a.layers.forEach(m => m.geometry.dispose());
+        Object.values(a.materials).forEach(m => m.dispose());
+      });
+      root.removeFromParent();
+    },
   };
 }

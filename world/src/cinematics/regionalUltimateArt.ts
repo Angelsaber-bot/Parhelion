@@ -27,7 +27,12 @@ export class RegionalUltimateArt {
     this.root.name = 'RegionalUltimate:' + id;
     const structure = owner.material(style.shadow, 1);
     this.glow = owner.material(style.color, .62);
-    const part = (parent: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
+    const part = (parent: THREE.Group,
+      geometry: THREE.BufferGeometry,
+      material: THREE.Material,
+      x: number,
+      y: number,
+      z: number) => {
       const mesh = owner.mesh(geometry, material, parent);
       mesh.position.set(x, y, z);
       return mesh;

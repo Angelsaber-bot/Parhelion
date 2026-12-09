@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchedPathSeparation, pairedContactAudit } from '../scripts/arena-rl/contact-history-audit.ts';
-import { bundledOpponent } from '../shared/learnedOpponent.ts';
+import { bundledOpponent } from '../shared/ai/learnedOpponent.ts';
 
 describe('paired contact-history audit', () => {
   it('compares routes at equal walking distances even when the two runners have different speeds', () => {

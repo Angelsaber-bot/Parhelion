@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { WorldProgress, WORLD_PROGRESS_KEY, LEGACY_WORLD_PROGRESS_KEYS } from '../src/core/progress';
 import { createProgressPanel } from '../src/ui/progressPanel';
-import { setLanguage } from '../../shared-client/i18n';
+import { setLanguage } from '../../shared-client/i18n/i18n';
 
 for (const timing of ['before', 'confirm', 'unchanged', 'quota', 'read'] as const) test(`partial legacy repair ${timing} respects the originally absent current slot`, () => {
   const previous = new Map(['window', 'document'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));

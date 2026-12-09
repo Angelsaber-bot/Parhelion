@@ -1,6 +1,6 @@
-import {orleansToonMaterial} from '../environment/orleansMaterials';
-import {qinToonMaterial,qinMercuryMaterial} from '../environment/qinMaterials';
-import {egyptToonMaterial} from '../environment/egyptMaterials';
+import { orleansToonMaterial } from '../environment/orleansMaterials';
+import { qinToonMaterial, qinMercuryMaterial } from '../environment/qinMaterials';
+import { egyptToonMaterial } from '../environment/egyptMaterials';
 // Toon look: banded lighting, inverted-hull outlines, and a sky with a 22° halo + sundogs
 // (the "parhelion" the game is named after).
 import * as THREE from 'three';
@@ -70,9 +70,11 @@ function celify(mat: THREE.MeshToonMaterial, kind: Kind) {
           transformed.x += sway * 0.09 * w;
           transformed.z += cos(uTime * 1.3 + wp0.x * 0.5) * 0.06 * w;
         }` : '#include <begin_vertex>')
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+      .replace('#include <project_vertex>',
+        `#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform float uCloud;\nuniform float uSea;\nvarying vec3 vWPos;\n${kind === 'terrain' ? 'uniform sampler2D uTerrainGrain; float terrainRelief;' : ''}\n${NOISE_GLSL}`)
+      .replace('#include <common>',
+        `#include <common>\nuniform float uTime;\nuniform float uCloud;\nuniform float uSea;\nvarying vec3 vWPos;\n${kind === 'terrain' ? 'uniform sampler2D uTerrainGrain; float terrainRelief;' : ''}\n${NOISE_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${kind === 'terrain' ? `{
           float n = fbm(vWPos.xz * 0.045);
@@ -152,18 +154,28 @@ function celify(mat: THREE.MeshToonMaterial, kind: Kind) {
 export const WATER_DEPTH = Object.freeze({ shallow: 3.2, foam: .45 });
 /** Stylised water: banded depth colour, scrolling caustic glints, foam-ish fresnel edge, real-depth shallows and shore foam. */
 function waterMaterial(name: string) {
-  const mat = new THREE.MeshToonMaterial({ color: '#329ba5', transparent: true, opacity: 0.84, gradientMap: toonGradient(), emissive: '#10323b', emissiveIntensity: 0.13 });
+  const mat = new THREE.MeshToonMaterial({
+    color: '#329ba5',
+    transparent: true,
+    opacity: 0.84,
+    gradientMap: toonGradient(),
+    emissive: '#10323b',
+    emissiveIntensity: 0.13
+  });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = timeUniform;
     sh.uniforms.uWaterTop = { value: new THREE.Color('#397ac2') };
     sh.uniforms.uWaterHorizon = { value: new THREE.Color('#dbe8e7') };
     // The baked terrain height (groundGrime.ts) gives the water its real depth: shallows, shore foam.
-    sh.uniforms.uGround = groundGrimeUniforms.parhelionGround; sh.uniforms.uGroundBox = groundGrimeUniforms.parhelionGroundBox;
+    sh.uniforms.uGround = groundGrimeUniforms.parhelionGround;
+    sh.uniforms.uGroundBox = groundGrimeUniforms.parhelionGroundBox;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+      .replace('#include <project_vertex>',
+        `#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform sampler2D uGround;\nuniform vec3 uWaterTop, uWaterHorizon;\nuniform vec4 uGroundBox;\nvarying vec3 vWPos;\n${NOISE_GLSL}`)
+      .replace('#include <common>',
+        `#include <common>\nuniform float uTime;\nuniform sampler2D uGround;\nuniform vec3 uWaterTop, uWaterHorizon;\nuniform vec4 uGroundBox;\nvarying vec3 vWPos;\n${NOISE_GLSL}`)
       .replace('#include <opaque_fragment>', `
         {
           // Depth below the surface from the baked terrain (off the map or no terrain: deep water).
@@ -212,10 +224,10 @@ function waterMaterial(name: string) {
 }
 
 export function toonMaterial(src: THREE.Material): THREE.Material {
-  const orleans=orleansToonMaterial(src,toonGradient());if(orleans)return orleans;
-  const mercury=qinMercuryMaterial(src,timeUniform);if(mercury)return mercury;
-  const qin=qinToonMaterial(src,toonGradient());if(qin)return qin;
-  const egypt=egyptToonMaterial(src,toonGradient());if(egypt)return egypt;
+  const orleans = orleansToonMaterial(src, toonGradient()); if (orleans) return orleans;
+  const mercury = qinMercuryMaterial(src, timeUniform); if (mercury) return mercury;
+  const qin = qinToonMaterial(src, toonGradient()); if (qin) return qin;
+  const egypt = egyptToonMaterial(src, toonGradient()); if (egypt) return egypt;
   const kyoto = kyotoToonMaterial(src, toonGradient());
   if (kyoto) return kyoto;
   const winter = winterToonMaterial(src, toonGradient());
@@ -232,14 +244,26 @@ export function toonMaterial(src: THREE.Material): THREE.Material {
     case 'M_Water':
       return waterMaterial(name);
     case 'M_Waterfall':
-      return Object.assign(new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }), { name });
+      return Object.assign(new THREE.MeshBasicMaterial({ color: '#e8fbff', transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }),
+        { name });
     case 'M_Emissive':
     case 'M_Target':
-      return Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) }), { name });
+      return Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) }),
+        { name });
     case 'M_Beam': // light beams / portal veil: additive, see-through, never writes depth
-      return Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), { name });
+      return Object.assign(new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false
+      }),
+        { name });
     case 'M_Halo':
-      return Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(0.32, 0.32, 0.36) }), { name });
+      return Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(0.32, 0.32, 0.36) }),
+        { name });
     default: {
       const kind: Kind = name === 'M_Terrain' ? 'terrain' : name === 'M_Foliage' ? 'foliage' : 'default';
       // Stylisation changes the lighting model, not authored visibility or practical glow.
@@ -270,7 +294,13 @@ function outlineMat(width: number, color: THREE.ColorRepresentation) {
     // The hull must always lose a depth tie against the model it outlines. Without the offset, thin
     // slabs and distant pieces (where depth precision is coarser than the 4.5 cm hull) let the dark
     // hull win on some pixels and not others: black speckle that crawls over the model as you move.
-    m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: OUTLINE_DEPTH_PUSH.factor, polygonOffsetUnits: OUTLINE_DEPTH_PUSH.units });
+    m = new THREE.MeshBasicMaterial({
+      color,
+      side: THREE.BackSide,
+      polygonOffset: true,
+      polygonOffsetFactor: OUTLINE_DEPTH_PUSH.factor,
+      polygonOffsetUnits: OUTLINE_DEPTH_PUSH.units
+    });
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace(
         '#include <begin_vertex>',
@@ -287,12 +317,14 @@ function outlineMat(width: number, color: THREE.ColorRepresentation) {
  * its hull shows as a large patch from below: a deep leaf green reads as the shaded underside of the canopy,
  * where the default ink read as a black-blue disc under every tree. */
 export const OUTLINE_INK = Object.freeze({ default: '#2b2f45', foliage: '#1e3b2a' });
-export function outlineColorFor(name: string): string { return /Leaves|Bushes|Foliage|^Trees$/.test(name) ? OUTLINE_INK.foliage : OUTLINE_INK.default; }
+export function outlineColorFor(name: string): string {
+  return /Leaves|Bushes|Foliage|^Trees$/.test(name) ? OUTLINE_INK.foliage : OUTLINE_INK.default;
+}
 /** Inverted-hull outline sharing the mesh's geometry. */
 export function addOutline(mesh: THREE.Mesh, width = 0.045, color: THREE.ColorRepresentation = '#2b2f45') {
   const o = new THREE.Mesh(mesh.geometry, outlineMat(width, color));
   o.name = `${mesh.name}__outline`;
-  o.raycast = () => {};
+  o.raycast = () => { };
   mesh.add(o);
 }
 

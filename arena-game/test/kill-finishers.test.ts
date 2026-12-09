@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest';
 import * as THREE from 'three';
-import {SIGNATURE_SKINS} from '../shared/signatureSkins.ts';
+import {SIGNATURE_SKINS} from '../shared/characters/signatureSkins.ts';
 import {FINISHERS,FINISHER_LIFE,FINISHER_POINTS,KillFinishers,sampleEmblem} from '../src/rendering/killFinishers.ts';
 
 it('every one of the 40 finishes has its own kill emblem, and no two emblems are the same',()=>{

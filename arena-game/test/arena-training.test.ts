@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SMOKE } from '../shared/content.ts';
-import { smokeAllowsGlimpse, smokeBlocks, type Smoke } from '../shared/grenade.ts';
-import { HUMAN_FEATURES } from '../shared/humanCombat.ts';
-import { explorationAction, explorationScene, EXPLORATION_TICKS, parseExplorationModel } from '../shared/exploration.ts';
-import { getMap } from '../shared/arenaMap.ts';
+import { smokeAllowsGlimpse, smokeBlocks, type Smoke } from '../shared/combat/grenade.ts';
+import { HUMAN_FEATURES } from '../shared/combat/humanCombat.ts';
+import { explorationAction, explorationScene, EXPLORATION_TICKS, parseExplorationModel } from '../shared/ai/exploration.ts';
+import { getMap } from '../shared/maps/arenaMap.ts';
 import { BTN, newPlayer } from '../shared/sim.ts';
-import { newTrainingCheckpoint, parseTrainingBatch, trainArenaBatch, TRAINING_BATCH_TICKS, type TrainingBatch } from '../shared/trainingData.ts';
+import { newTrainingCheckpoint, parseTrainingBatch, trainArenaBatch, TRAINING_BATCH_TICKS, type TrainingBatch } from '../shared/training/trainingData.ts';
 import { HumanDemo } from '../src/player/humanDemo.ts';
 import { makeSelfPlayBatch } from '../worker/trainingSelfPlay.ts';
 

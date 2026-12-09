@@ -1,4 +1,13 @@
-import { WORLD_COOP_SERVER, WORLD_COOP_VERSION, decodeEnemies, decodeHit, decodeState, type EnemyWireState, type HitWire, type PlayerWireState } from './coopProtocol';
+import {
+  WORLD_COOP_SERVER,
+  WORLD_COOP_VERSION,
+  decodeEnemies,
+  decodeHit,
+  decodeState,
+  type EnemyWireState,
+  type HitWire,
+  type PlayerWireState
+} from './coopProtocol';
 
 export type CoopStatus = 'idle' | 'connecting' | 'waiting' | 'paired' | 'closed' | 'error';
 export interface CoopSocket {
@@ -27,7 +36,10 @@ export class CoopSession {
   host = false;
   partner: string | null = null;
   private socket: CoopSocket | null = null;
-  constructor(private readonly events: CoopEvents = {}, private readonly open: (url: string) => CoopSocket = url => new WebSocket(url) as unknown as CoopSocket, private readonly server = WORLD_COOP_SERVER) {}
+  constructor(private readonly events: CoopEvents = {},
+    private readonly open: (url: string) => CoopSocket = url => new WebSocket(url) as unknown as CoopSocket,
+    private readonly server = WORLD_COOP_SERVER) {
+  }
   get paired() { return this.status === 'paired'; }
   connect(code: string) {
     this.leave();
@@ -37,7 +49,13 @@ export class CoopSession {
     catch (error) { this.setStatus('error', error instanceof Error ? error.message : String(error)); return; }
     this.socket = socket;
     socket.onmessage = ev => { if (this.socket === socket) this.receive(ev.data); };
-    socket.onclose = ev => { if (this.socket !== socket) return; this.socket = null; this.partner = null; this.setStatus(this.status === 'error' ? 'error' : 'closed', ev.reason || undefined); };
+    socket.onclose = ev => {
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.partner = null;
+      this.setStatus(this.status === 'error' ? 'error' : 'closed', ev.reason ||
+        undefined);
+    };
     socket.onerror = () => { if (this.socket === socket) this.setStatus('error', 'connection failed'); };
   }
   leave() {
@@ -66,10 +84,27 @@ export class CoopSession {
       case 'host': this.host = true; this.events.role?.(true); return;
       case 'error': this.setStatus('error', String(msg.d ?? 'error')); return;
       case 'state': { const s = decodeState(msg.d); if (s) this.events.partnerState?.(s); return; }
-      case 'enemies': { if (this.host) return; const e = decodeEnemies(msg.d); if (e) this.events.enemies?.(e); return; }
+      case 'enemies': {
+        if (this.host) return;
+        const e = decodeEnemies(msg.d);
+        if (e) this.events.enemies?.(e);
+        return;
+      }
       case 'hit': { if (!this.host) return; const h = decodeHit(msg.d); if (h) this.events.hit?.(h); return; }
-      case 'event': { const e = msg.d as { kind?: unknown; data?: unknown } | undefined; if (e && typeof e.kind === 'string') this.events.event?.({ kind: e.kind.slice(0, 32), data: e.data }); return; }
+      case 'event': {
+        const e = msg.d as {
+          kind?: unknown;
+          data?: unknown
+        } | undefined;
+        if (e &&
+          typeof e.kind === 'string') this.events.event?.({ kind: e.kind.slice(0, 32), data: e.data });
+        return;
+      }
     }
   }
-  private setStatus(status: CoopStatus, detail?: string) { this.status = status; this.events.status?.(status, detail); }
+  private setStatus(status: CoopStatus,
+    detail?: string) {
+    this.status = status;
+    this.events.status?.(status, detail);
+  }
 }

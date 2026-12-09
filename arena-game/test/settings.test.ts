@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIONS, SettingsStore, defaultSettings, sanitizeSettings, validBinding } from '../../shared-client/settings.ts';
+import { ACTIONS, SettingsStore, defaultSettings, sanitizeSettings, validBinding } from '../../shared-client/settings/settings.ts';
 function storage() { const values = new Map<string,string>(); return { values, getItem: (k: string) => values.get(k) ?? null, setItem: (k: string, v: string) => { values.set(k, v); } }; }
 for (const mode of ['arena', 'world'] as const) describe(`${mode} settings`, () => {
   it('round-trips bindings, independent normal/ADS sensitivity and invert Y', () => {

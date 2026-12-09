@@ -12,9 +12,23 @@ export type FieldAuthoring = {
   scenery(name: string): SiteArt;
   finish(art: SiteArt, region: Region, solid?: boolean): Collider | null;
   table(art: SiteArt, p: Point, color?: string): void;
-  mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, p: Point, name?: string): THREE.Mesh;
+  mesh(parent: THREE.Object3D,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    p: Point,
+    name?: string): THREE.Mesh;
   group(parent: THREE.Object3D, p: Point, name: string): THREE.Group;
-  walkway(name: string, region: Region, points: [Point, Point], width: number, color: string, enabled: boolean, rails?: boolean): { art: SiteArt; collider: Collider };
+  walkway(name: string,
+    region: Region,
+    points: [Point,
+      Point],
+    width: number,
+    color: string,
+    enabled: boolean,
+    rails?: boolean): {
+      art: SiteArt;
+      collider: Collider
+    };
   ground(x: number, z: number, ceiling: number): number | null;
   materials: Record<'wood' | 'dark' | 'red' | 'blue' | 'metal' | 'beacon', THREE.MeshStandardMaterial>;
   prior: ReadonlyMap<string, Marker>;

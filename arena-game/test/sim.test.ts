@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MAP } from '../shared/arenaMap.ts';
-import { Bot, BOT_SKILL } from '../shared/bot.ts';
+import { ARENA_MAP } from '../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL } from '../shared/ai/bot.ts';
 import { DASH, TICK_HZ, WEAPONS } from '../shared/content.ts';
-import { rayPlayer } from '../shared/hit.ts';
-import { groundAt, lineOfSight, raycastMap } from '../shared/map.ts';
+import { rayPlayer } from '../shared/combat/hit.ts';
+import { groundAt, lineOfSight, raycastMap } from '../shared/physics/map.ts';
 import { Match } from '../shared/match.ts';
-import { NavGrid } from '../shared/nav.ts';
+import { NavGrid } from '../shared/physics/nav.ts';
 import { applyInput, BTN, clonePlayer, newPlayer, type Input } from '../shared/sim.ts';
 
 const m = ARENA_MAP;

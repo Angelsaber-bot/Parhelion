@@ -4,9 +4,9 @@
 // player can get into count: a reachable nav node (flood-filled from a spawn) within
 // 2.5 m that is not lower than the spot. Bank tops and wall crowns are skipped.
 // Usage: STEP=0.5 npx tsx test/stuck-scan.ts [mapId...]
-import { getMap, MAPS } from '../shared/arenaMap.ts';
-import { groundAt } from '../shared/map.ts';
-import { NavGrid } from '../shared/nav.ts';
+import { getMap, MAPS } from '../shared/maps/arenaMap.ts';
+import { groundAt } from '../shared/physics/map.ts';
+import { NavGrid } from '../shared/physics/nav.ts';
 import { applyInput, BTN, newPlayer, type PlayerState } from '../shared/sim.ts';
 
 export function findTraps(id: string, step = 1): number[][] {

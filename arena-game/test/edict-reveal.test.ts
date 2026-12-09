@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {buildMap,type MapData} from '../shared/map.ts';
+import {buildMap,type MapData} from '../shared/physics/map.ts';
 import {hiddenFromView} from '../src/rendering/edictReveal.ts';
-import {settleSmoke} from '../shared/grenade.ts';
+import {settleSmoke} from '../shared/combat/grenade.ts';
 import {SMOKE} from '../shared/content.ts';
 const data:MapData={mapId:'reveal-test',version:'1',bounds:{min:[-30,-1,-30],max:[30,10,30]},objects:[
  {id:'floor',type:'box',position:[0,-.2,0],size:[60,.4,60],collision:true,role:'floor',material:'stone'},

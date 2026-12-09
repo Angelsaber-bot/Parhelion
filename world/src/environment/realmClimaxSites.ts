@@ -2,7 +2,19 @@ import * as THREE from 'three';
 import type { Marker } from '../core/types';
 import { SiteArt } from '../story/campaignSites';
 import { createRealmClimaxCharacter } from './realmClimaxCharacters';
-import { climaxCheckpoint, climaxCleared, climaxMarker, climaxTarget, QIN_GENERAL_DOWN, REALM_CLIMAX_IDS, REALM_CLIMAXES, type ClimaxPoint, type ClimaxTell, type RealmClimaxId, type createRealmClimax } from '../story/realmClimaxes';
+import {
+  climaxCheckpoint,
+  climaxCleared,
+  climaxMarker,
+  climaxTarget,
+  QIN_GENERAL_DOWN,
+  REALM_CLIMAX_IDS,
+  REALM_CLIMAXES,
+  type ClimaxPoint,
+  type ClimaxTell,
+  type RealmClimaxId,
+  type createRealmClimax
+} from '../story/realmClimaxes';
 import type { JourneyPoint } from '../story/worldJourney';
 
 type Ground = (x: number, z: number, ceiling: number) => number | null;
@@ -12,7 +24,11 @@ const raised = ([x, y, z]: JourneyPoint, dy: number) => new THREE.Vector3(x, y +
 const colors = { egypt: '#977052', orleans: '#8f4a3d', qin: '#6c867b' };
 const groups = { egypt: 'TideEater', orleans: 'Bridgefort', qin: 'SealingGeneral' };
 
-export function createRealmClimaxSites(anchors: Record<RealmClimaxId, Marker>, ground: Ground, clear: (p: THREE.Vector3) => boolean, reachable: Reach) {
+export function createRealmClimaxSites(anchors: Record<RealmClimaxId,
+  Marker>,
+  ground: Ground,
+  clear: (p: THREE.Vector3) => boolean,
+  reachable: Reach) {
   const root = new THREE.Group(); root.name = 'RealmClimaxSites';
   const sites = {} as Record<RealmClimaxId, Site>;
   for (const id of REALM_CLIMAX_IDS) {
@@ -28,7 +44,11 @@ export function createRealmClimaxSites(anchors: Record<RealmClimaxId, Marker>, g
   };
 }
 
-function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p: THREE.Vector3) => boolean, reachable: Reach) {
+function createSite(id: RealmClimaxId,
+  anchor: Marker,
+  ground: Ground,
+  clear: (p: THREE.Vector3) => boolean,
+  reachable: Reach) {
   const start: JourneyPoint = [anchor.p[0], anchor.p[1] - .92, anchor.p[2]];
   const [sx, sy, sz] = start;
   function choose(offsets: readonly (readonly [number, number])[], reference = start): JourneyPoint {
@@ -81,7 +101,12 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
       const color = side < 0 ? '#945247' : '#635c51';
       plinth.box(around(side * 3.1, .42, -.74), [2.2, .84, .67], '#7e7568', false, 'body', [0, heading, 0]);
       for (let i = 0; i < 4; i++) {
-        plinth.box(around(side * (2.2 + i * .43), .96, -.8), [.16, .62, .18], '#9a8972', false, 'body', [0, heading, side * .18]);
+        plinth.box(around(side * (2.2 + i * .43), .96, -.8),
+          [.16, .62, .18],
+          '#9a8972',
+          false,
+          'body',
+          [0, heading, side * .18]);
       }
       wings.beam(around(side * 3.65, .04, 1.19), around(side * 3.65, 2.5, 1.19), .103, '#76604b');
       wings.box(around(side * 3.38, 2.06, 1.19), [.67, .61, .055], color, false, 'body', [0, heading, side * .08]);
@@ -128,9 +153,16 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
   const warningVertices = new Map([beam, cross, ring].map(mesh => [mesh, mesh.geometry.attributes.position.clone()]));
   art.root.add(beam, cross, ring);
   beam.visible = cross.visible = ring.visible = body.visible = false;
-  const result = new THREE.Group(); result.name = `${groups[id]}Handover`; result.visible = false; art.root.add(result);
+  const result = new THREE.Group();
+  result.name = `${groups[id]}Handover`;
+  result.visible = false;
+  art.root.add(result);
   const fixed = (p: JourneyPoint, scale: JourneyPoint, material: THREE.Material) => {
-    const mesh = new THREE.Mesh(unitBox, material); mesh.position.fromArray(p); mesh.scale.fromArray(scale); result.add(mesh); return mesh;
+    const mesh = new THREE.Mesh(unitBox, material);
+    mesh.position.fromArray(p);
+    mesh.scale.fromArray(scale);
+    result.add(mesh);
+    return mesh;
   };
   if (id === 'egypt') {
     for (let i = 0; i < 6; i++) {
@@ -154,7 +186,12 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
     mesh.visible = false; art.root.add(mesh); return mesh;
   });
   let done: ReadonlySet<string> = new Set();
-  function paintWarning(mesh: typeof beam | typeof ring, x: number, z: number, angle: number, width: number, depth: number) {
+  function paintWarning(mesh: typeof beam | typeof ring,
+    x: number,
+    z: number,
+    angle: number,
+    width: number,
+    depth: number) {
     const source = warningVertices.get(mesh)!;
     const target = mesh.geometry.attributes.position;
     const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -166,7 +203,10 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
     target.needsUpdate = true; mesh.geometry.computeBoundingSphere();
   }
   function showTell(tell: ClimaxTell | null) {
-    beam.visible = !!tell && tell.shape !== 'circle'; cross.visible = tell?.shape === 'cross'; ring.visible = tell?.shape === 'circle';
+    beam.visible = !!tell &&
+      tell.shape !== 'circle';
+    cross.visible = tell?.shape === 'cross';
+    ring.visible = tell?.shape === 'circle';
     if (!tell) return;
     const angle = Math.atan2(tell.x - origin.x, tell.z - origin.z), vx = Math.sin(angle), vz = Math.cos(angle);
     if (ring.visible) {
@@ -192,9 +232,15 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
     update(fight: ReturnType<typeof createRealmClimax>, dt = 0, entranceSeconds?: number) {
       body.visible = fight.phase >= 0 && fight.phase < 2 && !(id === 'qin' && done.has(QIN_GENERAL_DOWN));
       character.update({ phase: fight.phase, charging: !!fight.tell, exposed: fight.exposed, dt, entranceSeconds });
-      if (id === 'qin' && fight.phase === 1 && done.has(climaxCheckpoint(id, 0)) && body.visible) body.rotation.x = -.14;
+      if (id === 'qin' &&
+        fight.phase === 1 &&
+        done.has(climaxCheckpoint(id, 0)) &&
+        body.visible) body.rotation.x = -.14;
       else body.rotation.x = 0;
-      for (const [index, target] of targets.entries()) target.visible = body.visible && fight.phase === index && fight.hp > 0;
+      for (const [index,
+        target] of targets.entries()) target.visible = body.visible &&
+          fight.phase === index &&
+          fight.hp > 0;
       wings.root.visible = result.visible || fight.phase >= 0 && (fight.phase > 0 || fight.stationWorked('west'));
       indicators[0].visible = fight.phase >= 0 && fight.stationWorked('west');
       indicators[1].visible = fight.phase >= 0 && fight.stationWorked('east');
@@ -207,7 +253,14 @@ function createSite(id: RealmClimaxId, anchor: Marker, ground: Ground, clear: (p
       art.root.traverse(node => { if (node instanceof THREE.Mesh) geometries.add(node.geometry); });
       geometries.forEach(geometry => geometry.dispose());
       character.dispose();
-      for (const material of [...Object.values(art.materials), ...Object.values(plinth.materials), ...Object.values(wings.materials), hide, trim, lit, weakMat, warning]) material.dispose();
+      for (const material of [...Object.values(art.materials),
+      ...Object.values(plinth.materials),
+      ...Object.values(wings.materials),
+        hide,
+        trim,
+        lit,
+        weakMat,
+        warning]) material.dispose();
       art.root.removeFromParent();
     },
   };

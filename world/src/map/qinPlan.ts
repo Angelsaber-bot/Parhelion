@@ -15,29 +15,60 @@ export const worldToQin = (x: number, z: number): [number, number] => [QIN_OFFSE
 /** Crest polylines [x, crestHeight, z]. Heights fall away as broad Gaussian flanks. */
 export const QIN_RIDGES: readonly { id: string; points: QinPoint[] }[] = [
   // 骊山主脊: north-west spur, the col where the palace spur branches, the summit and the eastern ridge.
-  { id: 'lishan', points: [[-225,30,-15],[-155,50,-74],[-85,73,-118],[-15,96,-140],[60,113,-120],[130,150,-104],[190,124,-72],[250,84,-44],[300,48,-24]] },
+  {
+    id: 'lishan',
+    points: [[-225, 30, -15],
+    [-155, 50, -74],
+    [-85, 73, -118],
+    [-15, 96, -140],
+    [60, 113, -120],
+    [130, 150, -104],
+    [190, 124, -72],
+    [250, 84, -44],
+    [300, 48, -24]]
+  },
   // 宫城支脊: from the col down past the watch tower and palace to the pass.
-  { id: 'palace-spur', points: [[60,113,-120],[84,105,-96],[98,95,-72],[100,88,-50],[90,84,-32],[30,74,8],[-25,58,44],[-74,52,56]] },
+  {
+    id: 'palace-spur',
+    points: [[60, 113, -120],
+    [84, 105, -96],
+    [98, 95, -72],
+    [100, 88, -50],
+    [90, 84, -32],
+    [30, 74, 8],
+    [-25, 58, 44],
+    [-74, 52, 56]]
+  },
   // 宫后山屏: the mountain closes behind the palace terrace like a screen.
-  { id: 'palace-backdrop', points: [[60,113,-120],[35,100,-82],[0,84,-56],[-42,62,-36]] },
+  { id: 'palace-backdrop', points: [[60, 113, -120], [35, 100, -82], [0, 84, -56], [-42, 62, -36]] },
   // 宫前台地: the broad southern shoulder carrying the outer court.
-  { id: 'palace-shoulder', points: [[-5,60,74],[55,67,68],[118,62,60]] },
+  { id: 'palace-shoulder', points: [[-5, 60, 74], [55, 67, 68], [118, 62, 60]] },
   // 南岭: low southern hills framing the post-road valley.
-  { id: 'south-hills', points: [[-170,36,205],[-112,46,128],[-74,52,106],[-40,46,150],[30,40,176],[95,34,170]] },
+  {
+    id: 'south-hills',
+    points: [[-170, 36, 205], [-112, 46, 128], [-74, 52, 106], [-40, 46, 150], [30, 40, 176], [95, 34, 170]]
+  },
 ];
 
 /** 骊水: a mountain stream from the pass, through the town, along the post road. */
-export const QIN_STREAM: readonly QinPoint[] = [[-28,29,74],[-70,25.5,64],[-110,23,64],[-152,21,74],[-188,20,78],[-232,19,92],[-282,18,128],[-322,17.2,162]];
+export const QIN_STREAM: readonly QinPoint[] = [[-28, 29, 74],
+[-70, 25.5, 64],
+[-110, 23, 64],
+[-152, 21, 74],
+[-188, 20, 78],
+[-232, 19, 92],
+[-282, 18, 128],
+[-322, 17.2, 162]];
 
 export const QIN_LEVELS = { town: 22, pass: 27, court: 58, terrace: 70, pavilion: 82, foundry: 46, army: 28, royal: 10 } as const;
 
 /** Flattened surface pads [x, y, z, radius] (radius = fully flat core). */
 export const QIN_PADS: readonly (readonly [number, number, number, number])[] = [
-  [-185,22,100,46],   // 集镇主街与小巷
-  [-222,24,58,14],    // 窑场
-  [-128,22.6,124,12], // 铸造棚
-  [-212,22,138,12],   // 简牍库
-  [-128,28,-42,18],   // 石料场
+  [-185, 22, 100, 46],   // 集镇主街与小巷
+  [-222, 24, 58, 14],    // 窑场
+  [-128, 22.6, 124, 12], // 铸造棚
+  [-212, 22, 138, 12],   // 简牍库
+  [-128, 28, -42, 18],   // 石料场
 ];
 
 /** Rammed-earth palace platforms: [x0, x1, z0, z1, topY]. */
@@ -54,7 +85,14 @@ export const QIN_PALACE = {
  * room wall or at a portal facing the surface; their floors are straight ramps.
  */
 export interface QinRoom { id: string; x0: number; x1: number; z0: number; z1: number; floor: number; height: number }
-export interface QinCorridor { id: string; a: QinPoint; b: QinPoint; width: number; height: number; portal?: 'a' | 'b' }
+export interface QinCorridor {
+  id: string;
+  a: QinPoint;
+  b: QinPoint;
+  width: number;
+  height: number;
+  portal?: 'a' | 'b'
+}
 export const QIN_ROOMS: readonly QinRoom[] = [
   { id: 'palace-landing', x0: 35.5, x1: 44.5, z0: -77, z1: -68, floor: 62, height: 7 },
   { id: 'foundry', x0: 100, x1: 160, z0: -130, z1: -62, floor: 46, height: 11 },

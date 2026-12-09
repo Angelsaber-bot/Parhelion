@@ -49,7 +49,10 @@ test('task schedules remain independent; invalid rates fail early', () => {
 test('production map/HUD/stat integration actually schedules less work and invalidates discrete changes',()=>{
   const source=readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
   const mapStart=source.indexOf('if (mapBudget.due(now,'),mapEnd=source.indexOf('timeUniform.value',mapStart);
-  const hud=source.split('\n').find(line=>line.includes('if (hudBudget.due(now,'))!;
+  const hudStart=source.indexOf('if (hudBudget.due(now,');
+  const hudEnd=source.indexOf('\n  settlements.update(player.pos);',hudStart);
+  assert.ok(hudStart>0&&hudEnd>hudStart,'production HUD block must exist');
+  const hud=source.slice(hudStart,hudEnd);
   const statsStart=source.indexOf('if (statsBudget.due(now,'),statsEnd=source.indexOf('requestAnimationFrame(frame)',statsStart);
   assert.ok(mapStart>0&&mapEnd>mapStart&&hud&&statsStart>0&&statsEnd>statsStart);
   let miniDraws=0,bigDraws=0,hudDraws=0,trackedDraws=0,relayDraws=0,statWrites=0,open=false;
@@ -58,6 +61,8 @@ test('production map/HUD/stat integration actually schedules less work and inval
     map:{draw:(_canvas:unknown,_position:unknown,_yaw:unknown,options:{full:boolean})=>options.full?bigDraws++:miniDraws++},
     mini:{},big:{},player:{pos:{x:0,y:0,z:0},yaw:0},done:new Set(),found:new Set(),mt:null,
     $:()=>({classList:{contains:()=>open}}),renderContract(){},renderCompactRelayHud(){relayDraws++;},updateTrackedStoryHud(){trackedDraws++;},actionHud:{update(){hudDraws++;}},actions:{},gameplayActive:()=>true,inspectServant:false,
+    visualRegion:'alpha',worldProgress:{armed:true},VALLEY_PROLOGUE:{record:'record'},valleyPrologueStage:()=> 'legacy',
+    document:{body:{classList:{toggle(){}}}},tgt:null,
     stats,fps:120,dpr:1.25,info:{calls:0,triangles:0},bilingual:(zh:string)=>zh});
   vm.runInContext(transformSync(`globalThis.tick=()=>{${source.slice(mapStart,mapEnd)}\n${hud}\n${source.slice(statsStart,statsEnd)}}`,{loader:'ts'}).code,context);
   for(let i=0;i<120;i++){context.now=i*1000/120;context.tick();}

@@ -12,7 +12,12 @@ import { braceWinterPedestrianStrip, dressWinterCustoms, dressWinterSchool } fro
  * two side loops and two distinct crossing exits. No quest completion is
  * inferred from arriving at these architectural spaces. */
 export function createWinterCivilLandscape(ground: (x: number, z: number, ceiling: number) => number | null) {
-  const art = new SiteArt(), wood = '#72685e', char = '#484547', plaster = '#c4beb0', snow = '#e1e8ea', iron = '#535b61';
+  const art = new SiteArt(),
+    wood = '#72685e',
+    char = '#484547',
+    plaster = '#c4beb0',
+    snow = '#e1e8ea',
+    iron = '#535b61';
   const roofSlab = new THREE.BoxGeometry(1, 1, 1);
   const floor = (x: number, z: number) => ground(x, z - 720, 20) ?? 8;
   const at = (x: number, z: number): Point => [x, floor(x, z) + .14, z];
@@ -82,10 +87,10 @@ export function createWinterCivilLandscape(ground: (x: number, z: number, ceilin
   art.box([9, y + 1.02, -86.62], [.66, .5, .05], '#d39e61', false, 'glow');
   art.cyl([9, y + 3.92, -87.3], .17, 4.04, iron, true);
   const flashingHeight = 5.92 + (9 - 12.2) * Math.tan(.197) + .07;
-  art.box([9, y + flashingHeight, -87.3], [.85,.08,.87], iron, false, 'metal', [0,0,.197]);
-  for (const dx of [-.14,.14]) art.box([9+dx, y+6.02, -87.3], [.045,.25,.055], iron);
-  const cowl = new THREE.ConeGeometry(.37,.2,8);
-  art.add(cowl, iron, [9,y+6.21,-87.3], [1,1,1], false, 'metal'); cowl.dispose();
+  art.box([9, y + flashingHeight, -87.3], [.85, .08, .87], iron, false, 'metal', [0, 0, .197]);
+  for (const dx of [-.14, .14]) art.box([9 + dx, y + 6.02, -87.3], [.045, .25, .055], iron);
+  const cowl = new THREE.ConeGeometry(.37, .2, 8);
+  art.add(cowl, iron, [9, y + 6.21, -87.3], [1, 1, 1], false, 'metal'); cowl.dispose();
   art.cyl([9, y + 2.08, -87.3], .4, .36, iron);
   art.ring([9, y + 2.28, -87.3], .36, .045, iron, 'metal', [Math.PI / 2, 0, 0]);
   for (const z of [-83, -80]) {
@@ -98,10 +103,10 @@ export function createWinterCivilLandscape(ground: (x: number, z: number, ceilin
     const underside = 3.3 - (x - 25.2) * Math.tan(.06) - .075;
     const shoulder = underside - .19;
     for (const z of [-84.15, -78.85]) {
-      art.box([x,y+shoulder/2,z], [.25,shoulder,.25], char, true);
-      art.beam([x,y+shoulder-.55,z], [x,y+shoulder,z+(z < -81.5 ? .62 : -.62)], .12, wood);
+      art.box([x, y + shoulder / 2, z], [.25, shoulder, .25], char, true);
+      art.beam([x, y + shoulder - .55, z], [x, y + shoulder, z + (z < -81.5 ? .62 : -.62)], .12, wood);
     }
-    art.box([x,y+shoulder+.095,-81.5], [.24,.19,6.1], wood);
+    art.box([x, y + shoulder + .095, -81.5], [.24, .19, 6.1], wood);
   }
   art.box([25.2, y + 3.3, -81.5], [7.9, .15, 6.3], '#7b8487', true, 'body', [0, 0, -.06]);
   dressWinterSchool(art, y);
@@ -174,7 +179,9 @@ export function createWinterCivilLandscape(ground: (x: number, z: number, ceilin
   for (const side of [-1, 1]) {
     for (let row = 0; row < 6; row++) {
       const w = row < 3 ? .35 : .35 + (row - 2) * .095;
-      art.box([chimneyX + side * (.87 - w / 2), cy + .365 + row * .255, chimneyZ], [w, .253, 1.04], brick[(row + (side + 1)) % 4]);
+      art.box([chimneyX + side * (.87 - w / 2), cy + .365 + row * .255, chimneyZ],
+        [w, .253, 1.04],
+        brick[(row + (side + 1)) % 4]);
     }
   }
   for (const [h, w, depth] of [[1.84, 1.79, 1.10], [2.02, 1.60, 1.03], [2.20, 1.37, .96], [2.38, 1.12, .91]]) {
@@ -239,7 +246,8 @@ export function createWinterCivilLandscape(ground: (x: number, z: number, ceilin
     { id: 'winter_underbridge_workbench', type: 'poi', label: '桥下木工台', p: [-75, cy + .9, -472.5] },
     { id: 'warm_winter_workbench', type: 'poi', label: '木工台火盆', p: [-80, cy + .9, -475], radius: 6 },
   ];
-  return { root: art.root, collider, markers,
+  return {
+    root: art.root, collider, markers,
     update(player: THREE.Vector3) { art.root.visible = Math.hypot(player.x, player.z + 640) < 500; },
     dispose() {
       collider.enabled = false; geometry.dispose(); for (const mesh of art.layers.values()) mesh.geometry.dispose();

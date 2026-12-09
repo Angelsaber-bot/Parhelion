@@ -1,16 +1,16 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { getMap, MAPS } from '../../shared/arenaMap.ts';
-import { Bot, BOT_SKILL, navFor } from '../../shared/bot.ts';
-import { learnedTactics } from '../../shared/botTactics.ts';
+import { getMap, MAPS } from '../../shared/maps/arenaMap.ts';
+import { Bot, BOT_SKILL, navFor } from '../../shared/ai/bot.ts';
+import { learnedTactics } from '../../shared/ai/botTactics.ts';
 import tacticsModel from '../../shared/botTacticsModel.json';
 import { PLAYABLE_HERO_INDICES, randomBotLoadout, randomBotUtility, TICK_HZ, type Team } from '../../shared/content.ts';
-import { humanObservation, wrapAngle } from '../../shared/humanCombat.ts';
-import { lineOfSight, type ArenaMap } from '../../shared/map.ts';
+import { humanObservation, wrapAngle } from '../../shared/combat/humanCombat.ts';
+import { lineOfSight, type ArenaMap } from '../../shared/physics/map.ts';
 import { Match, type Controller, type PlayerInfo } from '../../shared/match.ts';
-import type { NavNode } from '../../shared/nav.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/neuralPolicy.ts';
+import type { NavNode } from '../../shared/physics/nav.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../../shared/ai/neuralPolicy.ts';
 import { BTN, type Input } from '../../shared/sim.ts';
 
 const BASELINE_TACTICS = learnedTactics(tacticsModel.weights, tacticsModel.margin);

@@ -8,7 +8,7 @@ import { mountedChargeClip } from './mountedChargeMotion';
 import { musashiLocomotionClip } from './musashiLocomotion';
 import { ActionBlend } from './actionBlend';
 import { COMPANION_MOTION } from './companionMotion';
-import { rimLightCharacter } from '../../../shared-client/rimLight';
+import { rimLightCharacter } from '../../../shared-client/rendering/rimLight';
 
 export type Axis = readonly [number, number, number];
 export interface KitEvent { at: number; kind: 'fire' | 'hit'; socket?: string; }

@@ -9,7 +9,15 @@ export const BLACKFLAG_ATMOSPHERE: Atmosphere = {
   fog: [0xb8cdd5, 78, 230], exposure: 1.0,
   hemi: [0xc7e1eb, 0x626779, 1.45],
   sun: { color: 0xffe2b4, intensity: 2.95, pos: [-32, 39, 24] },
-  sky: { horizon: 0xe3dfca, mid: 0x7ba8bb, top: 0x366d95, sun: 0xffedca, cloudLit: 0xf8ead6, cloudShade: 0x97adbf, night: 0 },
+  sky: {
+    horizon: 0xe3dfca,
+    mid: 0x7ba8bb,
+    top: 0x366d95,
+    sun: 0xffedca,
+    cloudLit: 0xf8ead6,
+    cloudShade: 0x97adbf,
+    night: 0
+  },
   particles: 'none', bloom: 0.12, bloomThreshold: 1.95,
   // Three ignores per-material envMapIntensity under scene.environment; at full
   // strength the room fill erased the rigging and sail shadows on the deck.
@@ -97,9 +105,15 @@ export class BlackflagEffects {
     this.update(0);
   }
 
-  private makePoints(name: string, count: number, texture: THREE.Texture, color: number, size: number, opacity: number) {
+  private makePoints(name: string,
+    count: number,
+    texture: THREE.Texture,
+    color: number,
+    size: number,
+    opacity: number) {
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setAttribute('position',
+      new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const material = new THREE.PointsMaterial({
       color, map: texture, size, sizeAttenuation: true, opacity, transparent: true,
       alphaTest: 0.02, depthTest: true, depthWrite: false,

@@ -12,7 +12,8 @@ const IRON = '#505b61';
 
 function surface(art: SiteArt, points: Point[], color: string) {
   const [a, b, c, d] = points;
-  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
+  const g = new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
   art.add(g, color, [0, 0, 0], undefined, false, 'ground');
   g.dispose();
 }
@@ -22,7 +23,12 @@ export function dressWinterSchool(art: SiteArt, y: number) {
   const pitch = .197, slope = Math.tan(pitch);
   const roof: Roof = x => y + 5.72 + slope * (x - 12.2) + .13 / Math.cos(pitch);
   const cross = (x0: number, x1: number, z0: number, z1: number, rise: number, color: string) => {
-    surface(art, [[x0,roof(x0)+rise,z0], [x0,roof(x0)+rise,z1], [x1,roof(x1)+rise,z1], [x1,roof(x1)+rise,z0]], color);
+    surface(art,
+      [[x0, roof(x0) + rise, z0],
+      [x0, roof(x0) + rise, z1],
+      [x1, roof(x1) + rise, z1],
+      [x1, roof(x1) + rise, z0]],
+      color);
   };
   const wear = [.76, .32, .91, .54, 1.25, .43, .67, 1.43, .84, .53, 1.07, .35] as const;
   for (let row = 0; row < wear.length; row++) {
@@ -33,7 +39,12 @@ export function dressWinterSchool(art: SiteArt, y: number) {
     cross(exposed, exposed + .33, z0, z1, .015, SNOW[0]);
     // Low exposed battens continue from the jagged snow edge to the torn ridge.
     const x = (exposed + 17.54) / 2;
-    art.box([x, roof(x) + .028, z0 + .13], [(17.54 - exposed) / Math.cos(pitch), .051, .064], '#60564c', false, 'body', [0, 0, pitch]);
+    art.box([x, roof(x) + .028, z0 + .13],
+      [(17.54 - exposed) / Math.cos(pitch), .051, .064],
+      '#60564c',
+      false,
+      'body',
+      [0, 0, pitch]);
   }
   art.box([6.875, roof(6.875) - .095, -92], [.17, .23, 15.14], BEAM);
   art.box([6.855, roof(6.855) + .02, -92], [.21, .075, 15], SNOW[1]);
@@ -76,7 +87,12 @@ export function dressWinterSchool(art: SiteArt, y: number) {
     const z = -84.61 + .82 * i;
     art.box([25.2, awning(25.2) + .033, z], [7.92, .05, .056], IRON, false, 'metal', [0, 0, -.06]);
     const x = 25.2 + (i % 3 - 1) * .28;
-    art.box([x, awning(x) + .023, z + .19], [5.8 + (i % 3) * .34, .035, .3], SNOW[i % SNOW.length], false, 'body', [0, 0, -.06]);
+    art.box([x, awning(x) + .023, z + .19],
+      [5.8 + (i % 3) * .34, .035, .3],
+      SNOW[i % SNOW.length],
+      false,
+      'body',
+      [0, 0, -.06]);
   }
   art.box([29.18, awning(29.18) - .10, -81.5], [.17, .19, 6.46], IRON, false, 'metal');
 }
@@ -84,7 +100,7 @@ export function dressWinterSchool(art: SiteArt, y: number) {
 /** Hand-set stone and scattered snow tiling add depth above the square's flat walk surface. */
 export function dressWinterCustoms(art: SiteArt, y: number, upper: number) {
   const stone = (x0: number, x1: number, z0: number, z1: number, rise: number, color: string) =>
-    surface(art, [[x0,y+rise,z0], [x0,y+rise,z1], [x1,y+rise,z1], [x1,y+rise,z0]], color);
+    surface(art, [[x0, y + rise, z0], [x0, y + rise, z1], [x1, y + rise, z1], [x1, y + rise, z0]], color);
   for (const [lane, center] of [231, 259].entries()) {
     for (let row = 0; row < 4; row++) {
       const z = center - 2.11 + row * 1.075;
@@ -133,18 +149,27 @@ export function dressWinterCustoms(art: SiteArt, y: number, upper: number) {
     for (let course = 0; course < 3; course++) {
       for (let block = 0; block < 6; block++) {
         const cx = x - 2.02 + block * .78 + (course % 2) * .11;
-        art.box([cx, y + .21 + course * .34, z + side * .69], [.75, .31, .078], GRANITE[(block * 3 + course) % GRANITE.length]);
+        art.box([cx, y + .21 + course * .34, z + side * .69],
+          [.75, .31, .078],
+          GRANITE[(block * 3 + course) % GRANITE.length]);
       }
     }
   }
 }
 
 /** Bents carry the repaired inner walk strip down into the existing ice at each individual foot. */
-export function braceWinterPedestrianStrip(art: SiteArt, deck: number, ground: (x: number, z: number, ceiling: number) => number | null) {
+export function braceWinterPedestrianStrip(art: SiteArt,
+  deck: number,
+  ground: (x: number,
+    z: number,
+    ceiling: number) => number | null) {
   const top = deck - .26, southZ = 229.16, northZ = 226.84;
   for (const x of [-9.8, -4.7, .55]) {
     const south = ground(x, southZ, top - .09), north = ground(x, northZ, top - .09);
-    if (north === null || south === null || top - Math.min(north, south) > 3 || Math.max(north, south) >= top - .14) continue;
+    if (north === null ||
+      south === null ||
+      top - Math.min(north, south) > 3 ||
+      Math.max(north, south) >= top - .14) continue;
     for (const [z, foot] of [[northZ, north], [southZ, south]]) {
       const bottom = foot - .075;
       art.box([x, (top + bottom) / 2, z], [.27, top - bottom, .29], '#766451', true);

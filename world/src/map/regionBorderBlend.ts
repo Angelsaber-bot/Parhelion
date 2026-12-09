@@ -14,13 +14,24 @@ type GridLike = { nx: number; nz: number; x0: number; z0: number; cell: number; 
 
 /** Interior borders between adjacent region tiles: the lines halfway between neighbouring tile centres. */
 export function regionBorders(regions: readonly { offset: readonly [number, number] }[]) {
-  const mids = (values: number[]) => { const u = [...new Set(values)].sort((a, b) => a - b); return u.slice(1).map((v, i) => (v + u[i]) / 2); };
+  const mids = (values: number[]) => {
+    const u = [...new Set(values)].sort((a,
+      b) => a - b);
+    return u.slice(1).map((v,
+      i) => (v + u[i]) / 2);
+  };
   return { xs: mids(regions.map(r => r.offset[0])), zs: mids(regions.map(r => r.offset[1])) };
 }
 
 /** Blend `grid.col` across the given borders in place. Returns a mask of the cells that changed band (1 = inside a band).
  * Pass `waterLevel` so submerged ground takes no part. */
-export function blendGridBorders(grid: GridLike, borders: { xs: readonly number[]; zs: readonly number[] }, band: number = BORDER_BLEND.band, waterLevel = -Infinity) {
+export function blendGridBorders(grid: GridLike,
+  borders: {
+    xs: readonly number[];
+    zs: readonly number[]
+  },
+  band: number = BORDER_BLEND.band,
+  waterLevel = -Infinity) {
   const { nx, nz, cell } = grid, N = nx * nz, mask = new Uint8Array(N), reach = Math.ceil(band / cell);
   // Cells no terrain vertex reached keep the sea default, and ground under water is painted for the lake or
   // sea bed (often near black, never seen): neither is averaged in, and neither is repainted.
@@ -54,7 +65,9 @@ export function blendGridBorders(grid: GridLike, borders: { xs: readonly number[
 export function applyBorderBlend(terrains: readonly THREE.Mesh[], grid: GridLike, mask: Uint8Array) {
   const v = new THREE.Vector3(); let changed = 0;
   for (const t of terrains) {
-    const g = t.geometry as THREE.BufferGeometry, pos = g.attributes.position as THREE.BufferAttribute | undefined, col = g.attributes.color as THREE.BufferAttribute | undefined;
+    const g = t.geometry as THREE.BufferGeometry,
+      pos = g.attributes.position as THREE.BufferAttribute | undefined,
+      col = g.attributes.color as THREE.BufferAttribute | undefined;
     if (!pos || !col) continue;
     let touched = false;
     for (let k = 0; k < pos.count; k++) {

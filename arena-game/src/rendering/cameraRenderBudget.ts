@@ -1,4 +1,4 @@
-import { MAX_HAND_CAPTURE_AGE_MS } from '../player/gestureAim.ts';
+import { MAX_HAND_CAPTURE_AGE_MS } from '../input/gestureAim.ts';
 
 const scales = [1, .8, .6, .4];
 const drawIntervals = [0, 25, 40, 65, 80, 100, 100];
@@ -22,7 +22,9 @@ export class CameraRenderBudget {
   observe(age: number, tracked: boolean, now = performance.now()) {
     if (!Number.isFinite(age) || age < 0) return false;
     const before = this.scale;
-    if (this.sharingGpu && age <= MAX_HAND_CAPTURE_AGE_MS && now - age >= Math.max(this.lastCompletion, this.lastDraw)) {
+    if (this.sharingGpu &&
+      age <= MAX_HAND_CAPTURE_AGE_MS &&
+      now - age >= Math.max(this.lastCompletion, this.lastDraw)) {
       this.timelyResults++;
     }
     const atFloor = this.level >= floor;
@@ -59,7 +61,9 @@ export class CameraRenderBudget {
     // Count only results captured after the previous draw completed. A worker
     // result for an overlapping capture cannot vouch for a free inference slot.
     // The deadline keeps the match visible even if the camera stops producing frames.
-    if (this.sharingGpu && this.timelyResults < 2 && now - Math.max(this.lastDraw, this.lastCompletion) < maxQuietMs) return false;
+    if (this.sharingGpu &&
+      this.timelyResults < 2 &&
+      now - Math.max(this.lastDraw, this.lastCompletion) < maxQuietMs) return false;
     this.lastDraw = now;
     this.timelyResults = 0;
     return true;

@@ -1,7 +1,7 @@
 // Search credit is calculated after the simulated match. Only the actor's own
 // observed movement and subsequent sightings are used, never a hidden rival pose.
-import { HUMAN_FEATURES, wrapAngle } from '../shared/humanCombat.ts';
-import type { MapData } from '../shared/map.ts';
+import { HUMAN_FEATURES, wrapAngle } from '../shared/combat/humanCombat.ts';
+import type { MapData } from '../shared/physics/map.ts';
 
 interface Decision { obs: number[]; axes: number[]; reset: boolean; reward: number }
 const scene = HUMAN_FEATURES.length;

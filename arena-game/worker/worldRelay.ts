@@ -26,7 +26,10 @@ export class WorldRelayCore {
     if (this.peers.size >= WORLD_ROOM_CAP) throw new Error('room full');
     this.peers.set(id, { send, windowStart: 0, count: 0 });
     this.host ??= id;
-    send(JSON.stringify({ t: 'welcome', d: { id, host: this.host === id, peers: [...this.peers.keys()].filter(p => p !== id) } }));
+    send(JSON.stringify({
+      t: 'welcome',
+      d: { id, host: this.host === id, peers: [...this.peers.keys()].filter(p => p !== id) }
+    }));
     this.broadcast(id, JSON.stringify({ t: 'peer', d: { id, joined: true } }));
   }
   leave(id: string) {

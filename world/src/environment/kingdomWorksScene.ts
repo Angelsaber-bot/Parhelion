@@ -5,7 +5,13 @@ import { buildKingdomMill } from './kingdomMill';
 import type { Marker } from '../core/types';
 import { SiteArt } from '../story/campaignSites';
 import { gatePoint, type GatePoint } from '../story/kingdomGate';
-import { KINGDOM_WORKS as K, KINGDOM_WORK_LABELS, kingdomWorkReady, kingdomWorksActive, type KingdomWork } from '../story/kingdomWorks';
+import {
+  KINGDOM_WORKS as K,
+  KINGDOM_WORK_LABELS,
+  kingdomWorkReady,
+  kingdomWorksActive,
+  type KingdomWork
+} from '../story/kingdomWorks';
 
 export function createKingdomWorksScene(
   hearth: GatePoint,
@@ -25,13 +31,19 @@ export function createKingdomWorksScene(
         const x = guess[0] + Math.cos(heading) * radius, z = guess[2] + Math.sin(heading) * radius;
         const y = floor(x, z, guess[1] + 1.7);
         if (y !== null && Math.abs(y - guess[1]) < 2.3 && clear(new THREE.Vector3(x, y, z)) &&
-            reserved.every(other => Math.hypot(x - other[0], z - other[2]) > 2.45)) p = [x, y, z];
+          reserved.every(other => Math.hypot(x - other[0], z - other[2]) > 2.45)) p = [x, y, z];
       }
       if (p) break;
     }
     const chosen = p ?? guess;
     reserved.push(chosen); stands.set(id, chosen);
-    markers.push({ id, p: [chosen[0], chosen[1] + .9, chosen[2]], type: 'interact', label: KINGDOM_WORK_LABELS[id][0], radius: 2.05 });
+    markers.push({
+      id,
+      p: [chosen[0], chosen[1] + .9, chosen[2]],
+      type: 'interact',
+      label: KINGDOM_WORK_LABELS[id][0],
+      radius: 2.05
+    });
     return chosen;
   }
   function beam(a: GatePoint, b: GatePoint) { art.beam(a, b, .17, timber); }
@@ -52,8 +64,10 @@ export function createKingdomWorksScene(
   art.box([rx, ry + .86, rz - 1.27], [.45, .16, .27], '#c9914c');
   const brandedBeam = new THREE.Group();
   brandedBeam.position.copy(recallStart);
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.2, .24, .27), new THREE.MeshStandardMaterial({ color: timber }));
-  const crest = new THREE.Mesh(new THREE.BoxGeometry(.36, .16, .028), new THREE.MeshStandardMaterial({ color: '#a88249', emissive: '#e59545', emissiveIntensity: 0 }));
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.2, .24, .27),
+    new THREE.MeshStandardMaterial({ color: timber }));
+  const crest = new THREE.Mesh(new THREE.BoxGeometry(.36, .16, .028),
+    new THREE.MeshStandardMaterial({ color: '#a88249', emissive: '#e59545', emissiveIntensity: 0 }));
   crest.position.z = .15; brandedBeam.add(shaft, crest); root.add(brandedBeam);
 
   const [hx, hy, hz] = stand(K.release, gatePoint(2, -18));
@@ -70,7 +84,12 @@ export function createKingdomWorksScene(
   const wood = new THREE.MeshStandardMaterial({ color: timber });
   const bronze = new THREE.MeshStandardMaterial({ color: '#9f7950', metalness: .47, roughness: .47 });
   const glass = new THREE.MeshStandardMaterial({ color: '#eed898', emissive: '#dc9849', emissiveIntensity: .08 });
-  function part(group: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) {
+  function part(group: THREE.Group,
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number) {
     const node = new THREE.Mesh(geometry, material); node.position.set(x, y, z); group.add(node); return node;
   }
   part(hoist, new THREE.BoxGeometry(.21, .22, 4.5), wood, 0, 0, -1.9);

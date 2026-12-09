@@ -1,8 +1,20 @@
 import * as THREE from 'three';
-import { bilingual } from '../../../shared-client/i18n';
+import { bilingual } from '../../../shared-client/i18n/i18n';
 import type { Enemy, HitContext, Point3, WorldCombatState } from '../combat/combat';
 import { CoopSession, type CoopSocket, type CoopStatus } from './coopSession';
-import { ENEMY_HZ, ENEMY_SYNC_RADIUS, STATE_HZ, WORLD_COOP_SERVER, decodeSkillFx, encodeEnemy, encodeSkillFx, encodeState, type EnemyWireState, type PlayerWireState, type SkillFxWire } from './coopProtocol';
+import {
+  ENEMY_HZ,
+  ENEMY_SYNC_RADIUS,
+  STATE_HZ,
+  WORLD_COOP_SERVER,
+  decodeSkillFx,
+  encodeEnemy,
+  encodeSkillFx,
+  encodeState,
+  type EnemyWireState,
+  type PlayerWireState,
+  type SkillFxWire
+} from './coopProtocol';
 import { PartnerAvatar } from './partnerAvatar';
 import { PingMarkers } from './pingMarkers';
 import { worldGun } from '../weapons/worldArsenal';
@@ -40,7 +52,11 @@ export interface WorldCoopOptions {
 const near = (a: Point3, b: Point3 | null) => b ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 
 /** Host side: enemies near either player, nearest first, dead ones included so respawns sync. */
-export function enemySnapshot(enemies: readonly Enemy[], local: Point3, partner: Point3 | null, radius = ENEMY_SYNC_RADIUS, max = ENEMY_SNAPSHOT_MAX): EnemyWireState[] {
+export function enemySnapshot(enemies: readonly Enemy[],
+  local: Point3,
+  partner: Point3 | null,
+  radius = ENEMY_SYNC_RADIUS,
+  max = ENEMY_SNAPSHOT_MAX): EnemyWireState[] {
   const ranked: { e: Enemy; d: number }[] = [];
   for (const e of enemies) {
     if (e.storyEncounter) continue; // story actors exist only in the host's game
@@ -87,7 +103,11 @@ export class WorldCoop {
       hit: hit => { if (this.host) options.combat.remoteHit(hit.id, hit.damage, hit.source); },
       event: event => this.onEvent(event),
     }, options.open, options.server ?? WORLD_COOP_SERVER);
-    options.combat.state.onLocalHit = (id, damage, source) => { if (this.guest) this.session.send('hit', { id, damage: Math.round(damage * 100) / 100, source }); };
+    options.combat.state.onLocalHit = (id,
+      damage,
+      source) => {
+      if (this.guest) this.session.send('hit', { id, damage: Math.round(damage * 100) / 100, source });
+    };
   }
   get host() { return this.session.paired && this.session.host; }
   get guest() { return this.session.paired && !this.session.host; }
@@ -95,7 +115,9 @@ export class WorldCoop {
   join(code: string) { this.session.connect(code); }
   leave() { this.session.leave(); }
   /** Host: an enemy's attack landed on the partner; their game applies it. */
-  partnerHurt(damage: number) { if (this.host) this.session.send('event', { kind: 'hurt', data: { damage: Math.round(damage * 100) / 100 } }); }
+  partnerHurt(damage: number) {
+    if (this.host) this.session.send('event', { kind: 'hurt', data: { damage: Math.round(damage * 100) / 100 } });
+  }
   /** Share this player's skill visual with the partner. */
   skillFx(event: Parameters<typeof encodeSkillFx>[0]) {
     if (!this.session.paired) return;
@@ -105,28 +127,50 @@ export class WorldCoop {
   ping(p: Point3, enemyId?: string) {
     if (!this.session.paired) return false;
     this.pings.add(true, p, enemyId);
-    this.session.send('event', { kind: 'ping', data: { p: [p.x, p.y, p.z].map(n => Math.round(n * 100) / 100), ...(enemyId ? { id: enemyId } : {}) } });
+    this.session.send('event',
+      {
+        kind: 'ping',
+        data: { p: [p.x, p.y, p.z].map(n => Math.round(n * 100) / 100), ...(enemyId ? { id: enemyId } : {}) }
+      });
     return true;
   }
   private onEvent(event: { kind: string; data?: unknown }) {
     if (event.kind === 'ping') {
       const d = event.data as { p?: unknown; id?: unknown } | undefined;
       const p = d?.p;
-      if (!Array.isArray(p) || p.length !== 3 || !p.every(n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 5000)) return;
+      if (!Array.isArray(p) ||
+        p.length !== 3 ||
+        !p.every(n => typeof n === 'number' &&
+          Number.isFinite(n) &&
+          Math.abs(n) <= 5000)) return;
       const id = typeof d?.id === 'string' && d.id.length <= 48 ? d.id : undefined;
       this.pings.add(false, { x: p[0], y: p[1], z: p[2] }, id);
       this.options.onPing?.();
       return;
     }
-    if (event.kind === 'skill') { const fx = decodeSkillFx(event.data, this.options.identities ?? []); if (fx) this.options.partnerSkill?.(fx); return; }
+    if (event.kind === 'skill') {
+      const fx = decodeSkillFx(event.data, this.options.identities ??
+        []);
+      if (fx) this.options.partnerSkill?.(fx);
+      return;
+    }
     if (event.kind === 'boss' && this.guest) {
       const d = event.data as { id?: unknown } | undefined, id = typeof d?.id === 'string' ? d.id : '';
       const state = this.options.combat.state;
-      if (!id) { if (state.bossStarted && this.options.combat.leaveRemoteBoss()) this.options.toast(bilingual('房主的首领战已结束', "The host's boss fight ended")); return; }
+      if (!id) {
+        if (state.bossStarted &&
+          this.options.combat.leaveRemoteBoss()) this.options.toast(bilingual('房主的首领战已结束', 'The host\'s boss fight ended'));
+        return;
+      }
       if (state.bossStarted && state.boss.id === id) { this.bossBeat = 3; return; }
       const boss = state.bosses.find(b => b.id === id);
-      if (boss && !state.bossStarted && Math.hypot(boss.home.x - this.localPos.x, boss.home.z - this.localPos.z) <= BOSS_JOIN_RADIUS && this.options.combat.joinRemoteBoss(id))
-        { this.bossBeat = 3; this.options.toast(bilingual('已加入房主的首领战 · 两人一起打', "Joined the host's boss fight")); }
+      if (boss &&
+        !state.bossStarted &&
+        Math.hypot(boss.home.x - this.localPos.x, boss.home.z - this.localPos.z) <= BOSS_JOIN_RADIUS &&
+        this.options.combat.joinRemoteBoss(id)) {
+        this.bossBeat = 3;
+        this.options.toast(bilingual('已加入房主的首领战 · 两人一起打', 'Joined the host\'s boss fight'));
+      }
       return;
     }
     if (event.kind === 'hurt' && this.guest) {
@@ -142,22 +186,37 @@ export class WorldCoop {
   private onStatus(status: CoopStatus, detail?: string) {
     this.applyRole();
     const code = this.session.code ?? '';
-    if (status === 'paired') this.options.toast(bilingual(`联机：${this.partnerName}已加入 · 房间 ${code}`, `Co-op: ${this.partnerName} joined · Room ${code}`));
+    if (status === 'paired') this.options.toast(bilingual(`联机：${this.partnerName}已加入 · 房间 ${code}`,
+      `Co-op: ${this.partnerName} joined · Room ${code}`));
     else if (status === 'waiting') this.options.toast(bilingual(`联机房间 ${code} · 等待队友加入`, `Co-op room ${code} · Waiting for a partner`));
-    else if (status === 'error') this.options.toast(bilingual(`联机失败：${detail ?? '连接错误'}`, `Co-op failed: ${detail ?? 'connection error'}`));
+    else if (status === 'error') this.options.toast(bilingual(`联机失败：${detail ??
+      '连接错误'}`, `Co-op failed: ${detail ??
+      'connection error'}`));
     else if (status === 'closed') this.options.toast(bilingual('联机已断开', 'Co-op disconnected'));
     if (status !== 'paired') { this.avatar.hide(); this.pings.clear(); this.shown = false; this.partnerDown = false; }
     this.options.onStatus?.(status, detail);
   }
   /** Once per rendered frame, after the local character has animated. */
-  update(dt: number, camera: THREE.Camera, local: PlayerWireState | null, localPos: Point3, now = performance.now(), localActive = true) {
+  update(dt: number,
+    camera: THREE.Camera,
+    local: PlayerWireState | null,
+    localPos: Point3,
+    now = performance.now(),
+    localActive = true) {
     this.options.combat.state.localAbsent = this.host && !localActive;
     if (!this.session.paired) return;
     this.stateAcc += dt;
-    if (local && this.stateAcc >= 1 / STATE_HZ) { this.stateAcc = Math.min(this.stateAcc - 1 / STATE_HZ, 1 / STATE_HZ); this.session.send('state', encodeState(local)); }
+    if (local &&
+      this.stateAcc >= 1 / STATE_HZ) {
+      this.stateAcc = Math.min(this.stateAcc - 1 / STATE_HZ, 1 / STATE_HZ);
+      this.session.send('state', encodeState(local));
+    }
     this.localPos.x = localPos.x; this.localPos.y = localPos.y; this.localPos.z = localPos.z;
     if (this.host) this.announceBoss(dt);
-    if (this.guest && this.options.combat.state.bossStarted && this.bossBeat > 0 && (this.bossBeat -= dt) <= 0) this.options.combat.leaveRemoteBoss();
+    if (this.guest &&
+      this.options.combat.state.bossStarted &&
+      this.bossBeat > 0 &&
+      (this.bossBeat -= dt) <= 0) this.options.combat.leaveRemoteBoss();
     const latest = this.avatar.track.latest;
     if (this.host) {
       const state = this.options.combat.state;
@@ -202,6 +261,14 @@ export class WorldCoop {
   }
   get partnerVisible() { return this.shown; }
   /** Where the partner is, for the maps (null when not paired). */
-  get partnerPoint() { const s = this.session.paired ? this.avatar.track.latest : null; return s ? { x: s.p[0], z: s.p[2] } : null; }
-  dispose() { this.session.leave(); this.avatar.dispose(); this.pings.clear(); this.options.combat.state.onLocalHit = null; }
+  get partnerPoint() {
+    const s = this.session.paired ? this.avatar.track.latest : null;
+    return s ? { x: s.p[0], z: s.p[2] } : null;
+  }
+  dispose() {
+    this.session.leave();
+    this.avatar.dispose();
+    this.pings.clear();
+    this.options.combat.state.onLocalHit = null;
+  }
 }

@@ -5,7 +5,9 @@ interface Tier { x: number; z: number; y: number; radius: number; height: number
 const TIERS = [[2.3, 2.4, 0], [1.8, 2.2, 1.5], [1.25, 2.0, 2.9], [.7, 1.6, 4.1]];
 const BOUGHS = [9, 8, 7, 6];
 const SNOW = [[1.9, 1.7], [1.4, 3.1], [.9, 4.4]];
-const MIX = (a: Vec, b: Vec, t: number): Vec => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+const MIX = (a: Vec,
+  b: Vec,
+  t: number): Vec => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
 
 function findTiers(g: THREE.BufferGeometry, snow: boolean) {
   const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'), index = g.index!;
@@ -15,15 +17,18 @@ function findTiers(g: THREE.BufferGeometry, snow: boolean) {
     if (snow) {
       if (c.getX(a) < .77 || c.getY(a) < .8 || c.getZ(a) < .84) continue;
     } else if (n.getY(a) < .9999 && n.getY(b) < .9999 && n.getY(d) < .9999) continue;
-    if (p.getY(b) > p.getY(a)) [a,b] = [b,a];
-    if (p.getY(d) > p.getY(a)) [a,d] = [d,a];
+    if (p.getY(b) > p.getY(a)) [a, b] = [b, a];
+    if (p.getY(d) > p.getY(a)) [a, d] = [d, a];
     const y = p.getY(b), x = p.getX(a), z = p.getZ(a), h = p.getY(a) - y;
     if (h < .12 || Math.abs(y - p.getY(d)) > .03) continue;
     const radius = Math.hypot(p.getX(b) - x, p.getZ(b) - z);
     const other = Math.hypot(p.getX(d) - x, p.getZ(d) - z);
     const edge = Math.hypot(p.getX(b) - p.getX(d), p.getZ(b) - p.getZ(d));
     // Production foliage has open nine-sided cones. The snow trays are closed six-sided cones.
-    if (radius < .24 || radius > 7 || Math.abs(radius - other) > .06 || Math.abs(edge / radius - (snow ? 1 : .684)) > .055) continue;
+    if (radius < .24 ||
+      radius > 7 ||
+      Math.abs(radius - other) > .06 ||
+      Math.abs(edge / radius - (snow ? 1 : .684)) > .055) continue;
     const ratio = h / radius;
     if (snow ? ratio < .10 || ratio > .34 : ratio < .94 || ratio > 2.51) continue;
     const key = snow ? x + ',' + p.getY(a) + ',' + z : a;
@@ -57,7 +62,9 @@ export function carveConiferBoughs(source: THREE.BufferGeometry, snow: boolean) 
     return sum + (level < 2 ? BOUGHS[level] : 0);
   }, 0);
   const vertices = firstBough + (snow ? sprays * 5 : tiers.length + sprays * 3 + skirts * 3 + lowBoughs * 7);
-  const positions = new Float32Array(vertices * 3), normals = new Float32Array(vertices * 3), colors = new Uint8Array(vertices * 3);
+  const positions = new Float32Array(vertices * 3),
+    normals = new Float32Array(vertices * 3),
+    colors = new Uint8Array(vertices * 3);
   if (keepSourceVertices) {
     positions.set(p.array); normals.set(sourceNormal.array);
     if ('isInterleavedBufferAttribute' in color) {
@@ -89,14 +96,20 @@ export function carveConiferBoughs(source: THREE.BufferGeometry, snow: boolean) 
     const r = width * scale, h = rise * scale, count = BOUGHS[level], step = Math.PI * 2 / count;
     // A broad, slowly varying angle keeps independently quantized snow and needles together.
     const phase = 1.68 * Math.sin(t.x * .087 + t.z * .051) + level * 1.77;
-    const plane = (angle: number, radius: number, lift: number): Vec => [t.x + Math.cos(angle) * radius, floor + h * lift, t.z + Math.sin(angle) * radius];
+    const plane = (angle: number,
+      radius: number,
+      lift: number): Vec => [t.x + Math.cos(angle) * radius, floor + h * lift, t.z + Math.sin(angle) * radius];
     const peak = plane(phase + 1.2, .065 * r, 1);
     const rim: Vec[] = [], points: Vec[] = [], elbows: Vec[] = [];
     for (let i = 0; i < count; i++) {
       const angle = phase + i * step;
       const variation = Math.sin(2 * angle + .65 * level + phase);
-      rim.push(plane(angle + .038 * variation, r * (.815 + .09 * variation), .13 + .078 * Math.cos(3 * angle - phase)));
-      elbows.push(plane(angle + step * (.38 + .15 * variation), r * (.48 + .065 * variation), .40 + .062 * Math.cos(angle + level)));
+      rim.push(plane(angle + .038 * variation,
+        r * (.815 + .09 * variation),
+        .13 + .078 * Math.cos(3 * angle - phase)));
+      elbows.push(plane(angle + step * (.38 + .15 * variation),
+        r * (.48 + .065 * variation),
+        .40 + .062 * Math.cos(angle + level)));
       points.push(plane(angle + step * (.49 + .10 * Math.sin(3 * angle - phase)),
         r * (1.055 + .082 * Math.cos(2 * angle + phase)), .008 + .085 * Math.sin(2 * angle + .38 * level)));
     }
@@ -133,7 +146,8 @@ export function carveConiferBoughs(source: THREE.BufferGeometry, snow: boolean) 
       for (let i = 0; i < count; i++) {
         const j = (i + 1) % count;
         const ridge = vertex(elbows[i], .59, 1.02);
-        added.set([a, ridge, seams[i], a, seams[j], ridge, ridge, tips[i], seams[i], ridge, seams[j], tips[i]], addedCount);
+        added.set([a, ridge, seams[i], a, seams[j], ridge, ridge, tips[i], seams[i], ridge, seams[j], tips[i]],
+          addedCount);
         addedCount += 12;
         // The returning edge is visible when the player looks up beneath the skirt.
         if (level < 2) {
@@ -143,7 +157,9 @@ export function carveConiferBoughs(source: THREE.BufferGeometry, snow: boolean) 
         if (level === 0 && i % 3 === 0) {
           // Three exposed supporting limbs connect the underside of the skirt to the real trunk.
           const angle = phase + (i + .43) * step, ux = Math.cos(angle), uz = Math.sin(angle);
-          const start = plane(angle, r * .025, .11), bend = MIX(start, elbows[i], .84), tip = MIX(elbows[i], points[i], .49);
+          const start = plane(angle, r * .025, .11),
+            bend = MIX(start, elbows[i], .84),
+            tip = MIX(elbows[i], points[i], .49);
           bend[1] -= .105 * scale;
           const bark = (v: Vec, up: number) => {
             const index = vertex(v, up, 1), at = index * 3;
@@ -172,7 +188,7 @@ export function carveConiferBoughs(source: THREE.BufferGeometry, snow: boolean) 
     if (skip[i / 3]) continue;
     const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
     // The tray's underside has split normals but shares the cap's lower centre position.
-    if (snow && source.getAttribute('normal').getY(a) < -.99 && [a,b,c].some(v =>
+    if (snow && source.getAttribute('normal').getY(a) < -.99 && [a, b, c].some(v =>
       snowBases.get(p.getX(v) + ',' + p.getZ(v))?.some(y => Math.abs(p.getY(v) - y) < .035))) continue;
     indices[count++] = a; indices[count++] = b; indices[count++] = c;
   }

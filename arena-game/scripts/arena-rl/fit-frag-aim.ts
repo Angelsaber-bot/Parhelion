@@ -1,9 +1,9 @@
 // Invert the Arena projectile simulator on a level practice surface. Keep the
 // lowest-error pitch label per distance bin on the ascending range branch.
 import { writeFileSync } from 'node:fs';
-import { ARENA_MAP } from '../../shared/arenaMap.ts';
-import { buildMap } from '../../shared/map.ts';
-import { launchGrenade, stepGrenade } from '../../shared/grenade.ts';
+import { ARENA_MAP } from '../../shared/maps/arenaMap.ts';
+import { buildMap } from '../../shared/physics/map.ts';
+import { launchGrenade, stepGrenade } from '../../shared/combat/grenade.ts';
 import { aimDir } from '../../shared/sim.ts';
 
 const map = buildMap({ ...ARENA_MAP.data, bounds: { min: [-80,-8,-80], max: [80,40,80] },

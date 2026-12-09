@@ -39,7 +39,11 @@ export class FarPropCuller {
       const instanced = object as THREE.InstancedMesh;
       let bounds: THREE.Sphere | null;
       if (instanced.isInstancedMesh) { instanced.computeBoundingSphere(); bounds = instanced.boundingSphere; }
-      else { const geometry = (object as THREE.Mesh).geometry as THREE.BufferGeometry; if (!geometry.boundingSphere) geometry.computeBoundingSphere(); bounds = geometry.boundingSphere; }
+      else {
+        const geometry = (object as THREE.Mesh).geometry as THREE.BufferGeometry;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        bounds = geometry.boundingSphere;
+      }
       if (!bounds) continue;
       this.sphere.copy(bounds).applyMatrix4(object.matrixWorld);
       const far = this.sphere.center.distanceTo(eye) - this.sphere.radius > farPropDistance(this.sphere.radius, scale);

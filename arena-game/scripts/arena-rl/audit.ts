@@ -3,15 +3,15 @@
 // usage: node --import tsx scripts/arena-rl/audit.ts <policy.json | scripted> [--matches 18] [--smoke 60] [--seed 1]
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { getMap } from '../../shared/arenaMap.ts';
-import { navFor } from '../../shared/botLocomotion.ts';
+import { getMap } from '../../shared/maps/arenaMap.ts';
+import { navFor } from '../../shared/ai/botLocomotion.ts';
 import { FRAG_KILL, SMOKE, TICK_HZ, type Team } from '../../shared/content.ts';
-import { settleSmoke } from '../../shared/grenade.ts';
-import { humanObservation } from '../../shared/humanCombat.ts';
-import { learnedOpponent } from '../../shared/learnedOpponent.ts';
-import { lineOfSight, raycastMap, type Vec3 } from '../../shared/map.ts';
+import { settleSmoke } from '../../shared/combat/grenade.ts';
+import { humanObservation } from '../../shared/combat/humanCombat.ts';
+import { learnedOpponent } from '../../shared/ai/learnedOpponent.ts';
+import { lineOfSight, raycastMap, type Vec3 } from '../../shared/physics/map.ts';
 import type { Controller, Match } from '../../shared/match.ts';
-import { parseNeuralPolicy } from '../../shared/neuralPolicy.ts';
+import { parseNeuralPolicy } from '../../shared/ai/neuralPolicy.ts';
 import { aimDir, playerEye, type Input } from '../../shared/sim.ts';
 import { createMatch, scriptedController, wrongWeapon } from './env.ts';
 

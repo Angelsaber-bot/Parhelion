@@ -3,7 +3,7 @@
 Rollouts run in Node workers on the real shared simulation (scripts/arena-rl/worker.ts), so the
 actor sees exactly the observations the game computes. The learner trains:
 
-* the actor: the small causal transformer the game runs (shared/neuralPolicy.ts), exported as JSON;
+* the actor: the small causal transformer the game runs (shared/ai/neuralPolicy.ts), exported as JSON;
 * a privileged critic used only in training: the actor observation plus true enemy state,
   with a categorical HL-Gauss value head (Farebrother et al., ICML 2024);
 * against a prioritized league (PFSP, as in AlphaStar): itself, frozen snapshots, the rule-based
@@ -37,7 +37,7 @@ ACT = 12
 # Outputs trained with a larger effective step (see Actor.head_scale): the throw key and the three weapon slots,
 # plus the jump key with --scale-jump.
 SCALED_ROWS, JUMP_ROW = (10, 11, 12, 13), 5
-# Mirror the pre-contact route head in shared/neuralPolicy.ts (V5_FEATURES).
+# Mirror the pre-contact route head in shared/ai/neuralPolicy.ts (V5_FEATURES).
 ROUTE_AXES = (0, 2, 3)
 ROUTE_DISTANCE = 52
 ROUTE_CONTACT_INPUTS = (0, 56, 57, 59, 62, 103)
@@ -75,7 +75,7 @@ class Block(nn.Module):
 
 
 class Actor(nn.Module):
-    """Mirror of shared/neuralPolicy.ts. Keep every operation in step with the JavaScript runtime."""
+    """Mirror of shared/ai/neuralPolicy.ts. Keep every operation in step with the JavaScript runtime."""
 
     def __init__(self, features, context, width, heads, layers, ff, aim_std=.15, move_std=.4, head_scale=1., rows=SCALED_ROWS):
         super().__init__()
@@ -1421,7 +1421,7 @@ KEY_NAMES = ("fire", "jump", "dash", "ability", "reload", "crouch", "throw")
 
 
 def observe_mode(args):
-    """Observation options trained with (shared/neuralPolicy.ts ObserveOptions): opening lanes, match-long memory."""
+    """Observation options trained with (shared/ai/neuralPolicy.ts ObserveOptions): opening lanes, match-long memory."""
     lanes, memory = getattr(args, "observe_lanes", 0) or 0, getattr(args, "match_memory", False)
     mode = {**({"lanes": lanes} if lanes > 1 else {}), **({"memory": "match"} if memory else {})}
     return mode or None

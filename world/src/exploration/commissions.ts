@@ -39,28 +39,39 @@ export function reachedRegions(done: ReadonlySet<string>): RegionId[] {
 function rng(seed: string) {
   let h = 2166136261;
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
 }
 
 const regionName = (r: RegionId): Localized => REGION_NAMES[r] ?? [r, r];
 
 function campCommission(n: number, id: string): Commission {
   const c = CAMPS.find(x => x.id === id)!;
-  return { n, kind: 'camp', region: c.region, target: id, at: c.anchor,
+  return {
+    n, kind: 'camp', region: c.region, target: id, at: c.anchor,
     title: [`再集结 · ${c.title[0]}`, `Regrouped · ${c.title[1]}`],
-    brief: ['敌人重新占据了据点，再次肃清它。', 'The enemy has retaken the outpost. Clear it again.'] };
+    brief: ['敌人重新占据了据点，再次肃清它。', 'The enemy has retaken the outpost. Clear it again.']
+  };
 }
 function trialCommission(n: number, id: string): Commission {
   const t = TRIALS.find(x => x.id === id)!;
-  return { n, kind: 'trial', region: t.region, target: id, at: t.stele,
+  return {
+    n, kind: 'trial', region: t.region, target: id, at: t.stele,
     title: [`时层回响 · ${t.title[0]}`, `Echo Run · ${t.title[1]}`],
-    brief: ['在时限内完成这道时层挑战。', 'Finish this time echo before the clock runs out.'] };
+    brief: ['在时限内完成这道时层挑战。', 'Finish this time echo before the clock runs out.']
+  };
 }
 function huntCommission(n: number, region: RegionId): Commission {
   const [zh, en] = regionName(region);
-  return { n, kind: 'hunt', region, target: region,
+  return {
+    n, kind: 'hunt', region, target: region,
     title: [`清剿游荡者 · ${zh}`, `Clear the Roamers · ${en}`],
-    brief: [`在${zh}击败 ${COMMISSION.hunt} 名野外敌人。`, `Defeat ${COMMISSION.hunt} wild enemies in ${en}.`] };
+    brief: [`在${zh}击败 ${COMMISSION.hunt} 名野外敌人。`, `Defeat ${COMMISSION.hunt} wild enemies in ${en}.`]
+  };
 }
 
 /** The day's board: two outposts, one time echo and one hunt, spread over as many regions as the player has reached. */
@@ -96,7 +107,8 @@ export function dailyCommissions(day: string, regions: readonly RegionId[]): Com
  * reload after reaching a new era can reshuffle unfinished slots but never pays a slot twice. */
 export function todaysBoard(done: Set<string>, day = dayKey()): { day: string; list: Commission[] } {
   // half-finished hunts belong to their own day
-  for (const flag of [...done]) if (flag.startsWith('xp_commkill_') && !flag.startsWith(`xp_commkill_${day}_`)) done.delete(flag);
+  for (const flag of [...done]) if (flag.startsWith('xp_commkill_') &&
+    !flag.startsWith(`xp_commkill_${day}_`)) done.delete(flag);
   return { day, list: dailyCommissions(day, reachedRegions(done)) };
 }
 

@@ -7,7 +7,8 @@ export interface SaberBraceCue {
 
 /** Adjust the left arm over the ordinary grounded pose while the sword hand stays free. */
 export function createSaberBrace(model: THREE.Object3D, root: THREE.Object3D) {
-  const bone = (part: string) => model.getObjectByName('mixamorigLeft' + part) ?? model.getObjectByName('mixamorig:Left' + part);
+  const bone = (part: string) => model.getObjectByName('mixamorigLeft' + part) ??
+    model.getObjectByName('mixamorig:Left' + part);
   const shoulder = bone('Arm'), elbow = bone('ForeArm'), hand = bone('Hand');
   if (!shoulder?.parent || !elbow?.parent || !hand?.parent) return;
 
@@ -50,7 +51,8 @@ export function createSaberBrace(model: THREE.Object3D, root: THREE.Object3D) {
       pole.set(1, -.65, 0).transformDirection(root.matrixWorld);
       pole.addScaledVector(reach, -pole.dot(reach)).normalize();
       const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
-      hinge.copy(origin).addScaledVector(reach, along).addScaledVector(pole, Math.sqrt(Math.max(0, upper * upper - along * along)));
+      hinge.copy(origin).addScaledVector(reach, along).addScaledVector(pole,
+        Math.sqrt(Math.max(0, upper * upper - along * along)));
       wrist.copy(origin).addScaledVector(reach, distance);
       aim(shoulder, elbow, hinge);
       aim(elbow, hand, wrist);

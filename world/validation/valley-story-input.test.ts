@@ -1,4 +1,4 @@
-import { WorldAudio } from '../src/rendering/worldAudio';
+import { WorldAudio } from '../src/audio/worldAudio';
 import * as campaignClosure from '../src/story/campaignClosure';
 import test from 'node:test';
 import assert from 'node:assert/strict';

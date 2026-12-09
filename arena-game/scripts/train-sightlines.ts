@@ -1,7 +1,7 @@
 // Optimize a small residual on the human-fitted combat head. Movement and the perception encoder are frozen.
 import fs from 'node:fs';
-import { directPolicy } from '../shared/learnedOpponent.ts';
-import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/neuralPolicy.ts';
+import { directPolicy } from '../shared/ai/learnedOpponent.ts';
+import { parseNeuralPolicy, type NeuralPolicyModel } from '../shared/ai/neuralPolicy.ts';
 import { sightlines } from './evaluation/evaluate-sightlines.ts';
 
 const [source, output] = process.argv.slice(2);

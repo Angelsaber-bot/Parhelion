@@ -26,12 +26,24 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
     mesh(pivot, new THREE.SphereGeometry(.114, 10, 8), materials.metal, [0, -.85, 0]);
     for (const x of [-.62, .62]) art.box(shift(roof, x + .47, 1.13, -1.24), [.15, 2.26, .22], timberColor, true);
     art.box(shift(roof, .47, 2.3, -1.23), [1.52, .14, .44], timberColor);
-    const wedge = mesh(art.root, new THREE.BoxGeometry(.31, .23, .27), materials.red, shift(roof, .63, 1.48, -.94), 'OrleansBellWedge');
+    const wedge = mesh(art.root,
+      new THREE.BoxGeometry(.31, .23, .27),
+      materials.red,
+      shift(roof, .63, 1.48, -.94),
+      'OrleansBellWedge');
     wedge.rotation.z = .24; wedge.userData.target = bell.shot; targets.push(wedge);
-    const pennant = mesh(art.root, new THREE.BoxGeometry(.81, .53, .043), materials.blue, shift(window, .48, 1.68, -.77), 'OrleansBelfrySpareSignal');
+    const pennant = mesh(art.root,
+      new THREE.BoxGeometry(.81, .53, .043),
+      materials.blue,
+      shift(window, .48, 1.68, -.77),
+      'OrleansBelfrySpareSignal');
     art.beam(shift(window, 0, .25, -.8), shift(window, 0, 2.11, -.8), .064, iron, true);
     const actor = createSettlementNpcs([{
-      id: 'orleans_spare_bell_apprentice', role: ['罗班', 'Robin'], region: 'britain', worldRegion: 'orleans', position: shift(ear, .76, 0, -.66),
+      id: 'orleans_spare_bell_apprentice',
+      role: ['罗班', 'Robin'],
+      region: 'britain',
+      worldRegion: 'orleans',
+      position: shift(ear, .76, 0, -.66),
       appearance: { coat: 0x54788b, trim: 0xc9a577, carry: 'bellrope' }, lines: [],
     }]);
     art.root.add(actor.group); actorCleanup.push(() => actor.dispose());
@@ -56,7 +68,11 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
   const stripe = place(local(-186.7, 8.45, 34), 7.5);
   const shadow = place(local(-186.2, 8.45, 55), 10.5);
   if (chartDesk && redCap && notch && stripe && shadow) {
-    interact(chart.read, chartDesk); interact(chart.upstream, redCap); interact(chart.turn, notch); interact(chart.quay, stripe); interact(chart.shadow, shadow);
+    interact(chart.read, chartDesk);
+    interact(chart.upstream, redCap);
+    interact(chart.turn, notch);
+    interact(chart.quay, stripe);
+    interact(chart.shadow, shadow);
     const art = scenery('OrleansQuayChartAndPosts');
     table(art, chartDesk);
     art.box(shift(chartDesk, -.13, 1.25, -.8), [.91, .64, .075], timberColor, false, 'body', [0, 0, -.16]);
@@ -70,8 +86,18 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
     }
     art.box(shift(shadow, -1.45, 1.55, .26), [1.8, .16, 2.27], limestone);
     art.box(shift(shadow, -1.38, .69, -1.02), [.4, 1.64, .44], limestone, true);
-    const sign = mesh(art.root, new THREE.BoxGeometry(.4, .31, .075), materials.blue, shift(shadow, -.96, 1.09, -1.02), 'OrleansQuietBerthSign');
-    const dock = walkway('OrleansChartLanding', 'britain', [shift(shadow, -.39, .04, -.32), shift(shadow, -4.65, -.88, -.32)], 1.45, timberColor, false, false);
+    const sign = mesh(art.root,
+      new THREE.BoxGeometry(.4, .31, .075),
+      materials.blue,
+      shift(shadow, -.96, 1.09, -1.02),
+      'OrleansQuietBerthSign');
+    const dock = walkway('OrleansChartLanding',
+      'britain',
+      [shift(shadow, -.39, .04, -.32), shift(shadow, -4.65, -.88, -.32)],
+      1.45,
+      timberColor,
+      false,
+      false);
     finish(art, 'britain');
     updates.push(done => {
       const marked = done.has(chart.shadow);
@@ -91,17 +117,34 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
       art.box(shift(shelter, x, 1.16, z), [.15, 2.32, .16], timberColor, true);
     for (const x of [-.92, .92])
       art.box(shift(shelter, x, 2.43, 0), [2.06, .12, 3.46], '#d7c5a6', false, 'body', [0, 0, x * -.22]);
-    const beam = mesh(art.root, new THREE.BoxGeometry(2.74, .19, .26), materials.wood, shift(lift, .31, .42, .57), 'OrleansTrenchFallenBeam');
+    const beam = mesh(art.root,
+      new THREE.BoxGeometry(2.74, .19, .26),
+      materials.wood,
+      shift(lift, .31, .42, .57),
+      'OrleansTrenchFallenBeam');
     beam.rotation.y = -.44;
-    const signal = mesh(art.root, new THREE.BoxGeometry(.52, .32, .043), materials.red, shift(lift, -.82, 1.23, -.71), 'OrleansMedicSignal');
+    const signal = mesh(art.root,
+      new THREE.BoxGeometry(.52, .32, .043),
+      materials.red,
+      shift(lift, -.82, 1.23, -.71),
+      'OrleansMedicSignal');
     const litter = group(art.root, shift(lift, .42, .13, .88), 'OrleansEnemyStretcher');
-    for (const x of [-.32, .32]) mesh(litter, new THREE.CylinderGeometry(.039, .044, 2.11, 9).rotateX(Math.PI / 2), materials.wood, [x, .033, 0]);
+    for (const x of [-.32, .32]) mesh(litter,
+      new THREE.CylinderGeometry(.039, .044, 2.11, 9).rotateX(Math.PI / 2),
+      materials.wood,
+      [x, .033, 0]);
     mesh(litter, new THREE.BoxGeometry(.63, .085, 1.8), materials.blue, [0, .05, 0]);
     const figure = group(litter, [0, .08, -.05], 'OrleansWoundedShieldBearer');
     mesh(figure, new THREE.CapsuleGeometry(.193, .64, 4, 10).rotateX(Math.PI / 2), materials.red, [0, .13, .09]);
     mesh(figure, new THREE.SphereGeometry(.146, 12, 9), materials.wood, [0, .15, -.49]);
-    for (const s of [-1, 1]) mesh(figure, new THREE.CapsuleGeometry(.07, .39, 4, 9).rotateX(Math.PI / 2), materials.dark, [s * .114, .08, .64]);
-    const arm = mesh(figure, new THREE.CapsuleGeometry(.048, .26, 4, 9).rotateX(Math.PI / 2), materials.wood, [.27, .13, -.19]);
+    for (const s of [-1, 1]) mesh(figure,
+      new THREE.CapsuleGeometry(.07, .39, 4, 9).rotateX(Math.PI / 2),
+      materials.dark,
+      [s * .114, .08, .64]);
+    const arm = mesh(figure,
+      new THREE.CapsuleGeometry(.048, .26, 4, 9).rotateX(Math.PI / 2),
+      materials.wood,
+      [.27, .13, -.19]);
     mesh(figure, new THREE.CylinderGeometry(.21, .21, .06, 16), materials.metal, [.49, .036, -.24]);
     const carriers = createSettlementNpcs([0, 1].map(i => ({
       id: 'orleans_truce_medic_' + i, region: 'britain' as const, worldRegion: 'orleans' as const,
@@ -111,7 +154,8 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
     art.root.add(carriers.group); actorCleanup.push(() => carriers.dispose());
     const medicModels = [0, 1].map(i => carriers.group.getObjectByName('Resident_orleans_truce_medic_' + i)!);
     finish(art, 'britain');
-    const from = new THREE.Vector3(...shift(lift, .42, .08, .88)), to = new THREE.Vector3(...shift(shelter, .1, .1, -.36));
+    const from = new THREE.Vector3(...shift(lift, .42, .08, .88)),
+      to = new THREE.Vector3(...shift(shelter, .1, .1, -.36));
     const point = new THREE.Vector3();
     let clock = 0, initial = true;
     updates.push((done, dt, player) => {
@@ -134,7 +178,7 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
         model.visible &&= rescueMotion > .14;
         const side = i === 0 ? -1 : 1;
         carriers.pose('orleans_truce_medic_' + i, [point.x + Math.sin(heading) * side * 1.06, surface,
-          point.z + Math.cos(heading) * side * 1.06], heading);
+        point.z + Math.cos(heading) * side * 1.06], heading);
       }
     });
   }
@@ -145,7 +189,10 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
   const crossing = adjust && place(shift(adjust, 9.4, 0, .2), 7.5);
   let weight = -2;
   if (saw && sling && adjust && crossing) {
-    interact(timber.inspect, saw); interact(timber.sling, sling); interact(timber.trim, adjust); interact(timber.cross, crossing);
+    interact(timber.inspect, saw);
+    interact(timber.sling, sling);
+    interact(timber.trim, adjust);
+    interact(timber.cross, crossing);
     const art = scenery('OrleansBridgeLoadBench');
     table(art, saw); table(art, adjust);
     const loaded = group(art.root, shift(sling, -.66, 1.5, -.8), 'OrleansSlungBridgeLoad');
@@ -153,14 +200,26 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
     mesh(loaded, new THREE.CylinderGeometry(.019, .019, .66, 6), materials.dark, [0, -.2, 0]);
     for (const x of [-1.02, 1.02]) art.box(shift(sling, x - .66, 1.16, -.8), [.15, 2.32, .19], timberColor, true);
     art.box(shift(sling, -.66, 2.29, -.8), [2.45, .15, .21], timberColor);
-    const counterweight = mesh(art.root, new THREE.BoxGeometry(.25, .22, .41), materials.dark, shift(adjust, 0, 1.01, -.91), 'OrleansBridgeSlidingWeight');
-    const needle = mesh(art.root, new THREE.BoxGeometry(.022, .037, .39), materials.beacon, shift(adjust, 0, 1.14, -.91), 'OrleansBridgeLoadMark');
+    const counterweight = mesh(art.root,
+      new THREE.BoxGeometry(.25, .22, .41),
+      materials.dark,
+      shift(adjust, 0, 1.01, -.91),
+      'OrleansBridgeSlidingWeight');
+    const needle = mesh(art.root,
+      new THREE.BoxGeometry(.022, .037, .39),
+      materials.beacon,
+      shift(adjust, 0, 1.14, -.91),
+      'OrleansBridgeLoadMark');
     art.box(shift(adjust, 0, .928, -.9), [1.4, .04, .21], limestone);
     art.box(shift(adjust, 0, .97, -.69), [.035, .031, .19], '#eee1c6');
     for (const x of [-.5, -.25, .25, .5]) art.box(shift(adjust, x, .97, -.69), [.018, .021, .14], iron);
     const deck = walkway('OrleansCarpentersDitchBridge', 'britain',
       [shift(adjust, 1.1, .05, -.06), shift(crossing, -.58, .02)], 2.4, timberColor, false);
-    const raised = mesh(art.root, new THREE.BoxGeometry(2.62, .17, 3.17), materials.wood, shift(crossing, -2.16, 1.45), 'OrleansUnbalancedTestDeck');
+    const raised = mesh(art.root,
+      new THREE.BoxGeometry(2.62, .17, 3.17),
+      materials.wood,
+      shift(crossing, -2.16, 1.45),
+      'OrleansUnbalancedTestDeck');
     raised.rotation.x = .72;
     finish(art, 'britain');
     let clock = 0;
@@ -190,9 +249,24 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
     }
     art.box(shift(rail, .72, .57, -.58), [.39, .54, .26], timberColor);
     art.beam(shift(rail, .72, .35, -.54), shift(lower, 1.08, .25, .97), .036, '#897459');
-    const entry = walkway('OrleansServiceBankSteps', 'britain', [shift(rail, -.95, .08, -.7), shift(lower, 0, 0, 1.37)], 2.32, timberColor, true);
-    const flights = walkway('OrleansSecondServiceLadder', 'britain', [shift(lower, 0, .035, -1.36), shift(upper, 0, .015, 1.22)], 2.2, timberColor, false);
-    const back = walkway('OrleansServiceEscapeDeck', 'britain', [shift(upper, .5, 0, -.47), shift(rail, 1.9, .08, -15.1)], 2.25, timberColor, false);
+    const entry = walkway('OrleansServiceBankSteps',
+      'britain',
+      [shift(rail, -.95, .08, -.7), shift(lower, 0, 0, 1.37)],
+      2.32,
+      timberColor,
+      true);
+    const flights = walkway('OrleansSecondServiceLadder',
+      'britain',
+      [shift(lower, 0, .035, -1.36), shift(upper, 0, .015, 1.22)],
+      2.2,
+      timberColor,
+      false);
+    const back = walkway('OrleansServiceEscapeDeck',
+      'britain',
+      [shift(upper, .5, 0, -.47), shift(rail, 1.9, .08, -15.1)],
+      2.25,
+      timberColor,
+      false);
     finish(art, 'britain');
     updates.push(done => {
       entry.art.root.visible = true;
@@ -206,7 +280,10 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
   const red = rack && place(shift(rack, 5.4, 0, 4.1), 9);
   const mural = rack && place(shift(rack, .6, 0, -4.15), 9);
   if (rack && blue && red && mural) {
-    interact(shields.repair, rack); interact(shields.blue, blue); interact(shields.red, red); interact(shields.mural, mural);
+    interact(shields.repair, rack);
+    interact(shields.blue, blue);
+    interact(shields.red, red);
+    interact(shields.mural, mural);
     const art = scenery('OrleansShieldRepairsAndMural');
     for (const p of [rack, blue, red]) table(art, p);
     art.box(shift(mural, 0, 1.17, -.95), [3.2, 2.34, .26], limestone, true);
@@ -218,12 +295,16 @@ export function createOrleansFieldSites({ place, interact, scenery, finish, tabl
       if (indigo) for (const x of [-.135, 0, .135])
         mesh(shield, new THREE.SphereGeometry(.037, 9, 7), painted ? materials.metal : material, [x, .077, .033]);
       else for (const slope of [-.78, .78])
-        mesh(shield, new THREE.BoxGeometry(.042, .33, .027), painted ? materials.metal : material, [0, .065, .043]).rotation.z = slope;
+        mesh(shield,
+          new THREE.BoxGeometry(.042, .33, .027),
+          painted ? materials.metal : material,
+          [0, .065, .043]).rotation.z = slope;
       return shield;
     }
     const found = [design(shift(rack, -.36, 1.09, -.93), true), design(shift(rack, .36, 1.09, -.93), false)];
     const returned = [design(shift(blue, 0, 1.19, -.93), true), design(shift(red, 0, 1.19, -.93), false)];
-    const painted = [design(shift(mural, -.54, 1.32, -.79), true, true), design(shift(mural, .54, 1.32, -.79), false, true)];
+    const painted = [design(shift(mural, -.54, 1.32, -.79), true, true),
+    design(shift(mural, .54, 1.32, -.79), false, true)];
     for (const [p, color] of [[blue, '#41527d'], [red, '#a15450']] as const) {
       art.box(shift(p, .66, 1.47, -.98), [.1, 1.25, .1], timberColor, true);
       art.box(shift(p, .48, 1.92, -.93), [.52, .4, .046], color);
