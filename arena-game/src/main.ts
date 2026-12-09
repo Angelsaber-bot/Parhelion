@@ -590,12 +590,8 @@ function arenaBack() {
     else { showMultiplayerLobby(false); lobbyShell.show('mode', true); renderPeerRoom(); }
   } else lobbyShell.back();
 }
-document.querySelector<HTMLAnchorElement>('.arena-shell .arena-brand')!.onclick = event => { event.preventDefault(); arenaBack(); };
-$('online-home').onclick = arenaBack;
+$('online-home').onclick = () => location.assign('/');
 $('room-home').onclick = arenaBack;
-document.addEventListener('click', event => {
-  if ((event.target as Element | null)?.closest('#parhelion-home-nav a')) { event.preventDefault(); arenaBack(); }
-}, true);
 function enterMultiplayer() {
   let entryFocus = $('multiplayer-lobby-title');
   if (!window.matchMedia('(max-width: 700px)').matches) {
