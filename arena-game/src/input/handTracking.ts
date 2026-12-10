@@ -1,14 +1,6 @@
-type FrameHandler = (points: {
-  x: number;
-  y: number
-}[] | null,
-  timestamp: number,
-  aspect: number,
-  world?: {
-    x: number;
-    y: number;
-    z: number
-  }[]) => void;
+export type TrackedHand = { points: { x: number; y: number; z?: number }[]; world?: { x: number; y: number; z: number }[] };
+type FrameHandler = (points: TrackedHand['points'] | null, timestamp: number, aspect: number,
+  world?: TrackedHand['world'], left?: TrackedHand | null) => void;
 
 export async function startHandTracking(
   onFrame: FrameHandler,
@@ -16,13 +8,14 @@ export async function startHandTracking(
   signal: AbortSignal,
   showPreview: (video: HTMLVideoElement) => void,
   onCaptureStarted?: (timestamp: number) => void,
+  dual = false,
 ) {
   if (!navigator.mediaDevices?.getUserMedia || typeof createImageBitmap !== 'function') {
     throw new DOMException('Camera tracking is unavailable', 'unsupported');
   }
   if (signal.aborted) return;
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+    video: { facingMode: 'user', width: { ideal: dual ? 1280 : 640 }, height: { ideal: dual ? 720 : 480 }, frameRate: { ideal: 30 } },
     audio: false,
   });
   const video = document.createElement('video');
@@ -117,13 +110,13 @@ export async function startHandTracking(
       if (data.type === 'error') { modelError(); return; }
       if (data.type === 'frame') {
         // A lost or ambiguous crop should immediately search the full image for both hands.
-        region = data.region;
-        onFrame(data.points, data.timestamp, data.aspect, data.world);
+        region = dual ? undefined : data.region;
+        onFrame(data.points, data.timestamp, data.aspect, data.world, data.left);
       }
       timer = window.setTimeout(capture, 0);
     };
     watchdog = window.setTimeout(modelError, 60000);
-    worker.postMessage({ type: 'init' });
+    worker.postMessage({ type: 'init', dual });
   } catch (error) {
     if (!closed) { stop(); throw error; }
   }

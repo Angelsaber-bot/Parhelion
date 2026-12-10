@@ -95,10 +95,14 @@ const settingsPanel = createSettingsPanel(settings, {
 });
 mountGraphicsControl($('arena-settings'),graphicsQuality,quality=>{ scene.setQuality(quality); warmLobbyAssets(); },graphicsStorage);
 let cameraSession: AbortController | undefined;
-const gestureUI = mountGestureControls($('arena-settings'), $('hud'), enabled => {
+const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, dual) => {
   if (!enabled) { stopGestureCamera(); return; }
-  void openGestureCamera();
-}, profile => controls.setFourFingerThresholds(profile));
+  void openGestureCamera(dual);
+}, profile => controls.setFourFingerThresholds(profile), profile => {
+  controls.configureStick(profile.stick, profile.centers);
+  controls.setPoseTemplates(profile.Left, profile.Right);
+  controls.setFourFingerThresholds(profile.fire);
+});
 function stopGestureCamera() {
   const previous = cameraSession;
   cameraSession = undefined;
@@ -109,7 +113,7 @@ function stopGestureCamera() {
   }
   gestureUI.setStatus('off');
 }
-async function openGestureCamera() {
+async function openGestureCamera(dual: boolean) {
   stopGestureCamera();
   const session = new AbortController();
   cameraSession = session;
@@ -122,22 +126,25 @@ async function openGestureCamera() {
   try {
     const { startHandTracking } = await import('./input/handTracking.ts');
     if (session.signal.aborted) return;
-    controls.setHandAim(true);
+    controls.setHandAim(true, dual);
     let gotFrame = false;
-    await startHandTracking((points, timestamp, aspect, world) => {
+    await startHandTracking((points, timestamp, aspect, world, left) => {
       if (cameraSession !== session) return;
       gotFrame = true;
+      if (dual) gestureUI.observeDual(points, left ?? null, timestamp);
       if (game && !game.ended && !settingsPanel.open) scene.observeCameraLatency(performance.now() - timestamp, points?.length === 21);
       else scene.resetCameraBudget();
-      gestureUI.setStatus(points ? 'tracking' : 'searching');
-      if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world);
-      if (game && !game.ended && game.playerAlive && !settingsPanel.open) controls.handFrame(points, timestamp, aspect, world);
-      else controls.handFrame(null, timestamp);
+      gestureUI.setStatus(points || left ? 'tracking' : 'searching');
+      if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world, left);
+      if (game && !game.ended && !game.paused && game.playerAlive && !settingsPanel.open) {
+        controls.handFrame(points, timestamp, aspect, world);
+        controls.leftFrame(left ?? null, timestamp, aspect);
+      } else controls.clearGestureInput();
     }, fail, session.signal, gestureUI.showPreview, capturedAt => {
-      if (cameraSession === session && game && !game.ended && game.playerAlive && !settingsPanel.open) {
+      if (cameraSession === session && game && !game.ended && !game.paused && game.playerAlive && !settingsPanel.open) {
         controls.handCaptureStarted(capturedAt);
       }
-    });
+    }, dual);
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }
@@ -911,6 +918,7 @@ function renderRangePanel() {
 }
 
 function backToLobby(reason: string) {
+  controls.clearGestureInput();
   $<HTMLDialogElement>('arena-confirm').close('cancel');
   roomCard.open(undefined);
   hostInvite = undefined;
@@ -978,7 +986,7 @@ onLanguageChange(() => {
 // idle render behind the lobby
 const lobbyFrames=new FrameGate(24);
 (function idle(t: number) {
-  if (cameraSession) gestureUI.updateLive(controls.gesturePose, controls.aimHeld, t);
+  if (cameraSession) gestureUI.updateLive(controls.gesturePose, controls.aimHeld, t, controls.leftPose, controls.stickDirection);
   if (!game && !(cameraSession && settingsPanel.open) && !preload.compiling && worldRenderVisible(document) && lobbyFrames.allow(t)) {
     const a = t / 9000, [bx, , bz] = getMap(mapId).data.bounds.max;
     scene.setView(Math.sin(a) * bx * 0.83, 18, Math.cos(a) * bz * 0.86, a, -0.5);

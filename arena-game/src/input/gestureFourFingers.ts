@@ -1,7 +1,7 @@
 export interface HandPoint { x: number; y: number; z?: number }
 export interface FourFingerThresholds { close: number; release: number }
 export const DEFAULT_FOUR_FINGERS: FourFingerThresholds = { close: .36, release: .46 };
-export type HandPose = 'open' | 'joined' | 'fist' | 'victory' | 'thumbUp' | 'unknown';
+export type HandPose = 'open' | 'joined' | 'fist' | 'victory' | 'thumbUp' | 'indexUp' | 'unknown';
 interface FourFingerMeasurement {
   fingersReady: boolean;
   gap: number;
@@ -55,6 +55,8 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean)
   }
   const fingersReady = extended.every(Boolean);
   let curledPose: HandPose = 'unknown';
+  const index = between(5, 8);
+  if (extended[0] && curled.slice(1).every(Boolean) && -index.y > .65 * length(index)) curledPose = 'indexUp';
   if (curled.every(Boolean)) {
     const thumb = between(2, 4);
     const straightThumb = alignment(between(2, 3), between(3, 4)) > .65;
@@ -149,4 +151,26 @@ export class FourFingerCalibration {
     this.cancel();
     return { close, release: Math.max(close + .08, Math.min(.70, measured + .52 * range)) };
   }
+}
+
+// Scale-free finger reaches and thumb distances for personal pose calibration.
+// Keep camera-space and metric world samples separate.
+export function poseSignature(points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
+  const spatial = !!world && world.length === 21 && world.every(p => Number.isFinite(p.x + p.y + p.z!));
+  const hand = spatial ? world! : points;
+  if (hand.length !== 21) return;
+  const dist = (a: number, b: number) => Math.hypot(hand[a].x - hand[b].x,
+    (hand[a].y - hand[b].y) / (spatial ? 1 : aspect), spatial ? hand[a].z! - hand[b].z! : 0);
+  const size = Math.max(dist(5, 17), .75 * dist(0, 9));
+  if (!(size > .015)) return;
+  return { spatial, values: [dist(2, 4), dist(4, 5), dist(4, 9), ...[5,9,13,17].map(i => dist(i, i + 3))].map(n => n / size) };
+}
+export type PoseTemplates = Partial<Record<HandPose, NonNullable<ReturnType<typeof poseSignature>>>>;
+export function verifyPose(pose: HandPose, templates: PoseTemplates, points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
+  const template = templates[pose];
+  if (!template) return pose;
+  const sample = poseSignature(points, aspect, world);
+  if (!sample || template.spatial !== sample.spatial) return pose;
+  const rms = Math.sqrt(sample.values.reduce((sum, v, i) => sum + (v - template.values[i]) ** 2, 0) / sample.values.length);
+  return rms <= .36 ? pose : 'unknown';
 }

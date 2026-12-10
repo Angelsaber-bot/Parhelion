@@ -603,3 +603,86 @@ it.each(['death', 'disable', 'reset', 'sustained loss'] as const)('clears ADS an
   expect(controls.yaw).toBe(0);
   expect(controls.sample().buttons).toBe(0);
 });
+
+function dualBrowser() {
+  const b = browser();
+  b.controls.setHandAim(true, true);
+  let t = 0;
+  type Pose = Parameters<typeof gestureHand>[0] | null;
+  function frame(left: Pose, right: Pose, x = .7, y = .5) {
+    t += 50;
+    b.frame(t, right && gestureHand(right, .3));
+    const points = left && gestureHand(left, x, y).map(p => ({ x: 2 * x - p.x, y: p.y }));
+    b.controls.leftFrame(points && { points }, t, 4 / 3);
+  }
+  function hold(left: Pose, right: Pose, count = 9, x = .7, y = .5) {
+    return Array.from({ length: count }, () => { frame(left, right, x, y); return b.controls.sample(); });
+  }
+  return { ...b, frame, hold };
+}
+
+it('moves diagonally through left-hand poses while firing, releases each hand independently and reacquires at rest', () => {
+  const { controls, hold } = dualBrowser();
+  hold('spread','spread');
+  expect(hold('spread','joined', 4, .63, .43).at(-1)).toMatchObject({mx:1,mz:1,buttons:BTN.FIRE});
+  const dash = hold('fist','joined', 12, .63, .43);
+  expect(dash.every(s => s.mx === 1 && s.mz === 1 && (s.buttons & BTN.FIRE))).toBe(true);
+  expect(dash.filter(s => (s.pressed ?? 0) & BTN.DASH)).toHaveLength(1);
+  expect(hold(null,'joined', 1)[0]).toMatchObject({mx:0,mz:0,buttons:BTN.FIRE});
+  expect(hold('spread',null, 1, .55)[0]).toMatchObject({mx:0,mz:0,buttons:0});
+  expect(hold('spread',null, 4, .60).at(-1)).toMatchObject({mx:-1,mz:0,buttons:0});
+  expect(hold('spread','joined', 1, .55)[0]).toMatchObject({mx:0,mz:0,buttons:0});
+  expect(controls.yaw).toBe(0);
+});
+
+it('only the left V toggles dual ADS, and stable open rearming gates each hand independently', () => {
+  const { controls, hold } = dualBrowser();
+  hold('spread','spread');
+  hold('spread','victory');
+  expect(controls.aimHeld).toBe(false);
+  hold('victory','spread');
+  expect(controls.aimHeld).toBe(true);
+  hold('two','two');
+  hold('thumbUp','fist');
+  expect(controls.weapon).toBe(0);
+  hold('spread','spread');
+  const pulses = hold('thumbUp','thumbUp', 20);
+  expect(controls.weapon).toBe(1);
+  expect(pulses.filter(s => (s.pressed ?? 0) & BTN.RELOAD)).toHaveLength(1);
+  hold('spread','spread');
+  const actions = hold('indexUp','fist', 18);
+  expect(actions.filter(s => (s.pressed ?? 0) & BTN.SHIELD)).toHaveLength(1);
+  expect(actions.filter(s => (s.pressed ?? 0) & BTN.THROW)).toHaveLength(1);
+  hold('spread','spread');
+  hold('thumbUp','spread');
+  expect(controls.weapon).toBe(0);
+  hold(null,null, 25);
+  expect(controls.aimHeld).toBe(true);
+  controls.clearGestureInput();
+  expect(controls.aimHeld).toBe(false);
+});
+
+it('cancels unconsumed dual actions on ambiguity, mode switch, blur and timeout', () => {
+  for (const reason of ['ambiguity','keyboard','single','blur','timeout']) {
+    const { controls, frame, hold, emit, time } = dualBrowser();
+    hold('spread','spread');
+    for (let i = 0; i < 10; i++) frame('indexUp','fist',.62);
+    if (reason === 'ambiguity') frame(null,null);
+    if (reason === 'keyboard') controls.setHandAim(false);
+    if (reason === 'single') controls.setHandAim(true);
+    if (reason === 'blur') emit('blur',{});
+    if (reason === 'timeout') time(1600);
+    expect(controls.sample()).toEqual({mx:0,mz:0,buttons:0});
+    expect(hold('fist','fist').every(s => !s.buttons)).toBe(true);
+  }
+});
+
+it('keeps a jittering palm at rest and stops a displaced joystick on returning to neutral', () => {
+  const { hold } = dualBrowser();
+  hold('spread',null);
+  for (let n = 0; n < 45; n++) {
+    expect(hold('spread',null,1,.7 + Math.sin(n) * .009)[0].mx).toBe(0);
+  }
+  expect(hold('spread',null,5,.75).at(-1)?.mx).toBe(-1);
+  expect(hold('spread',null,1)[0].mx).toBe(0);
+});

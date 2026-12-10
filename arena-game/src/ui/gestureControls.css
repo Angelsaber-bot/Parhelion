@@ -156,3 +156,21 @@
 .gesture-bindings :nth-last-child(-n+2) { border-bottom: 0; }
 #gesture-instructions { grid-column: 1 / -1; }
 #gesture-instructions p { margin-block-end: 8px; }
+.gesture-modes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--rim);
+  background: #0b2024;
+  border-radius: 5px;
+}
+.gesture-modes button { min-width: 0; white-space: normal; height: auto; padding: 7px 5px; }
+.gesture-modes button[aria-pressed=true] { background: #24483e; color: #c9ffe6; box-shadow: inset 0 -2px #85e5bd; }
+.hand-studio { grid-column: 1 / -1; display: grid; gap: 8px; justify-items: start; font-size: 12px; }
+.hand-studio output { color: #cdebdc; font-variant-numeric: tabular-nums; }
+.stick-settings { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; }
+.stick-settings label { flex: 1 1 90px; display: grid; gap: 3px; }
+.stick-settings input { width: 100%; accent-color: #85e5bd; }
+.hand-studio[hidden], .hand-studio [hidden], .gesture-guide [hidden], .gesture-bindings [hidden] { display: none; }

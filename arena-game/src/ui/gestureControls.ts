@@ -1,3 +1,5 @@
+import { mountHandPractice, poseLabel, type CameraProfile } from './handPractice.ts';
+import type { TrackedHand } from '../input/handTracking.ts';
 import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint, type HandPose } from '../input/gestureFourFingers.ts';
 import { GestureAim, GESTURE_ADS_LOSS_MS, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../input/gestureAim.ts';
 import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n.ts';
@@ -7,16 +9,6 @@ export type GestureStatus = 'off' | 'starting' | 'searching' | 'tracking' | 'err
 type PracticeResult = 'ready' | 'firing' | 'released' | 'delayed' | 'fist' | 'victory' | 'thumbUp';
 
 const poses = ['open', 'joined', 'fist', 'victory', 'thumbUp'] as const;
-function poseLabel(pose: HandPose) {
-  switch (pose) {
-    case 'open': return bilingual('张开手掌', 'Open palm');
-    case 'joined': return bilingual('四指并拢', 'Four fingers together');
-    case 'fist': return bilingual('握拳', 'Closed fist');
-    case 'victory': return bilingual('胜利手势', 'V sign');
-    case 'thumbUp': return bilingual('竖起拇指', 'Thumbs up');
-    case 'unknown': return bilingual('未识别', 'Unrecognized');
-  }
-}
 function adsLabel(enabled: boolean) {
   return enabled ? bilingual('开镜已开启', 'ADS on') : bilingual('开镜已关闭', 'ADS off');
 }
@@ -41,7 +33,7 @@ function cameraProblem(reason: string) {
   }
 }
 
-export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean) => void, onCalibrated: (profile: FourFingerThresholds) => void) {
+export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onToggle: (enabled: boolean, dual: boolean) => void, onCalibrated: (profile: FourFingerThresholds) => void, onProfile?: (profile: CameraProfile) => void) {
   const panel = document.createElement('section');
   panel.className = 'gesture-settings';
   panel.dataset.noI18n = '';
@@ -52,6 +44,30 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   toggle.id = 'gesture-camera-toggle';
   toggle.type = 'button';
   toggle.setAttribute('aria-describedby', 'gesture-instructions gesture-privacy');
+  let dual = false;
+  const studio = mountHandPractice(profile => {
+    practiceAim.thresholds = profile.fire;
+    practiceAim.templates = profile.Right;
+    onProfile?.(profile);
+  });
+  const selector = document.createElement('div');
+  selector.className = 'gesture-modes';
+  selector.setAttribute('role', 'group');
+  const modes = ['keyboard', 'right', 'dual'] as const;
+  const buttons = modes.map(mode => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.mode = mode;
+    button.onclick = () => {
+      if (active() && mode === (dual ? 'dual' : 'right')) return;
+      dual = mode === 'dual';
+      studio.setMode(dual);
+      onToggle(mode !== 'keyboard', dual);
+      render();
+    };
+    selector.append(button);
+    return button;
+  });
   const instructions = document.createElement('p');
   const guideText = document.createElement('div');
   guideText.id = 'gesture-instructions';
@@ -96,7 +112,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   hints.append(practiceLabel, practice, caption, calibrate);
   guide.append(frame, hints);
   guideText.append(instructions, bindings);
-  panel.append(title, toggle, guideText, privacy, guide, feedback);
+  panel.append(title, toggle, selector, guideText, privacy, guide, studio.box, feedback);
   const sliders = dialog.querySelector('.settings-sliders');
   if (sliders) sliders.before(panel);
   else dialog.append(panel);
@@ -125,7 +141,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   let livePose: HandPose = 'unknown', liveADS = false;
   const renderPractice = () => {
     practiceLabel.textContent = bilingual('试做手势', 'Try a gesture');
-    practice.hidden = calibration.phase !== 'idle' || status !== 'tracking';
+    practice.hidden = dual || calibration.phase !== 'idle' || status !== 'tracking';
     const note = result === 'delayed' ? bilingual('识别延迟', 'Tracking delayed')
       : result === 'firing' ? bilingual('四指并拢 · 已识别开火', 'Four fingers together · Fire recognized')
       : poseLabel(practiceAim.pose);
@@ -140,11 +156,23 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     result = 'ready';
   };
   const render = () => {
-    title.textContent = bilingual('右手手势控制', 'Right-hand camera controls');
+    title.textContent = bilingual('控制方式', 'Control mode');
+    selector.setAttribute('aria-label', title.textContent);
+    const labels = [bilingual('键盘和鼠标','Keyboard & mouse'), bilingual('键盘和右手','Keyboard & right hand'), bilingual('双手 · 实验性','Dual hands · Experimental')];
+    buttons.forEach((button, i) => {
+      button.textContent = labels[i];
+      button.setAttribute('aria-pressed', String(i === (active() ? (dual ? 2 : 1) : 0)));
+    });
+    studio.box.hidden = !active();
+    studio.render();
+    calibrate.hidden = practiceLabel.hidden = practice.hidden = dual;
     instructions.textContent = bilingual(
       '先张开右手入镜。轻移掌心微调准星，停手即停。默认灵敏度下，横扫约 28% 的画面宽度可转身约 180°。手移出画面后再张开放回，可重设起点。',
       'Start with your right palm open. Use small movements to fine-tune your aim. At default hip-fire sensitivity, swiping sideways across about 28% of the view turns you roughly 180°. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point.',
     );
+    if (dual) instructions.textContent = bilingual(
+      '左手张掌后轻移掌心来移动，回中停步。握拳冲刺，V 字切换开镜，竖拇指换枪，单独竖食指施放英雄技能。右手控制瞄准、开火、投掷和装填。',
+      'Open your left palm, then move it slightly to walk. Return to center to stop. Make a fist to dash, a V to toggle ADS, thumbs up to switch guns, or point your index up to use your hero ability. Aim, fire, throw and reload with your right hand.');
     const functions = [
       bilingual('五指伸直分开，移动掌心瞄准，立即停火。', 'Spread all five fingers to aim and stop firing.'),
       bilingual('拇指分开，其余四指伸直并拢，保持开火。移动掌心仍可瞄准。', 'Keep your thumb apart and bring your four straight fingers together to fire. Fine-tune or swipe while firing.'),
@@ -154,6 +182,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     ];
     rows.forEach(({ pose, name, action }, i) => {
       name.textContent = poseLabel(pose);
+      name.hidden = action.hidden = dual && pose === 'victory';
       action.textContent = functions[i];
     });
     privacy.textContent = bilingual('摄像头画面仅在本机处理。在此试做手势不会触发对局操作。', 'Camera images stay on this device. Gestures in this panel are practice inputs.');
@@ -171,7 +200,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       error: cameraProblem(detail),
     };
     feedback.hidden = status === 'off';
-    feedback.textContent = messages[status];
+    feedback.textContent = dual && status === 'tracking' ? bilingual('双手练习','Dual-hand practice')
+      : dual && status === 'searching' ? bilingual('双掌自然张开入镜。','Show both open palms at rest.') : messages[status];
     guide.hidden = status !== 'searching' && status !== 'tracking';
     if (status !== 'tracking') clearHand();
     calibrate.disabled = status !== 'tracking' && calibration.phase === 'idle';
@@ -179,16 +209,23 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     caption.textContent = calibration.phase === 'spread' ? bilingual('校准 1/2 · 张开右手，五指分开，保持半秒。', 'Calibration 1/2 · Spread your right hand wide and hold for half a second.')
       : calibration.phase === 'joined' ? bilingual('校准 2/2 · 食指到小指伸直并拢，保持半秒。', 'Calibration 2/2 · Hold your four fingers straight and together for half a second.')
       : calibrated ? bilingual('四指开火已校准。', 'Four-finger fire is calibrated.') : '';
-    caption.hidden = !caption.textContent;
-    practiceLabel.hidden = status !== 'tracking' || calibration.phase !== 'idle';
+    caption.hidden = dual || !caption.textContent;
+    practiceLabel.hidden = dual || status !== 'tracking' || calibration.phase !== 'idle';
     renderPractice();
     renderHUD();
   };
+  let leftPose: HandPose = 'unknown', direction = '•', fps = 0, latency = 0, nearEdge = false, lastCapture = -Infinity;
   const renderHUD = () => {
     indicator.hidden = status === 'off';
     indicator.dataset.state = status;
+    if (dual && status === 'tracking') {
+      indicator.textContent = bilingual('左手','Left') + ' · ' + poseLabel(leftPose) + ' ' + direction + ' / ' +
+        bilingual('右手','Right') + ' · ' + poseLabel(livePose) + ' / ' + adsLabel(liveADS) + ' / ' +
+        Math.round(fps) + ' FPS · ' + latency + ' ms' + (nearEdge && studio.boundary.checked ? bilingual(' · 将手移回画面内',' · Move inward') : '');
+      return;
+    }
     indicator.textContent = status === 'error' ? bilingual('手势已停止 · Esc 打开菜单', 'Gestures stopped · Esc for menu')
-      : status === 'searching' ? bilingual('张开右手入镜', 'Show your open right hand') + ' · ' + adsLabel(liveADS)
+      : status === 'searching' ? (dual ? bilingual('双掌张开入镜', 'Show open palms') : bilingual('张开右手入镜', 'Show your open right hand')) + ' · ' + adsLabel(liveADS)
       : status === 'tracking' ? poseLabel(livePose) + ' · ' + adsLabel(liveADS)
       : status === 'starting' ? bilingual('手势识别启动中…', 'Starting hand tracking…') : '';
   };
@@ -198,8 +235,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     else calibration.cancel();
     render();
   };
-  toggle.onclick = () => onToggle(!active());
-  const clearDot = () => { clearHand(); calibration.cancel(); resetPractice(); practiceADS = false; render(); };
+  toggle.onclick = () => { if (!active()) studio.setMode(dual); onToggle(!active(), dual); };
+  const clearDot = () => { studio.clear(); clearHand(); calibration.cancel(); resetPractice(); practiceADS = false; render(); };
   dialog.addEventListener('close', clearDot);
   render();
   const unsubscribe = onLanguageChange(render);
@@ -208,6 +245,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       if (status === next && detail === reason) return;
       if (next !== 'tracking') resetPractice();
       if (next === 'off' || next === 'error') {
+        studio.clear(); lastCapture = -Infinity; fps = 0; nearEdge = false;
         calibration.cancel();
         practiceADS = false;
         lastPracticeHand = -Infinity;
@@ -216,14 +254,24 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       detail = reason;
       render();
     },
-    updateLive(pose: HandPose, ads: boolean, now: number) {
+    observeDual(points: readonly HandPoint[] | null, left: TrackedHand | null, timestamp: number) {
+      const dt = timestamp - lastCapture;
+      if (dt > 0 && dt < 1000) fps = fps ? .8 * fps + .2 * 1000 / dt : 1000 / dt;
+      lastCapture = timestamp;
+      latency = Math.round(performance.now() - timestamp);
+      nearEdge = [points, left?.points].some(hand => hand?.some(p => p.x < .045 || p.x > .955 || p.y < .045 || p.y > .955));
+      renderHUD();
+    },
+    updateLive(pose: HandPose, ads: boolean, now: number, left: HandPose = 'unknown', stick = '•') {
+      studio.expire(now);
       if (now > practiceExpires) {
         resetPractice();
         result = 'delayed';
         renderPractice();
       }
       if (practiceADS && now - lastPracticeHand >= GESTURE_ADS_LOSS_MS) { practiceADS = false; renderPractice(); }
-      if (pose === livePose && ads === liveADS) return;
+      if (pose === livePose && ads === liveADS && leftPose === left && direction === stick) return;
+      leftPose = left; direction = stick;
       livePose = pose;
       liveADS = ads;
       renderHUD();
@@ -235,16 +283,17 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
         if (video.videoHeight) frame.style.aspectRatio = String(video.videoWidth / video.videoHeight);
       }, { once: true });
     },
-    setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly {x: number; y: number; z: number}[]) {
+    setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly {x: number; y: number; z: number}[], left?: TrackedHand | null) {
       if (guide.hidden || !dialog.hasAttribute('open')) return;
       const now = performance.now(), latency = now - timestamp;
       const fresh = Number.isFinite(latency) && latency >= 0 && latency <= MAX_HAND_CAPTURE_AGE_MS;
-      if (calibration.phase !== 'idle') {
+      studio.frame(left ?? null, points ? {points: [...points], world: world && [...world]} : null, timestamp, aspect);
+      if (!dual && calibration.phase !== 'idle') {
         const phase = calibration.phase;
         const profile = calibration.sample(points && fresh ? measureFourFingers(points, aspect, world) : undefined, timestamp);
-        if (profile) { calibrated = true; practiceAim.thresholds = profile; onCalibrated(profile); saveFourFingers(profile); }
+        if (profile) { calibrated = true; practiceAim.thresholds = profile; studio.setFire(profile); onCalibrated(profile); saveFourFingers(profile); }
         if (phase !== calibration.phase) render();
-      } else if (points && status === 'tracking') {
+      } else if (!dual && points && status === 'tracking') {
         const previous = result, priorPose = practiceAim.pose, priorADS = practiceADS;
         if (!fresh) {
           resetPractice();
@@ -269,24 +318,35 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       if (height > 0 && height < 2048 && skeleton.height !== height) skeleton.height = height;
       frame.style.aspectRatio = String(skeleton.width / skeleton.height);
       clearHand();
-      if (points?.length !== 21) return;
-      const xy = points.map(p => [(1 - p.x) * skeleton.width, p.y * skeleton.height]);
-      pen.strokeStyle = '#85e5d0';
-      pen.lineWidth = 2.5;
-      for (const finger of fingers) {
-        pen.beginPath();
-        pen.moveTo(xy[finger[0]][0], xy[finger[0]][1]);
-        for (let n = 1; n < finger.length; n++) {
-          const [x, y] = xy[finger[n]];
-          pen.lineTo(x, y);
+      for (const [color, hand] of [['#85e5d0',points], ['#ffc584',left?.points]] as const) {
+        if (hand?.length !== 21) continue;
+        const xy = hand.map(p => [(1 - p.x) * skeleton.width, p.y * skeleton.height]);
+        pen.strokeStyle = color;
+        pen.lineWidth = 2.5;
+        for (const finger of fingers) {
+          pen.beginPath();
+          pen.moveTo(xy[finger[0]][0], xy[finger[0]][1]);
+          for (let n = 1; n < finger.length; n++) {
+            const [x, y] = xy[finger[n]];
+            pen.lineTo(x, y);
+          }
+          pen.stroke();
         }
-        pen.stroke();
+        pen.fillStyle = color;
+        for (const i of [4,8,12,16,20]) {
+          pen.beginPath();
+          pen.arc(xy[i][0], xy[i][1], 3.5, 0, Math.PI * 2);
+          pen.fill();
+        }
       }
-      pen.fillStyle = '#fff4ce';
-      for (const i of [4,8,12,16,20]) {
-        pen.beginPath();
-        pen.arc(xy[i][0], xy[i][1], 3.5, 0, Math.PI * 2);
-        pen.fill();
+      if (dual && studio.centers) {
+        for (const side of ['Left','Right'] as const) {
+          const center = studio.centers[side];
+          pen.strokeStyle = side === 'Left' ? '#ffc584' : '#85e5d0';
+          pen.beginPath();
+          pen.arc((1 - center.x) * skeleton.width, center.y * skeleton.height, 6, 0, 2 * Math.PI);
+          pen.stroke();
+        }
       }
     },
     dispose() {

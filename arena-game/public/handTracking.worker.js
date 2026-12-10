@@ -1,6 +1,6 @@
 // A classic worker lets MediaPipe load its matching Emscripten glue via importScripts.
 let detector;
-let association;
+let association, dual;
 let handCount = 2;
 let patch, patchContext;
 let cameraLandmark, handRegion;
@@ -11,7 +11,8 @@ self.onmessage = async ({ data }) => {
       const { FilesetResolver, HandLandmarker } = await import(new URL('vision_bundle.mjs', base).href);
       const geometry = await import('./handAssociation.mjs');
       ({ cameraLandmark, handRegion } = geometry);
-      association = new geometry.HandAssociation();
+      dual = data.dual === true;
+      association = dual ? new geometry.DualHandAssociation() : new geometry.HandAssociation();
       detector = await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(new URL('wasm', base).href), {
         baseOptions: { modelAssetPath: new URL('hand_landmarker.task', base).href },
         runningMode: 'VIDEO', numHands: 2,
@@ -20,7 +21,8 @@ self.onmessage = async ({ data }) => {
       return;
     }
     // Search the full image for both hands, then spend inference on the selected palm.
-    const { crop, width, height } = data;
+    const { width, height } = data;
+    const crop = dual ? undefined : data.crop;
     const wanted = crop ? 1 : 2;
     if (handCount !== wanted) {
       await detector.setOptions({ numHands: wanted });
@@ -38,6 +40,13 @@ self.onmessage = async ({ data }) => {
     const result = detector.detectForVideo(input, data.timestamp);
     const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
     // Hand Landmarker Tasks labels the physical right hand Right on raw camera frames. Only the preview is mirrored.
+    if (dual) {
+      const { Left, Right } = association.select(hands, result.handedness, data.timestamp, width / height);
+      self.postMessage({ type: 'frame', points: hands[Right] ?? null, world: result.worldLandmarks[Right],
+        left: Left >= 0 ? { points: hands[Left], world: result.worldLandmarks[Left] } : null,
+        timestamp: data.timestamp, aspect: width / height });
+      return;
+    }
     const index = association.select(hands, result.handedness, 'Right', data.timestamp, width / height, !!crop);
     const points = hands[index] ?? null;
     const region = handRegion(points, crop, width, height);

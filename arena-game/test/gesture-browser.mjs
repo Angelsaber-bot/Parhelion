@@ -59,8 +59,23 @@ try {
     window.Worker = class extends NativeWorker {
       constructor(url, options) {
         super(url, options);
+        this.dual = false;
         if (String(url).endsWith('/handTracking.worker.js')) this.addEventListener('message', ({data}) => {
           if (data.type !== 'frame') return;
+          if (this.dual && camera.rehearsal) {
+            const seq = camera.rehearsal;
+            // A software-rendered browser can stall between phases. Re-enter with
+            // open palms after an actual sample gap, as a player must after loss.
+            if (data.timestamp - seq.last > 150 || performance.now() - data.timestamp > 130) seq.start = data.timestamp;
+            seq.last = data.timestamp;
+            const [a,b] = data.timestamp - seq.start >= 550 ? seq.action : seq.neutral;
+            camera.leftSynthetic = a;
+            camera.synthetic = b;
+          }
+          if (this.dual) {
+            camera.dualResults.push({ left: data.left?.points[9]?.x, right: data.points?.[9]?.x });
+            if (camera.leftSynthetic) data.left = { points: camera.leftSynthetic };
+          }
           if (camera.synthetic !== undefined) {
             data.points = camera.synthetic;
             data.world = undefined;
@@ -76,10 +91,15 @@ try {
           }
         });
       }
+      postMessage(message, ...args) {
+        if (message.type === 'init') this.dual = message.dual;
+        if (this.dual && message.type === 'frame') camera.crops.push(!!message.crop);
+        super.postMessage(message, ...args);
+      }
     };
     let image = null;
     const camera = window.cameraFixture = {
-      response: 'pending', input: 'blank', tilted: false, offsetX: 0, offsetY: 0,
+      crops: [], dualResults: [], response: 'pending', input: 'blank', tilted: false, offsetX: 0, offsetY: 0,
       sweepStart: null, sweepEnded: false, trace: [], observed, requests: [], tracks: [], release: null,
       async loadPhoto(encoded) {
         image = new Image();
@@ -114,7 +134,13 @@ try {
           draw.translate(-canvas.width / 2, -canvas.height / 2);
           draw.filter = 'brightness(78%)';
         }
-        if (camera.input === 'single') {
+        if (camera.input === 'pair') {
+          // Mirror one copy of the same photographed palm to form an anatomical pair.
+          const half = width / 2, top = (canvas.height - height) / 2;
+          draw.drawImage(image, image.width / 2, 0, image.width / 2, image.height, canvas.width / 2, top, half, height);
+          draw.translate(canvas.width, 0); draw.scale(-1, 1);
+          draw.drawImage(image, image.width / 2, 0, image.width / 2, image.height, canvas.width / 2, top, half, height);
+        } else if (camera.input === 'single') {
           // Follow one player in combat. The original, uncropped two-hand image exercises selection in settings.
           draw.drawImage(image, image.width / 2, 0, image.width / 2, image.height,
             canvas.width * .60 - width / 4, (canvas.height - height) / 2, width / 2, height);
@@ -273,6 +299,46 @@ try {
   await assertStopped();
   assert.equal(await panel.locator('video').count(), 0);
   console.log('PASS: only the right hand controls the camera; tracking recovered after loss and released the camera');
+  await page.evaluate(() => { window.cameraFixture.input = 'pair'; });
+  await panel.locator('[data-mode=dual]').click();
+  await waitStatus('tracking');
+  await page.waitForFunction(() => window.cameraFixture.dualResults.some(r => Math.abs(r.left - r.right) > .2));
+  assert.equal(await page.evaluate(() => window.cameraFixture.requests.at(-1).video.width.ideal), 1280);
+  async function pair(left, right) {
+    await page.evaluate(([a,b]) => {
+      delete window.cameraFixture.rehearsal;
+      window.cameraFixture.leftSynthetic = a;
+      window.cameraFixture.synthetic = b;
+    }, [gestureHand(left, .73), gestureHand(right, .28)]);
+  }
+  const studio = panel.locator('.hand-studio');
+  await pair('spread','spread');
+  await studio.locator('output').filter({hasText: /Left · Open palm.*Right · Open palm/}).waitFor();
+  await page.evaluate(action => {
+    const f = window.cameraFixture;
+    f.rehearsal = { action, neutral: [f.leftSynthetic, f.synthetic], last: -Infinity, start: 0 };
+  }, [gestureHand('victory', .73), gestureHand('joined', .28)]);
+  try {
+    await studio.locator('output').filter({hasText: /V sign.*Four fingers together.*ADS on/}).waitFor();
+  } catch (cause) {
+    throw new Error('Dual practice state: ' + await studio.locator('output').textContent() + ' · ' + errors.join(', '), { cause });
+  }
+  assert.equal(await page.evaluate(() => window.arena.controls.aimHeld), false);
+  await studio.getByRole('button', {name:'Calibrate all poses'}).click();
+  await pair('spread','spread');
+  await studio.locator('p').filter({hasText: /2.9.*Left.*Closed fist/}).waitFor();
+  await pair('fist','spread');
+  await studio.locator('output').filter({hasText: /Left · Closed fist/}).waitFor();
+  const sample = page.waitForEvent('download');
+  await studio.getByRole('button', {name:'Export landmarks with this label'}).click();
+  assert.equal((await sample).suggestedFilename(), 'arena-Left-fist.json');
+  assert.ok(await page.evaluate(() => window.cameraFixture.crops.length > 3 && window.cameraFixture.crops.every(c => !c)));
+  await panel.locator('[data-mode=keyboard]').click();
+  await assertStopped();
+  await page.evaluate(() => {
+    delete window.cameraFixture.synthetic; delete window.cameraFixture.leftSynthetic;
+  });
+  console.log('PASS: exclusive dual landmarks, full-frame inference, separate practice ADS, guided calibration, local export and keyboard fallback');
   await page.evaluate(() => { window.cameraFixture.input = 'single'; });
   await toggle.click();
   await waitStatus('tracking');
@@ -360,7 +426,7 @@ try {
   console.log('PASS: the real right-hand photo moved left and up. The range camera turned ' +
     Math.round((reference.yaw - held.at(-1).yaw) * 180 / Math.PI) + ' degrees without a mouse and held the raised pitch.');
   const constraints = await page.evaluate(() => window.cameraFixture.requests);
-  assert.equal(constraints.length, 4);
+  assert.equal(constraints.length, 5);
   assert.ok(constraints.every(request => request.video && !request.audio), 'Only video should be requested');
   assert.deepEqual(foreign.filter(url => engineRequest.test(url)), [], 'Tracking tried to fetch external model files');
   assert.deepEqual(errors, []);

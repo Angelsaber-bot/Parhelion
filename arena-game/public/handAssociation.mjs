@@ -80,3 +80,71 @@ export function handRegion(points, crop, width, height) {
       y: Math.max(0, Math.min(height - size, Math.round(cy - size / 2))), width: size, height: size };
     }
 }
+
+// Assign ownership before updating either track. Ambiguous observations never
+// become the next anchor, even when MediaPipe confidently changes a label.
+export class DualHandAssociation {
+  tracks = {};
+  select(hands, labels, now, aspect) {
+    const candidates = hands.map((points, index) => {
+      if (points?.length !== 21 || !points.every(p => Number.isFinite(p.x + p.y))) return;
+      const palm = [0, 5, 9, 13, 17].map(i => points[i]);
+      const x = palm.reduce((sum, p) => sum + p.x, 0) / 5;
+      const y = palm.reduce((sum, p) => sum + p.y, 0) / (5 * aspect);
+      const size = Math.hypot(points[5].x - points[17].x, (points[5].y - points[17].y) / aspect);
+      return { index, x, y, size, label: labels[index]?.[0] };
+    }).filter(Boolean);
+    const picks = { Left: -1, Right: -1 };
+    if (candidates.length === 2) {
+      const [a, b] = candidates;
+      if (Math.hypot(a.x - b.x, a.y - b.y) < Math.max(.035, .65 * Math.min(a.size, b.size))) return picks;
+    }
+    const sides = ['Left', 'Right'];
+    const prediction = (side, c) => {
+      const track = this.tracks[side];
+      const dt = now - (track?.time ?? -Infinity);
+      if (dt > 300 || dt <= 0) return Infinity;
+      const horizon = Math.min(100, dt);
+      return Math.hypot(c.x - track.x - track.vx * horizon, c.y - track.y - track.vy * horizon);
+    };
+    if (candidates.length === 1) {
+      const a = prediction('Left', candidates[0]), b = prediction('Right', candidates[0]);
+      if (Math.min(a, b) < .09 && Math.abs(a - b) < .03) return picks;
+    }
+    for (const side of sides) {
+      const track = this.tracks[side];
+      const elapsed = now - (track?.time ?? -Infinity);
+      if (elapsed <= 0) continue;
+      const recent = elapsed <= 300;
+      const options = candidates.map(c => {
+        const distance = recent ? prediction(side, c) : 0;
+        return { c, distance };
+      }).sort((a, b) => a.distance - b.distance);
+      // Resolve spatial continuity independently of handedness; conflicting
+      // evidence drops the track instead of selecting the other detection.
+      if (recent && options.length === 2 && options[1].distance - options[0].distance < .025) continue;
+      const eligible = recent ? options.slice(0, 1) : options;
+      const matches = eligible.filter(({ c, distance }) => {
+        const otherDistance = prediction(side === 'Left' ? 'Right' : 'Left', c);
+        if (recent ? otherDistance + .025 < distance : otherDistance < .07) return false;
+        const confident = c.label?.score >= .72;
+        if (confident) {
+          if (c.label.categoryName !== side) return false;
+        } else if (!recent || now - track.confirmed > 180) return false;
+        return !recent || distance <= Math.max(.07, 1.4 * track.size) + .00035 * elapsed;
+      });
+      if (matches.length === 1) picks[side] = matches[0].c.index;
+    }
+    if (picks.Left >= 0 && picks.Left === picks.Right) return { Left: -1, Right: -1 };
+    for (const side of sides) {
+      const next = candidates.find(c => c.index === picks[side]);
+      if (!next) continue;
+      const prev = this.tracks[side], dt = now - (prev?.time ?? -Infinity);
+      const moving = dt <= 300;
+      this.tracks[side] = { ...next, time: now, confirmed: next.label?.score >= .72 ? now : prev.confirmed,
+        vx: moving ? .7 * (next.x - prev.x) / dt + .3 * prev.vx : 0,
+        vy: moving ? .7 * (next.y - prev.y) / dt + .3 * prev.vy : 0 };
+    }
+    return picks;
+  }
+}

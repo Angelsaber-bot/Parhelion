@@ -427,6 +427,7 @@ export class Game {
     if (this.paused === p) return;
     this.paused = p;
     if (p) {
+      this.controls.clearGestureInput();
       this.resetAim();
       this.humanDemo?.pause();
     }

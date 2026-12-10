@@ -1,6 +1,6 @@
 import {
   DEFAULT_FOUR_FINGERS,
-  measureFourFingers, classifyPose, type HandPose,
+  measureFourFingers, classifyPose, verifyPose, type PoseTemplates, type HandPose,
   type HandPoint,
   type FourFingerThresholds
 } from './gestureFourFingers.ts';
@@ -92,6 +92,7 @@ function samePalm(previous: AimPalm, next: AimPalm, maxGap = MAX_REFERENCE_GAP_M
 
 /** Palm movement controls the view, while the joined four-finger pose controls fire. */
 export class GestureAim {
+  templates: PoseTemplates = {};
   thresholds: FourFingerThresholds = DEFAULT_FOUR_FINGERS;
   private lastFrame = -Infinity;
   private palm?: AimPalm;
@@ -112,6 +113,7 @@ export class GestureAim {
   private held = false;
   private pressed = false;
   pose: HandPose = 'unknown';
+  observedPose: HandPose = 'unknown';
   measuredHand = false;
   private candidate: HandPose = 'unknown';
   private since = 0;
@@ -149,7 +151,7 @@ export class GestureAim {
 
   reset() {
     this.measuredHand = false;
-    this.pose = this.candidate = this.committed = 'unknown';
+    this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
     this.observations = 0;
     this.palm = this.origin = this.reference = undefined;
@@ -167,7 +169,7 @@ export class GestureAim {
   /** Keep an inactive stroke only as evidence. Suspended observations never emit motion or fire. */
   suspend(tracked: boolean) {
     this.measuredHand = false;
-    this.pose = this.candidate = this.committed = 'unknown';
+    this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
     const previous = this.palm ?? this.reference;
     if (!previous?.spread) { this.reset(); return; }
@@ -232,7 +234,8 @@ export class GestureAim {
     const pose = measureFourFingers(points, measured.aspect, world);
     if (!pose) { this.loseTracking(receivedAtMs); return; }
     const { x, y, aspect } = measured;
-    const recognized = classifyPose(pose, this.thresholds, this.held);
+    const verified = verifyPose(classifyPose(pose, this.thresholds, this.held), this.templates, points, imageAspect, world);
+    const recognized = verified === 'indexUp' ? 'unknown' : verified;
     const spread = recognized === 'open';
     const palm = { ...measured, capturedAt: capture, spread };
     if (verifyPalm && this.palm && !samePalm(this.palm, palm)) this.loseTracking(receivedAtMs);
@@ -246,6 +249,7 @@ export class GestureAim {
       this.loseTracking(receivedAtMs);
     }
     this.measuredHand = true;
+    this.observedPose = recognized;
     if (!this.armed && !spread) return;
     this.observePose(recognized, capture);
     if (this.pose !== 'unknown' && recognized !== 'joined') this.confirmNextFire = false;

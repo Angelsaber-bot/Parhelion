@@ -59,3 +59,16 @@ it('maps cropped landmarks back into the camera frame and keeps a stable trackin
   expect(edge.y + edge.height).toBe(480);
   expect(handRegion(null, edge, 640, 480)).toBeUndefined();
 });
+
+it('maintains exclusive dual tracks through order changes, rejects crossing ambiguity and keeps the surviving hand', async () => {
+  const { DualHandAssociation } = await import('../public/handAssociation.mjs');
+  const tracker = new DualHandAssociation();
+  const select = (xs, names, t) => tracker.select(xs.map(hand), names.map(n => label(n, n ? .92 : .5)), t, 1);
+  expect(select([.28,.68],['Left','Right'],0)).toEqual({Left:0,Right:1});
+  expect(select([.62,.34],['Right','Left'],50)).toEqual({Left:1,Right:0});
+  expect(select([.40,.56],['',''],100)).toEqual({Left:0,Right:1});
+  expect(select([.47,.48],['Right','Left'],150)).toEqual({Left:-1,Right:-1});
+  expect(select([.44,.52],['Right','Left'],200)).toEqual({Left:1,Right:0});
+  expect(select([.39],['Right'],250)).toEqual({Left:-1,Right:0});
+  expect(select([.58],['Right'],300)).toEqual({Left:-1,Right:-1});
+});
