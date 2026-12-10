@@ -1,0 +1,2 @@
+This independently usable compact package contains its own packed Blender model or actual render previews. It intentionally omits the other outfit and the 25 MB original source archive. The immutable original download is preserved in the complete 74.6 MB backup archive and the source workspace. See CREATOR-TERMS and README for mastjie attribution. No animation claim.
+此小包可独立使用，不是分卷。模型贴图已内嵌；另一套衣服和25MB原始作者压缩包不在此包，原始完整副本已保留在完整版备份和工作区。

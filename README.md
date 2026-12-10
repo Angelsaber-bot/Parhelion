@@ -35,3 +35,7 @@ npm run dev:arena   # Arena，默认端口 5174
 先读 [ARCHITECTURE.md](ARCHITECTURE.md) 了解入口、模块关系和数据流，再读 [DEVELOPMENT.md](DEVELOPMENT.md) 了解开发与检查方法。用 `Parhelion.code-workspace` 打开项目可隐藏缓存和依赖目录。
 
 玩法、区域清单和既有发布说明完整保留在 [项目详细说明](docs/PROJECT_OVERVIEW.md)；各模式详见 [World](world/README.md) 和 [Arena](arena-game/README.md)。
+
+## 资产交接
+
+桌面交付目录为 `~/Desktop/Parhelion-Assets/`。按角色、武器或地图查找文件后，可用索引中的仓库路径和 SHA-256 确认编辑位置。[逐文件索引](ASSET_INDEX.md) · [母版与目录](PROJECT_STRUCTURE.md) · [恢复与发布](REBUILD.md)

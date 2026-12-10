@@ -1,0 +1,84 @@
+{
+  "asset": "01_Dawn_AR",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "01_Dawn_AR__body",
+      "triangles": 32396,
+      "vertices": 17438,
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "01_Dawn_AR__bolt",
+      "triangles": 408,
+      "vertices": 208,
+      "pivot": [
+        -0.36,
+        0.0,
+        0.23
+      ],
+      "materials": 2
+    },
+    {
+      "name": "01_Dawn_AR__magazine",
+      "triangles": 784,
+      "vertices": 448,
+      "pivot": [
+        0.3,
+        0.0,
+        -0.02
+      ],
+      "materials": 4
+    },
+    {
+      "name": "01_Dawn_AR__optic",
+      "triangles": 2628,
+      "vertices": 1328,
+      "pivot": [
+        -0.14,
+        0.0,
+        0.56
+      ],
+      "materials": 6
+    },
+    {
+      "name": "01_Dawn_AR__stock",
+      "triangles": 3860,
+      "vertices": 1968,
+      "pivot": [
+        -0.68,
+        0.0,
+        0.3
+      ],
+      "materials": 5
+    },
+    {
+      "name": "01_Dawn_AR__trigger",
+      "triangles": 284,
+      "vertices": 144,
+      "pivot": [
+        -0.2,
+        0.0,
+        0.0
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 40360,
+  "vertices": 21534,
+  "material_slots": 26,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    3.3608,
+    0.553,
+    1.485
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "asset": "06_Refract_Blade",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "06_Refract_Blade__body",
+      "triangles": 14916,
+      "vertices": 8620,
+      "pivot": [
+        -0.34,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "06_Refract_Blade__cosmetic_core",
+      "triangles": 760,
+      "vertices": 384,
+      "pivot": [
+        -0.018,
+        0.0,
+        0.015
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 15676,
+  "vertices": 9004,
+  "material_slots": 9,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    2.1336,
+    0.208,
+    0.4616
+  ]
+}

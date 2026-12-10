@@ -1,0 +1,32 @@
+[
+  {
+    "asset": "01_Dawn_AR",
+    "reoriented_cosmetic_mesh_islands": 2,
+    "body_unchanged": true,
+    "pose_and_animation_pivot_unchanged": true
+  },
+  {
+    "asset": "02_Firefly_SMG",
+    "reoriented_cosmetic_mesh_islands": 2,
+    "body_unchanged": true,
+    "pose_and_animation_pivot_unchanged": true
+  },
+  {
+    "asset": "03_Afterglow_Shotgun",
+    "reoriented_cosmetic_mesh_islands": 2,
+    "body_unchanged": true,
+    "pose_and_animation_pivot_unchanged": true
+  },
+  {
+    "asset": "04_Meridian_DMR",
+    "reoriented_cosmetic_mesh_islands": 2,
+    "body_unchanged": true,
+    "pose_and_animation_pivot_unchanged": true
+  },
+  {
+    "asset": "05_Longnight_Sniper",
+    "reoriented_cosmetic_mesh_islands": 2,
+    "body_unchanged": true,
+    "pose_and_animation_pivot_unchanged": true
+  }
+]

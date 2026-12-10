@@ -1,0 +1,84 @@
+{
+  "asset": "04_Meridian_DMR",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "04_Meridian_DMR__body",
+      "triangles": 24082,
+      "vertices": 13318,
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "04_Meridian_DMR__bolt",
+      "triangles": 408,
+      "vertices": 208,
+      "pivot": [
+        -0.63,
+        0.0,
+        0.29
+      ],
+      "materials": 2
+    },
+    {
+      "name": "04_Meridian_DMR__magazine",
+      "triangles": 784,
+      "vertices": 448,
+      "pivot": [
+        -0.69,
+        0.0,
+        0.12
+      ],
+      "materials": 4
+    },
+    {
+      "name": "04_Meridian_DMR__optic",
+      "triangles": 13852,
+      "vertices": 6976,
+      "pivot": [
+        0.14,
+        0.0,
+        0.55
+      ],
+      "materials": 5
+    },
+    {
+      "name": "04_Meridian_DMR__stock",
+      "triangles": 856,
+      "vertices": 432,
+      "pivot": [
+        -0.35,
+        0.0,
+        0.22
+      ],
+      "materials": 2
+    },
+    {
+      "name": "04_Meridian_DMR__trigger",
+      "triangles": 284,
+      "vertices": 144,
+      "pivot": [
+        0.17,
+        0.0,
+        0.13
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 40266,
+  "vertices": 21526,
+  "material_slots": 22,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    3.0638,
+    0.558,
+    1.4725
+  ]
+}

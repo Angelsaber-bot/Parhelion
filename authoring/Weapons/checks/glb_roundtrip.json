@@ -1,0 +1,78 @@
+{
+  "results": [
+    {
+      "asset": "01_Dawn_AR",
+      "import_triangles": 40360,
+      "original_triangles": 40360,
+      "uv0_retained": true,
+      "mesh_parts": 6,
+      "materials": 9,
+      "status": "PASS"
+    },
+    {
+      "asset": "02_Firefly_SMG",
+      "import_triangles": 27828,
+      "original_triangles": 27828,
+      "uv0_retained": true,
+      "mesh_parts": 6,
+      "materials": 9,
+      "status": "PASS"
+    },
+    {
+      "asset": "03_Afterglow_Shotgun",
+      "import_triangles": 29908,
+      "original_triangles": 29908,
+      "uv0_retained": true,
+      "mesh_parts": 6,
+      "materials": 9,
+      "status": "PASS"
+    },
+    {
+      "asset": "04_Meridian_DMR",
+      "import_triangles": 40266,
+      "original_triangles": 40266,
+      "uv0_retained": true,
+      "mesh_parts": 6,
+      "materials": 9,
+      "status": "PASS"
+    },
+    {
+      "asset": "05_Longnight_Sniper",
+      "import_triangles": 47542,
+      "original_triangles": 47542,
+      "uv0_retained": true,
+      "mesh_parts": 7,
+      "materials": 8,
+      "status": "PASS"
+    },
+    {
+      "asset": "06_Refract_Blade",
+      "import_triangles": 15676,
+      "original_triangles": 15676,
+      "uv0_retained": true,
+      "mesh_parts": 2,
+      "materials": 8,
+      "status": "PASS"
+    },
+    {
+      "asset": "07_Meteor_Polearm",
+      "import_triangles": 32094,
+      "original_triangles": 32094,
+      "uv0_retained": true,
+      "mesh_parts": 2,
+      "materials": 8,
+      "status": "PASS"
+    },
+    {
+      "asset": "08_Faultline_Hammer",
+      "import_triangles": 37802,
+      "original_triangles": 37802,
+      "uv0_retained": true,
+      "mesh_parts": 2,
+      "materials": 9,
+      "status": "PASS"
+    }
+  ],
+  "all_passed": true,
+  "preview_is_glb_roundtrip": true
+}

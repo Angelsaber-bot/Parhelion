@@ -1,0 +1,95 @@
+{
+  "asset": "05_Longnight_Sniper",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "05_Longnight_Sniper__body",
+      "triangles": 25738,
+      "vertices": 14186,
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "materials": 7
+    },
+    {
+      "name": "05_Longnight_Sniper__bolt",
+      "triangles": 692,
+      "vertices": 360,
+      "pivot": [
+        -0.35,
+        0.18,
+        0.25
+      ],
+      "materials": 3
+    },
+    {
+      "name": "05_Longnight_Sniper__magazine",
+      "triangles": 784,
+      "vertices": 448,
+      "pivot": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "materials": 4
+    },
+    {
+      "name": "05_Longnight_Sniper__optic",
+      "triangles": 13852,
+      "vertices": 6976,
+      "pivot": [
+        -0.04,
+        0.0,
+        0.55
+      ],
+      "materials": 5
+    },
+    {
+      "name": "05_Longnight_Sniper__stock",
+      "triangles": 4680,
+      "vertices": 2384,
+      "pivot": [
+        -0.74,
+        0.0,
+        0.28
+      ],
+      "materials": 5
+    },
+    {
+      "name": "05_Longnight_Sniper__support",
+      "triangles": 1512,
+      "vertices": 768,
+      "pivot": [
+        1.23,
+        0.0,
+        0.02
+      ],
+      "materials": 3
+    },
+    {
+      "name": "05_Longnight_Sniper__trigger",
+      "triangles": 284,
+      "vertices": 144,
+      "pivot": [
+        -0.2,
+        0.0,
+        0.0
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 47542,
+  "vertices": 25266,
+  "material_slots": 28,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    4.0691,
+    0.715,
+    1.425
+  ]
+}

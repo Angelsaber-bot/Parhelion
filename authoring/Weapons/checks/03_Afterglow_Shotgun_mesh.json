@@ -1,0 +1,84 @@
+{
+  "asset": "03_Afterglow_Shotgun",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "03_Afterglow_Shotgun__body",
+      "triangles": 19292,
+      "vertices": 11100,
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "03_Afterglow_Shotgun__bolt",
+      "triangles": 408,
+      "vertices": 208,
+      "pivot": [
+        -0.14,
+        0.0,
+        0.25
+      ],
+      "materials": 2
+    },
+    {
+      "name": "03_Afterglow_Shotgun__fore_end",
+      "triangles": 3436,
+      "vertices": 1752,
+      "pivot": [
+        0.7,
+        0.0,
+        0.15
+      ],
+      "materials": 4
+    },
+    {
+      "name": "03_Afterglow_Shotgun__optic",
+      "triangles": 2628,
+      "vertices": 1328,
+      "pivot": [
+        -0.3,
+        0.0,
+        0.57
+      ],
+      "materials": 6
+    },
+    {
+      "name": "03_Afterglow_Shotgun__stock",
+      "triangles": 3860,
+      "vertices": 1968,
+      "pivot": [
+        -0.72,
+        0.0,
+        0.26
+      ],
+      "materials": 5
+    },
+    {
+      "name": "03_Afterglow_Shotgun__trigger",
+      "triangles": 284,
+      "vertices": 144,
+      "pivot": [
+        -0.19,
+        0.0,
+        -0.01
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 29908,
+  "vertices": 16500,
+  "material_slots": 26,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    3.293,
+    0.589,
+    1.3925
+  ]
+}

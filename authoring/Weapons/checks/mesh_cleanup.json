@@ -1,0 +1,42 @@
+[
+  {
+    "asset": "01_Dawn_AR",
+    "removed_zero_area_faces": 570,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "02_Firefly_SMG",
+    "removed_zero_area_faces": 422,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "03_Afterglow_Shotgun",
+    "removed_zero_area_faces": 1,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "04_Meridian_DMR",
+    "removed_zero_area_faces": 2,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "05_Longnight_Sniper",
+    "removed_zero_area_faces": 0,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "06_Refract_Blade",
+    "removed_zero_area_faces": 196,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "07_Meteor_Polearm",
+    "removed_zero_area_faces": 174,
+    "remaining_zero_area_faces": 0
+  },
+  {
+    "asset": "08_Faultline_Hammer",
+    "removed_zero_area_faces": 410,
+    "remaining_zero_area_faces": 0
+  }
+]

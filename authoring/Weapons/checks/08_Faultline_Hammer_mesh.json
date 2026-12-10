@@ -1,0 +1,40 @@
+{
+  "asset": "08_Faultline_Hammer",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "08_Faultline_Hammer__body",
+      "triangles": 34234,
+      "vertices": 18466,
+      "pivot": [
+        -0.91,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "08_Faultline_Hammer__cosmetic_core",
+      "triangles": 3568,
+      "vertices": 1792,
+      "pivot": [
+        0.478,
+        0.0,
+        0.036
+      ],
+      "materials": 3
+    }
+  ],
+  "triangles": 37802,
+  "vertices": 20258,
+  "material_slots": 11,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    2.2333,
+    0.476,
+    1.0598
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "asset": "02_Firefly_SMG",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "02_Firefly_SMG__body",
+      "triangles": 22816,
+      "vertices": 12420,
+      "pivot": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "02_Firefly_SMG__bolt",
+      "triangles": 408,
+      "vertices": 208,
+      "pivot": [
+        -0.24,
+        0.0,
+        0.27
+      ],
+      "materials": 2
+    },
+    {
+      "name": "02_Firefly_SMG__magazine",
+      "triangles": 784,
+      "vertices": 448,
+      "pivot": [
+        0.2,
+        0.0,
+        0.09
+      ],
+      "materials": 4
+    },
+    {
+      "name": "02_Firefly_SMG__optic",
+      "triangles": 2628,
+      "vertices": 1328,
+      "pivot": [
+        0.1,
+        0.0,
+        0.61
+      ],
+      "materials": 6
+    },
+    {
+      "name": "02_Firefly_SMG__stock",
+      "triangles": 908,
+      "vertices": 464,
+      "pivot": [
+        -0.6,
+        0.0,
+        0.31
+      ],
+      "materials": 4
+    },
+    {
+      "name": "02_Firefly_SMG__trigger",
+      "triangles": 284,
+      "vertices": 144,
+      "pivot": [
+        -0.1,
+        0.0,
+        0.08
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 27828,
+  "vertices": 15012,
+  "material_slots": 25,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    2.5566,
+    0.546,
+    1.515
+  ]
+}

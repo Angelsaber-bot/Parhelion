@@ -1,0 +1,40 @@
+{
+  "asset": "07_Meteor_Polearm",
+  "blender_version": "4.3.2",
+  "coordinate_system": "Blender +X forward +Z up; glTF +X forward +Y up",
+  "parts": [
+    {
+      "name": "07_Meteor_Polearm__body",
+      "triangles": 31526,
+      "vertices": 16638,
+      "pivot": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "materials": 8
+    },
+    {
+      "name": "07_Meteor_Polearm__cosmetic_core",
+      "triangles": 568,
+      "vertices": 288,
+      "pivot": [
+        0.654,
+        0.0,
+        0.013
+      ],
+      "materials": 1
+    }
+  ],
+  "triangles": 32094,
+  "vertices": 16926,
+  "material_slots": 9,
+  "finite_vertices": true,
+  "uv0": true,
+  "zero_area_faces": 0,
+  "game_art_bounds_units": [
+    3.5439,
+    0.264,
+    0.6467
+  ]
+}

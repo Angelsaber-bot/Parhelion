@@ -1,0 +1,34 @@
+{
+  "package": "Parhelion Wayfarer Armory",
+  "version": "1.0",
+  "assets": [
+    "01_Dawn_AR",
+    "02_Firefly_SMG",
+    "03_Afterglow_Shotgun",
+    "04_Meridian_DMR",
+    "05_Longnight_Sniper",
+    "06_Refract_Blade",
+    "07_Meteor_Polearm",
+    "08_Faultline_Hammer"
+  ],
+  "authoring_tool": "Blender 4.3.2",
+  "models": 8,
+  "native_blend_files": 9,
+  "glb_files": 8,
+  "preview_images": 17,
+  "triangles_total": 271476,
+  "validation": "All eight GLBs passed structural and Blender round-trip checks. Native zero-area faces: 0.",
+  "originality": "Original generated exterior game-art geometry; no third-party model or texture files.",
+  "not_included": [
+    "rigs",
+    "animation clips",
+    "hands or character",
+    "collision meshes",
+    "LODs",
+    "baked normal maps",
+    "texture atlas",
+    "gameplay integration"
+  ],
+  "coordinate_system": "Blender +X forward/+Z up; glTF +X forward/+Y up",
+  "units": "abstract game-art proportions, not manufacture-ready dimensions"
+}
