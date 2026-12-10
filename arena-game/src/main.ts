@@ -18,6 +18,7 @@ import { DEFAULT_PORT, PUBLIC_SERVER, RULES_VERSION, ROOM_NOT_OPEN, ROOM_CODE_IN
 import { PEER_CODE_IN_USE, arenaShareOrigin, createPeerInvite, normalizePeerCode, peerInviteUrl, validPeerInvite } from '../shared/peerInvite.ts';
 import { sfx } from './audio/audio.ts';
 import { Controls } from './input/controls.ts';
+import { mountGameCameraPreview } from './ui/gameCameraPreview.ts';
 import { mountGestureControls } from './ui/gestureControls.ts';
 import { HumanDemo } from './player/humanDemo.ts';
 import { ACTIONS, SettingsStore, createSettingsPanel } from '../../shared-client/settings/settings.ts';
@@ -104,7 +105,9 @@ const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, 
   controls.setPoseTemplates(profile.Left, profile.Right);
   controls.setFourFingerThresholds(profile.fire);
 });
+const gameCameraPreview = mountGameCameraPreview(gestureUI.camera.box, $('feed'));
 function stopGestureCamera() {
+  gameCameraPreview.setStream(null);
   const previous = cameraSession;
   cameraSession = undefined;
   if (previous) {
@@ -145,7 +148,10 @@ async function openGestureCamera(dual: boolean) {
       if (cameraSession === session && game && !game.ended && !game.paused && game.playerAlive && !settingsPanel.open) {
         controls.handCaptureStarted(capturedAt);
       }
-    }, dual, gestureUI.camera.options, gestureUI.attachCamera);
+    }, dual, gestureUI.camera.options, (track, video) => {
+      gestureUI.attachCamera(track, video);
+      gameCameraPreview.setStream(video.srcObject as MediaStream);
+    });
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }
@@ -919,6 +925,7 @@ function renderRangePanel() {
 }
 
 function backToLobby(reason: string) {
+  gameCameraPreview.setPlaying(false);
   controls.clearGestureInput();
   $<HTMLDialogElement>('arena-confirm').close('cancel');
   roomCard.open(undefined);
@@ -986,7 +993,8 @@ onLanguageChange(() => {
 
 // idle render behind the lobby
 const lobbyFrames=new FrameGate(24);
-(function idle(t: number) {
+function idle(t: number) {
+  if (cameraSession) gameCameraPreview.setPlaying(!!game && !game.ended && !game.paused && !settingsPanel.open);
   if (cameraSession) gestureUI.updateLive(controls.gesturePose, controls.aimHeld, t, controls.leftPose, controls.stickDirection);
   if (!game && !(cameraSession && settingsPanel.open) && !preload.compiling && worldRenderVisible(document) && lobbyFrames.allow(t)) {
     const a = t / 9000, [bx, , bz] = getMap(mapId).data.bounds.max;
@@ -994,7 +1002,8 @@ const lobbyFrames=new FrameGate(24);
     scene.render(false);
   }
   requestAnimationFrame(idle);
-})(0);
+}
+idle(0);
 
 if (params.has('autostart')) {
   if (controls.force && !nameInput.value) nameInput.value = 'Test Player';

@@ -177,3 +177,28 @@
 .gesture-lab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--rim); }
 .gesture-lab output { flex: 1 1 100%; }
 .gesture-lab progress { width: 100%; accent-color: #85e5bd; }
+
+.game-camera-preview {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  width: max-content;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #0a181bd9;
+  pointer-events: none;
+}
+.game-camera-preview video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(15vw, 144px);
+  max-height: min(13vh, 108px);
+  transform: scaleX(-1);
+}
+.game-camera-preview figcaption {
+  text-align: center;
+  font: 9px/1.5 ui-monospace, monospace;
+  color: #d7e3e0;
+}
