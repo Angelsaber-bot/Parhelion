@@ -9,13 +9,17 @@ export async function startHandTracking(
   showPreview: (video: HTMLVideoElement) => void,
   onCaptureStarted?: (timestamp: number) => void,
   dual = false,
+  camera = { deviceId: '', height: 0 },
+  onTrack?: (track: MediaStreamTrack, video: HTMLVideoElement) => void,
 ) {
   if (!navigator.mediaDevices?.getUserMedia || typeof createImageBitmap !== 'function') {
     throw new DOMException('Camera tracking is unavailable', 'unsupported');
   }
   if (signal.aborted) return;
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: dual ? 1280 : 640 }, height: { ideal: dual ? 720 : 480 }, frameRate: { ideal: 30 } },
+    video: { ...{ zoom: true, latency: { ideal: 0 } }, ...(camera.deviceId ? { deviceId: { exact: camera.deviceId } } : { facingMode: 'user' }),
+      width: { ideal: camera.height ? camera.height * 16 / 9 : dual ? 1280 : 640 },
+      height: { ideal: camera.height || (dual ? 720 : 480) }, frameRate: { ideal: 30 } },
     audio: false,
   });
   const video = document.createElement('video');
@@ -101,6 +105,7 @@ export async function startHandTracking(
     video.srcObject = stream;
     await video.play();
     if (closed) return;
+    onTrack?.(stream.getVideoTracks()[0], video);
     worker = new Worker(new URL('./handTracking.worker.js', document.baseURI));
     worker.onerror = modelError;
     worker.onmessageerror = modelError;

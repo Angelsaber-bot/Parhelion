@@ -145,7 +145,7 @@ async function openGestureCamera(dual: boolean) {
       if (cameraSession === session && game && !game.ended && !game.paused && game.playerAlive && !settingsPanel.open) {
         controls.handCaptureStarted(capturedAt);
       }
-    }, dual);
+    }, dual, gestureUI.camera.options, gestureUI.attachCamera);
     if (cameraSession === session && !gotFrame) gestureUI.setStatus('searching');
   } catch (error) { fail(error); }
 }

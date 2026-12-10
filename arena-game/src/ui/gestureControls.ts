@@ -1,6 +1,7 @@
+import { mountCameraSelector } from './cameraSelector.ts';
 import { candidateText, mountHandPractice, poseLabel, type CameraProfile } from './handPractice.ts';
 import type { TrackedHand } from '../input/handTracking.ts';
-import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint, type HandPose } from '../input/gestureFourFingers.ts';
+import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, type FourFingerThresholds, type HandPoint, type HandPose } from '../input/gestureFourFingers.ts';
 import { GestureAim, GESTURE_ADS_LOSS_MS, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../input/gestureAim.ts';
 import { bilingual, onLanguageChange } from '../../../shared-client/i18n/i18n.ts';
 import './gestureControls.css';
@@ -113,7 +114,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   hints.append(practiceLabel, practice, caption, calibrate);
   guide.append(frame, hints);
   guideText.append(instructions, bindings);
-  panel.append(title, toggle, selector, guideText, privacy, guide, studio.box, feedback);
+  const camera = mountCameraSelector(() => { if (active()) onToggle(true, dual); });
+  panel.append(title, toggle, selector, camera.box, guideText, privacy, guide, studio.box, feedback);
   const sliders = dialog.querySelector('.settings-sliders');
   if (sliders) sliders.before(panel);
   else dialog.append(panel);
@@ -246,11 +248,16 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
   render();
   const unsubscribe = onLanguageChange(render);
   return {
+    camera,
+    attachCamera(track: MediaStreamTrack, video: HTMLVideoElement) {
+      studio.setCamera(camera.attach(track, video));
+      calibrated = practiceAim.thresholds.close !== DEFAULT_FOUR_FINGERS.close || practiceAim.thresholds.release !== DEFAULT_FOUR_FINGERS.release;
+    },
     setStatus(next: GestureStatus, reason = '') {
       if (status === next && detail === reason) return;
       if (next !== 'tracking') resetPractice();
       if (next === 'off' || next === 'error') {
-        studio.clear(); lastCapture = -Infinity; fps = 0; nearEdge = false;
+        camera.clear(); clearHand(); studio.clear(); lastCapture = -Infinity; fps = 0; nearEdge = false;
         calibration.cancel();
         practiceADS = false;
         lastPracticeHand = -Infinity;
@@ -296,7 +303,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       if (!dual && calibration.phase !== 'idle') {
         const phase = calibration.phase;
         const profile = calibration.sample(points && fresh ? measureFourFingers(points, aspect, world) : undefined, timestamp);
-        if (profile) { calibrated = true; practiceAim.thresholds = profile; studio.setFire(profile); onCalibrated(profile); saveFourFingers(profile); }
+        if (profile) { calibrated = true; practiceAim.thresholds = profile; studio.setFire(profile); onCalibrated(profile); }
         if (phase !== calibration.phase) render();
       } else if (!dual && points && status === 'tracking') {
         const previous = result;

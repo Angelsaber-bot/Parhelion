@@ -13,11 +13,11 @@ function initialProfile(dual = false) {
   return { motion: { ...motionDefaults }, stick: { ...dualDefaults }, centers: undefined as Centers | undefined,
     Left: {} as PoseTemplates, Right: {} as PoseTemplates, fire: dual ? DEFAULT_FOUR_FINGERS : loadFourFingers() };
 }
-const profileKey = (dual: boolean) => 'arena-hand-profile-v2-' + (dual ? 'dual' : 'single');
-export function readCameraProfile(dual: boolean): Profile {
+const profileKey = (dual: boolean, camera = '') => 'arena-hand-profile-v2-' + (dual ? 'dual' : 'single') + (camera ? ':' + camera : '');
+export function readCameraProfile(dual: boolean, camera = ''): Profile {
   const result = initialProfile(dual);
   try {
-    const saved = JSON.parse(localStorage.getItem(profileKey(dual)) ?? 'null');
+    const saved = JSON.parse(localStorage.getItem(profileKey(dual, camera)) ?? localStorage.getItem(profileKey(dual)) ?? 'null');
     if (!saved) return result;
     for (const side of ['Left','Right'] as const) {
       for (const pose of ['open','joined','victory','fist','thumbUp','indexUp'] as const) {
@@ -46,8 +46,8 @@ export function readCameraProfile(dual: boolean): Profile {
   } catch { /* Local storage may be unavailable. */ }
   return result;
 }
-export function saveCameraProfile(dual: boolean, profile: Profile) {
-  try { localStorage.setItem(profileKey(dual), JSON.stringify(profile)); } catch { /* Session profile remains active. */ }
+export function saveCameraProfile(dual: boolean, profile: Profile, camera = '') {
+  try { localStorage.setItem(profileKey(dual, camera), JSON.stringify(profile)); } catch { /* Session profile remains active. */ }
 }
 export type CameraProfile = Profile;
 const rightSteps: Step[] = (['open','joined','fist','thumbUp'] as const).map(pose => ({ side: 'Right', pose }));
@@ -83,7 +83,8 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   boundary.checked = true;
   const edgeText = document.createTextNode('');
   edgeLabel.append(boundary, edgeText);
-  const profiles = { single: readCameraProfile(false), dual: readCameraProfile(true) };
+  let camera = '';
+  let profiles = { single: readCameraProfile(false), dual: readCameraProfile(true) };
   const quick = document.createElement('details'), summary = document.createElement('summary');
   quick.append(summary);
   const centerButton = document.createElement('button');
@@ -114,7 +115,7 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
       const value = select.value;
       if (key === 'movement' && (value === 'displacement' || value === 'wrist' || value === 'micro')) profile.motion.movement = value;
       if (key === 'aiming' && (value === 'relative' || value === 'hybrid')) profile.motion.aiming = value;
-      clear(); apply(); saveCameraProfile(dual,profile); render();
+      clear(); apply(); saveCameraProfile(dual,profile,camera); render();
     };
     label.append(name,select); modes.append(label);
     return () => {
@@ -148,7 +149,7 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   ] as const).map(([key,min,max,step,zh,en]) => {
     const label = document.createElement('label'), name = document.createElement('span'), slider = document.createElement('input');
     slider.type = 'range'; slider.min = String(min); slider.max = String(max); slider.step = String(step);
-    slider.oninput = () => { lab.finish(); profile.motion[key] = slider.valueAsNumber; apply(); saveCameraProfile(dual,profile); render(); };
+    slider.oninput = () => { lab.finish(); profile.motion[key] = slider.valueAsNumber; apply(); saveCameraProfile(dual,profile,camera); render(); };
     label.append(name,slider); modes.append(label);
     return () => {
       label.hidden = key==='angle' ? !dual || profile.motion.movement!=='wrist' : profile.motion.aiming!=='hybrid';
@@ -162,7 +163,7 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   ] as const).map(([key, min, max, step, zh, en]) => {
     const label = document.createElement('label'), name = document.createElement('span'), slider = document.createElement('input');
     slider.type = 'range'; slider.min = String(min); slider.max = String(max); slider.step = String(step);
-    slider.oninput = () => { lab.finish(); profile.stick[key] = slider.valueAsNumber; movement.settings = profile.stick; saveCameraProfile(dual,profile); onProfile(profile); render(); };
+    slider.oninput = () => { lab.finish(); profile.stick[key] = slider.valueAsNumber; movement.settings = profile.stick; saveCameraProfile(dual,profile,camera); onProfile(profile); render(); };
     label.append(name, slider); knobs.append(label);
     return { key, zh, en, name, slider };
   });
@@ -276,7 +277,7 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
       else neutral.reset();
       if (recenter && center) {
         profile.centers = { Left: center }; recenter = false; movement.reset();
-        saveCameraProfile(dual,profile); apply(); render();
+        saveCameraProfile(dual,profile,camera); apply(); render();
       }
     }
     if (!step) return;
@@ -315,16 +316,24 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
     reference = undefined; samples = []; latest = null;
     if (++index === steps.length) {
       Object.assign(profile, draft);
-      complete = true; index = -1; saveCameraProfile(dual,profile); apply();
+      complete = true; index = -1; saveCameraProfile(dual,profile,camera); apply();
     }
     render();
   }
   return { box, frame, render, clear, boundary, get motion() { return profile.motion; }, get centers() { return profile.centers; },
+    setCamera(id: string) {
+      if (camera === id) return;
+      clear(); camera = id;
+      profiles = { single: readCameraProfile(false,id), dual: readCameraProfile(true,id) };
+      profile = dual ? profiles.dual : profiles.single;
+      complete = !!profile.Right.open;
+      apply(); render();
+    },
     setMode(isDual: boolean) {
       clear(); dual = isDual; profile = dual ? profiles.dual : profiles.single; complete = !!profile.Right.open;
       apply(); render();
     },
-    setFire(fire: Profile['fire']) { profile.fire = fire; aim.thresholds = fire; saveCameraProfile(dual,profile); },
+    setFire(fire: Profile['fire']) { profile.fire = fire; aim.thresholds = fire; saveCameraProfile(dual,profile,camera); },
     expire(now: number) {
       if (Number.isFinite(seen) && now > expires) {
         movement.reset(); aim.reset(); rightLatch.reset(); neutral.reset(); samples = []; latest = null; download.disabled = true; seen = -Infinity;
