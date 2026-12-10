@@ -1,0 +1,229 @@
+{
+  "jeanne": {
+    "before": {
+      "world": {
+        "bytes": 31932584,
+        "triangles": 335236,
+        "materials": 29,
+        "textures": 10,
+        "texBytes": 4154577,
+        "maxTex": 2048,
+        "dimensions": [
+          "1024×1024",
+          "1536×864",
+          "2048×2048",
+          "256×1024",
+          "512×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "transportBytes": 13851874
+      },
+      "arena": {
+        "bytes": 5705168,
+        "triangles": 122938,
+        "materials": 29,
+        "textures": 10,
+        "texBytes": 121346,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "1024×576",
+          "256×1024",
+          "512×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "draws": 30,
+        "msP50": 0.9,
+        "msP95": 2.11
+      }
+    },
+    "after": {
+      "world": {
+        "bytes": 32465980,
+        "triangles": 346436,
+        "materials": 33,
+        "textures": 11,
+        "texBytes": 4194268,
+        "maxTex": 2048,
+        "dimensions": [
+          "1024×1024",
+          "1536×864",
+          "2048×2048",
+          "256×1024",
+          "384×512",
+          "512×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "transportBytes": 14202182
+      },
+      "arena": {
+        "bytes": 6211628,
+        "triangles": 124201,
+        "materials": 33,
+        "textures": 11,
+        "texBytes": 150938,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "1024×576",
+          "256×1024",
+          "384×512",
+          "512×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "draws": 34,
+        "msP50": 1.0,
+        "msP95": 2.2
+      }
+    },
+    "resculptedBaseVerticesOver0_1mm": 119420
+  },
+  "ozymandias": {
+    "before": {
+      "world": {
+        "bytes": 11525848,
+        "triangles": 155436,
+        "materials": 11,
+        "textures": 9,
+        "texBytes": 446567,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "transportBytes": 6151643
+      },
+      "arena": {
+        "bytes": 7192356,
+        "triangles": 119987,
+        "materials": 11,
+        "textures": 9,
+        "texBytes": 48940,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "draws": 13,
+        "msP50": 1.0,
+        "msP95": 1.81
+      }
+    },
+    "after": {
+      "world": {
+        "bytes": 11772028,
+        "triangles": 160750,
+        "materials": 13,
+        "textures": 9,
+        "texBytes": 427639,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "transportBytes": 6283518
+      },
+      "arena": {
+        "bytes": 7097256,
+        "triangles": 120219,
+        "materials": 13,
+        "textures": 9,
+        "texBytes": 52184,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "512×512"
+        ],
+        "morphs": 56,
+        "draws": 14,
+        "msP50": 1.0,
+        "msP95": 1.9
+      }
+    },
+    "resculptedBaseVerticesOver0_1mm": 56676
+  },
+  "qin-shi-huang": {
+    "before": {
+      "world": {
+        "bytes": 14490800,
+        "triangles": 119477,
+        "materials": 26,
+        "textures": 11,
+        "texBytes": 2504299,
+        "maxTex": 2048,
+        "dimensions": [
+          "1024×1024",
+          "1024×512",
+          "1536×1536",
+          "2048×2048",
+          "512×2048"
+        ],
+        "morphs": 56,
+        "transportBytes": 7308651
+      },
+      "arena": {
+        "bytes": 8177364,
+        "triangles": 119477,
+        "materials": 26,
+        "textures": 11,
+        "texBytes": 189876,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "1024×512",
+          "256×1024"
+        ],
+        "morphs": 56,
+        "draws": 26,
+        "msP50": 1.5,
+        "msP95": 3.81
+      }
+    },
+    "after": {
+      "world": {
+        "bytes": 14998488,
+        "triangles": 130381,
+        "materials": 30,
+        "textures": 12,
+        "texBytes": 2523132,
+        "maxTex": 2048,
+        "dimensions": [
+          "1024×1024",
+          "1024×512",
+          "1536×1536",
+          "2048×2048",
+          "384×512",
+          "512×2048"
+        ],
+        "morphs": 56,
+        "transportBytes": 7469080
+      },
+      "arena": {
+        "bytes": 7917868,
+        "triangles": 119984,
+        "materials": 30,
+        "textures": 12,
+        "texBytes": 209886,
+        "maxTex": 1024,
+        "dimensions": [
+          "1024×1024",
+          "1024×512",
+          "256×1024",
+          "384×512"
+        ],
+        "morphs": 56,
+        "draws": 30,
+        "msP50": 1.1,
+        "msP95": 3.7
+      }
+    },
+    "resculptedBaseVerticesOver0_1mm": 45832
+  }
+}

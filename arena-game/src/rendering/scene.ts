@@ -1112,11 +1112,13 @@ class Avatar {
       poseMelee(this.gun, this.weapon, windup, this.meleeHit, false);
       this.anim.melee(windup, this.meleeHit, this.weapon);
       this.presentation?.animate(Math.max(windup, this.meleeHit), 0); // sculpted rotors speed up through the swing
+      if (this.presentation) this.anim.fitWeapon(this.presentation);
       this.meleeHit = Math.max(0, this.meleeHit - dt / meleeRecoverySeconds(this.weapon));
     } else if (this.presentation) {
       this.anim.melee(0, 0, this.weapon);
       const motion = reloadMotion(this.weapon, reload, empty);
       this.presentation.animate(0, reload ?? 0, motion);
+      this.anim.fitWeapon(this.presentation);
       if (reload !== null && this.gun?.visible) this.anim.reload(motion, this.presentation);
     }
   }

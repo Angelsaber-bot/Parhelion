@@ -74,6 +74,29 @@ describe('original World characters in Arena',()=>{
   checkSupportHand(visual,wrist('left'),wrist('right'));
   visual.dispose();other.update(1/60,5.2,0);expect(other.state).toBe('ready');other.dispose();
  },30000);
+ for (const char of [6,7,8]) it(`keeps regional weapon contacts within reach when crouched and swinging (${char})`,async()=>{
+   const source=await read(char), visual=new ArenaCharacter(char,0xffffff,async()=>source);
+   try {
+     await visual.ready;
+     const group=new THREE.Group();group.position.set(.16,-.08,-.32);group.scale.setScalar(1.15);visual.aim.add(group);
+     const gun={group,gripContact:new THREE.Vector3(0,-.1,.07),supportContact:new THREE.Vector3(0,-.045,-.18)};
+     const hand=visual.root.getObjectByName('Hand_R')!;
+     const distance=()=>hand.getWorldPosition(new THREE.Vector3()).distanceTo(group.localToWorld(gun.gripContact.clone()));
+     for(let i=0;i<30;i++){visual.update(1/60,0,0,true);visual.fitWeapon(gun);}
+     expect(visual.aim.position.y).toBeLessThan(1.05);
+     expect(distance()).toBeLessThan(.18);
+     visual.melee(.6,0,5);group.position.set(.19,.05,-.20);group.rotation.x=.85;
+     visual.update(1/60,0,0,true);visual.fitWeapon(gun);
+     expect(distance()).toBeLessThan(.18);
+     if(char===6){
+       const banner=visual.root.getObjectByName('Banner')!,chest=visual.root.getObjectByName('Chest')!;
+       const carried=()=>chest.worldToLocal(banner.getWorldPosition(new THREE.Vector3()));
+       const anchor=carried();group.position.x-=.12;
+       visual.update(1/60,0,0,true);visual.fitWeapon(gun);
+       expect(carried().distanceTo(anchor)).toBeLessThan(1e-5);
+     }
+   } finally {visual.dispose();}
+ });
  it('the edict reveal overlays share geometry and skeleton, draw over walls and clean up',async()=>{
   const source=await read(8),visual=new ArenaCharacter(8,0xffffff,async()=>source);await visual.ready;
   expect(visual.revealMeshes).toHaveLength(0);visual.reveal(0);expect(visual.revealMeshes).toHaveLength(0);

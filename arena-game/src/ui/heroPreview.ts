@@ -258,6 +258,7 @@ export class HeroPreview {
       this.anim.melee(0, 0, this.weapon);
       this.camera.position.set(0, 1.35, 3.9); this.camera.lookAt(0, 1.05, 0);
     }
+    if (this.gun?.group.visible) this.rig.fitWeapon(this.gun);
     this.renderer.render(this.scene, this.camera);
   };
   dispose() {

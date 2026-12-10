@@ -65,8 +65,12 @@ export async function buildArenaHero(source: Uint8Array) {
   for (const node of doc.getRoot().listNodes()) if (node.getMesh() && ARENA_HIDDEN.test(node.getName())) node.setMesh(null);
   await doc.transform(prune({ keepLeaves: true, keepAttributes: true }), weld());
   const before = triangles(doc), ratio = Math.min(1, ARENA_TRIANGLES / before);
-  if (ratio < 1) for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives())
-    simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio, error: ARENA_ERROR, lockBorder: false });
+  if (ratio < 1) for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+    // Jeanne's lid rims carry sparse morphs. Slightly favor them over uniform decimation
+    // without shipping the much larger full-resolution expression buffers to every match.
+    const eyelids = prim.getMaterial()?.getName() === 'Jeanne | porcelain face and sapphire eyes';
+    simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: eyelids ? Math.max(.42, ratio) : ratio, error: ARENA_ERROR, lockBorder: false });
+  }
   await doc.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 90, resize: [ARENA_TEXTURE, ARENA_TEXTURE] }),
     reorder({ encoder: MeshoptEncoder }),
@@ -81,7 +85,10 @@ async function main() {
   const manifestUrl = new URL(ARENA_HEROES_MANIFEST, root);
   const manifest: Record<string, Record<string, unknown>> = existsSync(manifestUrl) ? JSON.parse(readFileSync(manifestUrl, 'utf8')) : {};
   let stale = 0;
+  const selected = process.argv.find(arg => arg.startsWith('--heroes='))?.slice(9).split(',');
+  if (selected?.some(id => !ARENA_HEROES.some(entry => entry.id === id))) throw new Error('Unknown Arena hero id');
   for (const entry of ARENA_HEROES) {
+    if (selected && !selected.includes(entry.id)) continue;
     const source = readHeroSource(entry), sourceSha = sha(source);
     if (check) {
       const recorded = manifest[entry.id], out = new URL(entry.output, root);

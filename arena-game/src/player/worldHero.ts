@@ -192,6 +192,10 @@ export class ArenaCharacter {
   private arms: ({ upper: THREE.Object3D; lower: THREE.Object3D; hand: THREE.Object3D } | null)[] = [];
   private head?: THREE.Object3D; private weaponBones: THREE.Object3D[] = []; private abilityPhase = 'idle';
   private restPose = new Map<THREE.Object3D, THREE.Quaternion>();
+  private fittedWeapon = false;
+  private banner?: THREE.Object3D;
+  private bannerMount?: THREE.Object3D;
+  private readonly bannerMatrix = new THREE.Matrix4();
   private pitch = 0; private attack = false; private crouch = 0;
   constructor(readonly char: number, team: number, load: () => Promise<GLTF> = () => loadWorldHero(char)) {
     this.root.name = `Arena World hero ${char}`;
@@ -255,6 +259,22 @@ export class ArenaCharacter {
         lower &&
         hand ? { upper, lower, hand } : null);
     }
+    if (this.char === 6) {
+      const banner = model.getObjectByName('Banner'), chest = model.getObjectByName('Chest');
+      if (banner && chest) {
+        // Carry the standard against the left shoulder while both hands hold an Arena weapon.
+        // Keep the cloth chain and the World skeleton intact on their original nodes.
+        const mount = new THREE.Object3D();
+        mount.position.set(-.132, .98, -.165);
+        model.add(mount);
+        mount.quaternion.copy(model.getWorldQuaternion(new THREE.Quaternion()).invert())
+          .multiply(banner.getWorldQuaternion(new THREE.Quaternion()));
+        mount.rotateOnWorldAxis(new THREE.Vector3(0, 0, 1), .15);
+        chest.attach(mount);
+        this.banner = banner;
+        this.bannerMount = mount;
+      }
+    }
     for (const name of ['WeaponSocket_R', 'Attachment_LeftHand_Katana', 'Attachment_RightHand_Katana']) {
       const bone = model.getObjectByName(name);
       if (bone) this.weaponBones.push(bone);
@@ -313,10 +333,11 @@ export class ArenaCharacter {
     for (const [bone, rotation] of this.restPose) bone.quaternion.copy(rotation);
     this.mixer.update(dt); this.crouch += (Number(crouched) - this.crouch) * (1 - Math.exp(-dt * 18));
     this.normalizedRoot.scale.y = this.normalizedRoot.scale.x * (1 - this.crouch * .28);
+    if (this.char >= 6) this.aim.position.y = 1.35 * (1 - this.crouch * .28);
     this.pitch = this.aim.rotation.x; this.root.updateWorldMatrix(true, true);
     if (this.head) { this.head.rotateX(-this.pitch * .5); this.head.updateWorldMatrix(false, true); }
     for (const bone of this.weaponBones) bone.scale.setScalar(performing ? 1 : .001);
-    if (!performing &&
+    if (!performing && !this.fittedWeapon &&
       !this.attack) {
       for (let i = 0;
         i < 2;
@@ -336,6 +357,26 @@ export class ArenaCharacter {
     this.attack = windup > 0 ||
       hit > 0;
     this.legacy?.melee(windup, hit, weapon);
+  }
+  /** Fit the regional hands after the held art has sampled its current swing or recoil. */
+  fitWeapon(gun: Pick<GunPresentation, 'group' | 'gripContact' | 'supportContact'>) {
+    if (this.char < 6 || !this.model || !gun.group.visible) return;
+    this.fittedWeapon = true;
+    for (const [side, contact] of [gun.supportContact, gun.gripContact].entries()) {
+      const arm = this.arms[side];
+      if (!arm) continue;
+      const wrist = gun.group.localToWorld(contact.clone());
+      const pole = this.root.localToWorld(new THREE.Vector3(side === 0 ? -.6 : .6, .95, .12));
+      armIK(arm.upper, arm.lower, arm.hand, wrist, pole);
+    }
+    if (this.banner && this.bannerMount) {
+      this.bannerMount.updateWorldMatrix(true, false);
+      const parent = this.banner.parent!;
+      parent.updateWorldMatrix(true, false);
+      this.bannerMatrix.copy(parent.matrixWorld).invert().multiply(this.bannerMount.matrixWorld)
+        .decompose(this.banner.position, this.banner.quaternion, this.banner.scale);
+      this.banner.updateWorldMatrix(false, true);
+    }
   }
   /** Overlay only the support arm on this frame's locomotion and aim. The gun keeps its sampled heading. */
   reload(motion: Readonly<ReloadMotion>, gun: Pick<GunPresentation, 'group' | 'reloadContact'>) {
