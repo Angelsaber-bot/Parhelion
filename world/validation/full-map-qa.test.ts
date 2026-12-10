@@ -22,7 +22,7 @@ function historical(file: string) {
     : '7cd631f6c00ac9deb50229911eab331f9a2b75a982df085f63d5c03ce5e50de8', 'historical sources remain verbatim');
   const module = { exports: {} as Record<string, unknown> };
   runInNewContext(transformSync(source, { loader: 'ts', format: 'cjs' }).code, { module, exports: module.exports,
-    require: (name: string) => ({ three: THREE, '../../shared-client/i18n/i18n': { localizeText }, './regions': regions, './minimapMarkers': mini })[name] ?? (() => { throw new Error(name); })(),
+    require: (name: string) => ({ three: THREE, '../../shared-client/i18n': { localizeText }, '../../shared-client/i18n/i18n': { localizeText }, './regions': regions, './minimapMarkers': mini })[name] ?? (() => { throw new Error(name); })(),
     performance: { now: () => 123 } });
   return module.exports.WorldMap as typeof WorldMap;
 }

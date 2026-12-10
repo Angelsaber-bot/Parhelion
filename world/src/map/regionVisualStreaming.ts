@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { readWorldAsset } from '../core/worldAssets';
 import { regionLoader, bakeQuantizedSliced, frameSlicer } from '../rendering/glb';
 import { REGIONS, regionAt, regionDistance, placeRegion } from './regions';
 import { attachRoofFixtures } from './roofFixtures';
@@ -66,9 +67,11 @@ export class RegionVisualStreaming {
   }>();
   private failures = new Map<string, {
     retryAt: number;
+    attempts: number;
     error: unknown
   }>();
   private disposed = false;
+  private destination?: { id: string };
   private position = new THREE.Vector3();
   private clock: () => number;
   readonly counters = { downloads: 0, installs: 0, evictions: 0, disposedGeometries: 0, disposedMaterials: 0 };
@@ -79,6 +82,7 @@ export class RegionVisualStreaming {
       (() => performance.now() / 1000);
   }
   ready(id: string) { return this.residents.has(id); }
+  failed(id: string) { return this.failures.has(id) && !this.requests.has(id); }
   get towerHalo() { return this.residents.get('alpha')?.halo; }
   get diagnostics() {
     return {
@@ -87,6 +91,20 @@ export class RegionVisualStreaming {
       failed: [...this.failures.keys()],
       ...this.counters
     };
+  }
+  /** A planned crossing prepares art before the caller moves the physics body.
+   * Keep the old position's speculative streaming from cancelling the target mid-flight. */
+  async prepare(id: string) {
+    const token = { id };
+    const previous = this.destination;
+    this.destination = token;
+    if (previous && previous.id !== id) this.requests.get(previous.id)?.controller.abort();
+    try {
+      const ready = await this.ensure(id);
+      return ready && this.destination === token && !this.disposed;
+    } finally {
+      if (this.destination === token) this.destination = undefined;
+    }
   }
   async ensure(id: string): Promise<boolean> {
     if (this.disposed) return false;
@@ -103,9 +121,7 @@ export class RegionVisualStreaming {
         materials = new Set<THREE.Material>();
       try {
         this.counters.downloads++; this.options.status?.(id);
-        const response = await fetch(`./assets/${def.file}.visual.glb`, { signal: controller.signal });
-        if (!response.ok) throw Error(`Region art HTTP ${response.status}`);
-        const bytes = await response.arrayBuffer();
+        const bytes = await readWorldAsset(`./assets/${def.file}.visual.glb`, controller.signal);
         controller.signal.throwIfAborted();
         const gltf = await regionLoader().parseAsync(bytes, '');
         root = gltf.scene;
@@ -223,7 +239,8 @@ export class RegionVisualStreaming {
         if (root) this.releaseResources(root, geometries, materials);
         if (!this.disposed &&
           !controller.signal.aborted) {
-          this.failures.set(id, { error, retryAt: this.clock() + 5 });
+          const attempts = (this.failures.get(id)?.attempts ?? 0) + 1;
+          this.failures.set(id, { error, attempts, retryAt: attempts < 3 ? this.clock() + attempts * 5 : Infinity });
           this.options.status?.(id, error);
         } return false;
       } finally { this.requests.delete(id); }
@@ -258,7 +275,7 @@ export class RegionVisualStreaming {
         if (!r.pending.length) r.uploaded.clear();
       }
     }
-    if (this.options.eager) return;
+    if (this.options.eager || this.destination) return;
     // At most current + one approach region; hysteresis avoids seam thrashing.
     const wanted = REGIONS.filter(d => d.id === current ||
       regionDistance(d, position) < 120).sort((a,

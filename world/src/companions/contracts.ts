@@ -26,6 +26,7 @@ export const servantByContract = (contractId: string) => COMPANIONS.find((s) => 
 export class FirstContract {
   private active = false;
   private chosen: CompanionId = 'saber';
+  private visiting = false;
   private readonly listeners = new Set<() => void>();
   constructor(private done: Set<string>, private storage?: ContractStorage) {
     try {
@@ -65,6 +66,13 @@ export class FirstContract {
     const next = r[(r.indexOf(current) + 1) % r.length];
     this.select(next); return next;
   }
+  get selection() { return { chosen: this.chosen, active: this.active }; }
+  beginVisit() { this.visiting = true; }
+  restoreSelection(selection: { chosen: CompanionId; active: boolean }) {
+    this.visiting = false;
+    this.chosen = selection.chosen; this.active = selection.active;
+    for (const listener of this.listeners) listener();
+  }
   reset() { this.active = false; this.chosen = 'saber'; this.changed(); }
   subscribe(listener: () => void) {
     this.listeners.add(listener);
@@ -72,7 +80,7 @@ export class FirstContract {
   }
   private changed() {
     try {
-      this.storage?.setItem(CONTRACT_STORAGE_KEY,
+      if (!this.visiting) this.storage?.setItem(CONTRACT_STORAGE_KEY,
         JSON.stringify({ version: 1, summoned: this.companionSummoned, servant: this.chosen }));
     } catch {
       /* memory-only in restricted browsers */

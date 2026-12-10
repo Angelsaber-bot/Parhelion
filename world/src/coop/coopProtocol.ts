@@ -46,6 +46,7 @@ export interface PlayerWireState {
   hp: number;
   max: number;
   name?: string;
+  companion?: string;
 }
 /** One enemy as the host's game sees it: mode/timer drive tells, target/attack aim the windup. */
 export interface EnemyWireState {
@@ -151,6 +152,7 @@ export function decodeState(d: unknown): PlayerWireState | null {
     mel: ['blade', 'polearm', 'hammer'].includes(s.mel as string) ? s.mel as MeleeStyleId : 'blade',
     hp: Math.max(0, s.hp!),
     max: Math.max(1, s.max!),
+    ...(typeof s.companion === 'string' && /^[a-zA-Z]{1,16}$/.test(s.companion) ? { companion: s.companion } : {}),
     ...(typeof s.name === 'string' ? { name: s.name.slice(0, 24) } : {}),
   };
 }

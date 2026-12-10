@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bilingual } from '../../../shared-client/i18n/i18n';
 import type { Enemy, HitContext, Point3, WorldCombatState } from '../combat/combat';
-import { CoopSession, type CoopSocket, type CoopStatus } from './coopSession';
+import { CoopSession, type CoopIntent, type CoopOwnership, type CoopSocket, type CoopStatus } from './coopSession';
 import {
   ENEMY_HZ,
   ENEMY_SYNC_RADIUS,
@@ -15,6 +15,8 @@ import {
   type PlayerWireState,
   type SkillFxWire
 } from './coopProtocol';
+import type { PersonalWorldAnchor } from './personalWorld';
+import { connectionNotice } from './connectionNotice';
 import { PartnerAvatar } from './partnerAvatar';
 import { PingMarkers } from './pingMarkers';
 import { worldGun } from '../weapons/worldArsenal';
@@ -36,8 +38,15 @@ export interface WorldCoopOptions {
   combat: CoopCombat;
   toast(text: string): void;
   onStatus?(status: CoopStatus, detail?: string): void;
+  onOwnershipChange?(ownership: CoopOwnership): void;
+  visit: {
+    capture(): PersonalWorldAnchor | null;
+    enter(anchor: PersonalWorldAnchor): boolean;
+    restore(anchor: PersonalWorldAnchor): Promise<boolean>;
+  };
   /** The partner pinged something (a cue sound). */
   onPing?(): void;
+  onPartyChange?(): void;
   /** Draw one of the partner's shots (a tracer only: their game resolves the damage). */
   partnerShot?(muzzle: THREE.Vector3, end: THREE.Vector3): void;
   /** Show a partner's skill or ultimate (visual only). */
@@ -83,6 +92,11 @@ export class WorldCoop {
   readonly avatar: PartnerAvatar;
   readonly pings = new PingMarkers();
   private readonly enemyPoint = new THREE.Vector3();
+  ownership: CoopOwnership = 'personal';
+  private anchor: PersonalWorldAnchor | null = null;
+  private queued?: { code: string; intent?: CoopIntent };
+  private disposed = false;
+  private restoring?: PersonalWorldAnchor;
   private stateAcc = 0;
   private enemyAcc = 0;
   private shown = false;
@@ -98,7 +112,11 @@ export class WorldCoop {
     this.session = new CoopSession({
       status: (status, detail) => this.onStatus(status, detail),
       role: () => this.applyRole(),
-      partnerState: state => this.avatar.receive(state),
+      partnerState: state => {
+        const previous = this.avatar.track.latest;
+        this.avatar.receive(state);
+        if (!previous || previous.name !== state.name || previous.companion !== state.companion) options.onPartyChange?.();
+      },
       enemies: list => { if (this.guest) options.combat.applyRemoteEnemies(list); },
       hit: hit => { if (this.host) options.combat.remoteHit(hit.id, hit.damage, hit.source); },
       event: event => this.onEvent(event),
@@ -112,8 +130,37 @@ export class WorldCoop {
   get host() { return this.session.paired && this.session.host; }
   get guest() { return this.session.paired && !this.session.host; }
   get partnerName() { return this.avatar.track.latest?.name || bilingual('队友', 'Partner'); }
-  join(code: string) { this.session.connect(code); }
-  leave() { this.session.leave(); }
+  private own(ownership: CoopOwnership) {
+    if (ownership === this.ownership) return;
+    this.ownership = ownership; this.options.onOwnershipChange?.(ownership);
+  }
+  join(code: string, intent?: CoopIntent) {
+    if (this.disposed) return;
+    if (this.ownership === 'visiting' || this.ownership === 'returning') {
+      this.queued = { code, intent }; this.session.leave(); return;
+    }
+    this.session.leave();
+    const anchor = intent === 'host' ? null : this.options.visit.capture();
+    if (intent !== 'host' && !anchor) return;
+    this.anchor = anchor;
+    this.own('joining');
+    this.session.connect(code, intent);
+  }
+  leave() { this.queued = undefined; this.session.leave(); }
+  discardVisit() {
+    this.queued = undefined; this.anchor = null; this.own('personal'); this.session.leave();
+  }
+  async retryReturn() {
+    const home = this.anchor;
+    if (this.disposed || this.ownership !== 'returning' || !home || this.restoring === home) return;
+    this.restoring = home;
+    try {
+      if (!await this.options.visit.restore(home) || this.disposed || this.anchor !== home) return;
+      this.anchor = null; this.own('personal');
+      const next = this.queued; this.queued = undefined;
+      if (next) this.join(next.code, next.intent);
+    } finally { if (this.restoring === home) this.restoring = undefined; }
+  }
   /** Host: an enemy's attack landed on the partner; their game applies it. */
   partnerHurt(damage: number) {
     if (this.host) this.session.send('event', { kind: 'hurt', data: { damage: Math.round(damage * 100) / 100 } });
@@ -184,16 +231,31 @@ export class WorldCoop {
     if (!this.host) state.partner = null;
   }
   private onStatus(status: CoopStatus, detail?: string) {
+    if (this.disposed) return;
+    if (status === 'paired' || status === 'waiting') {
+      if (this.session.host) { this.anchor = null; this.own('hosting'); }
+      else if (this.ownership !== 'visiting') {
+        if (!this.anchor || !this.options.visit.enter(this.anchor)) {
+          this.session.leave();
+          this.options.toast(bilingual('无法保留返程位置。请允许此标签页使用存储后重试。', 'Allow storage in this tab to keep your return point, then retry.'));
+          return;
+        }
+        this.own('visiting');
+      }
+    } else if (status === 'idle' || status === 'closed' || status === 'error') {
+      if (this.ownership === 'visiting') { this.own('returning'); void this.retryReturn(); }
+      else if (this.ownership !== 'returning') { this.anchor = null; this.own('personal'); }
+    }
     this.applyRole();
     const code = this.session.code ?? '';
-    if (status === 'paired') this.options.toast(bilingual(`联机：${this.partnerName}已加入 · 房间 ${code}`,
-      `Co-op: ${this.partnerName} joined · Room ${code}`));
-    else if (status === 'waiting') this.options.toast(bilingual(`联机房间 ${code} · 等待队友加入`, `Co-op room ${code} · Waiting for a partner`));
-    else if (status === 'error') this.options.toast(bilingual(`联机失败：${detail ??
-      '连接错误'}`, `Co-op failed: ${detail ??
-      'connection error'}`));
-    else if (status === 'closed') this.options.toast(bilingual('联机已断开', 'Co-op disconnected'));
-    if (status !== 'paired') { this.avatar.hide(); this.pings.clear(); this.shown = false; this.partnerDown = false; }
+    if (status === 'paired') this.options.toast(this.host ? bilingual('队友已加入你的世界', 'Your partner joined your World') :
+      bilingual('已进入房主的世界', 'Visiting the host’s World'));
+    else if (status === 'waiting') this.options.toast(bilingual(`房间 ${code} · 等待队友`, `Room ${code} · Waiting for your partner`));
+    else if (status === 'closed' || status === 'error') this.options.toast(connectionNotice(detail));
+    if (status !== 'paired') {
+      this.avatar.hide(); this.pings.clear(); this.shown = false; this.partnerDown = false;
+      this.stateAcc = this.enemyAcc = this.partnerFire = this.bossBeat = 0; this.bossAnnounced = '';
+    }
     this.options.onStatus?.(status, detail);
   }
   /** Once per rendered frame, after the local character has animated. */
@@ -266,7 +328,7 @@ export class WorldCoop {
     return s ? { x: s.p[0], z: s.p[2] } : null;
   }
   dispose() {
-    this.session.leave();
+    this.disposed = true; this.queued = undefined; this.session.leave();
     this.avatar.dispose();
     this.pings.clear();
     this.options.combat.state.onLocalHit = null;

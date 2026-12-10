@@ -84,7 +84,7 @@ export function createActionHud(label: (action: string) => string) {
       value = document.createElement('small');
     row.append(key, name, value);
     root.append(row);
-    return { id, row, key, name, value };
+    return { id, row, key, name, value, signature: '' };
   });
   const meter = document.createElement('div');
   meter.className = 'world-energy';
@@ -110,15 +110,25 @@ export function createActionHud(label: (action: string) => string) {
       banner.hidden = false;
     },
     update(actions: WorldActions,
-      visible: boolean) {
+      visible: boolean, combat = false) {
       root.hidden = !visible; banner.hidden = !visible || performance.now() > bannerUntil; if (!visible) return;
+      root.classList.toggle('combat-active', combat || actions.melee.active || actions.skills.casting || actions.evade.active);
       for (const item of rows) {
         const state = actionPresentation(actions, item.id);
-        set(item.key, label(item.id));
+        const key = label(item.id);
+        const cooldown = state.cooldown > .001 ? `${(Math.ceil(state.cooldown * 10) / 10).toFixed(1)}${bilingual('秒', 's')}` : '';
+        const signature = [key, state.name, state.status, cooldown, state.available, state.chaining].join('|');
+        if (item.signature === signature) continue;
+        item.signature = signature;
+        set(item.key, key);
         set(item.name, state.name);
         set(item.value, state.status);
-        item.row.dataset.cooldown = state.cooldown > .001 ? `${(Math.ceil(state.cooldown * 10) / 10).toFixed(1)}${bilingual('秒', 's')}` : '';
-        item.row.setAttribute('aria-label', `${state.name} · ${label(item.id)} · ${state.status}`);
+        item.row.dataset.cooldown = cooldown;
+        if (item.id === 'ultimate' || item.id === 'skill') {
+          const remaining = state.cooldown / actions.skills.definition(item.id).cooldown;
+          item.row.style.setProperty('--cooldown', `${Math.min(1, Math.max(0, remaining))}turn`);
+        }
+        item.row.setAttribute('aria-label', `${state.name} · ${key} · ${state.status}`);
         item.row.title = `${state.name} · ${state.status}`;
         item.row.classList.toggle('cooling', state.cooldown > .001);
         item.row.classList.toggle('unavailable', !state.available);

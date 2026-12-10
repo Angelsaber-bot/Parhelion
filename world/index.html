@@ -61,9 +61,53 @@
     #shot-mode { margin-top: 14px; padding: 8px 16px; border: 1px solid #fff8; border-radius: 8px; background: #0006; color: #fff; font: inherit; cursor: pointer; }
     body.shot-mode > :not(#view) { visibility: hidden !important; }
     body.clean .hud { display: none !important; }
+    /* Visible with the first HTML paint, including while the game module downloads. */
+    #world-transition { --gilt:#e0c58b; position:fixed; inset:0; z-index:980; isolation:isolate; display:grid; align-content:end; padding:clamp(30px,7vh,80px) clamp(26px,7vw,128px); color:#fbf6e8; background:#1e292c; font-family:system-ui,"PingFang SC",sans-serif; pointer-events:auto; }
+    #world-transition { opacity:1; transition:opacity .18s ease-out, display .18s allow-discrete; }
+    #world-transition[hidden] { opacity:0; pointer-events:none; }
+    body:has(#world-transition:not([hidden])) :is(#parhelion-home-nav, .parhelion-language) { display:none; }
+    #world-transition[hidden], #world-transition [hidden] { display:none!important; }
+    #world-transition::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,rgba(14,26,29,.78),rgba(24,34,36,.26) 65%),linear-gradient(0deg,rgba(12,22,26,.89),transparent 66%); }
+    #world-transition::after { content:""; position:absolute; inset:clamp(12px,2.2vw,35px); border:1px solid #dfca972d; pointer-events:none; }
+    .transition-art { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:60% 48%; }
+    .transition-brand { position:absolute; top:clamp(30px,7vh,76px); left:clamp(26px,7vw,128px); display:flex; align-items:center; gap:.9em; color:#f1e4c2; font:600 .83rem/1.8 system-ui,sans-serif; letter-spacing:.26em; }
+    .transition-emblem { position:relative; display:inline-block; width:25px; height:25px; border:1px solid var(--gilt); border-radius:50%; }
+    .transition-emblem::before,.transition-emblem::after { position:absolute; content:""; width:14px; height:14px; border:1px solid var(--gilt); transform:rotate(45deg); top:4.5px; left:4.5px; }
+    .transition-emblem::after { width:5px; height:5px; top:8.5px; left:8.5px; background:var(--gilt); }
+    .transition-content { display:grid; justify-items:start; max-width:min(590px,100%); }
+    .transition-title { margin:0 0 .23em; font:500 clamp(32px,4.7vw,80px)/1.1 Georgia,"Songti SC",serif; letter-spacing:-.032em; text-wrap:balance; }
+    :lang(zh) .transition-title { letter-spacing:.08em; }
+    .transition-stage { min-height:1.55em; margin:0; color:#f1e4ce; font:500 clamp(13px,1.25vw,18px)/1.55 system-ui,sans-serif; }
+    #world-transition progress { display:block; appearance:none; -webkit-appearance:none; width:min(360px,67vw); height:3px; margin-top:19px; border:0; background:#eddeb737; color:var(--gilt); position:relative; overflow:hidden; }
+    #world-transition progress::-webkit-progress-bar { background:#eddeb720; }
+    #world-transition progress::-webkit-progress-value { background:var(--gilt); }
+    #world-transition progress::-moz-progress-bar { background:var(--gilt); }
+    #world-transition progress:indeterminate::after { content:""; position:absolute; inset:0 auto 0 0; width:32%; background:var(--gilt); animation:world-crossing 1.4s ease-in-out infinite alternate; }
+    #world-region-loading { position:fixed; z-index:30; top:1.2rem; left:50%; transform:translateX(-50%); display:flex; gap:.7em; align-items:center; padding:.55em 1em; border-left:2px solid #e0c58b; color:#fff5df; background:#172429eb; font-size:.83rem; }
+    #world-region-loading[hidden],#world-region-loading button[hidden] { display:none; }
+    #world-region-loading button { border:1px solid #bda778; color:#fff4db; font:inherit; background:transparent; cursor:pointer; }
+    @keyframes world-crossing { from{transform:translateX(0)} to{transform:translateX(215%)} }
+    .transition-actions { display:flex; align-items:center; gap:18px; margin-top:16px; }
+    .transition-actions:has(> [hidden] + [hidden]) { display:none; }
+    #world-transition .transition-retry,#world-transition .transition-home { padding:.65em 1.3em; font:inherit; background:#e6d3ab; color:#202b2d; text-decoration:none; border:1px solid #e9d6ab; border-radius:3px; cursor:pointer; }
+    #world-transition .transition-home { background:transparent; color:#f9efd7; }
+    .transition-actions :is(button,a):hover { filter:brightness(1.12); }
+    .transition-actions :is(button,a):active { transform:translateY(1px); }
+    .transition-actions :is(button,a):focus-visible { outline:2px solid white; outline-offset:4px; }
+    @media(prefers-reduced-motion:reduce) { #world-transition { transition:none; } #world-transition progress:indeterminate::after { animation:none; } }
   </style>
 </head>
 <body>
+  <section id="world-transition" data-i18n-ignore aria-labelledby="transition-title" aria-busy="true">
+    <img class="transition-art" src="../site/web/assets/hero.webp" fetchpriority="high" alt="">
+    <div class="transition-brand"><i class="transition-emblem" aria-hidden="true"></i><span data-entry-en="PARHELION">幻日</span></div>
+    <div class="transition-content">
+      <h2 class="transition-title" id="transition-title" data-entry-en="Enter World">进入大世界</h2>
+      <p class="transition-stage" role="status" data-entry-en="Opening your journey">正在打开旅程</p>
+      <progress aria-labelledby="transition-title"></progress>
+      <div class="transition-actions"><button type="button" class="transition-retry" data-entry-en="Retry" hidden>重试</button><a class="transition-home" href="/" data-entry-en="Homepage" hidden>返回主页</a></div>
+    </div>
+  </section>
   <canvas id="view"></canvas>
   <button id="settings-open" type="button" class="hud" data-entry-en="Controls">操作设置</button>
   <div id="crosshair" class="hud"></div>
@@ -83,6 +127,17 @@
     (() => {
       let english = true;
       try { english = localStorage.getItem('parhelion-language-v1') !== 'zh'; } catch {}
+      addEventListener('error', event => {
+        if (event.target?.tagName !== 'SCRIPT' || event.target.type !== 'module') return;
+        const shell = document.getElementById('world-transition');
+        if (shell.hidden) return;
+        shell.setAttribute('aria-busy', 'false');
+        shell.querySelector('.transition-stage').textContent = english ? 'The game files could not load. Check your connection and retry.' : '未能载入游戏文件。请检查网络后重试。';
+        shell.querySelector('progress').hidden = true;
+        const retry = shell.querySelector('button');
+        retry.hidden = shell.querySelector('a').hidden = false;
+        retry.onclick = () => location.reload();
+      }, true);
       if (!english) return;
       document.documentElement.lang = 'en';
       for (const label of document.querySelectorAll('[data-entry-en]')) label.textContent = label.dataset.entryEn;

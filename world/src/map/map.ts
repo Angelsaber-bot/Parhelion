@@ -110,6 +110,7 @@ export class WorldMap {
       const presentation = fullMapPresentation(this.layout, ([x, z]) => ({ x: tx(x), y: tz(z) }), W,
         ctx.canvas.clientWidth || W, { x: tx(player.x), y: tz(player.z) }, fullTarget, opts.done,
         (text, size) => { ctx.font = `700 ${size}px system-ui, sans-serif`; return ctx.measureText?.(text).width ?? text.length * size; });
+      if (opts.overlay) { opts.overlay(ctx, (x, z) => ({ x: tx(x), y: tz(z) }), fullUnit, W); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
       for (const label of presentation.labels) {
         ctx.font = `${label.region ? 700 : 600} ${label.size}px system-ui, sans-serif`;
         ctx.lineWidth = 4 * fullUnit; ctx.strokeStyle = FULL_MAP_COLORS.outline;
@@ -131,7 +132,6 @@ export class WorldMap {
         ctx.lineWidth = 5 * u; ctx.strokeStyle = FULL_MAP_COLORS.outline; ctx.stroke();
         ctx.lineWidth = 1.8 * u; ctx.strokeStyle = point.locked ? FULL_MAP_COLORS.locked : FULL_MAP_COLORS.landmark; ctx.stroke();
       }
-      if (opts.overlay) { opts.overlay(ctx, (x, z) => ({ x: tx(x), y: tz(z) }), fullUnit, W); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; }
     } else {
       const area = minimapArea(this.layout.areas, player.x, player.z);
       let labelBox: MapBox | undefined;

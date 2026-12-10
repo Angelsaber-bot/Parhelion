@@ -1,0 +1,76 @@
+#world-coop {
+  --room-ink: #f5f1e6;
+  --room-muted: #b4c3c2;
+  --room-gold: #ebcf91;
+  --room-line: #80939353;
+  width: min(800px, calc(100vw - 36px));
+  max-height: calc(100dvh - 42px);
+  padding: 0;
+  color: var(--room-ink);
+  background: #15292d;
+  border: 1px solid #89988a85;
+  border-top: 3px solid var(--room-gold);
+  box-shadow: 0 18px 65px #04151861;
+  font-family: inherit;
+  text-align: left;
+  overflow: auto;
+}
+#world-coop[open] { animation: room-reveal 180ms cubic-bezier(.16,.84,.34,1) both; }
+#world-coop::backdrop { background: #0b1a20a6; }
+#world-coop [hidden],#world-party-status[hidden] { display: none !important; }
+#world-coop header { position: relative; padding: 32px 38px 26px; border-bottom: 1px solid var(--room-line); background: #20363a; }
+#world-coop header p,#world-coop small,#world-coop label > span,#world-coop form label { color: var(--room-muted); font-size: 12px; }
+#world-coop header p { margin: 0 0 7px; color: var(--room-gold); font-weight: 650; letter-spacing: .06em; }
+#world-coop h2 { margin: 0; font: 500 clamp(28px,3.5vw,44px)/1.12 Georgia,"Songti SC",serif; }
+#world-coop h3 { margin: 0; font-size: 17px; font-weight: 620; }
+#world-coop .coop-body { display: grid; grid-template-columns: 1.04fr 1fr; }
+#world-coop section { padding: 28px 30px; min-width: 0; }
+#world-coop .coop-actions { border-inline-start: 1px solid var(--room-line); background: #192e32; display: grid; align-content: start; gap: 14px; }
+#world-coop .coop-heading,#world-coop .coop-roster li { display: flex; align-items: center; gap: 12px; }
+#world-coop .coop-heading { justify-content: space-between; }
+#world-coop .coop-heading > span { color: var(--room-gold); font-size: 12px; font-variant-numeric: tabular-nums; }
+#world-coop .coop-roster { list-style: none; margin: 12px 0 22px; padding: 0; }
+#world-coop .coop-roster li { min-height: 72px; border-bottom: 1px solid var(--room-line); }
+#world-coop .coop-roster img,#world-coop li.vacant::before { box-sizing: border-box; flex: none; width: 50px; height: 50px; border: 1px solid #82969571; border-radius: 50%; background: #435957; object-fit: cover; }
+#world-coop li.vacant::before { content: '+'; display: grid; place-items: center; color: #a0b3af; background: transparent; border-style: dashed; font-size: 21px; font-weight: 300; }
+#world-coop .coop-roster li > div { display: grid; gap: 4px; min-width: 0; }
+#world-coop .coop-roster strong { overflow-wrap: anywhere; font-size: 15px; }
+#world-coop li.vacant strong { color: var(--room-muted); font-weight: 400; }
+#world-coop .coop-roster li > span { margin-left: auto; color: var(--room-gold); font-size: 11px; white-space: nowrap; }
+#world-coop label { display: grid; gap: 7px; }
+#world-coop input { min-width: 0; width: 100%; background: #102428; border: 1px solid #79908c; border-radius: 3px; color: var(--room-ink); padding: 9px 11px; font: inherit; font-size: 14px; }
+#world-coop input::placeholder { color: #b2bfbd; }
+#world-coop input[aria-invalid=true] { border-color: #eea394; }
+#world-coop form label { display: block; margin-bottom: 7px; }
+#world-coop form > div,#world-coop .coop-share > div { display: flex; gap: 8px; }
+#world-coop .coop-share { display: grid; gap: 8px; }
+#world-coop #world-coop-code { font: 550 32px/1.1 ui-monospace,monospace; letter-spacing: .16em; color: var(--room-gold); user-select: all; }
+#world-coop button { min-height: 38px; margin: 0; padding: 8px 14px; border: 1px solid #7a908b; border-radius: 3px; color: var(--room-ink); background: transparent; line-height: 1.2; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .12s; }
+#world-coop button:hover { background: #3c5352; }
+#world-coop button:active { transform: translateY(1px); }
+#world-coop :is(button,input):focus-visible { outline: 2px solid #ffe3a7; outline-offset: 3px; }
+#world-coop #world-coop-create,#world-coop #world-coop-to-partner { background: var(--room-gold); color: #192b2d; border-color: transparent; }
+#world-coop #world-coop-create:hover,#world-coop #world-coop-to-partner:hover { background: #ffe5ad; }
+#world-coop button.coop-back { position: absolute; right: 28px; top: 26px; }
+#world-coop #world-coop-status,#world-coop .coop-feedback { margin: 0; color: #bedcd3; font-size: 13px; line-height: 1.5; }
+#world-coop #world-coop-status[data-state=error] { color: #ffc1ab; }
+#world-coop footer { padding: 14px 30px; border-top: 1px solid var(--room-line); color: var(--room-muted); font-size: 12px; line-height: 1.5; }
+#world-party-status { right: clamp(17px,2vw,38px); top: 65px; max-width: 240px; padding: 6px 12px; color: #fff3d5; background: #172d32e6; border-inline-start: 2px solid #e6cc90; font-size: 12px; overflow-wrap: anywhere; }
+body:has(#start:not(.hidden)) #world-party-status,body:has(dialog[open]) #world-party-status { display:none; }
+@keyframes room-reveal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (max-width:620px) {
+  #world-coop { max-height: calc(100dvh - 16px); width: calc(100vw - 18px); }
+  #world-coop .coop-body { grid-template-columns: 1fr; }
+  #world-coop header,#world-coop section { padding: 18px; }
+  #world-coop .coop-actions { border-inline-start: 0; border-top: 1px solid var(--room-line); }
+  #world-coop .coop-roster { margin: 4px 0 10px; }
+  #world-coop .coop-roster li { min-height: 52px; }
+  #world-coop .coop-roster img,#world-coop li.vacant::before { width: 38px; height: 38px; }
+  #world-coop button.coop-back { right: 18px; top: 16px; }
+  #world-coop footer { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #world-coop[open],#world-coop button { animation: none; transition: none; }
+}
+#world-coop .coop-connecting { width: 100%; height: 4px; accent-color: var(--room-gold); }
+body:has(#world-coop[open]) #world-transition:is([data-phase=joining],[data-phase=hosting],[data-phase=reconnecting]) { visibility: hidden; }

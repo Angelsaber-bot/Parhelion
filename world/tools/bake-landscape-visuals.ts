@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { NodeIO, type GLTF } from '@gltf-transform/core';
@@ -149,6 +150,10 @@ export async function bakeLandscapeAssets(directory: string) {
     manifest[region].visual = output.byteLength;
     const hash = createHash('sha256').update(output).digest('hex').slice(0, 12);
     console.log('world_' + region + '.visual.glb', output.byteLength, 'bytes, sha256', hash);
+  }
+  for (const region of Object.keys(manifest)) {
+    const core = join(directory, 'world_' + region + '.core.glb');
+    await writeFile(core + '.gz', gzipSync(await readFile(core), { level: 9 }));
   }
   await writeFile(manifestPath + '.tmp', JSON.stringify(manifest, null, 2) + '\n');
   await rename(manifestPath + '.tmp', manifestPath);

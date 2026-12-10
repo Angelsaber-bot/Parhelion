@@ -121,5 +121,9 @@ h2{color:var(--ink2);font-size:clamp(24px,2.6vw,32px);font-weight:800;letter-spa
 
 #starter-download { display: grid; gap: .45rem; max-width: 24rem; margin-top: 1.1rem; font-size: .85rem; }
 #starter-download[hidden], #starter-download [hidden] { display: none; }
-#starter-download progress { width: 100%; height: .4rem; accent-color: #76d6c4; }
+#starter-download progress { appearance:none; width:min(100%,28rem); height:3px; border:0; background:#e9d3aa30; color:#dbc394; accent-color:#dbc394; }
+#starter-download progress::-webkit-progress-bar { background:#e9d3aa30; }
+#starter-download progress::-webkit-progress-value { background:#dbc394; }
+#starter-download progress::-moz-progress-bar { background:#dbc394; }
+#starter-download button:focus-visible { outline:2px solid #dbc394; outline-offset:3px; }
 #starter-download button { justify-self: start; font: inherit; color: inherit; background: transparent; border: 0; padding: .15rem 0; text-decoration: underline; cursor: pointer; }

@@ -139,6 +139,14 @@ export async function bootWorldWithoutGpu(options: { beforeBoot?: (window: JSDOM
     const deadline=Date.now()+bootTimeoutMs;
     while(!(window as any).__world?.ready&&!errors.length&&Date.now()<deadline)await new Promise(r=>setTimeout(r,10));
     if(!(window as any).__world?.ready && !(options.faultAfterInputRegistration && window.document.getElementById('retry')))throw new Error(`Production boot did not become ready: ${errors.map(args=>args.map(String).join(' ')).join('\n') || `${bootTimeoutMs / 1000} second timeout (${window.document.getElementById('loading')?.textContent?.trim() ?? 'loading'})`}`);
+    // The real entry cover releases input after the first rendered frame. This harness
+    // owns rAF, so explicitly present it before handing a playable scene to callers.
+    const cover = window.document.getElementById('world-transition');
+    if ((window as any).__world?.ready && cover?.dataset.phase === 'startup' && !cover.hidden) {
+      const draw = frames.shift();
+      if (!draw) throw new Error('World initialized without scheduling its entry frame');
+      draw(simulatedNow);
+    }
     // `ready` does not block optional art; tests explicitly settle its real task chain.
     await settleAssets();
     return{window,world:(window as any).__world,errors,warnings,settleAssets,virtualConsole:dom.virtualConsole,

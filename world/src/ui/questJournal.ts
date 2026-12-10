@@ -70,7 +70,11 @@ export function createQuestJournal(options: QuestJournalOptions) {
     b.style.cssText = 'padding:8px 12px;min-height:40px';
   }
   toolbar.append(close, main); if (options.openChronicles) toolbar.append(chronicles);
-  card.append(title, intro, toolbar, filters, summary, list, empty); root.append(card); document.body.append(root);
+  const sidebar = document.createElement('aside'), results = document.createElement('section');
+  card.className = 'quest-spread'; sidebar.className = 'quest-sidebar'; results.className = 'quest-pages';
+  toolbar.className = 'quest-navigation'; filters.className = 'quest-filters';
+  sidebar.append(title, intro, toolbar, filters); results.append(summary, list, empty);
+  card.append(sidebar, results); root.append(card); document.body.append(root);
   let disposed = false, generation = 0, returnFocus: HTMLElement | null = null;
   let regionFilter = 'all', categoryFilter = 'all';
   const current = (button: HTMLElement,

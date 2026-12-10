@@ -71,3 +71,46 @@ test('new region art compiles first, then reaches the GPU under a per-frame byte
  const t=new RegionVisualStreaming({parent:new THREE.Group(),outlines:false,lowQuality:true,eager:true,warm:()=>{throw Error('no GPU');}});
  globalThis.fetch=async()=>new Response(tinyGlb());try{assert.equal(await t.ensure('alpha'),true);}finally{t.dispose();globalThis.fetch=original;}
 });
+
+test('preparing a distant arrival protects its download from the old player position', async t => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let destinationSignal: AbortSignal | undefined;
+  t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    if (url.includes('world_kyoto')) { destinationSignal = options.signal!; await gate; }
+    return new Response(tinyGlb());
+  });
+  const stream = new RegionVisualStreaming({ parent: new THREE.Group(), outlines: false, lowQuality: true });
+  try {
+    assert.ok(await stream.ensure('alpha'));
+    const pending = stream.prepare('kyoto');
+    const spawn = new THREE.Vector3(0, 4, 0);
+    stream.update(spawn, spawn);
+    assert.equal(destinationSignal?.aborted, false);
+    release();
+    assert.ok(await pending);
+    assert.equal(stream.ready('kyoto'), true);
+  } finally { release(); stream.dispose(); }
+});
+
+test('a repeatedly unavailable region stops automatic downloads until the player requests retry', async t => {
+  let now = 0, requests = 0, available = false;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    return available ? new Response(tinyGlb()) : new Response(null, { status: 503 });
+  });
+  const stream = new RegionVisualStreaming({ parent: new THREE.Group(), outlines: false, lowQuality: true, now: () => now });
+  const spawn = new THREE.Vector3();
+  try {
+    for (let i = 0; i < 4; i++) {
+      stream.update(spawn, spawn);
+      await new Promise(resolve => setTimeout(resolve, 0)); now += 30;
+    }
+    assert.equal(requests, 3);
+    assert.ok(stream.failed('alpha'));
+    available = true;
+    assert.ok(await stream.retry('alpha'));
+    assert.equal(requests, 4);
+    assert.equal(stream.failed('alpha'), false);
+  } finally { stream.dispose(); }
+});

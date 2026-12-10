@@ -54,7 +54,16 @@ function flags(raw: unknown): string[] {
 export class WorldProgress {
   readonly done = new Set<string>();
   readonly found = new Set<string>();
-  camp?: WorldRegionId;
+  private personalCamp?: WorldRegionId;
+  private saveMetadata?: Record<string, unknown>;
+  private visit?: { camp?: WorldRegionId };
+  get camp() { return this.visit ? this.visit.camp : this.personalCamp; }
+  set camp(value: WorldRegionId | undefined) {
+    if (this.visit) this.visit.camp = value;
+    else this.personalCamp = value;
+  }
+  beginVisit() { this.visit ??= { camp: this.personalCamp }; }
+  endVisit() { this.visit = undefined; }
   private listeners = new Set<() => void>();
   private unreadableLegacy = new Set<string>();
   private unreadableCurrent: string | null = null;
@@ -117,6 +126,13 @@ export class WorldProgress {
         this.initialReadFailed);
   }
   exportUnreadableSnapshot(): string | null { return this.unreadableCurrent; }
+  /** The accepted durable facts for recovery across a page reload; unsaved runtime flags may differ. */
+  committedFacts() {
+    try {
+      const record = JSON.parse(this.lastStoredSnapshot?.raw ?? 'null');
+      return { done: flags(record?.done), found: flags(record?.found) };
+    } catch { return { done: [], found: [] }; }
+  }
   get equippedWeapon(): 'dawn_ar' | null { return this.done.has(ARMORY_MARKER) ? 'dawn_ar' : null; }
   get armed() { return this.equippedWeapon !== null; }
   /** Observers never own or replace the live sets used by combat and quest systems. */
@@ -133,7 +149,10 @@ export class WorldProgress {
   }
   /** Portable local backup: progress only, never controls, credentials or browser state. */
   exportSnapshot(): string {
-    return JSON.stringify({ done: [...this.done], found: [...this.found], camp: this.camp });
+    return this.serialize();
+  }
+  private serialize(metadata?: Record<string, unknown>) {
+    return JSON.stringify({ ...metadata, done: [...this.done], found: [...this.found], camp: this.personalCamp });
   }
   /** Commit storage first: a failed restore never replaces the current session.
    * Runtime callers reload after success so all gates/actors use one snapshot. */
@@ -169,7 +188,7 @@ export class WorldProgress {
     }
     catch { this.report('failed'); return 'unavailable'; }
     this.unreadableCurrent = null; this.initialReadFailed = false; this.replacementAuthorized = false;
-    this.done.clear(); this.found.clear(); this.camp = snapshot.camp;
+    this.endVisit(); this.saveMetadata = undefined; this.done.clear(); this.found.clear(); this.camp = snapshot.camp;
     for (const id of snapshot.done) this.done.add(id);
     for (const id of snapshot.found) this.found.add(id);
     this.report('saved'); return 'restored';
@@ -191,7 +210,11 @@ export class WorldProgress {
           value[key].some((id: unknown) => typeof id !== 'string' ||
             id.length === 0)) return false;
       }
-      if (protectPartialCurrent) this.camp = campRegion(value.camp);
+      if (protectPartialCurrent) {
+        this.camp = campRegion(value.camp);
+        const { done: _done, found: _found, camp: _camp, ...metadata } = value;
+        this.saveMetadata = metadata;
+      }
       return true;
     } catch { return false; /* Invalid progress cannot restore inventory, location or arbitrary object fields. */ }
   }
@@ -199,7 +222,7 @@ export class WorldProgress {
     if (this.saveBlocked) { this.report(this.unreadableCurrent !== null ? 'invalid' : 'unavailable'); return false; }
     if (!this.storage) { this.report('unavailable'); return false; }
     try {
-      const bytes = this.exportSnapshot();
+      const bytes = this.serialize(this.saveMetadata);
       if (!this.replacementAuthorized && this.lastStoredSnapshot) {
         const current = this.storage.getItem(WORLD_PROGRESS_KEY);
         if (current !== this.lastStoredSnapshot.raw && current !== bytes) {
@@ -221,7 +244,7 @@ export class WorldProgress {
     this.report('saved'); return true;
   }
   reset(): boolean {
-    this.camp = undefined;
+    this.endVisit(); this.camp = undefined; this.saveMetadata = undefined;
     this.done.clear();
     this.found.clear();
     this.unreadableLegacy.clear();

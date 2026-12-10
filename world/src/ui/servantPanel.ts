@@ -3,6 +3,8 @@ import { COMPANIONS, type FirstContract, type CompanionId } from '../companions/
 import { ContractServant, outfitLabel } from '../companions/servant';
 import type { ModelCompanion } from '../companions/modelCompanion';
 import { isModelCompanionId } from '../characters/catalog';
+import { CONTRACT_SKILLS } from '../companions/contractSkills';
+import { companionIllustration, companionPortrait } from './companionArt';
 import './servant.css';
 
 /** World-only controls; does not touch Arena's independent loadout/skin selectors. */
@@ -24,11 +26,18 @@ export function createServantPanel(servant: ContractServant, contract: FirstCont
   summon.type = retry.type = 'button'; actions.append(summon, retry);
   const pickLabel = document.createElement('label'), pickText = document.createElement('span');
   const pick = document.createElement('select'); pick.id = 'servant-active'; pickLabel.append(pickText, pick);
-  dialog.append(header, pickLabel, label, state, saved, actions); document.body.append(launcher, dialog);
+  const layout = document.createElement('div'), stage = document.createElement('figure'), portrait = document.createElement('img'),
+    caption = document.createElement('figcaption'), profile = document.createElement('div'), skills = document.createElement('dl'),
+    roster = document.createElement('div');
+  layout.className = 'companion-layout'; stage.className = 'companion-stage'; profile.className = 'companion-profile';
+  roster.className = 'companion-roster'; portrait.alt = ''; portrait.decoding = 'async';
+  stage.append(portrait, caption); profile.append(state, skills, pickLabel, label, saved, actions); layout.append(stage, profile);
+  dialog.append(header, layout, roster); document.body.append(launcher, dialog);
+  let visibleArt: CompanionId | null = null;
   let signature = '';
   function render() {
     const status = companionStatus(servant, contract, model);
-    const next = [getLanguage(), status, servant.appearance.outfit, servant.appearance.saved, contract.roster.join(','), contract.selected, contract.companionSummoned].join('|');
+    const next = [dialog.open, getLanguage(), status, servant.appearance.outfit, servant.appearance.saved, contract.roster.join(','), contract.selected, contract.companionSummoned].join('|');
     if (signature === next) return;
     signature = next;
     launcher.textContent = bilingual('从者', 'Servants');
@@ -50,9 +59,39 @@ export function createServantPanel(servant: ContractServant, contract: FirstCont
     summon.textContent = contract.anyRecruited ? (contract.companionSummoned ? bilingual('收回从者', 'Recall servant') : bilingual('召唤从者', 'Summon servant')) : bilingual('先前往圣剑湖缔约', 'Form a contract at Sword Lake first');
     retry.textContent = bilingual('重试模型加载', 'Retry model loading');
     retry.hidden = !(showSaber ? servant.state === 'failed' : !!contract.following && model?.selected === contract.following && model.state === 'failed');
+    if (dialog.open) {
+      const id = contract.selected ?? 'saber', selected = COMPANIONS.find(entry => entry.id === id)!;
+      const kit = CONTRACT_SKILLS[id];
+      if (visibleArt !== id) {
+        portrait.src = companionIllustration(id); visibleArt = id;
+        stage.setAttribute('data-portrait', String(companionIllustration(id) === companionPortrait(id)));
+      }
+      caption.textContent = bilingual(selected.name, selected.nameEn);
+      skills.replaceChildren();
+      for (const [key, slot] of [[bilingual('战技', 'Skill'), kit.skill], [bilingual('终结技', 'Ultimate'), kit.ultimate]] as const) {
+        const dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = key; dd.textContent = bilingual(slot.name, slot.nameEn); skills.append(dt, dd);
+      }
+      // Native select stays available to keyboard and assistive technology after the roster refresh.
+      if (!roster.children.length) {
+        for (const entry of COMPANIONS) {
+          const option = document.createElement('button'), thumb = document.createElement('img');
+          option.type = 'button'; thumb.alt = ''; thumb.src = companionPortrait(entry.id); option.append(thumb);
+          option.onclick = () => { if (contract.select(entry.id)) render(); };
+          roster.append(option);
+        }
+      }
+      COMPANIONS.forEach((entry, index) => {
+        const option = roster.children[index] as HTMLButtonElement;
+        const display = bilingual(entry.name, entry.nameEn);
+        option.disabled = !contract.has(entry.id);
+        option.title = option.disabled ? bilingual(`${display} · 尚未缔约`, `${display} · No pact yet`) : display;
+        option.setAttribute('aria-label', option.title); option.setAttribute('aria-pressed', String(entry.id === contract.selected));
+      });
+    }
   }
   const visibility = () => { launcher.hidden = !!document.pointerLockElement; };
-  launcher.onclick = (e) => { e.stopPropagation(); if (dialog.open) return; onOpen(); render(); dialog.showModal(); };
+  launcher.onclick = (e) => { e.stopPropagation(); if (dialog.open) return; onOpen(); dialog.showModal(); render(); };
   close.onclick = () => dialog.close();
   pick.onchange = () => { contract.select(pick.value as CompanionId); render(); };
   select.onchange = () => { void servant.selectOutfit(select.value).then(render); render(); };

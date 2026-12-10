@@ -14,9 +14,10 @@ const BUDGET: Record<Game, number> = { arena: 16 * 1024 * 1024, world: 24 * 1024
 
 function startupPack(game: Game, files: File[]) {
   const code = files.filter(file => /\.(?:js|css)$/.test(file.url));
+  const packedCore = typeof DecompressionStream === 'function' && files.some(file => file.url.endsWith('/world_alpha.core.glb.gz'));
   const initial = files.filter(file => game === 'arena'
     ? /\/(?:station_visual|aster_overlay)[^/]*\.glb$/.test(file.url)
-    : /\/world_alpha[._-](?:core|spawn)[^/]*\.(?:glb|gz|bin)$/.test(file.url));
+    : packedCore ? file.url.endsWith('/world_alpha.core.glb.gz') : /\/world_alpha[._-](?:core|spawn)[^/]*\.(?:glb|gz|bin)$/.test(file.url));
   const selected: File[] = [];
   let bytes = 0;
   for (const file of new Set([...code, ...initial])) {
@@ -81,6 +82,7 @@ export function mountStarterDownload() {
   if (!window.isSecureContext || !navigator.serviceWorker || !window.caches) return;
   const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-starter]')];
   let entry: string | undefined, game: Game = 'arena', state: Status = 'idle', percent = 0;
+  let measurable = false;
   let active: AbortController | undefined;
   let entryTimer: ReturnType<typeof setTimeout> | undefined;
   let manifest: Manifest | undefined;
@@ -96,10 +98,17 @@ export function mountStarterDownload() {
   function render() {
     panel.hidden = state === 'idle';
     bar.hidden = state !== 'loading';
-    bar.value = percent;
-    bar.setAttribute('aria-valuetext', percent + '%');
+    if (measurable && percent < 100) {
+      bar.value = percent;
+      bar.setAttribute('aria-valuetext', percent + '%');
+    } else {
+      bar.removeAttribute('value');
+      bar.removeAttribute('aria-valuetext');
+    }
     label.textContent = state === 'loading'
-      ? bilingual(`正在准备${names[game]()} · ${percent}%`, `Preparing ${names[game]()} · ${percent}%`)
+      ? !measurable ? bilingual('正在读取启动清单', 'Reading the startup manifest')
+        : percent === 100 ? bilingual('正在校验启动资源', 'Verifying startup assets')
+          : bilingual(`正在准备${names[game]()} · ${percent}%`, `Preparing ${names[game]()} · ${percent}%`)
       : state === 'ready' ? bilingual(`${names[game]()}启动资源已准备`, `${names[game]()} startup assets ready`)
         : bilingual('预加载暂不可用，可以直接进入游戏。', 'Preload is unavailable. You can still open the game.');
     skip.hidden = !entry || state !== 'loading';
@@ -124,7 +133,7 @@ export function mountStarterDownload() {
     const controller = new AbortController();
     const signal = controller.signal;
     active = controller;
-    game = requested; state = 'loading'; percent = 0; render();
+    game = requested; state = 'loading'; percent = 0; measurable = false; render();
     // Speculative preparation may continue while the homepage is open; a click has its own hard deadline.
     let lastProgress = Date.now();
     const watchdog = setInterval(() => { if (Date.now() - lastProgress > STALL_MS) controller.abort(); }, 5_000);
@@ -137,6 +146,7 @@ export function mountStarterDownload() {
       void caches.delete('parhelion-starter-v1');
       const cache = await caches.open(CACHE);
       const total = pack.reduce((sum, file) => sum + file.bytes, 0);
+      measurable = total > 0; render();
       const received = new Map<string, number>();
       const update = (file: File, bytes: number) => {
         lastProgress = Date.now();
@@ -144,7 +154,7 @@ export function mountStarterDownload() {
         if (active !== controller || signal.aborted) return;
         let sum = 0;
         for (const value of received.values()) sum += value;
-        const next = Math.min(99, Math.floor(100 * sum / total));
+        const next = Math.min(100, Math.floor(100 * sum / total));
         if (next !== percent) { percent = next; render(); }
       };
       const queue = [...pack];

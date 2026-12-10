@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WorldRelayCore } from '../../arena-game/worker/worldRelay.ts';
-import { WorldCombatState, type CombatEvent } from '../src/combat/combat.ts';
+import { WorldCombatState, type CombatEvent, type CombatTerrain } from '../src/combat/combat.ts';
 import { CoopSession, type CoopSocket } from '../src/coop/coopSession.ts';
 import { decodeEnemies, decodeHit, decodeState, encodeEnemy, encodeState, newRoomCode, normalizeRoomCode, type PlayerWireState } from '../src/coop/coopProtocol.ts';
 import { PartnerTrack, PARTNER_DELAY_MS } from '../src/coop/partnerAvatar.ts';
@@ -71,9 +71,9 @@ test('two players pair through the relay; only the host publishes enemies and on
   assert.deepEqual(log.a.filter(e => (e as unknown[])[0] === 'hit').map(e => (e as unknown[])[1]), [{ id: 'wild_1', damage: 18, source: 'melee' }]);
   assert.equal(log.a.filter(e => (e as unknown[])[0] === 'enemies').length, 0);
 
-  // The host leaves: the guest's game takes over the world.
+  // Relay promotion must never turn a guest visit into a personal World.
   a.session.leave();
-  assert.equal(b.session.status, 'waiting'); assert.equal(b.session.host, true); assert.equal(relay.host, b.id);
+  assert.equal(b.session.status, 'closed'); assert.equal(b.session.host, false); assert.equal(relay.peers.size, 0);
 });
 
 test('the partner is drawn slightly in the past, interpolated, and snaps across long jumps', () => {

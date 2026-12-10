@@ -88,30 +88,28 @@ export function carveValleyFoundation(geometry: THREE.BufferGeometry,
     bounds.max.x > r[0] &&
     bounds.min.z < r[3] &&
     bounds.max.z > r[1])) return null;
-  const names = Object.keys(geometry.attributes),
-    arrays: Record<string,
-      number[]> = Object.fromEntries(names.map(name => [name, []]));
+  const names = Object.keys(geometry.attributes);
   type Vertex = Record<string, number[]>;
   const read = (index: number): Vertex => Object.fromEntries(names.map(name => {
     const a = geometry.getAttribute(name);
     return [name, Array.from({ length: a.itemSize }, (_,
       n) => a.getComponent(index, n))];
   }));
-  const emit = (polygon: Vertex[]) => {
-    for (let i = 1; i + 1 < polygon.length; i++) for (const v of [polygon[0], polygon[i], polygon[i + 1]])
-      for (const name of names) arrays[name].push(...v[name]);
-  };
-  let changed = false;
+  // The openings touch a few dozen triangles. Classify by position before reading UVs,
+  // colors and normals, and only interpolate attributes for the triangles at an opening.
+  const replacements = new Map<number, Vertex[]>();
   const count = geometry.index?.count ?? pos.count;
+  const indexOf = (i: number) => geometry.index ? geometry.index.getX(i) : i;
+  let vertices = count;
   for (let index = 0; index < count; index += 3) {
-    const triangle = [0, 1, 2].map(n => read(geometry.index?.getX(index + n) ?? index + n));
-    let polygons = [triangle];
+    const a = indexOf(index), b = indexOf(index + 1), c = indexOf(index + 2);
+    const ax = pos.getX(a), bx = pos.getX(b), cx = pos.getX(c);
+    const az = pos.getZ(a), bz = pos.getZ(b), cz = pos.getZ(c);
+    const x0 = Math.min(ax,bx,cx), x1 = Math.max(ax,bx,cx), z0 = Math.min(az,bz,cz), z1 = Math.max(az,bz,cz);
+    let polygons: Vertex[][] | undefined;
     for (const rect of cuts) {
-      if (Math.max(...triangle.map(v => v.position[0])) <= rect[0] ||
-        Math.min(...triangle.map(v => v.position[0])) >= rect[2] ||
-        Math.max(...triangle.map(v => v.position[2])) <= rect[1] ||
-        Math.min(...triangle.map(v => v.position[2])) >= rect[3]) continue;
-      changed = true;
+      if (x1 <= rect[0] || x0 >= rect[2] || z1 <= rect[1] || z0 >= rect[3]) continue;
+      polygons ??= [[read(a), read(b), read(c)]];
       polygons = polygons.flatMap(polygon => {
         let inside = polygon; const outside: Vertex[][] = [];
         for (const [axis, edge, sign] of [[0, rect[0], 1], [0, rect[2], -1], [2, rect[1], 1], [2, rect[3], -1]]) {
@@ -137,12 +135,35 @@ export function carveValleyFoundation(geometry: THREE.BufferGeometry,
         return outside;
       });
     }
-    polygons.forEach(emit);
+    if (polygons) {
+      const replacement: Vertex[] = [];
+      for (const polygon of polygons) for (let i = 1; i + 1 < polygon.length; i++) {
+        replacement.push(polygon[0], polygon[i], polygon[i + 1]);
+      }
+      replacements.set(index, replacement);
+      vertices += replacement.length - 3;
+    }
   }
-  if (!changed) return null;
+  if (!replacements.size) return null;
+  // Preserve the original nonindexed triangle order and flat-normal behavior at stitched edges.
   const result = new THREE.BufferGeometry();
-  for (const name of names) result.setAttribute(name,
-    new THREE.Float32BufferAttribute(arrays[name], geometry.getAttribute(name).itemSize));
+  for (const name of names) {
+    const source = geometry.getAttribute(name), size = source.itemSize;
+    const values = new Float32Array(vertices * size);
+    let at = 0;
+    for (let index = 0; index < count; index += 3) {
+      const changed = replacements.get(index);
+      if (changed) {
+        for (const vertex of changed) { values.set(vertex[name], at); at += size; }
+      } else {
+        for (let corner = 0; corner < 3; corner++) {
+          const vertex = indexOf(index + corner);
+          for (let component = 0; component < size; component++) values[at++] = source.getComponent(vertex, component);
+        }
+      }
+    }
+    result.setAttribute(name, new THREE.BufferAttribute(values, size));
+  }
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
 }
 

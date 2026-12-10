@@ -110,6 +110,8 @@ import { createEgyptSunMirrors, turnEgyptMirror, EGYPT_MIRROR_MARKERS } from './
 import { EGYPT_MIRRORS } from './map/egyptPlan';
 import { PARALLAX, PARALLAX_LABELS, PARALLAX_INTRO, PARALLAX_ENDING, recordParallaxView, concludeParallax, beginParallaxExperiment, turnParallaxRing, parallaxAligned } from './story/parallaxSurvey';
 import {installWorldInterface} from './ui/worldInterface';
+import {createEquipmentPanel} from './ui/equipmentPanel';
+import {companionPortrait} from './ui/companionArt';
 import {JOURNEY_DRAMA,dramaActive,journeyScene,confirmJourneyScene,journeyEnding} from './story/journeyDrama';
 import {createResidentEventRuntime,createResidentEventScene} from './story/residentEvents';
 import {RESIDENT_ACTIONS,getResidentWorkGuide} from './story/residentEventRules';
@@ -133,7 +135,7 @@ import { SKY_SHUTTER_FLAGS, SKY_SUPPORT, SKY_SUPPORTERS, skySupportFlag, type Sk
 import {createExploration} from './exploration/runtime';
 import {createAmbientLife} from './environment/ambientLife';
 import {createFieldHerbs} from './environment/fieldHerbs';
-import {drawExplorationIcons} from './exploration/mapIcons';
+import {atlasProgress, drawExplorationIcons} from './exploration/mapIcons';
 import { HIT_STOP, hitStopSeconds } from './combat/hitStop';
 import { FINISHER, finisherSeconds } from './combat/combatFeedback';
 import {glideLevel as explorationGlideLevel, glideScale as explorationGlideScale} from './exploration/catalog';
@@ -204,6 +206,9 @@ import { guideBeamLook } from './ui/guideBeamLook';
 import { guideEdgePosition } from './ui/guideEdge';
 import { shouldAnnounceArea, type AreaAnnounced } from './ui/areaBanner';
 import { installGroundGrime, bakeGroundHeights, adoptGroundGrime, groundGrimeUniforms } from './rendering/groundGrime';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadWorldBatch, readWorldAsset, yieldWorldWork } from './core/worldAssets';
+import { worldTransition } from './ui/worldTransition';
 import { worldBootFailure } from './core/bootFailure';
 import { createTravelPanel } from './ui/travelPanel';
 import { createNarrativePanel } from './ui/narrativePanel';
@@ -263,12 +268,14 @@ import { ModelCompanion } from './companions/modelCompanion';
 import { MODEL_CLAIM_POINTS } from './companions/modelClaimPoints';
 import { WorldCombat } from './combat/combatView';
 import { WorldGraphicsRecovery } from './rendering/graphicsRecovery';
-import { WorldProgress, ARMORY_MARKER, INITIAL_SPAWN_ID, clearStartOverrides } from './core/progress';
+import { WorldProgress, WORLD_PROGRESS_KEY, ARMORY_MARKER, INITIAL_SPAWN_ID, clearStartOverrides } from './core/progress';
 import { createProgressPanel } from './ui/progressPanel';
 import { installNewGameControl } from './ui/newGameControl';
 import { WeaponFinishStore } from './weapons/weaponFinishes';
 import { WorldCoop } from './coop/worldCoop';
+import { PersonalWorldJournal, type PersonalWorldAnchor } from './coop/personalWorld';
 import { createCoopPanel } from './coop/coopPanel';
+import './coop/coopPanel.css';
 import { normalizeRoomCode, type PlayerWireState } from './coop/coopProtocol';
 import { createWeaponFinishControl } from './weapons/weaponFinishControl';
 import { PointLightCensus } from './rendering/pointLightCensus';
@@ -288,11 +295,15 @@ const lowQ = quality === 'low', highQ = quality === 'high';
 cloudShadowUniform.value = lowQ ? 0 : 1;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 let bootFailed = false, worldExited = false;
+const bootAssets = new AbortController();
+const entryTransition = worldTransition.begin(echoReturn ? 'returning' : 'startup');
+const markEntry = (stage: string) => performance.mark?.('world:' + stage);
+markEntry('module-ready');
 let frameClockInvalid = true;
 const invalidateFrameClock = () => { frameClockInvalid = true; };
 let graphicsRecovery: WorldGraphicsRecovery | undefined;
 let suspendForGraphics = () => {};
-addEventListener('pagehide', event => { if (!event.persisted) { worldExited = true; graphicsRecovery?.dispose(); if (document.pointerLockElement) document.exitPointerLock(); } });
+addEventListener('pagehide', event => { if (!event.persisted) { worldExited = true; bootAssets.abort(); graphicsRecovery?.dispose(); if (document.pointerLockElement) document.exitPointerLock(); } });
 let disposeRenderer = () => {};
 const languageToggle = createLanguageToggle();
 let refreshWorldLocale = () => {};
@@ -328,6 +339,7 @@ async function boot() {
 const progressStorage = (() => { try { return localStorage; } catch { return undefined; } })();
 const worldProgress = new WorldProgress(progressStorage);
 const { done, found } = worldProgress;
+const returnJournal = new PersonalWorldJournal((() => { try { return sessionStorage; } catch { return undefined; } })());
 
 // ───────────── renderer / scene ─────────────
 const canvas = $<HTMLCanvasElement>('view');
@@ -342,6 +354,11 @@ disposeRenderer = () => renderer.dispose();
 graphicsRecovery = new WorldGraphicsRecovery(canvas, () => suspendForGraphics(), () => {
   invalidateFrameClock();
   if (worldExited || bootFailed) return;
+  if (graphicsRecovery?.state === 'lost') {
+    entryTransition.fail(['图形设备已断开，等待恢复。也可以重新加载。', 'Waiting for graphics to recover. You can also reload the game.'], () => location.reload());
+  } else if (graphicsRecovery?.state === 'awaiting-resume') {
+    entryTransition.resume(['正在恢复画面', 'Restoring the scene']);
+  }
   renderLoading(); $('start').classList.remove('hidden');
 });
 let resolution = readResolutionMode(params);
@@ -446,14 +463,25 @@ addEventListener('resize', () => {
   composer?.setSize(innerWidth, innerHeight);
 });
 
-// ───────────── load: every region into one scene ─────────────
-const loaded = new Map<string, number>();
-const progress = (file: string) => (e: ProgressEvent) => {
-  if (bootFailed || !e.lengthComputable || !e.total) return;
-  loaded.set(file, e.loaded / e.total);
-  setLoading(`加载地图… ${Math.round([...loaded.values()].reduce((a, b) => a + b, 0) / REGIONS.length * 100)}%`);
-};
-const parts = await Promise.all(REGIONS.map(def => loadRegionCore(def, progress(def.file))));
+// The continental grid, physics and story markers share core data from every region.
+// Fetch the avatar alongside those cores. Only the chosen arrival region needs detailed art.
+const loadActor = (url: string) => readWorldAsset(url, bootAssets.signal).then(bytes => new GLTFLoader().parseAsync(bytes, ''));
+const avatarLoad = loadSkinnedCharacter({ outlines: !params.has('noline'), load: loadActor });
+void avatarLoad.catch(() => {});
+let regionsDone = 0;
+const updateAtlas = () => entryTransition.stage([
+  `正在读取地形 · ${regionsDone} / ${REGIONS.length}`,
+  `Reading terrain · ${regionsDone} / ${REGIONS.length}`,
+], [regionsDone, REGIONS.length]);
+updateAtlas();
+const parts = await loadWorldBatch(REGIONS, async def => {
+  const part = await loadRegionCore(def, undefined, bootAssets.signal);
+  regionsDone++; updateAtlas();
+  return part;
+});
+markEntry('terrain');
+entryTransition.stage(['正在衔接地区边界', 'Joining the region borders']);
+await yieldWorldWork();
 if (worldExited || !(await graphicsRecovery.whenContextAvailable())) return;
 const layout = mergeLayouts(parts);
 seaLevelUniform.value = layout.world.waterLevel;
@@ -474,19 +502,40 @@ if (borderStitch.samples && !params.has('nostitch')) {
     if (moved && /^(COL_)?Terrain$/.test(mesh.name)) mesh.geometry.computeVertexNormals();
   });
 }
-const streamStatus=document.createElement('div');streamStatus.id='world-region-loading';Object.assign(streamStatus.style,{position:'fixed',top:'18px',left:'50%',transform:'translateX(-50%)',padding:'8px 12px',background:'#172e3de8',color:'#edf5e8',borderRadius:'6px',zIndex:'30'});streamStatus.hidden=true;const streamText=document.createElement('span'),streamRetry=document.createElement('button');streamRetry.textContent=bilingual('重试地区加载','Retry region loading');streamRetry.hidden=true;streamStatus.append(streamText,streamRetry);document.body.append(streamStatus);let streamFailure='';
-const regionVisuals=new RegionVisualStreaming({parent:world,warm:root=>warmShaders(root),uploadBudget:(lowQ?3:6)*1048576,carve:(id,name,geometry)=>{const carved=clearProductionLandscape(id,name,geometry),def=REGIONS.find(r=>r.id===id);if(def&&borderStitch.samples&&!params.has('nostitch')&&ridesWithGround(name))borderStitch.apply(carved??geometry,(x,z)=>regionToWorld(def,x,z),def.offset);return carved;},eager:params.has('eager'),outlines:!params.has('noline'),lowQuality:lowQ,status:(id,error)=>{streamFailure=error?id:'';streamStatus.hidden=!id;streamText.textContent=error?bilingual('地区画面暂时未能加载，道路与进度已保留。','Region art could not load; routes and progress are retained.'):bilingual('正在载入前方地区…','Loading the region ahead…');streamRetry.hidden=!error;}});streamRetry.onclick=e=>{e.stopPropagation();if(streamFailure)void regionVisuals.retry(streamFailure);};
-addEventListener('pagehide',e=>{if(!e.persisted){regionVisuals.dispose();streamStatus.remove();}});
+const streamStatus = document.createElement('div'), streamText = document.createElement('span'), streamRetry = document.createElement('button');
+streamStatus.id = 'world-region-loading'; streamStatus.hidden = true;
+streamText.setAttribute('role', 'status'); streamRetry.type = 'button';
+streamStatus.append(streamText, streamRetry); document.body.append(streamStatus);
+let streamState = '', streamRegion = '';
+const renderStream = () => {
+  streamStatus.hidden = !streamState;
+  streamRetry.hidden = streamState !== 'failed';
+  streamRetry.textContent = bilingual('重试', 'Retry');
+  streamText.textContent = streamState === 'failed'
+    ? bilingual('地区未能载入', 'Region unavailable')
+    : bilingual('正在载入前方地区', 'Opening the region ahead');
+};
+const unsubscribeStream = onLanguageChange(renderStream);
+const regionVisuals=new RegionVisualStreaming({parent:world,warm:root=>warmShaders(root),uploadBudget:(lowQ?3:6)*1048576,carve:(id,name,geometry)=>{const carved=clearProductionLandscape(id,name,geometry),def=REGIONS.find(r=>r.id===id);if(def&&borderStitch.samples&&!params.has('nostitch')&&ridesWithGround(name))borderStitch.apply(carved??geometry,(x,z)=>regionToWorld(def,x,z),def.offset);return carved;},eager:params.has('eager'),outlines:!params.has('noline'),lowQuality:lowQ,});
+streamRetry.onclick = event => { event.stopPropagation(); if (streamRegion) void regionVisuals.retry(streamRegion); };
+addEventListener('pagehide', event => { if (!event.persisted) { regionVisuals.dispose(); streamStatus.remove(); unsubscribeStream(); } });
 const savedCamp = worldProgress.camp;
 const prologueStage = valleyPrologueStage(done);
 const roaming = (prologueStage === 'complete' || prologueStage === 'legacy') && (!done.has(JOURNEY.launch) || done.has(JOURNEY.epilogue));
 const resumeCamp = roaming && savedCamp && found.has('travel_'+savedCamp) &&
   (savedCamp === 'alpha' || savedCamp === 'home' || adventureTravelOpen(done)) &&
   !['region','spawn','cam','lit'].some(key=>params.has(key)) && !echoReturn ? savedCamp : undefined;
-const initialVisualRegion = resumeCamp ?? startRegion;
+const savedReturn = returnJournal.read(layout.world, done, found);
+const interruptedVisit = savedReturn && regionAt(savedReturn.pos[0], savedReturn.pos[2]).id === savedReturn.region ? savedReturn : null;
+const initialVisualRegion = interruptedVisit?.region ?? resumeCamp ?? startRegion;
+entryTransition.stage(['正在布置目的地', 'Preparing your arrival']);
+regionVisuals.sliceMs = 10;
 if(params.has('eager'))await Promise.all(REGIONS.map(r=>regionVisuals.ensure(r.id)));else if(!(await regionVisuals.ensure(initialVisualRegion)))throw Error(bilingual('起始地区画面加载失败，请重新载入。','Starting region art failed to load; reload to retry.'));
 // From here on, newly entered regions install a few milliseconds per frame instead of freezing on arrival.
 regionVisuals.sliceMs=8;
+markEntry('region-art');
+entryTransition.stage(['正在准备道路与碰撞', 'Preparing roads and collision']);
+await yieldWorldWork();
 
 // Every lit fragment loops over every point light, so the pool size is a direct per-pixel cost.
 const localLights = new LocalLightPool([
@@ -577,6 +626,7 @@ for (const m of artMeshes) {
   }
 }
 
+await yieldWorldWork();
 // colliders: everything static merged into one BVH; dynamic pieces (door, targets) keep their own
 const colliders: Collider[] = [];
 const gates: { name: string; opensWhen: string[] }[] = [];
@@ -612,6 +662,7 @@ const iceFloes = createIceFloes(planIceFloes(regionBorders(REGIONS), GRID, (x, z
 scene.add(iceFloes.mesh); addEventListener('pagehide', e => { if (!e.persisted) iceFloes.dispose(); });
 applyValleyFoundationGrid(grid);
 const existingPropGeo = mergeParts(existingPropGeos);
+await yieldWorldWork();
 const settlementBlockers = new MeshBVH(existingPropGeo);
 const settlements = installSettlements([
   buildAlphaSettlement(), buildBritainSettlement(), buildBlackSailSettlement(), buildWinterSettlement(), buildKyotoSettlement(),
@@ -700,10 +751,14 @@ addEventListener('pagehide',event=>{if(!event.persisted)egyptMirrors.dispose();}
 addEventListener('pagehide',event=>{if(!event.persisted)qinLift.dispose();});
 addEventListener('pagehide',event=>{if(!event.persisted)qinAtmosphere.dispose();});
 const staticGeo = mergeParts(staticGeos);
+await yieldWorldWork();
 const staticBVH = new MeshBVH(staticGeo);
 colliders.unshift({ name: 'static', bvh: staticBVH, enabled: true });
 const flagshipInterior=createFlagshipInterior();world.add(flagshipInterior.root);colliders.push(...flagshipInterior.colliders);layout.markers.push(...flagshipInterior.markers);
 addEventListener('pagehide',e=>{if(!e.persisted)flagshipInterior.dispose();});
+markEntry('collision');
+entryTransition.stage(['正在安置聚落与居民', 'Placing settlements and residents']);
+await yieldWorldWork();
 const flagshipDockLandscape = createFlagshipDockLandscape();
 world.add(flagshipDockLandscape.root); colliders.push(flagshipDockLandscape.collider); layout.markers.push(...flagshipDockLandscape.markers);
 addEventListener('pagehide', event => { if (!event.persisted) flagshipDockLandscape.dispose(); });
@@ -786,6 +841,7 @@ if (egyptGaugeScene) {
   addEventListener('pagehide', event => { if (!event.persisted) egyptGaugeScene.dispose(); });
 }
 let gaugeKeeperSpeaking = false;
+await yieldWorldWork();
 const valleyFoundationLandscape = createValleyFoundationLandscape((x, z, ceiling) => residentQueries.ground(x, z, ceiling)?.point.y ?? null);
 world.add(valleyFoundationLandscape.root); colliders.push(valleyFoundationLandscape.collider);
 addEventListener('pagehide', event => { if (!event.persisted) valleyFoundationLandscape.dispose(); });
@@ -970,6 +1026,7 @@ debugCol.visible = false;
 scene.add(debugCol);
 
 const collider = (name: string) => colliders.find((c) => c.name === name);
+await yieldWorldWork();
 const markers = new Map<string, Marker>(layout.markers.map((m) => [m.id, m]));
 // Meeting points of the three pact servants (Jeanne, Ozymandias, Qin Shi Huang); see story/servantPacts.ts.
 // Positions are existing region hubs, not new terrain or map boundaries.
@@ -1717,8 +1774,9 @@ const spawnAt = (areaId?: string) => {
 spawnAt(params.get('spawn') ?? undefined);
 
 // explorer character + third-person shoulder camera
-setLoading(['正在加载角色…', 'Loading your character…']);
-const rig = await loadSkinnedCharacter({ outlines: !params.has('noline') });
+entryTransition.stage(['正在准备角色', 'Preparing your character']);
+const rig = await avatarLoad;
+markEntry('character');
 if (worldExited || !(await graphicsRecovery.whenContextAvailable())) { rig.dispose(); return; }
 // Hide the parent before asynchronous weapon art attaches: neither loading nor a late model can
 // grant ownership or flash an unearned gun on a clean start.
@@ -1729,12 +1787,21 @@ scene.add(rig.root);
 var arsenalReady = false;
 // The equipped Arena gun (worldArsenal.ts): remembered locally, validated against what the save owns.
 let equippedGunId: WorldGunId = (() => { try { return equippedGun(localStorage.getItem(GUN_STORE_KEY), done); } catch { return DEFAULT_GUN; } })();
-let rifle = attachExplorerRifle(rig, renderer, undefined, equippedGunId);
-try { await rifle.ready; } catch (error) { rifle.dispose(); rig.dispose(); throw error; }
+// On a new save the hidden weapon is optional. An armed save still waits for its equipped art.
+let releaseEquipment!: () => void;
+const equipmentGate = new Promise<void>(resolve => { releaseEquipment = resolve; });
+const loadEquipment = async (url: string) => {
+  if (!worldProgress.armed) await equipmentGate;
+  return loadActor(url);
+};
+let rifle = attachExplorerRifle(rig, renderer, loadEquipment, equippedGunId);
+if (worldProgress.armed) {
+  try { await rifle.ready; } catch (error) { rifle.dispose(); rig.dispose(); throw error; }
+} else void rifle.ready.catch(error => { if (!worldExited) console.warn('Rifle art unavailable', error); });
 if (worldExited || !(await graphicsRecovery.whenContextAvailable())) { rifle.dispose(); rig.dispose(); return; }
 addEventListener('pagehide', (e) => { if (!e.persisted) { blade.dispose(); rifle.dispose(); rig.dispose(); } });
 let equippedMeleeId: WorldMeleeId = (() => { try { return equippedMelee(localStorage.getItem(MELEE_STORE_KEY), done); } catch { return DEFAULT_MELEE; } })();
-let blade = attachExplorerBlade(rig, undefined, equippedMeleeId);
+let blade = attachExplorerBlade(rig, loadEquipment, equippedMeleeId);
 let meleeSwap: ReturnType<typeof attachExplorerBlade> | null = null;
 let ownedMelee = new Set(unlockedMelee(done).map(x => x.id));
 /** Equip a melee weapon: combo scaling at once; the model swaps when its art has loaded. */
@@ -1970,6 +2037,12 @@ function renderContract() {
     : bilingual('前往圣剑湖，与第一位契约从者会面', 'Visit Sword Lake to meet your first contracted servant');
   const regroup = contract.companionSummoned && performance.now() < companionRegroupUntil ? bilingual('\n已安全归队', '\nSafely regrouped') : '';
   const next = `${state}${regroup}`;
+  const portraitId = contract.selected ?? '';
+  if (contractCard.dataset.companion !== portraitId) {
+    contractCard.dataset.companion = portraitId;
+    if (contract.selected) contractCard.style.setProperty('--companion-art', `url("${companionPortrait(contract.selected)}")`);
+    else contractCard.style.removeProperty('--companion-art');
+  }
   contractCard.title=hint;
   if (contractCard.textContent !== next) contractCard.textContent = next;
   contractCard.style.whiteSpace = 'pre-line';
@@ -1980,6 +2053,7 @@ addEventListener('pagehide', (event) => { if (!event.persisted) {
   for (const entry of eraActors) {entry.controller?.abort();entry.actor?.dispose();}
 } });
 function resetProgress() {
+  if (typeof discardVisitForNewSave === 'function') discardVisitForNewSave();
   abortUltimate(); clearInput(); deferredCombatToast = null;
   const saved = worldProgress.reset();
   if(typeof homeTown!=='undefined')homeTown?.activities.reset();
@@ -2018,6 +2092,8 @@ function resetProgress() {
     : bilingual('已空手回到起点；浏览器无法保存重置，刷新可能恢复旧进度', 'Returned unarmed to the starting point; reset could not be saved, so reloading may restore old progress'));
 }
 const keys = new Set<string>();
+const transitionScreen = $('world-transition');
+const transitionBlocksInput = () => transitionScreen.hidden === false && transitionScreen.dataset?.phase !== 'startup';
 const aim = new ShoulderAim();
 const settings = new SettingsStore('world');
 const debugKeys = new Map<string, string>();
@@ -2065,7 +2141,7 @@ if (typeof document.querySelector === 'function') {
   document.querySelector('#world-settings .settings-sliders')?.after(group);
   localizeDom(group);
 }
-const gameplayActive = () => regionVisuals.ready(regionAt(player.pos.x,player.pos.z).id) && !bootFailed && !worldExited && !graphicsRecovery?.blocked && !ultimateDirector?.active && locked && !inspectServant && !travelOpenState && !campaignJournalOpen && !narrative?.open && !settingsPanel.open && document.visibilityState === 'visible' && document.hasFocus() && !$('bigmap').classList.contains('open');
+const gameplayActive = () => !transitionBlocksInput() && regionVisuals.ready(regionAt(player.pos.x,player.pos.z).id) && !bootFailed && !worldExited && !graphicsRecovery?.blocked && !ultimateDirector?.active && locked && !inspectServant && !travelOpenState && !campaignJournalOpen && !narrative?.open && !settingsPanel.open && document.visibilityState === 'visible' && document.hasFocus() && !$('bigmap').classList.contains('open');
 const down = (action: string) => settings.isDown(keys, action);
 function renderControlHints() {
   const k = (action: string) => settings.label(action);
@@ -2085,9 +2161,10 @@ const lockError = () => {
 };
 setLoading('点击进入（ESC 释放鼠标）');
 start.addEventListener('click', async (e) => {
-  if (bootFailed || worldExited || graphicsRecovery?.state === 'lost' || graphicsRecovery?.state === 'disposed') return;
+  if (transitionBlocksInput() || bootFailed || worldExited || graphicsRecovery?.state === 'lost' || graphicsRecovery?.state === 'disposed') return;
   audio.unlock(e);
   if (settingsPanel.open || servantPanel.open || travelOpenState || campaignJournalOpen || narrative?.open || ultimateDirector?.active) return;
+  if ($('bigmap').classList.contains('open') || document.querySelector?.('dialog[open]')) return;
   if (graphicsRecovery?.resume()) dispatchEvent(new Event('resize'));
   try { await canvas.requestPointerLock(); } catch { lockError(); }
 });
@@ -2114,9 +2191,11 @@ document.addEventListener('mousemove', (e) => {
   player.pitch = THREE.MathUtils.clamp(player.pitch - e.movementY * sensitivity * (settings.value.invertY ? -1 : 1), -1.5, 1.5);
 });
 function press(binding: string, repeat = false) {
-  if (bootFailed || worldExited || graphicsRecovery?.blocked) return;
+  if (transitionBlocksInput() || bootFailed || worldExited || graphicsRecovery?.blocked) return;
+  if (travelOpenState || campaignJournalOpen || document.querySelector?.('dialog[open]')) return;
   const action = settings.action(binding) ?? debugKeys.get(binding);
   if (!action || !locked || settingsPanel.open || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+  if ($('bigmap').classList.contains('open') && action !== 'map') return;
   if (action === 'interact' && narrative?.open) { if (!repeat) { narrative.advance(); hudRevision++; } return; }
   if (action === 'travel') { if (!repeat) travelPanel.show(); return; }
   if (action === 'settings') { if (!repeat) settingsPanel.show(); return; }
@@ -2170,12 +2249,19 @@ function press(binding: string, repeat = false) {
 }
 function release(binding: string) { keys.delete(binding); if (settings.action(binding) === 'aim') aim.held = down('aim'); }
 addEventListener('keydown', (e) => {
+  if (transitionBlocksInput()) {
+    if (e.code === 'Escape' && ['joining','hosting','reconnecting'].includes(transitionScreen.dataset.phase ?? '')) {
+      e.preventDefault(); coop.leave();
+    }
+    return;
+  }
   audio.unlock(e);
+  if (travelOpenState || campaignJournalOpen || document.querySelector?.('dialog[open]')) return;
   // Drag-look has no pointer lock for Escape to release: the first press closes the big map if it is open,
   // and leaving to the menu never leaves the map (or the servant inspection) up behind it.
   if(dragLook&&e.code==='Escape'&&$('bigmap').classList.contains('open')){e.preventDefault();clearInput();$('bigmap').classList.remove('open');return;}
   if(dragLook&&e.code==='Escape'){dragLook=false;locked=false;clearInput();inspectServant=false;$('bigmap').classList.remove('open');start.classList.remove('hidden');$('settings-open').classList.remove('hidden');languageToggle.hidden=false;return;}
-  if(dragLook&&/^Arrow(Left|Right|Up|Down)$/.test(e.code)&&!narrative?.open&&!settingsPanel.open){e.preventDefault();keys.add(e.code);return;}
+  if(dragLook&&/^Arrow(Left|Right|Up|Down)$/.test(e.code)&&gameplayActive()){e.preventDefault();keys.add(e.code);return;}
   if (e.metaKey || e.ctrlKey || e.altKey) { clearInput(); return; }
   if (narrative?.choosing && settings.action(e.code) !== 'interact' && locked && !settingsPanel.open && document.visibilityState === 'visible' && document.hasFocus()) {
     const index = /^Digit[1-9]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : -1;
@@ -2194,7 +2280,12 @@ addEventListener('focus', invalidateFrameClock);
 document.addEventListener('visibilitychange', () => { invalidateFrameClock(); clearInput(); });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('auxclick', (e) => { if (locked || settingsPanel.open) e.preventDefault(); });
-addEventListener('mousedown', (e) => { audio.unlock(e); if (!settingsPanel.open && locked) { e.preventDefault(); press(`Mouse${e.button}`); } });
+addEventListener('mousedown', (e) => {
+  audio.unlock(e);
+  if (!locked || travelOpenState || campaignJournalOpen || document.querySelector?.('dialog[open]') ||
+      (e.target as HTMLElement | null)?.closest?.('button,select,input,a,summary')) return;
+  e.preventDefault(); press(`Mouse${e.button}`);
+});
 addEventListener('mouseup', (e) => release(`Mouse${e.button}`));
 addEventListener('wheel', (e) => {
   const binding = e.deltaY > 0 ? 'WheelDown' : 'WheelUp';
@@ -2239,7 +2330,17 @@ const combat = new WorldCombat({ scene, colliders, layout, done, toast: combatTo
     }
     if(typeof exploration!=='undefined'&&exploration.victory(id))return; if(adventureRuntime?.victory(id))return; if (id === KINGDOM_GATE.encounter) { toast(bilingual('守卫已清除；仍需操作绞盘并护送居民。','Guards cleared; work the winch and escort the residents.')); return; } if (!compactRelayRuntime?.victory(id)) falseDawnRuntime?.victory(id);
   },
-  onPlayerDefeated() { if(typeof servantPacts!=='undefined')servantPacts?.interrupt(); qinCampaign?.reset();qinCrewTransit?.reset();egyptCampaign?.reset();orleansCampaign?.reset();fieldChapters?.reset(); fieldSideSites?.royalFerry?.cancel(); exploration.reset(); kingdomGateRuntime?.reset(); adventureRuntime?.reset(); cavalrySupport?.reset(); residentEventRuntime?.reset(); compactRelayRuntime?.invalidate(); spawnAt(); clearInput();
+  onPlayerDefeated() {
+    queueMicrotask(() => {
+      if (worldExited || bootFailed) return;
+      const destination = regionAt(player.pos.x, player.pos.z).id;
+      if (regionVisuals.ready(destination)) return;
+      const overlay = worldTransition.begin('respawn');
+      // The permanent collision atlas already owns the checkpoint. Cover the camera cut
+      // until the streamed art arrives, and expose the region's normal retry on failure.
+      void regionVisuals.prepare(destination).finally(() => overlay.finish());
+    });
+    if(typeof servantPacts!=='undefined')servantPacts?.interrupt(); qinCampaign?.reset();qinCrewTransit?.reset();egyptCampaign?.reset();orleansCampaign?.reset();fieldChapters?.reset(); fieldSideSites?.royalFerry?.cancel(); exploration.reset(); kingdomGateRuntime?.reset(); adventureRuntime?.reset(); cavalrySupport?.reset(); residentEventRuntime?.reset(); compactRelayRuntime?.invalidate(); spawnAt(); clearInput();
     if (typeof activeRealmClimax !== 'undefined' && activeRealmClimax && realmClimaxSites) {
       const site = realmClimaxSites.sites[activeRealmClimax.id];
       stopRealmClimax(); player.teleport(site.start[0], site.start[1] + .3, site.start[2]); combat.refillAmmo();
@@ -2463,6 +2564,7 @@ addEventListener('pagehide', event => { if (!event.persisted) weaponFinishContro
 let importedReloadPending = false;
 function reloadImportedProgress() {
   if (importedReloadPending) return;
+  discardVisitForNewSave();
   importedReloadPending = true;
   // Storage is already committed. The old scene must never resume against the
   // replacement flags if browser navigation is blocked, canceled or throws.
@@ -2518,7 +2620,7 @@ function updateSettlementCheckpoint() {
     found.has(s.foundFlag) && Math.abs(s.position[1]-pos[1]) <= 3 &&
     Math.hypot(s.position[0]-pos[0],s.position[2]-pos[2]) <= s.radius);
   const stage = stop && valleyPrologueStage(done);
-  const register = stop && (stage === 'legacy' || stage === 'complete') &&
+  const register = stop && coop.ownership !== 'visiting' && (stage === 'legacy' || stage === 'complete') &&
     (!done.has(JOURNEY.launch) || done.has(JOURNEY.epilogue)) &&
     !getTravelBlock(stop.id,travelStops,done,found,context);
   if (!discovered.length && !register) return;
@@ -2551,9 +2653,27 @@ function executeSafeTravel(id: string) {
   hudRevision++; toast(bilingual('已抵达安全据点，进度与当前生命保留。','Arrived at a safe settlement. Progress and current health retained.'));
   return true;
 }
+let pendingTravel = false;
+function requestSafeTravel(id: string) {
+  if (pendingTravel) return false;
+  const stop = travelStops.find(item => item.id === id);
+  if (!stop || regionVisuals.ready(stop.region)) return executeSafeTravel(id);
+  const plan = planSafeTravel(id, travelStops, done, found, travelContext());
+  if (!plan.ok) { toast(bilingual(...TRAVEL_BLOCK_TEXT[plan.reason])); return false; }
+  const overlay = worldTransition.begin('travel', stop.name);
+  const generation = visitGeneration;
+  pendingTravel = true;
+  clearInput();
+  void regionVisuals.prepare(stop.region).then(ready => {
+    if (worldExited || generation !== visitGeneration) return;
+    if (ready) executeSafeTravel(id);
+    else toast(bilingual('据点暂未载入。请重新选择目的地。', 'The settlement could not load. Select it again to retry.'));
+  }).finally(() => { pendingTravel = false; overlay.finish(); invalidateFrameClock(); });
+  return true;
+}
 const travelPanel = createTravelPanel({
   entries: () => travelStops.map(stop => { const reason=getTravelBlock(stop.id,travelStops,done,found,travelContext()); return {id:stop.id,name:stop.name,discovered:isTravelStopDiscovered(stop,done,found),blocked:reason?TRAVEL_BLOCK_TEXT[reason]:null}; }),
-  travel: executeSafeTravel,
+  travel: requestSafeTravel,
   onOpen: () => {
     if (campaignJournalOpen) return false;
     const context=travelContext();
@@ -2571,6 +2691,13 @@ const arenaTrainingPanel=createArenaTrainingPanel({
   canOpen:()=>!bootFailed&&!worldExited&&!graphicsRecovery?.blocked&&!ultimateDirector?.active&&!compactRelayRuntime?.active,
   beforeLeave:()=>!bootFailed&&!worldExited&&!graphicsRecovery?.blocked&&save(),
 });
+arenaTrainingPanel.root.addEventListener('click', event => {
+  const link = (event.target as Element | null)?.closest('#arena-training-same-tab');
+  if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const crossing = worldTransition.begin('arena');
+  // A bfcache restore revives the previous document, including its in-flight handoff.
+  addEventListener('pageshow', () => crossing.finish(), { once: true });
+});
 const arenaTrainingOpen=document.createElement('button');arenaTrainingOpen.type='button';arenaTrainingOpen.id='world-arena-training-open';
 const renderArenaTrainingButton=()=>{arenaTrainingOpen.textContent=bilingual('竞技训练 · 操作对照与离线竞技场','Arena practice · Controls and offline lobby');};renderArenaTrainingButton();
 const unsubscribeArenaTraining=onLanguageChange(renderArenaTrainingButton);
@@ -2578,10 +2705,124 @@ arenaTrainingOpen.onclick=event=>{event.stopPropagation();arenaTrainingPanel.sho
 addEventListener('pagehide',event=>{if(!event.persisted){arenaTrainingPanel.dispose();arenaTrainingOpen.remove();unsubscribeArenaTraining();}});
 // ───────────── two-player co-op (coop/worldCoop.ts) ─────────────
 const coopServer=(()=>{const value=params.get('coop');return value&&/^wss?:\/\//.test(value)?value:undefined;})();
-const coop=new WorldCoop(scene,renderer,{combat,toast,onPing:()=>audio.contact(),partnerShot:(muzzle,end)=>combat.shot(muzzle,end,false),identities:COMPANIONS.map(s=>s.id),
+let coopTransition: ReturnType<typeof worldTransition.begin> | undefined;
+let personalEnemies: typeof combat.state.enemies | undefined;
+let stopVisitSaveObserver: (() => void) | undefined;
+let arrivingAtHost = false, preparingHostRegion = false, visitGeneration = 0;
+let arrivalDeadline: ReturnType<typeof setTimeout> | undefined;
+let reopenRoomPanel = false;
+let joinStartedAt = 0;
+function measureCoop(stage: 'join' | 'return', since: number) {
+  const name = 'world:coop-' + stage;
+  performance.clearMeasures?.(name);
+  performance.measure?.(name, { start: since, end: performance.now() });
+}
+let frozenPage = false, resumeVisitReturn: (() => void) | undefined;
+function discardVisitForNewSave() {
+  if (coop.ownership === 'personal') { returnJournal.clear(); return; }
+  stopVisitSaveObserver?.(); stopVisitSaveObserver = undefined;
+  clearTimeout(arrivalDeadline); visitGeneration++; arrivingAtHost = preparingHostRegion = false; personalEnemies = undefined; coopTransition?.finish();
+  coop.discardVisit(); worldProgress.endVisit(); contract.restoreSelection(contract.selection); returnJournal.clear();
+}
+function capturePersonalWorld(): PersonalWorldAnchor | null {
+  const context = travelContext();
+  if (context.combatActive || context.defeated || context.carrying || context.mounted || ultimateDirector?.active) {
+    toast(bilingual('请先结束当前战斗或护送，再前往队友的世界。', 'Finish your current fight or escort before visiting.'));
+    return null;
+  }
+  return {
+    version: 1, world: layout.world.id, layoutVersion: layout.world.version,
+    region: regionAt(player.pos.x, player.pos.z).id, pos: player.pos.toArray(), velocity: player.vel.toArray(),
+    yaw: player.yaw, pitch: player.pitch, facing: anim.facing, ground: player.onGround,
+    swimming: player.swimming, gliding: player.gliding, flying: player.flying,
+    camera: { thirdPerson, distance: camDist, pos: camera.position.toArray(), rotation: camera.quaternion.toArray() },
+    spawn: { ...spawn, p: [...spawn.p] }, character: contract.selection, health: combat.state.hp, ammo: combat.state.ammo,
+    progress: { slot: WORLD_PROGRESS_KEY, ...worldProgress.committedFacts(), camp: worldProgress.camp },
+  };
+}
+function restorePersonalRuntime(home: PersonalWorldAnchor) {
+  stopVisitSaveObserver?.(); stopVisitSaveObserver = undefined;
+  worldProgress.endVisit(); abortUltimate(); clearInput(); combat.reset();
+  if (personalEnemies) {
+    const states = new Map(personalEnemies.map(e => [e.id, e]));
+    for (const e of combat.state.enemies) {
+      const prior = states.get(e.id);
+      // Newly earned clear/pacification flags take precedence over an enemy's departure pose.
+      if (prior && e.mode !== 'dead' && e.pacified === prior.pacified) Object.assign(e, prior);
+    }
+    personalEnemies = undefined;
+    combat.syncWorldProgress(done);
+  }
+  spawn = { ...home.spawn, p: [...home.spawn.p] };
+  player.restartAt(...home.pos, home.yaw); player.flying = home.flying; player.pitch = home.pitch;
+  player.vel.fromArray(home.velocity); player.onGround = home.ground;
+  player.swimming = home.swimming; player.gliding = home.gliding;
+  prevPos.copy(player.pos); rig.root.position.copy(player.pos); anim.reset(worldProgress.armed, home.facing);
+  thirdPerson = home.camera.thirdPerson; camDist = home.camera.distance; inspectServant = false;
+  camera.position.fromArray(home.camera.pos); camera.quaternion.fromArray(home.camera.rotation); camera.updateMatrixWorld();
+  combat.state.hp = Math.min(combat.state.maxHp, home.health); combat.state.ammo = home.ammo;
+  contract.restoreSelection(home.character);
+  acc = 0; invalidateFrameClock(); hudRevision++;
+  returnJournal.clear();
+}
+const coop=new WorldCoop(scene,renderer,{combat,toast,
+  visit: {
+    capture: capturePersonalWorld,
+    enter(home) {
+      if (!returnJournal.record(home)) return false;
+      personalEnemies = structuredClone(combat.state.enemies);
+      stopVisitSaveObserver = worldProgress.subscribe(() => {
+        if (worldProgress.persistence === 'saved') {
+          // Some quest facts are reversible. Advance the refresh guard while retaining the departure transform.
+          Object.assign(home.progress, worldProgress.committedFacts());
+          returnJournal.record(home);
+        }
+      });
+      worldProgress.beginVisit(); contract.beginVisit(); clearInput(); arrivingAtHost = true; visitGeneration++;
+      arrivalDeadline = setTimeout(() => {
+        if (arrivingAtHost) {
+          toast(bilingual('未收到房主的位置。请重新加入。','The host’s position was unavailable. Join again.'));
+          coop.leave();
+        }
+      }, 15000);
+      return true;
+    },
+    async restore(home) {
+      const generation = ++visitGeneration;
+      const startedAt = performance.now();
+      clearTimeout(arrivalDeadline); arrivingAtHost = preparingHostRegion = false;
+      if (frozenPage) await new Promise<void>(resolve => { resumeVisitReturn = resolve; });
+      if (worldExited || generation !== visitGeneration) return false;
+      coopPanel.close();
+      const overlay = worldTransition.begin('returning'); coopTransition = overlay;
+      // All terrain BVHs and interactive surfaces are permanent in the unified scene.
+      // The visual region may have been evicted while the guest explored another era.
+      if (!regionVisuals.ready(home.region) && !await regionVisuals.prepare(home.region)) {
+        if (!worldExited && generation === visitGeneration) overlay.fail(['返程地区载入失败，请重试。','Your home region could not load. Retry to return.'], () => void coop.retryReturn());
+        return false;
+      }
+      if (frozenPage) await new Promise<void>(resolve => { resumeVisitReturn = resolve; });
+      if (worldExited || generation !== visitGeneration) return false;
+      restorePersonalRuntime(home); measureCoop('return', startedAt); overlay.finish(); return true;
+    },
+  },
+onPing:()=>audio.contact(),partnerShot:(muzzle,end)=>combat.shot(muzzle,end,false),identities:COMPANIONS.map(s=>s.id),
   partnerSkill:fx=>{const origin={x:fx.o[0],y:fx.o[1],z:fx.o[2]},direction={x:fx.d[0],y:fx.d[1],z:fx.d[2]},pose={identity:fx.identity as CompanionId|null,slot:fx.slot,origin,direction,...(fx.feet!==undefined?{casterFeetY:fx.feet}:{}),...(fx.los!==undefined?{losOffset:fx.los}:{})};
-    actions?.effects.show(fx.type==='strike'?{...pose,type:'strike',pulse:fx.pulse!,at:0,range:fx.range!,halfWidth:fx.hw!,damage:0,maxTargets:0}:{...pose,type:'cast',duration:fx.dur!},reducedEffects());},outlines:!params.has('noline'),server:coopServer,onStatus:()=>{if(coopPanel.open)coopPanel.render();renderCoopButton();}});
+    actions?.effects.show(fx.type==='strike'?{...pose,type:'strike',pulse:fx.pulse!,at:0,range:fx.range!,halfWidth:fx.hw!,damage:0,maxTargets:0}:{...pose,type:'cast',duration:fx.dur!},reducedEffects());},outlines:!params.has('noline'),server:coopServer,onStatus:status=>{ updateCoopTransition(status); refreshCoop(); },onOwnershipChange:phase=>{ if (phase === 'visiting' || phase === 'returning') coopPanel.close(); refreshCoop(); },onPartyChange:refreshCoop});
 /** Co-op ping: the enemy under the crosshair, else the surface it points at (within 150 m). */
+function updateCoopTransition(status: string) {
+  if (status === 'connecting' || status === 'reconnecting') {
+    if (status === 'connecting') joinStartedAt = performance.now();
+    keys.clear(); aim.clear();
+    reopenRoomPanel = coopPanel.open;
+    coopPanel.close();
+    coopTransition = worldTransition.begin(status === 'reconnecting' ? 'reconnecting' : coop.session.intent === 'host' ? 'hosting' : 'joining');
+  } else if (coop.ownership !== 'returning' && !arrivingAtHost && !preparingHostRegion) {
+    coopTransition?.finish();
+    if (reopenRoomPanel && (status === 'waiting' || status === 'error')) coopPanel.show();
+    reopenRoomPanel = false;
+  }
+}
 function coopPing() {
   if (!coop.session.paired) { toast(bilingual('联机时可用：标记敌人或地点给队友看。', 'Available in co-op: ping an enemy or spot for your partner.')); return; }
   if (!gameplayActive()) return;
@@ -2610,18 +2851,36 @@ function travelToPartner(): string | null {
   }
   return bilingual('队友身边暂时没有安全落点，稍后再试。', 'No clear ground beside your partner yet; try again.');
 }
-const coopPanel=createCoopPanel({
-
-  status:()=>({status:coop.session.status,code:coop.session.code,host:coop.session.host,partner:coop.partnerName}),
-  join:code=>coop.join(code),leave:()=>coop.leave(),toPartner:travelToPartner,
-  canOpen:()=>!bootFailed&&!worldExited&&!graphicsRecovery?.blocked&&!ultimateDirector?.active,
+const coopPanel = createCoopPanel({
+  status: () => ({
+    status: coop.session.status, detail: coop.session.detail, ownership: coop.ownership, code: coop.session.code, host: coop.session.host,
+    partner: coop.partnerName, partnerCompanion: coop.avatar.track.latest?.companion, companion: contract.following,
+  }),
+  join: (code, intent) => coop.join(code, intent),
+  leave: () => coop.leave(),
+  toPartner: travelToPartner,
+  canOpen: () => !bootFailed && !worldExited && !graphicsRecovery?.blocked && !ultimateDirector?.active,
 });
-const coopOpen=document.createElement('button');coopOpen.type='button';coopOpen.id='world-coop-open';
-const renderCoopButton=()=>{const s=coop.session.status;coopOpen.textContent=s==='paired'?bilingual(`双人联机 · 已连接 ${coop.session.code}`,`Co-op · Connected ${coop.session.code}`):s==='waiting'?bilingual(`双人联机 · 房间 ${coop.session.code} 等待中`,`Co-op · Room ${coop.session.code} waiting`):bilingual('双人联机 · 开房间 / 输入房间号','Co-op · Open a room / Enter a room code');};renderCoopButton();
+const coopOpen = document.createElement('button'); coopOpen.type = 'button'; coopOpen.id = 'world-coop-open';
+function renderCoopButton() {
+  const label = coop.ownership === 'visiting' ? bilingual('联机 · 正在做客', 'Co-op · Visiting')
+    : coop.ownership === 'hosting' ? bilingual('联机 · 我的房间', 'Co-op · Hosting')
+    : bilingual('双人同行', 'World co-op');
+  coopOpen.textContent = label;
+}
+function refreshCoop() { coopPanel.render(); renderCoopButton(); }
+renderCoopButton();
 const unsubscribeCoop=onLanguageChange(renderCoopButton);
 coopOpen.onclick=event=>{event.stopPropagation();coopPanel.show();};start.append(coopOpen);
-{const room=normalizeRoomCode(params.get('room')??'');if(room)coop.join(room);}
-addEventListener('pagehide',event=>{if(!event.persisted){coop.dispose();coopPanel.dispose();coopOpen.remove();unsubscribeCoop();}});
+
+addEventListener('pagehide',event=>{
+  clearTimeout(arrivalDeadline);
+  if (event.persisted) { frozenPage = true; coop.leave(); }
+  else { stopVisitSaveObserver?.(); coop.dispose(); coopPanel.dispose(); coopOpen.remove(); unsubscribeCoop(); }
+});
+addEventListener('pageshow',event=>{
+  if (event.persisted) { frozenPage = false; resumeVisitReturn?.(); resumeVisitReturn = undefined; }
+});
 const travelOpen=document.createElement('button'); travelOpen.type='button';travelOpen.id='world-travel-open';
 const renderTravelButton=()=>{travelOpen.textContent=bilingual(`安全据点旅行 · ${settings.label('travel')}`,`Safe settlement travel · ${settings.label('travel')}`);};
 renderTravelButton();onLanguageChange(()=>{renderTravelButton();travelPanel.refresh();});
@@ -2673,7 +2932,7 @@ questOpen.addEventListener('click',event=>{event.stopPropagation();questJournal?
 const claimsOpen=document.createElement('button');claimsOpen.type='button';claimsOpen.id='world-servant-claims-open';
 const renderClaimsButton=()=>{claimsOpen.textContent=bilingual('从者契约','Servant pacts');};
 renderClaimsButton();const unsubscribeClaimsButton=onLanguageChange(renderClaimsButton);
-claimsOpen.addEventListener('click',event=>{event.stopPropagation();questJournal?.show({region:'all',category:'main',search:'契约'});});start.append(claimsOpen);
+claimsOpen.addEventListener('click',event=>{event.stopPropagation();questJournal?.show({region:'all',category:'main',search:bilingual('契约','pact')});});start.append(claimsOpen);
 addEventListener('pagehide',event=>{if(!event.persisted){claimsOpen.remove();unsubscribeClaimsButton();}});
 const adventureButton=document.createElement('button');adventureButton.type='button';adventureButton.id='world-adventure-continue';
 const renderAdventureButton=()=>{adventureButton.textContent=bilingual('追踪当前主线','Track current story');};renderAdventureButton();const unsubscribeAdventureButton=onLanguageChange(renderAdventureButton);
@@ -2685,11 +2944,19 @@ relayTrackButton.onclick=event=>{event.stopPropagation();if(worldExited||bootFai
 addEventListener('pagehide',event=>{if(!event.persisted){relayTrackButton.remove();unsubscribeRelayTrack();}});
 const moreJourney=document.createElement('details'),moreJourneyTitle=document.createElement('summary');moreJourney.id='world-more-journey';moreJourney.addEventListener('click',e=>e.stopPropagation());moreJourney.append(moreJourneyTitle,$('shot-mode'),arenaTrainingOpen,travelOpen,journalOpen,relayTrackButton);Object.assign(moreJourney.style,{textAlign:'center',maxHeight:'32vh',overflow:'auto',padding:'6px 12px',borderRadius:'8px',background:'#182b37cc'});moreJourney.querySelectorAll('button').forEach(button=>{button.style.display='block';button.style.margin='8px auto';});const renderMoreJourney=()=>{moreJourneyTitle.textContent=bilingual('更多旅途选项','More journey options');};renderMoreJourney();const unsubscribeMoreJourney=onLanguageChange(renderMoreJourney);start.append(moreJourney);addEventListener('pagehide',event=>{if(!event.persisted){moreJourney.remove();unsubscribeMoreJourney();}});
 addEventListener('pagehide',event=>{if(!event.persisted){questJournal?.dispose();questOpen.remove();unsubscribeQuestButton();}});
-const worldInterface=installWorldInterface({start,entryLabel:()=>done.has(JOURNEY.epilogue) ? bilingual('继续自由探索','Continue exploring') : done.size || found.size ? bilingual('继续旅程','Continue journey') : bilingual('开始旅程','Start journey'),label:action=>settings.label(action),subscribe:listener=>{
+const equipmentPanel = createEquipmentPanel({
+  armed: () => worldProgress.armed, done, gun: () => equippedGunId, melee: () => equippedMeleeId,
+  equipGun: id => equipGun(id, false), equipMelee: id => equipMelee(id, false),
+});
+const worldInterface=installWorldInterface({start, clearInput, mapBinding: code => settings.action(code) === 'map',
+  atlas: () => atlasProgress(done, exploration.commissions, !!echoHall?.markers.length),
+  region: () => bilingual(...QUEST_REGION_NAMES[regionAt(player.pos.x, player.pos.z).id]),
+  showEquipment: () => { clearInput(); equipmentPanel.show(); },
+  entryLabel:()=>done.has(JOURNEY.epilogue) ? bilingual('继续自由探索','Continue exploring') : done.size || found.size ? bilingual('继续旅程','Continue journey') : bilingual('开始旅程','Start journey'),label:action=>settings.label(action),subscribe:listener=>{
   const settingsOff=settings.subscribe(listener), progressOff=worldProgress.subscribe(listener);
   return ()=>{settingsOff();progressOff();};
 }});
-addEventListener('pagehide',event=>{if(!event.persisted)worldInterface.dispose();});
+addEventListener('pagehide',event=>{if(!event.persisted){worldInterface.dispose();equipmentPanel.dispose();}});
 trackedStoryHud = createTrackedStoryHud($('objective'));
 function updateTrackedStoryHud() {
   if (!trackedStoryHud) return;
@@ -2893,7 +3160,7 @@ function interactEgyptWaterPlan() {
       if (worldProgress.restoreSnapshot(backup, expected) !== 'restored') {
         toast(bilingual('未能恢复存档，当前进度未替换。', 'Restore failed; current progress was not replaced.')); return;
       }
-      const url = new URL(location.href); clearStartOverrides(url.searchParams); location.replace(url.href);
+      discardVisitForNewSave(); const url = new URL(location.href); clearStartOverrides(url.searchParams); location.replace(url.href);
     });
     return;
   }
@@ -4622,7 +4889,7 @@ function interact() {
    if(m.id===QC.restore){
     let backup:string|null=null;try{const b=JSON.parse(progressStorage?.getItem(QC.backup)??'null');if(typeof b?.snapshot==='string'&&typeof b?.token==='string'&&done.has(b.token))backup=b.snapshot;}catch{}
     const expected=worldProgress.captureStoredSnapshot();clearInput();
-    narrative?.showChoices(['恢复会撤销出发后的所有世界进度，并重新载入。','Restoring replaces ALL world progress since departure and reloads the game.'],['秦 · 出发前存档','Qin · Preparation save'],[{id:'keep',label:['保留当前进度','Keep current progress']},...(backup&&expected?[{id:'restore',label:['恢复出发前存档','Restore preparation save'] as [string,string]}]:[])],id=>{if(id!=='restore'||!backup||!expected)return;if(!qinChapterReady(QC.restore,done)||!player.onGround||player.flying||player.swimming||player.gliding||combat.defeated||player.pos.distanceTo(new THREE.Vector3(...m.p))>=(m.radius??3)||!canReachValleyPanel(m)){toast(bilingual('请回到出发前存档处再恢复。','Return to the preparation checkpoint to restore.'));return;}if(worldProgress.restoreSnapshot(backup,expected)!=='restored'){toast(bilingual('恢复失败，当前进度保留。','Restore failed. Current progress kept.'));return;}const url=new URL(location.href);clearStartOverrides(url.searchParams);location.replace(url.href);});return;
+    narrative?.showChoices(['恢复会撤销出发后的所有世界进度，并重新载入。','Restoring replaces ALL world progress since departure and reloads the game.'],['秦 · 出发前存档','Qin · Preparation save'],[{id:'keep',label:['保留当前进度','Keep current progress']},...(backup&&expected?[{id:'restore',label:['恢复出发前存档','Restore preparation save'] as [string,string]}]:[])],id=>{if(id!=='restore'||!backup||!expected)return;if(!qinChapterReady(QC.restore,done)||!player.onGround||player.flying||player.swimming||player.gliding||combat.defeated||player.pos.distanceTo(new THREE.Vector3(...m.p))>=(m.radius??3)||!canReachValleyPanel(m)){toast(bilingual('请回到出发前存档处再恢复。','Return to the preparation checkpoint to restore.'));return;}if(worldProgress.restoreSnapshot(backup,expected)!=='restored'){toast(bilingual('恢复失败，当前进度保留。','Restore failed. Current progress kept.'));return;}discardVisitForNewSave();const url=new URL(location.href);clearStartOverrides(url.searchParams);location.replace(url.href);});return;
    }
    const a=qinChapterById.get(m.id)!;const options=[...qinChapterById.values()].filter(b=>b.id!==QC.restore&&b.local.every((v,i)=>v===a.local[i])&&qinChapterReady(b.id,done));
    if(options.length>1||m.id===QC.locked){clearInput();narrative?.showChoices(a.line,['秦 · 编组与工符','Qin · Formation and tally'],options.map(b=>({id:b.id,label:b.label})),id=>{qinCampaign?.interact(id);});}else qinCampaign?.interact(m.id);return;
@@ -4813,15 +5080,42 @@ function coopWireState(speed: number, ads: number): PlayerWireState {
   const armed = worldProgress.armed && !residentEventRuntime?.carrying && !fieldChapters?.carryingStretcher();
   return { p: [player.pos.x, player.pos.y, player.pos.z], f: anim.facing, v: speed, g: player.onGround ? 1 : 0, sw: player.swimming ? 1 : 0, gl: player.gliding ? 1 : 0,
     a: ads, pi: player.pitch, fi: armed && down('fire') && !actions?.melee.active ? 1 : 0, ar: armed ? 1 : 0, ...(melee ? { m: melee } : {}),
-    gun: equippedGunId, mel: equippedMeleeId, hp: combat.state.hp, max: combat.state.maxHp };
+    gun: equippedGunId, mel: equippedMeleeId, hp: combat.state.hp, max: combat.state.maxHp,
+    name: coopPanel.name || undefined, companion: contract.following ?? undefined };
 }
+let drewEntryFrame = false;
 function frame(now: number) {
+  if (worldExited || bootFailed) return;
+  if (pendingTravel || coop.ownership === 'returning' || coop.ownership === 'joining' || coop.session.status === 'reconnecting' || preparingHostRegion) {
+    acc = 0; last = now; requestAnimationFrame(frame); return;
+  }
+  if (arrivingAtHost && coop.guest && coop.avatar.track.latest) {
+    clearTimeout(arrivalDeadline); arrivingAtHost = false;
+    const pose = coop.avatar.track.latest, id = regionAt(pose.p[0],pose.p[2]).id;
+    const generation = visitGeneration;
+    preparingHostRegion = true;
+    const place = (ready: boolean) => {
+      if (generation !== visitGeneration || worldExited) return;
+      preparingHostRegion = false;
+      if (!ready) { coop.leave(); return; }
+      if (coop.guest) {
+        const why = travelToPartner();
+        if (why) toast(why);
+      }
+      measureCoop('join', joinStartedAt); coopTransition?.finish(); invalidateFrameClock();
+    };
+    if (regionVisuals.ready(id)) place(true);
+    else void regionVisuals.prepare(id).then(place);
+  }
   regionVisuals.update(player.pos,camera.position,lowQ?.7:1);const visualRegion=regionAt(player.pos.x,player.pos.z).id;
   if (haloMat !== regionVisuals.towerHalo) {
     haloMat = regionVisuals.towerHalo;
     haloMat?.color.setScalar(done.has('tower_console') ? 1 : .32);
   }
-  streamStatus.hidden=regionVisuals.ready(visualRegion);if(!streamStatus.hidden){streamFailure=regionVisuals.diagnostics.failed.includes(visualRegion)?visualRegion:'';streamRetry.hidden=!streamFailure;streamText.textContent=streamFailure?bilingual('前方地区画面加载失败，点击重试。','Region art failed to load. Click to retry.'):bilingual('正在载入前方地区…','Loading the region ahead…');}
+  const regionState = regionVisuals.ready(visualRegion) ? '' : regionVisuals.failed(visualRegion) ? 'failed' : 'pending';
+  if (streamState !== regionState || streamRegion !== visualRegion) {
+    streamState = regionState; streamRegion = visualRegion; renderStream();
+  }
   if (worldExited || bootFailed) return;
   if (graphicsRecovery?.blocked) { last = now; acc = 0; requestAnimationFrame(frame); return; }
   // Some browsers change DPR on monitor moves without a CSS resize event.
@@ -5095,7 +5389,8 @@ function frame(now: number) {
   if (hudBudget.due(now, {active: true, revision: hudRevision})) {
     const opening = visualRegion === 'alpha' && !worldProgress.armed && !done.has(VALLEY_PROLOGUE.record) && valleyPrologueStage(done) !== 'legacy';
     document.body.classList.toggle('world-valley-opening', opening);
-    renderContract(); actionHud.update(actions!, gameplayActive() && !inspectServant && !opening);
+    renderContract(); actionHud.update(actions!, gameplayActive() && !inspectServant && !opening,
+      combat.bossStarted || !!combat.storyEncounter || combat.state.quietFor < 5);
     updateTrackedStoryHud(); renderCompactRelayHud(); if (typeof syncChannelClearance === 'function') syncChannelClearance();
   }
   settlements.update(player.pos);
@@ -5307,6 +5602,12 @@ function frame(now: number) {
   ambient?.update(camera.position, regionAt(player.pos.x, player.pos.z).id, dt, renderer.domElement.height, weatherSheltered);
   renderer.info.reset();
   if (composer) composer.render(); else renderer.render(scene, camera);
+  if (!drewEntryFrame) {
+    drewEntryFrame = true;
+    markEntry('first-frame');
+    worldInterface.ready();
+    entryTransition.finish();
+  }
   frames++; fpsT += frameSeconds;
   if (fpsT > 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   const info = renderer.info.render;
@@ -5330,25 +5631,39 @@ suspendForGraphics = () => {
   renderLoading(); start.classList.remove('hidden');
   $('settings-open').classList.remove('hidden'); languageToggle.hidden = false;
 };
-if (graphicsRecovery?.blocked) suspendForGraphics();
+if (graphicsRecovery?.blocked) { entryTransition.finish(); suspendForGraphics(); }
 // Small authored props outside the chunked art (exploration caches, hubs, story sets, residents)
 // stop drawing once they are a few fogged pixels away. Region art keeps its own chunk culler.
 for (const child of world.children) if (child.name && child.name !== 'Group' && !child.name.startsWith('Streamed_')) farProps.add(child);
 for (const child of scene.children) if (/^(EraStory_|ValleyStory_|SettlementResidents$|FieldHerbs$|Updrafts$)/.test(child.name)) farProps.add(child);
 // Every material already in the world (hidden effect pools included) compiles in parallel while the
 // start menu is up, instead of on the frame it first appears.
-warmShaders(scene)?.catch(() => undefined);
+entryTransition.stage(['正在准备画面', 'Preparing the first view']);
+await yieldWorldWork();
+markEntry('scene-built');
+await warmShaders(scene)?.catch(() => undefined);
+if (worldExited) return;
+markEntry('shaders-ready');
 requestAnimationFrame(frame);
+releaseEquipment();
 const ground = (x: number, z: number) =>
   staticBVH.raycastFirst(new THREE.Ray(new THREE.Vector3(x, 300, z), new THREE.Vector3(0, -1, 0)), THREE.DoubleSide)?.point.y ?? 0;
 // debug/test hook
-worldInterface.ready();
-(window as any).__world = { get helionFight() { return typeof helionFight !== 'undefined' ? helionFight : null; }, get servantPacts() { return typeof servantPacts !== 'undefined' ? servantPacts : null; }, get echoHall() { return typeof echoHall !== 'undefined' ? echoHall : null; }, composer, groundGrime: groundGrimeUniforms, get valleyPrologueScene() { return valleyPrologueScene; }, get fieldChapters() { return fieldChapters; }, fieldChapterScene, homeTown, arsenal: { equip: equipGun, cycle: cycleEquippedGun, get equipped() { return equippedGunId; }, get art() { return rifle; }, equipMelee, get melee() { return equippedMeleeId; }, get meleeArt() { return blade; } }, exploration, parallaxGarden, qinArmyOrder, qinAtmosphere, qinLift, qinSentinels, egyptMirrors, egyptAtmosphere, orleansOutskirts, orleansAtmosphere, ambientLife, fieldHerbs, orleansResidentLife, qinResidentLife, egyptResidentLife, orleansWorksScene,orleansWorksRuntime,settlementNpcs, grid, THREE, renderer, graphicsRecovery, rig, anim, aim, settings, settingsPanel, thirdPerson, player, scene, camera, layout, done, found, colliders, ground, contract, servant, combat, coop, actions, ultimateDirector, ultimateStage, travelStops, travelPanel, executeSafeTravel, audio, eraStoryScenes, campaignSites, campaignJournal, narrative, falseDawnSites, falseDawnRuntime, compactRelaySites, compactRelayRuntime, regionVisuals, cavalrySupport, residentEventRuntime, residentEventScene, kingdomRoadLandscape, valleyMaintenanceLine, orleansEastMoat, kyotoStreetLandscape, qinCommandLandscape, skyCrown, skyCrownLandmarks, homeTownDistricts, flagshipNavigation, flagshipInterior, adventureSites, adventureRuntime, kingdomGateScene, kingdomGateRuntime, localLights, consumedSourceReceipt, worldProgress, weaponFinishStore, weaponFinishControl, rifle, blade, valleyStory: { state: () => getValleyStoryState(done), scene: valleyStoryScene }, ready: true };
+if (interruptedVisit) restorePersonalRuntime(interruptedVisit);
+const invite = normalizeRoomCode(params.get('room') ?? '');
+if (invite) {
+  const url = new URL(location.href); url.searchParams.delete('room');
+  try { history.replaceState(history.state, '', url); } catch { /* embedded browser */ }
+  if (!interruptedVisit) coop.join(invite, 'visit');
+}
+// Graphics recovery may require a click before any frame is allowed to draw.
+if (graphicsRecovery?.blocked) worldInterface.ready();
+(window as any).__world = { get firstFrameReady() { return drewEntryFrame; }, get helionFight() { return typeof helionFight !== 'undefined' ? helionFight : null; }, get servantPacts() { return typeof servantPacts !== 'undefined' ? servantPacts : null; }, get echoHall() { return typeof echoHall !== 'undefined' ? echoHall : null; }, composer, groundGrime: groundGrimeUniforms, get valleyPrologueScene() { return valleyPrologueScene; }, get fieldChapters() { return fieldChapters; }, fieldChapterScene, homeTown, arsenal: { equip: equipGun, cycle: cycleEquippedGun, get equipped() { return equippedGunId; }, get art() { return rifle; }, equipMelee, get melee() { return equippedMeleeId; }, get meleeArt() { return blade; } }, exploration, parallaxGarden, qinArmyOrder, qinAtmosphere, qinLift, qinSentinels, egyptMirrors, egyptAtmosphere, orleansOutskirts, orleansAtmosphere, ambientLife, fieldHerbs, orleansResidentLife, qinResidentLife, egyptResidentLife, orleansWorksScene,orleansWorksRuntime,settlementNpcs, grid, THREE, renderer, graphicsRecovery, rig, anim, aim, settings, settingsPanel, thirdPerson, player, scene, camera, layout, done, found, colliders, ground, contract, servant, combat, coop, actions, ultimateDirector, ultimateStage, travelStops, travelPanel, executeSafeTravel, audio, eraStoryScenes, campaignSites, campaignJournal, narrative, falseDawnSites, falseDawnRuntime, compactRelaySites, compactRelayRuntime, regionVisuals, cavalrySupport, residentEventRuntime, residentEventScene, kingdomRoadLandscape, valleyMaintenanceLine, orleansEastMoat, kyotoStreetLandscape, qinCommandLandscape, skyCrown, skyCrownLandmarks, homeTownDistricts, flagshipNavigation, flagshipInterior, adventureSites, adventureRuntime, kingdomGateScene, kingdomGateRuntime, localLights, consumedSourceReceipt, worldProgress, weaponFinishStore, weaponFinishControl, rifle, blade, valleyStory: { state: () => getValleyStoryState(done), scene: valleyStoryScene }, ready: true };
 }
 
 void boot().catch((error: unknown) => {
   if (worldExited) { disposeRenderer(); return; }
-  bootFailed = true; graphicsRecovery?.dispose();
+  bootFailed = true; bootAssets.abort(); graphicsRecovery?.dispose();
   console.error('World boot failed', error);
   disposeRenderer();
   const message = error instanceof Error ? error.message : String(error);
@@ -5357,11 +5672,6 @@ void boot().catch((error: unknown) => {
   onLanguageChange(() => setLoading(bilingual(...failure)));
   $('help').textContent = ''; $('settings-open').hidden = true; $('shot-mode').hidden = true;
   $('start').classList.remove('hidden');
-  const retry = document.createElement('button');
-  retry.id = 'retry';
-  retry.type = 'button';
-  retry.textContent = localizeText('重新加载');
-  onLanguageChange(() => { retry.textContent = localizeText('重新加载'); });
-  retry.addEventListener('click', (event) => { event.stopPropagation(); location.reload(); });
-  $('start').append(retry);
+  entryTransition.fail(failure, () => location.reload());
+  $('world-transition').querySelector('.transition-retry')!.id = 'retry';
 });

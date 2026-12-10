@@ -259,28 +259,6 @@ export function drawExplorationIcons(ctx: CanvasRenderingContext2D,
     ctx.font = `bold ${10 * unit}px system-ui,sans-serif`; ctx.fillText(bilingual('武', 'A'), x, y);
   }
   if (board) drawCommissions(ctx, board, done, project, unit, width);
-  // legend: exploration percentage per region, bottom-left
-  const regions: RegionId[] = ['alpha', 'britain', 'blacksail', 'winter', 'kyoto'];
-  const line = 17 * unit,
-    pad = 10 * unit,
-    boxW = 190 * unit,
-    boxH = pad * 2 + line * (regions.length + (stations.length ? 1 : 0));
-  const bx = 14 * unit, by = width - boxH - 14 * unit;
-  ctx.fillStyle = '#141c30cc'; ctx.fillRect(bx, by, boxW, boxH);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `600 ${12 * unit}px system-ui, sans-serif`;
-  regions.forEach((region, i) => {
-    const ex = regionExploration(region, done), name = REGION_NAMES[region];
-    const y = by + pad + line * (i + .5);
-    ctx.fillStyle = '#e8ecf2'; ctx.fillText(name ? bilingual(name[0], name[1]) : region, bx + pad, y);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = ex.percent >= 100 ? '#ffe08a' : '#b8c4d6';
-    ctx.fillText(`${ex.percent}%`, bx + boxW - pad, y);
-    ctx.textAlign = 'left';
-  });
-  if (stations.length) {
-    ctx.fillStyle = '#e9cb88';
-    ctx.fillText(bilingual('武 · 演武台', 'Ⓐ Arena station'), bx + pad, by + boxH - pad - line * .5);
-  }
   ctx.restore();
 }
 
@@ -313,25 +291,23 @@ function drawCommissions(ctx: CanvasRenderingContext2D,
     ctx.closePath();
     ctx.fillStyle = GOLD; ctx.fill(); ctx.lineWidth = 1.5 * u; ctx.strokeStyle = OUTLINE; ctx.stroke();
   }
-  // The northwest is now Orleans. Keep its title and geography visible: on wide
-  // maps the board sits above the southwest exploration legend;
-  // compact maps retain commission pins and the journal instead of a text box.
-  if (width / u < 800) return;
-  const line = 17 * u, pad = 10 * u, boxW = 260 * u, boxH = pad * 2 + line * (board.list.length + 1);
-  const legendH = 20 * u + 17 * u * (Object.keys(REGION_NAMES).length + 1);
-  const bx = 14 * u, by = width - legendH - boxH - 42 * u;
-  ctx.fillStyle = '#141c30cc'; ctx.fillRect(bx, by, boxW, boxH);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  const finished = board.list.filter(c => commissionDone(done, board.day, c.n)).length;
-  ctx.font = `700 ${12.5 * u}px system-ui, sans-serif`; ctx.fillStyle = GOLD;
-  ctx.fillText(bilingual(`日晕委托 ${finished}/${board.list.length}`, `Commissions ${finished}/${board.list.length}`),
-    bx + pad,
-    by + pad + line * .5);
-  ctx.font = `600 ${11.5 * u}px system-ui, sans-serif`;
-  board.list.forEach((c, i) => {
-    const y = by + pad + line * (i + 1.5), ok = commissionDone(done, board.day, c.n);
-    const text = bilingual(c.title[0], c.title[1]) + (c.kind === 'hunt' &&
-      !ok ? ` ${huntProgress(done, board.day, c.n)}/${COMMISSION.hunt}` : '');
-    ctx.fillStyle = ok ? CLEARED : '#e8ecf2'; ctx.fillText(`${ok ? '✓' : '◆'} ${text}`, bx + pad, y);
+}
+
+/** Text belongs in the accessible atlas rail, where it cannot cover a destination or map label. */
+export function atlasProgress(done: ReadonlySet<string>, board: { day: string; list: readonly Commission[] }, hasStations: boolean) {
+  const regions: RegionId[] = ['alpha', 'britain', 'blacksail', 'winter', 'kyoto'];
+  const exploration = regions.map(region => {
+    const name = REGION_NAMES[region];
+    return [name ? bilingual(name[0], name[1]) : region, `${regionExploration(region, done).percent}%`] as const;
   });
+  const finished = board.list.filter(c => commissionDone(done, board.day, c.n)).length;
+  return {
+    exploration, station: hasStations ? bilingual('武 · 演武台', 'Ⓐ Arena station') : '',
+    commissionTitle: bilingual(`日晕委托 ${finished}/${board.list.length}`, `Commissions ${finished}/${board.list.length}`),
+    commissions: board.list.map(c => {
+      const complete = commissionDone(done, board.day, c.n);
+      const count = c.kind === 'hunt' && !complete ? ` ${huntProgress(done, board.day, c.n)}/${COMMISSION.hunt}` : '';
+      return (complete ? '✓ ' : '◇ ') + bilingual(...c.title) + count;
+    }),
+  };
 }

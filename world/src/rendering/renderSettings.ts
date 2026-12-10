@@ -9,7 +9,7 @@ export function readResolutionMode(params: URLSearchParams): ResolutionMode {
 export function attachRenderSettings(mode: ResolutionMode, quality: string, change: (mode: ResolutionMode) => void) {
   const host = document.querySelector('#world-settings .settings-sliders');
   if (!host) return;
-  const group = document.createElement('div'); group.className = 'settings-sliders';
+  const group = document.createElement('div'); group.className = 'settings-sliders'; group.dataset.sheet = 'display';
   const label = document.createElement('label'), title = document.createElement('span');
   const select = document.createElement('select'); select.id = 'world-resolution';
   for (const value of ['crisp', 'balanced', 'adaptive']) {
@@ -45,8 +45,8 @@ export function attachRenderSettings(mode: ResolutionMode, quality: string, chan
     bilingual('高：环境遮蔽与更密草地', 'High: ambient occlusion and denser grass')];
     Array.from(effects.options).forEach((option, i) => option.textContent = names[i]);
     reload.textContent = bilingual('应用特效并重新加载', 'Apply effects and reload');
-    note.textContent = bilingual('清晰度立即生效。默认均衡保持固定分辨率，不会自动跌到模糊的低分辨率。原生清晰最高 2×，相对 1.25× 最多增加 156% 像素成本；帧率不足可选均衡。自适应只在前台运行时调整。低特效限制为 1×。特效更改会重新加载地图；仅保留已保存进度，未保存时请先备份。',
-      'Resolution applies immediately. Default Balanced stays fixed and never silently drops to a blurry low resolution. Native Crisp reaches 2×, up to 156% more pixels than 1.25×; choose Balanced if frame rate is low. Adaptive adjusts only in the foreground. Low effects cap resolution at 1×. Applying effects reloads the map. Only saved progress is kept; back up any unsaved progress first.');
+    note.textContent = bilingual('分辨率立即生效。低特效最高为 1 倍分辨率。更改特效需要重新载入，请先保存旅程。',
+      'Resolution changes immediately. Low effects use up to 1× resolution. Save your journey before reloading to apply effects.');
   };
   select.onchange = () => {
     const value = resolutionMode(select.value);

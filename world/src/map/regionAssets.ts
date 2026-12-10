@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { bilingual } from '../../../shared-client/i18n/i18n';
+import { packedWorldCores, readWorldAsset, yieldWorldWork } from '../core/worldAssets';
 import { loadLayout } from '../core/load';
 import { carveCoreRing } from '../exploration/bossArenas';
 import { addBroadleafBranches, shapeBroadleafCrowns } from '../environment/broadleafBranches';
@@ -106,14 +107,19 @@ function clearProductionLandscapeBase(region: string, name: string, geometry: TH
   return carveCoreRing(region, name, geometry);
 }
 
-export async function loadRegionCore(def: RegionDef, onProgress: (event: ProgressEvent) => void) {
+export async function loadRegionCore(def: RegionDef, onProgress?: (event: ProgressEvent) => void, signal?: AbortSignal) {
   const [layout, gltf] = await Promise.all([
-    loadLayout(`./assets/${def.file}.layout.json`),
-    regionLoader().loadAsync(`./assets/${def.file}.core.glb`, onProgress),
+    loadLayout(`./assets/${def.file}.layout.json`, url => fetch(url, {
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : AbortSignal.timeout(45_000),
+    })),
+    packedWorldCores || signal ? readWorldAsset(`./assets/${def.file}.core.glb${packedWorldCores ? '.gz' : ''}`, signal, packedWorldCores)
+      .then(bytes => regionLoader().parseAsync(bytes, '')) : regionLoader().loadAsync(`./assets/${def.file}.core.glb`, onProgress),
   ]);
   for (const name of ['ART', 'COLLISION', 'Terrain']) {
     if (!gltf.scene.getObjectByName(name)) throw new Error(bilingual(`地图模型缺少 ${name} 节点`, `Map model is missing the ${name} node`));
   }
+  await yieldWorldWork();
+  signal?.throwIfAborted();
   bakeQuantized(gltf.scene);
   gltf.scene.traverse(object => {
     // Duck-typed like region visual streaming: a second three.js copy (tests, tools) fails instanceof.
