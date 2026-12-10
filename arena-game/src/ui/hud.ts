@@ -20,6 +20,7 @@ import {
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 import { maxSpreadSlope, type PlayerState } from '../../shared/sim.ts';
 import { displayWeaponName, weaponHud } from './loadout.ts';
+import { heroIcon } from './heroIcon.ts';
 import { ScopeOverlay, type ScopeFrame } from './scopeOverlay.ts';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -30,6 +31,7 @@ export class Hud {
   private banner = $('banner');
   private bannerT = 0;
   private hitT = 0;
+  private lastHero = -1;
   private lastWeapon = -1;
   private lastLife = -1;
   private lastAmmo = 0;
@@ -70,7 +72,7 @@ export class Hud {
   resetRound() {
     this.lastWeapon = this.lastLife = -1;
     this.equipWait = false;
-    $('weapon').classList.remove('waiting');
+    $('weapon').classList.remove('waiting', 'reloading');
     this.bannerT = this.hitT = this.hurtT = 0; this.bannerText = ''; this.pop = null;
     this.banner.textContent = ''; this.banner.classList.add('hidden');
     $('scoreA').textContent = '0'; $('scoreB').textContent = '0'; $('clock').textContent = '—';
@@ -121,16 +123,21 @@ export class Hud {
     $('scoreA').textContent = String(snap.score.A);
     $('scoreB').textContent = String(snap.score.B);
     const secs = Math.ceil(snap.phaseT / TICK_HZ);
-    $('clock').textContent =
+    const training = document.body?.classList.contains('range');
+    $('clock').textContent = training && snap.phase === 'live' ? '∞' :
       snap.phase === 'live' ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` :
         snap.phase === 'countdown' ? bilingual(`开始倒计时 ${secs}`, `Starting in ${secs}`) :
           snap.phase === 'ended' ? bilingual('本局结束', 'Match over') : bilingual('等待对手…', 'Waiting for opponent…');
-    $('limit').textContent = document.body?.classList.contains('range') ? bilingual('训练场 · 不限时', 'Training range · untimed') : arenaLimitLabel(snap.layout);
+    $('limit').textContent = training ? bilingual('训练场 · 不限时', 'Training range · untimed') : arenaLimitLabel(snap.layout);
     const pingLabel = $('ping');
     if (pingLabel.textContent !== ping) pingLabel.textContent = ping;
 
     const self = snap.players.find((p) => p.id === myId);
     if (me && self) {
+      if (this.lastHero !== me.char) {
+        this.lastHero = me.char;
+        $('ability-symbol').innerHTML = heroIcon(me.char);
+      }
       const maxHp = CHARACTERS[me.char].hp;
       document.getElementById('vitals')?.classList.toggle('low', me.hp / maxHp <= 0.3);
       ($('hpfill') as HTMLElement).style.width = `${(100 * me.hp) / maxHp}%`;
@@ -145,6 +152,9 @@ export class Hud {
       const equipment = weaponHud(me, self.skins, this.equipWait);
       $('weapon').classList.toggle('melee', equipment.melee);
       $('weapon').classList.toggle('waiting', equipment.waiting);
+      $('weapon').classList.toggle('reloading', me.reload > 0);
+      if (me.reload > 0) $('weapon').style.setProperty('--reload-progress', (100 * (1 - me.reload / WEAPONS[me.weapon].reload)) + '%');
+      if ($('hud').dataset.team !== me.team) $('hud').dataset.team = me.team;
       $('ammo').textContent = equipment.ammo;
       $('mag').textContent = equipment.detail;
       $('wname').textContent = equipment.name;

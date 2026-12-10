@@ -36,7 +36,7 @@ export function openArmory(options:{weapon?:string;skins?:readonly number[];equi
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
   catch (error) {
-    dialog.querySelector('#art-status')!.textContent = bilingual(`无法创建三维预览：${String(error)}`, `Could not create 3D preview: ${String(error)}`);
+    dialog.querySelector('#art-status')!.textContent = bilingual('三维预览暂不可用。请关闭工坊后重试。', '3D preview unavailable. Close the workshop and try again.');
     (dialog.querySelector('#art-equip') as HTMLElement).hidden = true;
     (dialog.querySelector('#art-fx') as HTMLElement).hidden = true;
     dialog.querySelector('#armory-close')!.addEventListener('click', () => dialog.close());
@@ -88,6 +88,8 @@ export function openArmory(options:{weapon?:string;skins?:readonly number[];equi
 
     const def = WEAPON_ART.find((a) => a.id === selected)!;
     const weapon=WEAPONS.find(w=>w.id===def.combat)!,index=WEAPONS.indexOf(weapon),skin=weapon.skins[selectedSkins[index]],finish=finishOf(skin.id);
+    dialog.style.setProperty('--preview-accent', '#' + skin.accent.toString(16).padStart(6, '0'));
+    (scene.background as THREE.Color).setHex(0x13202c).lerp(new THREE.Color(skin.body), .18);
     dialog.querySelector('#art-title')!.textContent=finish?bilingual(FINISH_DETAILS[finish].zh,FINISH_DETAILS[finish].en):localizedName(skin.name);
     dialog.querySelector('#art-info')!.textContent=displayWeaponName(weapon.id)+' · '+(finish?bilingual(...FINISH_DETAILS[finish].description):bilingual('原装材质与配色。','Original materials and colorway.'));
     const focused=(document.activeElement as HTMLElement|null)?.dataset.finish;

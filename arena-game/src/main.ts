@@ -5,6 +5,7 @@ import {mountLobbyShell,mountMultiplayerLobby,heroShell,modeShell} from './ui/lo
 import { prepareWorldHeroes } from './player/worldHero.ts';
 import { showWeaponThumbnail } from './ui/weaponThumbnails.ts';
 import { HeroPreview } from './ui/heroPreview.ts';
+import rangeThumb from './assets/maps/range.webp';
 import homewardThumb from './assets/maps/homeward.jpg';
 import { arenaMatchBriefing, arenaControlHints, arenaPauseLabel } from './ui/matchBriefing.ts';
 import { bilingual, getLanguage, createLanguageToggle, localizeDom, localizedName, localizeText, onLanguageChange } from '../../shared-client/i18n/i18n.ts';
@@ -46,7 +47,7 @@ import lishanThumb from './assets/maps/lishan.jpg';
 import suntempleThumb from './assets/maps/suntemple.jpg';
 import orleansThumb from './assets/maps/orleans.jpg';
 
-const MAP_THUMBS: Record<string, string> = { homeward:homewardThumb, aster: asterThumb, sakura: sakuraThumb, blackflag: blackflagThumb, frostcourt: frostcourtThumb, camlann: camlannThumb, lishan: lishanThumb, suntemple: suntempleThumb, orleans: orleansThumb };
+const MAP_THUMBS: Record<string, string> = { [RANGE_MAP_ID]:rangeThumb, homeward:homewardThumb, aster: asterThumb, sakura: sakuraThumb, blackflag: blackflagThumb, frostcourt: frostcourtThumb, camlann: camlannThumb, lishan: lishanThumb, suntemple: suntempleThumb, orleans: orleansThumb };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);
@@ -184,7 +185,19 @@ settings.subscribe(renderControlHints); renderControlHints();
 const saved = (() => { try { const raw = JSON.parse(localStorage.getItem('arena-lobby') ?? '{}'); return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; } catch { return {}; } })();
 const difficultySelect = $<HTMLSelectElement>('solo-difficulty');
 difficultySelect.value = soloDifficulty(saved.difficulty);
-difficultySelect.onchange = () => saveSoloDifficulty(localStorage, soloDifficulty(difficultySelect.value));
+const levels = document.querySelectorAll<HTMLButtonElement>('[data-level]');
+function renderDifficulty() {
+  for (const button of levels) button.setAttribute('aria-pressed', String(button.dataset.level === difficultySelect.value));
+}
+difficultySelect.onchange = () => {
+  saveSoloDifficulty(localStorage, soloDifficulty(difficultySelect.value));
+  renderDifficulty();
+};
+for (const button of levels) button.onclick = () => {
+  difficultySelect.value = button.dataset.level!;
+  difficultySelect.dispatchEvent(new Event('change'));
+};
+renderDifficulty();
 const trainingConsent = $<HTMLInputElement>('record-human-demo');
 try { trainingConsent.checked = localStorage.getItem('arena-training-opt-in') === 'yes'; } catch { /* storage unavailable */ }
 trainingConsent.onchange = () => { try { localStorage.setItem('arena-training-opt-in', trainingConsent.checked ? 'yes' : 'no'); } catch { /* storage unavailable */ } };
@@ -358,9 +371,10 @@ function mapName(map: (typeof MAPS)[number]): string {
   return getLanguage() === 'en' && map.englishName ? map.englishName : localizedName(map.name);
 }
 function renderMaps() {
+  const selectedId = mode === 'range' ? practiceMap : mapId;
   const focusedMap=(document.activeElement as HTMLElement|null)?.closest<HTMLButtonElement>('#maps .mapcard')?.dataset.id;
   $('maps').innerHTML = MAPS.map((m) =>
-    `<button class="mapcard ${m.id === mapId ? 'on' : ''}" data-id="${m.id}" aria-pressed="${m.id===mapId}"><img src="${MAP_THUMBS[m.id] ?? ''}" alt="" /><b>${mapName(m)}</b><span>${m.id==='homeward'?bilingual('家园演练','Town exercise'):bilingual(`第 ${m.chapter} 章`, `Chapter ${m.chapter}`)} · ${getLanguage()==='en'&&m.englishBlurb?m.englishBlurb:localizeText(m.blurb)}</span></button>`).join('');
+    `<button class="mapcard ${m.id === selectedId ? 'on' : ''}" data-id="${m.id}" aria-pressed="${m.id===selectedId}"><img src="${MAP_THUMBS[m.id] ?? ''}" alt="" /><b>${mapName(m)}</b><span>${m.id==='homeward'?bilingual('家园演练','Town exercise'):bilingual(`第 ${m.chapter} 章`, `Chapter ${m.chapter}`)} · ${getLanguage()==='en'&&m.englishBlurb?m.englishBlurb:localizeText(m.blurb)}</span></button>`).join('');
   $('maps').querySelectorAll<HTMLButtonElement>('.mapcard').forEach((b) => b.onclick = () => { if (starting || game || pageExited) return; pickMap(b.dataset.id!);
     if (lobbyShell.selector === 'battlefield') return;
     if (mode === 'online') {
@@ -375,6 +389,7 @@ function renderMaps() {
   $('multiplayer-map-name').textContent = mapName(chosenMap);
   $('field-count').textContent=bilingual(`${MAPS.length} 个战场`,`${MAPS.length} FIELDS`);
  $('title').textContent = mode==='range' && practiceMap===RANGE_MAP_ID?bilingual('专用靶场','Firing range'):mapName(chosenMap);
+  $('range-confirm').setAttribute('aria-pressed', String(selectedId === RANGE_MAP_ID));
   $('context-map').textContent = $('title').textContent;
   $('context-map-button').setAttribute('aria-label', bilingual(`更换战场：${$('title').textContent}`, `Change battlefield: ${$('title').textContent}`));
   $<HTMLImageElement>('context-map-art').src = MAP_THUMBS[mapId];
@@ -446,7 +461,7 @@ function renderWeaponChoices() {
   const card = loadoutCards(loadoutStore.value, action => settings.label(action))[activeSlot];
   if ($('pane-equipment').hidden) return;
   $('weapon-slot-title').textContent = card.label;
-  $('weapon-slot-hint').textContent = bilingual('选择武器，再预览并确认皮肤。金色边框表示当前装备。', 'Choose a weapon, then preview and confirm its finish. Gold marks your equipped choice.');
+  $('weapon-slot-hint').textContent = bilingual('选择同类武器替换当前槽位。', 'Select a weapon for this slot.');
   const list = $('weapon-choices');
   list.innerHTML = card.choices.map(choice => {
     const index = weaponIndex(choice.id), skin = WEAPONS[index].skins[skins[index]];
@@ -545,6 +560,7 @@ for (const id of ['layout', 'team', 'bots']) $(id).addEventListener('change', re
 
 function setMode(m: typeof mode) {
   if (starting || game || pageExited) return;
+  showError('');
   mode = m; modeShell(m);
   warmLobbyAssets();
   warmRoomPlacement();
@@ -571,9 +587,20 @@ $('online-edit').onclick = () => openRoomLoadout({ char, loadout: loadoutStore.v
   rememberRoomLoadout(choice); document.querySelector<HTMLDialogElement>('#room-loadout-dialog')?.close();
 }, false);
 $('online-quick').onclick = () => { setOnlineEntry('host'); peerMode.value = 'server'; renderPeerRoom(); $('room-quick').click(); };
+function confirmRoomExit(message: string, leave: () => void) {
+  const dialog = $<HTMLDialogElement>('arena-confirm');
+  if (dialog.open) return;
+  const session = game;
+  $('confirm-message').textContent = message;
+  dialog.returnValue = 'cancel';
+  dialog.onclose = () => { if (dialog.returnValue === 'leave' && game === session) leave(); };
+  dialog.showModal();
+}
 $('room-map-change').onclick = () => {
-  if (!game || !confirm(bilingual('离开房间以更换地图？好友需要使用新房间码重新加入。', 'Leave this room to change the map? Friends will need to join using the new code.'))) return;
-  game.stop(); showMultiplayerLobby(false); lobbyShell.show('battlefield', true); renderPeerRoom();
+  if (!game) return;
+  confirmRoomExit(bilingual('离开房间以更换地图？好友需要使用新房间码重新加入。', 'Leave to change the map? Friends will need the new room code.'), () => {
+    game?.stop(); showMultiplayerLobby(false); lobbyShell.show('battlefield', true); renderPeerRoom();
+  });
 };
 $('online-host').onclick = () => { setOnlineEntry('host'); $('room-new').click(); };
 $('online-join').onclick = () => { setOnlineEntry('join'); renderPeerRoom(); roomInput.focus(); };
@@ -582,7 +609,9 @@ function arenaBack() {
   const dialog = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
   if (dialog) { dialog.close(); return; }
   if (game) {
-    if (confirm(bilingual('离开当前房间，返回联机大厅？', 'Leave this room and return to multiplayer?'))) game.stop();
+    const question = mode === 'online' ? bilingual('离开当前房间，返回联机大厅？', 'Leave this room and return to multiplayer?')
+      : bilingual('结束本次对局，返回大厅？', 'End this session and return to the lobby?');
+    confirmRoomExit(question, () => game?.stop());
     return;
   }
   if (!$('multiplayer-lobby').hidden) {
@@ -637,23 +666,39 @@ function connectionError(message: string, fallback: string) {
   const wrongLanguage = getLanguage() === 'zh' ? /[a-z]{2,}/i : /\p{Script=Han}/u;
   return !detail || wrongLanguage.test(detail) ? fallback : detail;
 }
-function showError(message: string | (() => string)) {
+function showError(message: string | (() => string), retry?: () => void) {
   errorSource = typeof message === 'function' ? message : () => localizeText(message);
   const text = errorSource(); $('error').textContent = text;
-  $('error').classList.toggle('hidden', !text);
+  $('arena-alert').hidden = !text;
+  $('retry-start').hidden = !retry;
+  $('retry-start').onclick = retry ?? null;
 }
+
+$('dismiss-error').onclick = () => showError('');
 
 type StartPhase = 'map' | 'assets' | 'join' | 'game';
 let attemptGeneration = 0;
 let activeStart: { id: number; phase: StartPhase; mode: typeof mode; closeSession: () => void; waitingForHost?: boolean; returnFocus: HTMLElement } | null = null;
 function renderStartupStatus() {
   const phase = activeStart?.phase;
+  const progress = $<HTMLProgressElement>('loading-progress');
+  if (phase === 'assets' && preload.stage !== 'failed') {
+    progress.value = { map: 0, heroes: 1, equipment: 2, ready: 3 }[preload.stage];
+  } else progress.removeAttribute('value');
   $('loading-status').textContent = activeStart?.waitingForHost ? bilingual('正在等房主开房，房主进入后会自动加入…', 'Waiting for the host to open the room. You’ll join automatically…')
     : phase === 'join' && isDirect() ? bilingual('正在连接房间…', 'Connecting to room…')
     : phase === 'join' && activeStart?.mode === 'online' ? bilingual('正在连接服务器…', 'Connecting to server…')
     : phase === 'join' ? bilingual('正在准备对局…','Preparing match…')
     : phase === 'assets' ? $('preload-status').textContent : phase === 'game' ? bilingual('正在准备对局…', 'Preparing match…') : bilingual('加载地图…', 'Loading map…');
   $('cancel-start').textContent = bilingual('取消并返回大厅', 'Cancel and return to lobby');
+}
+function renderDeployment(id: string) {
+  const field = MAPS.find(item => item.id === id);
+  $('loading-field').textContent = field ? mapName(field) : bilingual('专用靶场', 'Firing range');
+  $<HTMLImageElement>('loading-art').src = MAP_THUMBS[id] ?? MAP_THUMBS.aster;
+  $<HTMLImageElement>('loading-avatar').src = './avatars/' + CHARACTERS[char].id + '.webp';
+  $('loading-hero').textContent = localizedName(CHARACTERS[char].name);
+  $('loading-kit').textContent = loadoutStore.value.map(displayWeaponName).join(' / ');
 }
 function restoreStartUi() {
   starting = false; $('lobby').inert = false;
@@ -705,6 +750,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
   activeStart = attempt; starting = true; lobbyAssets = undefined; $('lobby').inert = true;
   controls.blocked = true; controls.clearAll();
   $<HTMLButtonElement>('play').disabled = true;
+  renderDeployment(selectedBattlefield);
   showError(''); renderStartupStatus(); $('loading').classList.remove('hidden'); $('cancel-start').focus();
   const opts: JoinOptions = {
     layout: $<HTMLSelectElement>('layout').value as TeamLayout,
@@ -756,6 +802,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     if (!current()) { closeOwned(); return; }
     // A private room plays the map its first player chose: show that one.
     if (ownedSession.mapId && ownedSession.mapId !== (selectedBattlefield)) {
+      renderDeployment(ownedSession.mapId);
       attempt.phase = 'map'; renderStartupStatus();
       preload.invalidate();
       await loadBattlefield(ownedSession.mapId);
@@ -845,7 +892,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
     }
     console.warn('Arena startup failed', phase, e);
     showError(() => phase === 'map'
-      ? bilingual('地图加载失败。点击开始重试，或另选地图。', 'Map failed to load. Press Start to retry, or choose another map.')
+      ? bilingual('地图加载失败。请重试，或另选地图。', 'Map failed to load. Retry or choose another battlefield.')
       : phase === 'join' && usePeer
         ? connectionError(message, bilingual('好友房间连接失败。请确认房主仍在房间内，然后重试。', 'Could not connect to the private room. Check that the host is still in the room and retry.'))
       : phase === 'join' && message.includes(ROOM_NOT_OPEN) ? bilingual('这个房间还未开放。请向房主确认房间码。', ROOM_NOT_OPEN)
@@ -853,7 +900,8 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
       : phase === 'join' && message.includes(ROOM_NO_SEAT) ? bilingual('没有可加入的空位，请向房主确认房间码和人数。', ROOM_NO_SEAT)
       : phase === 'join' && attempt.mode === 'online'
         ? connectionError(message, bilingual('连接失败，请检查服务器地址后重试。', 'Connection failed. Check the server address and retry.'))
-        : bilingual('无法开始对局，请在大厅重试。', 'Could not start the match. Retry from the lobby.'));
+        : bilingual('无法开始对局，请在大厅重试。', 'Could not start the match. Retry from the lobby.'),
+      () => { if (action === 'join') $('room-join').click(); else void startMatch(action, typedPeerCode); });
   } finally {
     if (current()) { activeStart = null; restoreStartUi(); }
   }
@@ -880,6 +928,7 @@ function renderRangePanel() {
 }
 
 function backToLobby(reason: string) {
+  $<HTMLDialogElement>('arena-confirm').close('cancel');
   roomCard.open(undefined);
   hostInvite = undefined;
   renderPeerRoom();

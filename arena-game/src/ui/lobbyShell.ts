@@ -97,6 +97,10 @@ export function mountLobbyShell(onEquipment: () => void, onBack?: (pane: LobbyPa
       bilingual('整备区域', 'Preparation areas'));
     document.querySelector('.tabs')!.setAttribute('aria-label', bilingual('游戏模式', 'Game mode'));
     $('settings-lobby').setAttribute('aria-label', bilingual('操作设置', 'Control settings'));
+    $('pane-heroes').setAttribute('aria-label', bilingual('选择从者', 'Choose a hero'));
+    $('pane-equipment').setAttribute('aria-label', bilingual('选择武器', 'Choose weapons'));
+    document.querySelector('.online-paths')!.setAttribute('aria-label', bilingual('房间入口', 'Room entry'));
+    $('peer-link').setAttribute('aria-label', bilingual('直连邀请链接', 'Direct invitation link'));
     $('loadout').setAttribute('aria-label', bilingual('出战配装', 'Loadout'));
     document.querySelector('.arena-brand')!.setAttribute('aria-label',
       bilingual('Parhelion 首页', 'Parhelion home'));

@@ -1,6 +1,6 @@
 import { playerName } from './playerName.ts';
 import { bilingual, getLanguage, localizedName } from '../../../shared-client/i18n/i18n.ts';
-import { CHARACTERS, PLAYABLE_HERO_INDICES, TEAM_CAPACITY } from '../../shared/content.ts';
+import { CHARACTERS, PLAYABLE_HERO_INDICES, TICK_HZ, TEAM_CAPACITY } from '../../shared/content.ts';
 import type { PlayerSnap, Snapshot } from '../../shared/match.ts';
 import { arenaShareOrigin, normalizePeerCode, validPeerInvite } from '../../shared/peerInvite.ts';
 import { normalizeRoomCode } from '../../shared/protocol.ts';
@@ -111,6 +111,8 @@ export function mountRoomCard() {
     }).join(' / ');
     identity.append(kit);
     if (snapshot?.roomLobby) {
+      seat.dataset.host = String(snapshot.roomLobby.hostId === player.id);
+      seat.dataset.ready = String(snapshot.roomLobby.ready.includes(player.id) || player.bot);
       const badge = document.createElement('small'); badge.className = 'room-ready-state';
       badge.textContent = (snapshot.roomLobby.hostId === player.id ? bilingual('房主 · ', 'Host · ') : '') +
         (snapshot.roomLobby.ready.includes(player.id) || player.bot ? bilingual('已就绪 ✓', 'Ready ✓') : bilingual('准备中', 'Preparing'));
@@ -125,7 +127,7 @@ export function mountRoomCard() {
     const humans = snapshot.players.filter(player => !player.bot).length;
     const count = `${humans}/${seats.A + seats.B}`;
     const phase = snapshot.roomLobby ? bilingual('房间整备中', 'Room preparation') : snapshot.phase === 'waiting' ? bilingual('等待对手', 'Waiting for an opponent')
-      : snapshot.phase === 'countdown' ? bilingual('即将开局', 'Starting soon')
+      : snapshot.phase === 'countdown' ? bilingual(`开局倒计时 ${Math.ceil(snapshot.phaseT / TICK_HZ)}`, `Starting in ${Math.ceil(snapshot.phaseT / TICK_HZ)}`)
         : snapshot.phase === 'live' ? bilingual('对局进行中', 'Match in progress') : bilingual('对局结束', 'Match over');
     write(state, bilingual(`${phase} · 玩家 ${count}`, `${phase} · ${count} players`));
     waitingNote.hidden = snapshot.phase !== 'waiting';

@@ -7,6 +7,7 @@
   <title data-ui-zh="幻日竞技场" data-ui-en="Parhelion Arena">幻日竞技场</title>
   <link rel="stylesheet" href="./src/ui/style.css" />
   <link rel="stylesheet" href="./src/ui/arena-shell.css" />
+  <link rel="stylesheet" href="./src/ui/competition.css" />
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -31,9 +32,9 @@
     <div id="spawn-protection" class="hidden" role="status"></div>
     <div id="range-stats" class="rangeOnly" data-no-i18n aria-live="off"></div>
     <div id="skills">
-      <div class="skill" id="dash"><span>冲刺</span><kbd>Shift</kbd><b></b></div>
-      <div class="skill" id="shield"><span>角色技能</span><kbd>Q</kbd><b></b></div>
-      <div class="skill" id="utility"><span>手雷</span><kbd>G</kbd><b></b></div>
+      <div class="skill" id="dash"><i class="skill-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6 6-6 6m7-12 6 6-6 6m7-12 5 6-5 6"/></svg></i><span>冲刺</span><kbd>Shift</kbd><b></b></div>
+      <div class="skill" id="shield"><i class="skill-symbol" id="ability-symbol" aria-hidden="true"></i><span>角色技能</span><kbd>Q</kbd><b></b></div>
+      <div class="skill" id="utility"><i class="skill-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7V4h7l3 4m-7-4v3"/><ellipse cx="12" cy="15" rx="7" ry="7"/><path d="M7 13h10m-9 4h8"/></svg></i><span>手雷</span><kbd>G</kbd><b></b></div>
     </div>
     <div id="weapon">
       <div id="ammoline"><span id="ammo">30</span><span id="mag">/ 30</span></div>
@@ -86,7 +87,7 @@
     <div class="card small">
       <div class="eyebrow">对局结束</div>
       <h2 id="endtitle">胜利</h2>
-      <p class="muted" id="end-score-hint">读取计分板按键…</p>
+      <p class="muted" id="end-score-hint"></p>
       <button id="endscores" type="button">查看计分板 (S)</button>
       <button id="rematch" class="primary">再来一局</button>
       <button id="endleave">返回大厅</button>
@@ -105,11 +106,14 @@
       <div class="arena-workspace">
         <main class="lobby-main">
           <section id="pane-mode" class="arena-pane">
-            <h1 data-ui-zh="选择模式" data-ui-en="Choose a mode">选择模式</h1>
+            <div class="mode-heading"><div><span class="section-kicker" data-ui-zh="选择模式" data-ui-en="PLAY MODE">选择模式</span><h1 data-ui-zh="竞技场" data-ui-en="Arena">竞技场</h1></div>
+              <div class="solo-level" role="group" aria-labelledby="solo-level-label"><span id="solo-level-label" data-ui-zh="单机难度" data-ui-en="Solo difficulty">单机难度</span>
+                <button type="button" data-level="easy" data-ui-zh="简单" data-ui-en="Easy">简单</button><button type="button" data-level="hard" data-ui-zh="困难" data-ui-en="Hard">困难</button>
+              </div></div>
             <div class="tabs mode-cards" aria-label="游戏模式">
-              <button data-mode="offline" class="tab"><b data-ui-zh="单机" data-ui-en="Solo">单机</b><span data-ui-zh="与人机对战" data-ui-en="Play against bots">与人机对战</span></button>
-              <button data-mode="online" class="tab"><b data-ui-zh="联机" data-ui-en="Multiplayer">联机</b><span data-ui-zh="创建或加入房间" data-ui-en="Create or join a room">创建或加入房间</span></button>
-              <button data-mode="range" class="tab"><b data-ui-zh="训练场" data-ui-en="Practice">训练场</b><span data-ui-zh="测试武器与移动靶" data-ui-en="Try weapons against moving targets">测试武器与移动靶</span></button>
+              <button data-mode="offline" class="tab"><img class="mode-operator" src="./src/assets/solo.webp" alt="" /><b data-ui-zh="单机" data-ui-en="Solo">单机</b><span data-ui-zh="与人机对战" data-ui-en="Play against bots">与人机对战</span></button>
+              <button data-mode="online" class="tab"><img class="mode-operator" src="./src/assets/squad.webp" alt="" /><b data-ui-zh="联机" data-ui-en="Multiplayer">联机</b><span data-ui-zh="创建或加入房间" data-ui-en="Create or join a room">创建或加入房间</span></button>
+              <button data-mode="range" class="tab"><img class="mode-operator" src="./src/assets/practice.webp" alt="" /><b data-ui-zh="训练场" data-ui-en="Practice">训练场</b><span data-ui-zh="测试武器与移动靶" data-ui-en="Try weapons against moving targets">测试武器与移动靶</span></button>
             </div>
           </section>
           <div id="stage-context" hidden data-no-i18n>
@@ -123,9 +127,8 @@
             <div id="gesture-range-entry" class="rangeOnly"></div>
             <div class="field-library">
               <h2 class="rangeOnly" data-ui-zh="或在对战地图上练习" data-ui-en="Or practice on a battlefield">或在对战地图上练习</h2>
-              <span id="field-count" hidden></span>
+              <span id="field-count" class="field-total"></span>
               <div id="maps" class="maps"></div>
-              <button id="map-confirm" class="primary" type="button" hidden data-ui-zh="确认战场 ✓" data-ui-en="Confirm battlefield ✓">确认战场 ✓</button>
             </div>
           </section>
           <section id="pane-heroes" class="arena-pane" aria-label="选择从者" tabindex="0" hidden>
@@ -136,7 +139,6 @@
             </div>
             <div class="ability-dossier"><div id="hero-detail"></div></div>
           </section>
-          <button id="hero-confirm" class="primary" data-ui-zh="确认从者 · 选择枪械 →" data-ui-en="Confirm hero · Choose weapons →">确认从者 · 选择枪械 →</button>
           <section id="pane-equipment" class="arena-pane" aria-label="选择武器" tabindex="0" hidden>
             <h1 data-ui-zh="选择武器" data-ui-en="Choose weapons">选择武器</h1>
             <p class="pane-intro" data-ui-zh="两把枪械，一件近战，一种投掷物。" data-ui-en="Two firearms. One melee weapon. One utility.">两把枪械，一件近战，一种投掷物。</p>
@@ -158,7 +160,7 @@
             <details class="onlineOnly server-field"><summary data-ui-zh="服务器设置" data-ui-en="Server settings">服务器设置</summary><label>服务器<input id="server" /></label></details>
             <label class="onlineOnly check"><input type="checkbox" id="bots" /> <span data-ui-zh="空位由人机补齐" data-ui-en="Fill empty slots with bots">空位由人机补齐</span></label>
           </div>
-          <button type="button" id="online-continue" data-ui-zh="进入联机大厅 →" data-ui-en="Enter multiplayer lobby →">进入联机大厅 →</button><div class="deploy-action"><div id="error" class="error hidden" role="alert"></div><button id="play" class="primary"><span>开始战斗</span></button><span id="preload-status" class="deploy-caption" role="status" data-no-i18n></span></div>
+          <button type="button" id="online-continue" data-ui-zh="进入联机大厅 →" data-ui-en="Enter multiplayer lobby →">进入联机大厅 →</button><div class="deploy-action"><button id="play" class="primary"><span>开始战斗</span></button><span id="preload-status" class="deploy-caption" role="status" data-no-i18n></span></div>
           <button id="deployment-hero" class="deployment-hero" type="button" data-no-i18n><span class="deploy-glyph" aria-hidden="true"></span><span><small data-ui-zh="出战从者" data-ui-en="YOUR HERO">出战从者</small><b id="deploy-name"></b><em id="deploy-ability"></em></span><i aria-hidden="true">↗</i></button>
           <button id="deployment-loadout" type="button" data-no-i18n><span data-ui-zh="当前配装" data-ui-en="YOUR LOADOUT">当前配装</span><strong id="deploy-loadout"></strong><i aria-hidden="true">↗</i></button>
           <div id="match-briefing" data-no-i18n><p id="match-rules" class="muted"></p><details><summary data-ui-zh="对局与连接说明" data-ui-en="Match & connection details">对局与连接说明</summary><p id="match-teams" class="muted"></p><p id="match-connection" class="muted"></p><a href="./net-test/" data-ui-zh="测试公网联机延迟" data-ui-en="Test online latency">测试公网联机延迟</a></details></div>
@@ -175,7 +177,7 @@
           </details>
         </aside>
       </div>
-      <footer class="arena-footer"><span id="arena-version" data-no-i18n></span><details class="control-reference"><summary data-ui-zh="操作速查" data-ui-en="Controls">操作速查</summary><p id="control-hints" class="muted keys">读取操作设置…</p></details></footer>
+      <footer class="arena-footer"><span id="arena-version" data-no-i18n></span><details class="control-reference"><summary data-ui-zh="操作速查" data-ui-en="Controls">操作速查</summary><p id="control-hints" class="muted keys"></p></details><button id="map-confirm" class="primary" type="button" hidden data-ui-zh="确认战场 ✓" data-ui-en="Confirm battlefield ✓">确认战场 ✓</button><button id="hero-confirm" class="primary" data-ui-zh="确认从者 · 选择枪械 →" data-ui-en="Confirm hero · Choose weapons →">确认从者 · 选择枪械 →</button></footer>
     </div>
     <section id="multiplayer-lobby" hidden aria-labelledby="multiplayer-lobby-title">
       <div class="multiplayer-wrap">
@@ -234,7 +236,13 @@
       </div>
     </section>
   </div>
-  <div id="loading" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loading-status"><div class="card small" data-no-i18n><div class="loading-orbit" aria-hidden="true"></div><p id="loading-status" role="status">加载地图…</p><button id="cancel-start" type="button">取消并返回大厅</button></div></div>
+  <aside id="arena-alert" hidden><div id="error" role="alert"></div><button type="button" id="retry-start" hidden data-ui-zh="重试" data-ui-en="Retry">重试</button><button type="button" id="dismiss-error" data-ui-zh="关闭" data-ui-en="Dismiss">关闭</button></aside>
+  <dialog id="arena-confirm" aria-labelledby="confirm-message"><form method="dialog"><h2 id="confirm-message"></h2><div><button value="cancel" autofocus data-ui-zh="取消" data-ui-en="Cancel">取消</button><button value="leave" class="primary" data-ui-zh="离开" data-ui-en="Leave">离开</button></div></form></dialog>
+  <div id="loading" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loading-status"><img id="loading-art" alt="" /><section class="deployment-screen" data-no-i18n>
+    <div class="arena-brand"><i aria-hidden="true"></i><span>PARHELION<small data-ui-zh="竞技场" data-ui-en="ARENA">竞技场</small></span></div>
+    <div class="deployment-brief"><span class="section-kicker" data-ui-zh="出战战场" data-ui-en="BATTLEFIELD">出战战场</span><h2 id="loading-field"></h2><div class="loading-operative"><img id="loading-avatar" alt=""><div><b id="loading-hero"></b><small id="loading-kit"></small></div></div></div>
+    <div class="deployment-progress"><p id="loading-status" role="status"></p><progress id="loading-progress" max="3" aria-labelledby="loading-status"></progress><button id="cancel-start" type="button">取消并返回大厅</button></div>
+  </section></div>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

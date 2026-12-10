@@ -167,8 +167,8 @@ try {
   await guest.locator('#room-ready').click();
   await host.locator('#room-start').click();
   await host.locator('#room-controls').waitFor({ state: 'hidden' });
-  guest.once('dialog', dialog => dialog.accept());
   await guest.locator('#leave').click();
+  await guest.locator('#arena-confirm button[value=leave]').click();
   await guest.locator('#multiplayer-lobby').waitFor();
   await host.waitForFunction(() => {
     const roster = document.getElementById('room-roster');
