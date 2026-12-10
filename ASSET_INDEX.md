@@ -769,7 +769,7 @@
 | `Maps/Arena/camlann/validation/glb_report.json` | `arena-maps/camlann/validation/glb_report.json` | `1260996e067e18cd3e02bb902e8c52fa7f5da3020ccbce5254d0373153559630` |
 | `Maps/Arena/camlann/validation/rebuild_report.json` | `arena-maps/camlann/validation/rebuild_report.json` | `62901f43317764321a2016f7269922333f0e67cfe34e503947a8c9b96f447066` |
 | `Maps/Arena/camlann/validation/scenery-polish.json` | `arena-maps/camlann/validation/scenery-polish.json` | `6375e2dadb3a1c639c3a88f03499f113b006cd35889132a5021dfae38b0287a4` |
-| `Maps/Arena/chapter-preview-sources.json/` | `arena-maps/chapter-preview-sources.json` | `b9084cb166a09f0cd4c4242154ebcb15eaa3ff84d62dbc3f86221810825b3d76` |
+| `Maps/Arena/chapter-preview-sources.json` | `arena-maps/chapter-preview-sources.json` | `b9084cb166a09f0cd4c4242154ebcb15eaa3ff84d62dbc3f86221810825b3d76` |
 | `Maps/Arena/frostcourt/README.md` | `arena-maps/frostcourt/README.md` | `e5a67726372fbedabce6d748a3f1c3bf6216e9833bb7293fab879f3b5c2b3797` |
 | `Maps/Arena/frostcourt/assets/frostcourt_collision.glb` | `arena-maps/frostcourt/assets/frostcourt_collision.glb` | `4717d104a9355e1a834a22dadf57d2d4a10dbdfca5237aa9ee2b3af9a779916e` |
 | `Maps/Arena/frostcourt/assets/frostcourt_visual.glb` | `arena-maps/frostcourt/assets/frostcourt_visual.glb` | `7a3353b4271069ed7a7a301e3779d2ae825466c76d575c27a3c41e19a09d0b2b` |
