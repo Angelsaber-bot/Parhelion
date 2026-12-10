@@ -182,6 +182,10 @@ try {
       }, 55);
       return video;
     }
+    Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', { value: async () => [
+      { kind: 'videoinput', deviceId: 'builtin', label: 'Built-in' },
+      { kind: 'videoinput', deviceId: 'iphone', label: 'iPhone' },
+    ] });
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: async constraints => {
       camera.requests.push(constraints);
       if (camera.response === 'denied') throw new DOMException('Camera permission denied', 'NotAllowedError');
@@ -206,19 +210,24 @@ try {
   await page.goto(origin + '/arena/?low&test&mode=range');
   await page.locator('.gesture-range-setup').click();
   await waitStatus('off');
-  assert.equal(await panel.locator('select').count(), 0);
+  await panel.getByLabel('摄像头 / Camera').selectOption('iphone');
+  await panel.getByLabel('分辨率 / Resolution').selectOption('1080');
   assert.deepEqual(await page.evaluate(() => window.cameraFixture.requests), []);
   assert.deepEqual(requests.filter(p => engineRequest.test(p)), [], 'The initial lobby loaded the camera engine');
 
   await toggle.click();
   await page.waitForFunction(() => typeof window.cameraFixture.release === 'function');
   await waitStatus('starting');
+  const request = await page.evaluate(() => window.cameraFixture.requests[0].video);
+  assert.equal(request.deviceId.exact, 'iphone');
+  assert.equal(request.height.ideal, 1080);
   await toggle.click();
   await waitStatus('off');
   await page.evaluate(() => window.cameraFixture.release());
   await page.waitForFunction(() => window.cameraFixture.tracks.length === 1);
   await assertStopped();
   await waitStatus('off');
+  await panel.getByLabel('分辨率 / Resolution').selectOption('auto');
   console.log('PASS: camera off by default, range shortcut and cancel during pending permission');
 
   await page.evaluate(() => { window.cameraFixture.response = 'denied'; });
