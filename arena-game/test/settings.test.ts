@@ -42,7 +42,7 @@ it('swap cannot move a wheel binding onto a held movement or aim action', () => 
   expect(store.bind('nextWeapon', 'KeyW')).toBe('swapHold');
   expect(store.bind('nextWeapon', 'KeyW', true)).toBe('swapHold');
   expect(store.value).toEqual(before);
-  expect(store.bind('forward', 'KeyP')).toBeNull();
+  expect(store.bind('forward', 'KeyI')).toBeNull();
   expect(store.bind('nextWeapon', 'KeyW')).toBeNull();
 });
 
@@ -121,4 +121,23 @@ for (const slot of ['primary', 'secondary'] as const) it(`old World v3 custom P 
   const reloaded = new SettingsStore('world', disk);
   expect(reloaded.value).toEqual(store.value); expect(reloaded.action('KeyP')).toBe(action);
   expect(reloaded.notices).toEqual([]);
+});
+
+it('updates saved Arena defaults, preserves custom keys, and resets to G/F, P and C', () => {
+  const disk = storage(), old = defaultSettings('arena');
+  old.bindings.inspect = 'KeyF';
+  old.secondaryBindings.throw = '';
+  old.sensitivity = 2;
+  const key = 'parhelion-input-arena-v3';
+  disk.values.set(key, JSON.stringify(old));
+  const migrated = new SettingsStore('arena', disk);
+  expect(migrated.label('throw')).toBe('G / F');
+  expect(migrated.value.sensitivity).toBe(2);
+  old.bindings.crouch = 'KeyP';
+  disk.values.set(key, JSON.stringify(old));
+  const custom = new SettingsStore('arena', disk);
+  expect(custom.value).toEqual(old);
+  custom.reset();
+  expect(['KeyG', 'KeyF', 'KeyP', 'KeyC'].map(key => custom.action(key)))
+    .toEqual(['throw', 'throw', 'inspect', 'crouch']);
 });

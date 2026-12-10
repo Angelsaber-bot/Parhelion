@@ -27,8 +27,8 @@ export const ACTIONS: Record<SettingsMode, ActionDef[]> = {
   { id: 'shield', label: '护盾', binding: 'KeyQ' },
   { id: 'reload', label: '换弹', binding: 'KeyR' }, { id: 'crouch', label: '按住下蹲', binding: 'KeyC' },
   { id: 'scoreboard', label: '按住计分板', binding: 'Tab' },
-  { id: 'inspect', label: '检视武器', binding: 'KeyF' },
-  { id: 'throw', label: '投掷道具', binding: 'KeyG' },
+  { id: 'inspect', label: '检视武器', binding: 'KeyP' },
+  { id: 'throw', label: '投掷道具', binding: 'KeyG', secondary: 'KeyF' },
   ...[1, 2, 3].map((n) => ({ id: `weapon${n}`, label: n === 3 ? '近战槽 3' : `枪械槽 ${n}`, binding: `Digit${n}` })),
   { id: 'nextWeapon', label: '下一个装备槽', binding: 'WheelDown' },
   { id: 'prevWeapon', label: '上一个装备槽', binding: 'WheelUp' }],
@@ -114,6 +114,12 @@ function normalizeSettings(mode: SettingsMode, raw: unknown): { value: InputSett
   next.adsSensitivity = clamp(value.adsSensitivity, .1, 2, next.adsSensitivity);
   next.invertY = value.invertY === true;
   const primary = record(value.bindings), secondary = record(value.secondaryBindings);
+  // Older saved profiles also contain defaults. Upgrade an untouched keymap as a unit.
+  if (mode === 'arena' && value.arenaUtilityAlias !== true && primary.inspect === 'KeyF' && ACTIONS.arena.every(a =>
+    primary[a.id] === (a.id === 'inspect' ? 'KeyF' : a.binding) &&
+    (secondary[a.id] ?? '') === (a.id === 'throw' ? '' : a.secondary ?? ''))) {
+    return { value: next, notices };
+  }
   const legacy = value.version === 1;
   const assignments: { action: string; slot: BindingSlot; binding: string; custom: boolean; order: number }[] = [];
   for (const [order, a] of ACTIONS[mode].entries()) {
@@ -294,7 +300,7 @@ export class SettingsStore {
   reset() { this.value = defaultSettings(this.mode); this.changed(); }
   private persist() {
     try {
-      if (this.storage) this.storage.setItem(this.key, JSON.stringify(this.value));
+      if (this.storage) this.storage.setItem(this.key, JSON.stringify(this.mode === 'arena' ? { ...this.value, arenaUtilityAlias: true } : this.value));
       this.saved = !!this.storage;
     } catch {
       this.saved = false;

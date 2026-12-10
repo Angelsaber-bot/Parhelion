@@ -65,6 +65,8 @@ describe('Solo difficulty on the released learned actor', () => {
     expect(soloDifficulty(JSON.parse(record).difficulty)).toBe('easy');
     saveSoloDifficulty(storage, 'hard'); expect(JSON.parse(record).difficulty).toBe('hard');
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).not.toContain('data-level=');
+    expect(html).not.toContain('id="team"');
     const field = html.slice(html.indexOf('<label id="solo-difficulty-field"'), html.indexOf('<details class="onlineOnly server-field"'));
     expect(field).toContain('data-ui-en="Easy"'); expect(field).toContain('data-ui-zh="困难"'); expect(field).not.toContain('normal');
     const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');

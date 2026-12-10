@@ -83,6 +83,7 @@ function renderPointerLockNote() {
 const resultsBoard = new ResultsBoard();
 // The range is offline too; any other value still falls back to the plain offline lobby.
 let mode: 'offline' | 'online' | 'range' = params.get('mode') === 'range' ? 'range' : (guestInvite || invitedRoom || params.get('mode') === 'online' ? 'online' : 'offline');
+const playerTeam = () => mode === 'online' ? 'auto' as const : 'A' as const;
 const matchMode = () => mode === 'online' ? 'online' as const : 'offline' as const;
 const settingsPanel = createSettingsPanel(settings, {
   onOpen() {
@@ -185,19 +186,7 @@ settings.subscribe(renderControlHints); renderControlHints();
 const saved = (() => { try { const raw = JSON.parse(localStorage.getItem('arena-lobby') ?? '{}'); return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}; } catch { return {}; } })();
 const difficultySelect = $<HTMLSelectElement>('solo-difficulty');
 difficultySelect.value = soloDifficulty(saved.difficulty);
-const levels = document.querySelectorAll<HTMLButtonElement>('[data-level]');
-function renderDifficulty() {
-  for (const button of levels) button.setAttribute('aria-pressed', String(button.dataset.level === difficultySelect.value));
-}
-difficultySelect.onchange = () => {
-  saveSoloDifficulty(localStorage, soloDifficulty(difficultySelect.value));
-  renderDifficulty();
-};
-for (const button of levels) button.onclick = () => {
-  difficultySelect.value = button.dataset.level!;
-  difficultySelect.dispatchEvent(new Event('change'));
-};
-renderDifficulty();
+difficultySelect.onchange = () => saveSoloDifficulty(localStorage, soloDifficulty(difficultySelect.value));
 const trainingConsent = $<HTMLInputElement>('record-human-demo');
 try { trainingConsent.checked = localStorage.getItem('arena-training-opt-in') === 'yes'; } catch { /* storage unavailable */ }
 trainingConsent.onchange = () => { try { localStorage.setItem('arena-training-opt-in', trainingConsent.checked ? 'yes' : 'no'); } catch { /* storage unavailable */ } };
@@ -533,7 +522,7 @@ window.addEventListener('offline', () => { placement.networkChanged(); renderMat
 
 function renderMatchBriefing() {
   const briefing = arenaMatchBriefing({ layout: $<HTMLSelectElement>('layout').value as TeamLayout,
-    team: $<HTMLSelectElement>('team').value as 'A' | 'B' | 'auto', mode: matchMode(), bots: $<HTMLInputElement>('bots').checked });
+    team: playerTeam(), mode: matchMode(), bots: $<HTMLInputElement>('bots').checked });
   $('match-rules').textContent = briefing.rules;
   $('match-teams').textContent = briefing.teams;
   const route = mode === 'online' && placement.current(serverInput.value);
@@ -551,12 +540,7 @@ function renderMatchBriefing() {
     $('match-connection').textContent = bilingual('离线 · 不计战绩', 'Offline · not ranked');
   }
 }
-const teamSelect = $<HTMLSelectElement>('team');
-const preferredTeam = { online: 'auto', offline: 'A' };
-teamSelect.addEventListener('change', () => {
-  preferredTeam[matchMode()] = teamSelect.value;
-});
-for (const id of ['layout', 'team', 'bots']) $(id).addEventListener('change', renderMatchBriefing);
+for (const id of ['layout', 'bots']) $(id).addEventListener('change', renderMatchBriefing);
 
 function setMode(m: typeof mode) {
   if (starting || game || pageExited) return;
@@ -568,7 +552,6 @@ function setMode(m: typeof mode) {
   document.body.classList.toggle('online', m === 'online');
   document.body.classList.toggle('range', m === 'range');
   renderMaps(); // refreshes the title for the chosen mode
-  teamSelect.value = preferredTeam[matchMode()];
   renderPeerRoom(); renderMatchBriefing(); renderControlHints();
 }
 type OnlineEntry = 'choice' | 'join' | 'host';
@@ -754,7 +737,7 @@ async function startMatch(action?: 'create' | 'join' | 'quick', typedPeerCode?: 
   showError(''); renderStartupStatus(); $('loading').classList.remove('hidden'); $('cancel-start').focus();
   const opts: JoinOptions = {
     layout: $<HTMLSelectElement>('layout').value as TeamLayout,
-    team: mode === 'online' ? 'auto' : $<HTMLSelectElement>('team').value as JoinOptions['team'],
+    team: playerTeam(),
     lobby: mode === 'online' && roomIntent !== 'quick',
     name,
     char, heroId:CHARACTERS[char].id, skins: selectedSkins, loadout: selectedLoadout, utility: selectedUtility, map: selectedBattlefield,

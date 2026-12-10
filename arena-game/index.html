@@ -34,7 +34,7 @@
     <div id="skills">
       <div class="skill" id="dash"><i class="skill-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6 6-6 6m7-12 6 6-6 6m7-12 5 6-5 6"/></svg></i><span>冲刺</span><kbd>Shift</kbd><b></b></div>
       <div class="skill" id="shield"><i class="skill-symbol" id="ability-symbol" aria-hidden="true"></i><span>角色技能</span><kbd>Q</kbd><b></b></div>
-      <div class="skill" id="utility"><i class="skill-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7V4h7l3 4m-7-4v3"/><ellipse cx="12" cy="15" rx="7" ry="7"/><path d="M7 13h10m-9 4h8"/></svg></i><span>手雷</span><kbd>G</kbd><b></b></div>
+      <div class="skill" id="utility"><i class="skill-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7V4h7l3 4m-7-4v3"/><ellipse cx="12" cy="15" rx="7" ry="7"/><path d="M7 13h10m-9 4h8"/></svg></i><span>手雷</span><kbd>G / F</kbd><b></b></div>
     </div>
     <div id="weapon">
       <div id="ammoline"><span id="ammo">30</span><span id="mag">/ 30</span></div>
@@ -106,10 +106,7 @@
       <div class="arena-workspace">
         <main class="lobby-main">
           <section id="pane-mode" class="arena-pane">
-            <div class="mode-heading"><div><span class="section-kicker" data-ui-zh="选择模式" data-ui-en="PLAY MODE">选择模式</span><h1 data-ui-zh="竞技场" data-ui-en="Arena">竞技场</h1></div>
-              <div class="solo-level" role="group" aria-labelledby="solo-level-label"><span id="solo-level-label" data-ui-zh="单机难度" data-ui-en="Solo difficulty">单机难度</span>
-                <button type="button" data-level="easy" data-ui-zh="简单" data-ui-en="Easy">简单</button><button type="button" data-level="hard" data-ui-zh="困难" data-ui-en="Hard">困难</button>
-              </div></div>
+            <div class="mode-heading"><div><span class="section-kicker" data-ui-zh="选择模式" data-ui-en="PLAY MODE">选择模式</span><h1 data-ui-zh="竞技场" data-ui-en="Arena">竞技场</h1></div></div>
             <div class="tabs mode-cards" aria-label="游戏模式">
               <button data-mode="offline" class="tab"><img class="mode-operator" src="./src/assets/solo.webp" alt="" /><b data-ui-zh="单机" data-ui-en="Solo">单机</b><span data-ui-zh="与人机对战" data-ui-en="Play against bots">与人机对战</span></button>
               <button data-mode="online" class="tab"><img class="mode-operator" src="./src/assets/squad.webp" alt="" /><b data-ui-zh="联机" data-ui-en="Multiplayer">联机</b><span data-ui-zh="创建或加入房间" data-ui-en="Create or join a room">创建或加入房间</span></button>
@@ -155,7 +152,6 @@
               <select id="peer-mode"><option value="server">公网服务器</option><option value="direct">P2P 好友直连</option></select>
             </label>
             <label class="notRange layout-field">对局<select id="layout"><option>1v1</option><option>1v2</option><option selected>2v2</option></select></label>
-            <label class="notRange team-field">队伍<select id="team"><option value="A">西 · 青</option><option value="B">东 · 橙</option><option value="auto" class="onlineOnly">自动</option></select></label>
             <label id="solo-difficulty-field"><span data-ui-zh="人机难度" data-ui-en="AI difficulty">人机难度</span><select id="solo-difficulty"><option value="easy" data-ui-zh="简单" data-ui-en="Easy">简单</option><option value="hard" selected data-ui-zh="困难" data-ui-en="Hard">困难</option></select></label>
             <details class="onlineOnly server-field"><summary data-ui-zh="服务器设置" data-ui-en="Server settings">服务器设置</summary><label>服务器<input id="server" /></label></details>
             <label class="onlineOnly check"><input type="checkbox" id="bots" /> <span data-ui-zh="空位由人机补齐" data-ui-en="Fill empty slots with bots">空位由人机补齐</span></label>

@@ -33,10 +33,6 @@
 }
 .section-kicker::before, .field-total::before { content: ''; width: 23px; height: 3px; background: var(--signal); transform: skewX(-24deg); }
 #lobby #pane-mode h1 { margin: 6px 0 0; font-size: clamp(40px,6.6vw,106px); text-transform: uppercase; }
-.solo-level { display: flex; align-items: center; gap: 3px; }
-.solo-level > span { color: #c1cbcc; margin-right: 8px; font-size: 12px; }
-#lobby .solo-level button { min-width: 56px; margin: 0; padding: 7px 12px; border: 1px solid var(--rim); background: #101c24; border-radius: 2px; color: #d8e0df; }
-#lobby .solo-level [aria-pressed=true] { color: #201913; background: var(--signal); border-color: var(--signal); font-weight: 700; }
 #lobby .mode-cards { gap: clamp(10px,1.5vw,24px); }
 #lobby .mode-cards .tab {
   --tint: #ce785b;
@@ -188,8 +184,6 @@
   #lobby .mode-cards .tab { height: clamp(140px,22dvh,195px); padding: 16px; }
   .mode-operator { inset: 0 0 0 auto; width: 65%; object-position: center 18%; mask-image: linear-gradient(90deg,transparent,#000 30%); }
   #lobby .mode-cards .tab::before { background: linear-gradient(90deg,#101c24 8%,transparent),var(--photo) center/cover; }
-  .solo-level { flex-wrap: wrap; justify-content: flex-end; }
-  .solo-level > span { width: 100%; margin: 0 0 2px; text-align: right; }
   #lobby .arena-nav { display: none; }
   #hero-preview > div { flex-direction: column; }
   #hero-fundamentals { max-width: 120px; }

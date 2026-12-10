@@ -31,9 +31,9 @@ for(const id of['stormcoil','frost-fang'])it(`${id}: lit details flare on a shot
  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,5));gun.animate(0,0);}expect(glows[0].emissiveIntensity).toBeLessThan(lit);
  gun.flare!(1.2);gun.animate(0,0);expect(glows[0].emissiveIntensity).toBeGreaterThan(base*2);gun.dispose();
 });
-it('Arena has a rebindable inspect action on F that does not collide with other Arena actions',()=>{
- const arena=ACTIONS.arena,inspect=arena.find(a=>a.id==='inspect')!;expect(inspect.binding).toBe('KeyF');
- expect(arena.filter(a=>a.binding==='KeyF'||a.secondary==='KeyF')).toHaveLength(1);
+it('Arena has a rebindable inspect action on P that does not collide with other Arena actions',()=>{
+ const arena=ACTIONS.arena,inspect=arena.find(a=>a.id==='inspect')!;expect(inspect.binding).toBe('KeyP');
+ expect(arena.filter(a=>a.binding==='KeyP'||a.secondary==='KeyP')).toHaveLength(1);
 });
 it('own tracers drop the skin accent while aiming',()=>{const parent=new THREE.Group(),fx=new ArenaCombatEffects(parent,new THREE.Texture());fx.tracer([0,1,0],[0,1,-20],0xffffff,1,undefined);expect(sprites(parent)).toHaveLength(0);fx.dispose();});
 it('ambient motes leave the sight picture while aiming and return at the hip',async()=>{

@@ -13,7 +13,7 @@ function browserInput() {
   vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
   vi.stubGlobal('document', doc);
   const settings = new SettingsStore('arena', { getItem: () => null, setItem() {} });
-  settings.bind('fire', 'KeyP', false, 'secondary');
+  settings.bind('fire', 'KeyI', false, 'secondary');
   const controls = new Controls(canvas as HTMLCanvasElement, settings);
   controls.force = true;
   const send = (type: string, fields: Record<string, unknown> = {}) => {
@@ -30,13 +30,13 @@ it('retains physical action presses, ignores repeats and overlapping bindings, c
   const { controls, send } = browserInput();
   send('mousedown', { button: 0 });
   expect(controls.sample().pressed).toBe(BTN.FIRE);
-  send('keydown', { code: 'KeyP' });
+  send('keydown', { code: 'KeyI' });
   send('mouseup', { button: 0 });
-  send('keydown', { code: 'KeyP', repeat: true });
+  send('keydown', { code: 'KeyI', repeat: true });
   const overlap = controls.sample();
   expect(overlap.buttons).toBe(BTN.FIRE);
   expect(overlap.pressed).toBeUndefined();
-  send('keyup', { code: 'KeyP' });
+  send('keyup', { code: 'KeyI' });
   send('mousedown', { button: 0 });
   send('mouseup', { button: 0 });
   controls.yaw = .25;
@@ -47,6 +47,9 @@ it('retains physical action presses, ignores repeats and overlapping bindings, c
   });
   expect(controls.sample().pressAim).toBeUndefined();
   send('keyup', { code: 'KeyG' });
+  send('keydown', { code: 'KeyF' });
+  expect(controls.sample().pressed).toBe(BTN.THROW);
+  send('keyup', { code: 'KeyF' });
   for (const event of ['blur', 'visibilitychange']) {
     send('mousedown', { button: 0 }); send(event);
     expect(controls.sample()).toEqual({ mx: 0, mz: 0, buttons: 0 });
