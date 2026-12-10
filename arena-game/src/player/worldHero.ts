@@ -162,7 +162,7 @@ function aimBone(bone: THREE.Object3D, end: THREE.Object3D, target: THREE.Vector
   bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rotation));
   bone.updateWorldMatrix(false, true);
 }
-function armIK(upper: THREE.Object3D,
+function solveTwoBoneIK(upper: THREE.Object3D,
   lower: THREE.Object3D,
   hand: THREE.Object3D,
   target: THREE.Vector3,
@@ -193,6 +193,11 @@ export class ArenaCharacter {
   private head?: THREE.Object3D; private weaponBones: THREE.Object3D[] = []; private abilityPhase = 'idle';
   private restPose = new Map<THREE.Object3D, THREE.Quaternion>();
   private fittedWeapon = false;
+  private standingOffset = 0;
+  private airborneTuck = 0;
+  private crouchPanels: { weights: number[]; index: number }[] = [];
+  private legs: { thigh: THREE.Object3D; shin: THREE.Object3D; foot: THREE.Object3D;
+    target: THREE.Vector3; orientation: THREE.Quaternion }[] = [];
   private banner?: THREE.Object3D;
   private bannerMount?: THREE.Object3D;
   private readonly bannerMatrix = new THREE.Matrix4();
@@ -259,6 +264,13 @@ export class ArenaCharacter {
         lower &&
         hand ? { upper, lower, hand } : null);
     }
+    this.standingOffset = this.normalizedRoot.position.y;
+    if (this.char >= 6) {
+      for (const side of ['L', 'R']) {
+        const thigh = find(model, `thigh.${side}`), shin = find(model, `shin.${side}`), foot = find(model, `foot.${side}`);
+        if (thigh && shin && foot) this.legs.push({ thigh, shin, foot, target: new THREE.Vector3(), orientation: new THREE.Quaternion() });
+      }
+    }
     if (this.char === 6) {
       const banner = model.getObjectByName('Banner'), chest = model.getObjectByName('Chest');
       if (banner && chest) {
@@ -286,12 +298,16 @@ export class ArenaCharacter {
       if (o.name.startsWith('Blackbeard_firearm')) o.visible = false;
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) {
+        const corrective = mesh.morphTargetDictionary?.Arena_Crouch;
+        if (corrective !== undefined && mesh.morphTargetInfluences) {
+          this.crouchPanels.push({ weights: mesh.morphTargetInfluences, index: corrective });
+        }
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.frustumCulled = false;
       }
     });
-    for (const bone of [this.head, ...this.arms.flatMap(arm => arm ? [arm.upper, arm.lower] : [])]) if (bone) this.restPose.set(bone, bone.quaternion.clone());
+    for (const bone of [this.head, ...this.arms.flatMap(arm => arm ? [arm.upper, arm.lower] : []), ...this.legs.flatMap(leg => [leg.thigh, leg.shin, leg.foot])]) if (bone) this.restPose.set(bone, bone.quaternion.clone());
     this.root.userData.source = 'World'; this.root.userData.nativeMeshes = true;
   }
   private play(name: string,
@@ -313,7 +329,8 @@ export class ArenaCharacter {
     const performing = !abilityAllowsGunplay(this.char) &&
       this.abilityPhase !== 'idle' &&
       this.abilityPhase !== 'recovery';
-    this.play(performing && this.actions.has(def.action) ? def.action : speed > .3 && grounded ? def.run : def.idle);
+    const gait = this.char >= 6 && speed < 2.8 ? def.walk : def.run;
+    this.play(performing && this.actions.has(def.action) ? def.action : speed > .3 && grounded ? gait : def.idle);
     if (performing &&
       this.char === 2) {
       const action = this.actions.get(def.action);
@@ -332,7 +349,37 @@ export class ArenaCharacter {
       !performing ? THREE.MathUtils.clamp(speed / 4.4, .65, 1.45) : 1);
     for (const [bone, rotation] of this.restPose) bone.quaternion.copy(rotation);
     this.mixer.update(dt); this.crouch += (Number(crouched) - this.crouch) * (1 - Math.exp(-dt * 18));
-    this.normalizedRoot.scale.y = this.normalizedRoot.scale.x * (1 - this.crouch * .28);
+    if (this.legs.length === 2) {
+      this.normalizedRoot.position.set(0, this.standingOffset, 0);
+      const tuck = grounded || performing ? 0 : THREE.MathUtils.clamp(.64 + vy * .05, .28, 1);
+      this.airborneTuck += (tuck - this.airborneTuck) * (1 - Math.exp(-dt * 14));
+      const clothLift = Math.max(this.crouch, this.airborneTuck * .62);
+      for (const panel of this.crouchPanels) panel.weights[panel.index] = clothLift;
+      if (this.crouch > .0001 || this.airborneTuck > .0001) {
+        for (const leg of this.legs) {
+          leg.foot.getWorldPosition(leg.target);
+          leg.foot.getWorldQuaternion(leg.orientation);
+          if (this.airborneTuck > .0001) {
+            this.root.worldToLocal(leg.target);
+            const lead = leg === this.legs[0];
+            const lift = this.airborneTuck * (this.char === 8 ? .45 : 1);
+            leg.target.y += lift * (lead ? .21 : .12);
+            leg.target.z += lift * (lead ? -.10 : .07);
+            this.root.localToWorld(leg.target);
+          }
+        }
+        this.normalizedRoot.position.y -= .36 * this.crouch;
+        this.normalizedRoot.position.z += .16 * this.crouch;
+        for (const leg of this.legs) {
+          const pole = this.root.worldToLocal(point(leg.shin));
+          pole.z -= .6;
+          solveTwoBoneIK(leg.thigh, leg.shin, leg.foot, leg.target, this.root.localToWorld(pole));
+          leg.foot.quaternion.copy(leg.foot.parent!.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(leg.orientation);
+        }
+      }
+    } else {
+      this.normalizedRoot.scale.y = this.normalizedRoot.scale.x * (1 - this.crouch * .28);
+    }
     if (this.char >= 6) this.aim.position.y = 1.35 * (1 - this.crouch * .28);
     this.pitch = this.aim.rotation.x; this.root.updateWorldMatrix(true, true);
     if (this.head) { this.head.rotateX(-this.pitch * .5); this.head.updateWorldMatrix(false, true); }
@@ -346,7 +393,7 @@ export class ArenaCharacter {
         if (!arm) continue;
         const target = this.aim.localToWorld(new THREE.Vector3(i === 0 ? .10 : .16, -.08, i === 0 ? -.58 : -.28));
         const pole = this.root.localToWorld(new THREE.Vector3(i === 0 ? -.6 : .6, 1.05, .15));
-        armIK(arm.upper, arm.lower, arm.hand, target, pole);
+        solveTwoBoneIK(arm.upper, arm.lower, arm.hand, target, pole);
       }
     }
   }
@@ -367,7 +414,7 @@ export class ArenaCharacter {
       if (!arm) continue;
       const wrist = gun.group.localToWorld(contact.clone());
       const pole = this.root.localToWorld(new THREE.Vector3(side === 0 ? -.6 : .6, .95, .12));
-      armIK(arm.upper, arm.lower, arm.hand, wrist, pole);
+      solveTwoBoneIK(arm.upper, arm.lower, arm.hand, wrist, pole);
     }
     if (this.banner && this.bannerMount) {
       this.bannerMount.updateWorldMatrix(true, false);
@@ -386,7 +433,7 @@ export class ArenaCharacter {
     const contact = gun.group.localToWorld(gun.reloadContact.clone());
     const target = point(arm.hand).lerp(contact, motion.reach);
     // The locomotion/aim pose already supplies the elbow's bend direction.
-    armIK(arm.upper, arm.lower, arm.hand, target, point(arm.lower));
+    solveTwoBoneIK(arm.upper, arm.lower, arm.hand, target, point(arm.lower));
   }
   reset(crouched = false,
     grounded = true) {

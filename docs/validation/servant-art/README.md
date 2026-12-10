@@ -40,7 +40,7 @@ Arena 蹲姿武器挂点随上身降低。第三人称持械计算使用已加�
 
 - 全部七份 Arena 副本通过母版与输出 SHA-256 校验。World 通过 91 项角色、动画、技能、加载与演出测试。Arena 通过 69 项相关断言用例，网站通过 22 项测试。
 - 检查了待机、行走、奔跑、冲刺、跳跃、蹲姿、瞄准、射击、换弹、近战蓄力、技能和终结技。秦始皇的四个原生片段及悬浮轨迹沿用原采样。实机复查期间修正了眼白遮盖、发根露出、裙衬闪斑、蹲姿枪位和旗杆挡脸。
-- 用 `python3 assets/characters/atelier/build.py --publish` 从 Git 基线重建三份 World 母版，依赖 NumPy、SciPy 和 Pillow。在 `world` 目录执行 `node --import tsx tools/build-arena-heroes.ts --heroes=jeanne,ozymandias,qin` 生成对战副本。更新内容后应重新检查渲染并核对 World 测试中的资产摘要。
+- 此处记录的是 `1070651` 的历史做法。该版从 Git 中的运行时网格重建 World 资产。当前导出入口读取三个永久 Blender 母版；制作和交付说明见 [Blender 母版](../servant-masters/README.md)。在 `world` 目录执行 `node --import tsx tools/build-arena-heroes.ts --heroes=jeanne,ozymandias,qin` 生成对战副本。更新内容后应重新检查渲染并核对 World 测试中的资产摘要。
 
 ## 剩余限制
 

@@ -1,51 +1,41 @@
-"""Regenerate the tailored World GLBs from the shipped feb4c3c bind meshes.
-
-Run with Python 3, NumPy, Pillow and SciPy. Pass --publish to update World transports.
-Then build the three matching Arena copies with world/tools/build-arena-heroes.ts.
-"""
+"""Build World transports from the three permanent Blender authoring projects."""
 
 import argparse
 import gzip
+import os
 from pathlib import Path
+import shutil
 import subprocess
 
-from glb import Model
-from sculpt import sculpt, paint_face
-from tailoring import Tailor, jeanne, ozy, qin
-
 ROOT = Path(__file__).resolve().parents[3]
-BASE = "feb4c3c"
-RECIPES = {"jeanne": (28, jeanne), "ozymandias": (10, ozy), "qin-shi-huang": (0, qin)}
+CHARACTERS = {"jeanne": "Jeanne", "ozymandias": "Ozymandias", "qin-shi-huang": "QinShiHuang"}
+MAC_BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 
 
-def build(hero, output, publish):
-    folder = Path("assets/characters") / hero / "final_20261110"
-    names = ["runtime.part1.bin", "runtime.part2.bin"] if hero == "jeanne" else ["runtime.glb.gz"]
-    parts = [
-        subprocess.check_output(["git", "show", f"{BASE}:{folder / name}"], cwd=ROOT) for name in names
-    ]
-    model = Model(gzip.decompress(b"".join(parts)))
-    sculpt(model, hero)
-    face, pattern = RECIPES[hero]
-    paint_face(model, hero, face)
-    tailor = Tailor(model, hero)
-    pattern(tailor)
-    tailor.finish()
-    glb = model.bytes()
-    (output / (hero + ".polished.glb")).write_bytes(glb)
-    if publish:
-        compressed = gzip.compress(glb, compresslevel=9, mtime=0)
-        boundaries = [0, len(parts[0]), len(compressed)] if len(parts) == 2 else [0, len(compressed)]
-        for name, start, end in zip(names, boundaries, boundaries[1:]):
-            (ROOT / folder / name).write_bytes(compressed[start:end])
-    print(hero, len(glb), flush=True)
+def write_transport(hero, glb, folder):
+    compressed = gzip.compress(glb, compresslevel=9, mtime=0)
+    folder.mkdir(parents=True, exist_ok=True)
+    if hero == "jeanne":
+        split = len(compressed) // 2
+        (folder / "runtime.part1.bin").write_bytes(compressed[:split])
+        (folder / "runtime.part2.bin").write_bytes(compressed[split:])
+    else:
+        (folder / "runtime.glb.gz").write_bytes(compressed)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "world/_local/servant-art")
-    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--output", type=Path, default=ROOT / "world/_local/blender-exports")
+    parser.add_argument("--blender", default=shutil.which("blender") or MAC_BLENDER)
+    parser.add_argument("--hero", choices=CHARACTERS, action="append")
+    parser.add_argument("--publish", action="store_true", help="write the World game transports as well")
     args = parser.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
-    for name in RECIPES:
-        build(name, args.output, args.publish)
+    for hero in args.hero or CHARACTERS:
+        base = ROOT / "assets/characters" / hero
+        master = base / "authoring" / (CHARACTERS[hero] + "_Master.blend")
+        output = args.output.resolve() / (hero + ".glb")
+        subprocess.run([args.blender, "-b", str(master), "-t", "1", "--python-exit-code", "1", "-P",
+                        str(Path(__file__).with_name("export_master.py")), "--", str(output)], check=True,
+                       env={**os.environ, "OMP_NUM_THREADS": "1"})
+        if args.publish:
+            write_transport(hero, output.read_bytes(), base / "final_20261110")

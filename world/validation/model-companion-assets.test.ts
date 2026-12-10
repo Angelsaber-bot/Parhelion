@@ -12,9 +12,9 @@ import { ModelCompanion } from '../src/companions/modelCompanion.ts';
 import { Player } from '../src/player/player.ts';
 
 const hashes = {
-  jeanne: 'b1f3639c69c97837ae96cd2b75c049578728f0aa9f0527e1aeda7b50c4a062f2',
-  ozymandias: '06cddd6a1374aca47c88b547ac2d028c0a806fc605c5db2e464f7d03e1a50427',
-  qinShiHuang: '9636749091df2416aeebbdb7a51922baef2a3dbe2c91b0ba3c3646fb55fb6999',
+  jeanne: '166ed5d314ae7bf19774b498b3d60542b8b4d218a2b385c40a76844e2f64d8eb',
+  ozymandias: 'adbc9d60d227f7ad83e81a82ac021f5b4f4c5f7d3f27764cdb6966c48fad8371',
+  qinShiHuang: '202df01e700a047dc881a0ace60664631be3ae58bfd24713eab51417e1fee032',
 };
 const transforms = (root: THREE.Object3D) => { const result: number[] = []; root.updateMatrixWorld(true); root.traverse(node => result.push(...node.matrixWorld.elements)); return result; };
 const assertClose = (a: number[], b: number[]) => { assert.equal(a.length, b.length); for (let i = 0; i < a.length; i++) assert.ok(Math.abs(a[i] - b[i]) < 1e-6, `transform mismatch ${i}: ${a[i]} vs ${b[i]}`); };

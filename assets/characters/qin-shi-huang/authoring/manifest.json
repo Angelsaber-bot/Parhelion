@@ -1,0 +1,282 @@
+{
+  "sourceRelease": "1070651",
+  "blender": "5.2.2 LTS",
+  "master": "QinShiHuang_Master.blend",
+  "bytes": 12814981,
+  "meshObjects": 54,
+  "reweightedVertices": 694,
+  "bones": [
+    "root",
+    "pelvis",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "hair.long",
+    "hair.L",
+    "hair.R",
+    "upper_arm.L",
+    "forearm.L",
+    "hand.L",
+    "upper_arm.R",
+    "forearm.R",
+    "hand.R",
+    "mantle.L",
+    "mantle.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R",
+    "ribbon.L",
+    "ribbon.R"
+  ],
+  "sockets": [
+    "Hand_L",
+    "Hand_R",
+    "HeadSocket",
+    "WeaponSocket"
+  ],
+  "actions": {
+    "Archive • release Idle": [
+      0.0,
+      96.0
+    ],
+    "Idle": [
+      0.0,
+      96.0
+    ],
+    "RegalHover": [
+      0.0,
+      144.0
+    ],
+    "Run": [
+      0.0,
+      36.0
+    ],
+    "Walk": [
+      0.0,
+      48.0
+    ]
+  },
+  "facialShapes": [
+    "target_0",
+    "target_1",
+    "target_2",
+    "target_3",
+    "target_4",
+    "target_5",
+    "target_6",
+    "target_7",
+    "target_8",
+    "target_9",
+    "target_10",
+    "target_11",
+    "target_12",
+    "target_13",
+    "target_14",
+    "target_15",
+    "target_16",
+    "target_17",
+    "target_18",
+    "target_19",
+    "target_20",
+    "target_21",
+    "target_22",
+    "target_23",
+    "target_24",
+    "target_25",
+    "target_26",
+    "target_27",
+    "target_28",
+    "target_29",
+    "target_30",
+    "target_31",
+    "target_32",
+    "target_33",
+    "target_34",
+    "target_35",
+    "target_36",
+    "target_37",
+    "target_38",
+    "target_39",
+    "target_40",
+    "target_41",
+    "target_42",
+    "target_43",
+    "target_44",
+    "target_45",
+    "target_46",
+    "target_47",
+    "target_48",
+    "target_49",
+    "target_50",
+    "target_51",
+    "target_52",
+    "target_53",
+    "target_54",
+    "target_55"
+  ],
+  "textures": {
+    "0": [
+      1024,
+      1024
+    ],
+    "butterfly-roughness-1024": [
+      1024,
+      1024
+    ],
+    "crown-normal-vector-1024": [
+      1024,
+      1024
+    ],
+    "palm-normal-L": [
+      1024,
+      1024
+    ],
+    "Qin fine fiber normals": [
+      1024,
+      512
+    ],
+    "Qin organic butterfly silk cells": [
+      2048,
+      2048
+    ],
+    "Qin white directional fibers": [
+      1024,
+      512
+    ],
+    "qin-rising-ribbon-initial-scroll": [
+      512,
+      2048
+    ],
+    "qin-shi-huang | woven repeat": [
+      384,
+      512
+    ],
+    "Qin_authored_midnight_swept_silk_restrained": [
+      1536,
+      1536
+    ],
+    "Qin_blue-black_satin_hair_volumes_restrained": [
+      1024,
+      512
+    ],
+    "Qin_embedded_dark_nape_root_transition_restrained": [
+      1024,
+      512
+    ],
+    "QinShiHuang • iris painting": [
+      384,
+      384
+    ]
+  },
+  "collections": {
+    "Accessories": [
+      "Sash ornaments",
+      "Crown and jade settings",
+      "Jade crown arch -1 0",
+      "Jade crown arch -1 1",
+      "Jade crown arch 1 0",
+      "Jade crown arch 1 1"
+    ],
+    "Anatomy": [
+      "Body and throat"
+    ],
+    "Armor": [
+      "Porcelain lamellae R",
+      "Porcelain lamellae L"
+    ],
+    "Facial anatomy": [
+      "Eyebrow R",
+      "Teeth and mouth",
+      "Iris L",
+      "Iris R",
+      "Face",
+      "Sclera L",
+      "Sclera R",
+      "Eyelashes L",
+      "Eyelashes R",
+      "Eyebrow L"
+    ],
+    "Hair": [
+      "Silk lock 300 L",
+      "Silk lock 219 R",
+      "Silk lock 220 L",
+      "Silk lock 221 R",
+      "Silk lock 222 L",
+      "Silk lock 223 L",
+      "Silk lock 224 R",
+      "Silk lock 225 R",
+      "Silk lock 226 L",
+      "Silk lock 227 L",
+      "Silk lock 228 R",
+      "Silk lock 229 R",
+      "Silk lock 230 L",
+      "Hair cap",
+      "Silk lock 280 R",
+      "Silk lock 281 R",
+      "Silk lock 282 L",
+      "Silk lock 283 L",
+      "Silk lock 299 R",
+      "Parted imperial fringe -1 0",
+      "Parted imperial fringe -1 1",
+      "Parted imperial fringe 1 0",
+      "Parted imperial fringe 1 1"
+    ],
+    "Hands": [
+      "Hand L",
+      "Hand R"
+    ],
+    "Inner garments": [
+      "Midnight undersilk",
+      "Sleeve lining L",
+      "Sleeve lining R"
+    ],
+    "Outer garments": [
+      "Butterfly mantle and rising ribbons L",
+      "Butterfly mantle and rising ribbons R",
+      "Imperial robe",
+      "Wide sleeve R",
+      "Wide sleeve L",
+      "Silk cuff facing R",
+      "Silk cuff facing L"
+    ]
+  },
+  "quads": 5333,
+  "faceQuads": 1917,
+  "masterSha256": "e9c73af7d1d18569ce642eff5d29ddf2ac30709e17a786a654ceedcfe7169790",
+  "handQuadFaces": 1867,
+  "handSculptedVertices": 2060,
+  "clothCorrectiveObjects": [
+    "Imperial robe",
+    "Sleeve lining L",
+    "Sleeve lining R"
+  ],
+  "refinedIdleBones": [
+    "chest",
+    "hair.long",
+    "ribbon.L",
+    "ribbon.R"
+  ],
+  "runtime": {
+    "char": 8,
+    "sources": [
+      "qin-shi-huang/final_20261110/runtime.glb.gz"
+    ],
+    "source_sha256": "202df01e700a047dc881a0ace60664631be3ae58bfd24713eab51417e1fee032",
+    "source_bytes": 12534704,
+    "source_triangles": 147931,
+    "output": "qin-shi-huang/final_20261110/runtime.arena.glb",
+    "output_sha256": "e798c91791f5cde9f0ebe66595c2e402c413e28744fa0516efff41ad9cc57b8a",
+    "output_bytes": 4788348,
+    "output_triangles": 120071,
+    "settings": {
+      "triangles": 120000,
+      "error": 0.002,
+      "texture": 1024
+    }
+  },
+  "worldTransportBytes": 5557072
+}

@@ -81,8 +81,27 @@ describe('original World characters in Arena',()=>{
      const group=new THREE.Group();group.position.set(.16,-.08,-.32);group.scale.setScalar(1.15);visual.aim.add(group);
      const gun={group,gripContact:new THREE.Vector3(0,-.1,.07),supportContact:new THREE.Vector3(0,-.045,-.18)};
      const hand=visual.root.getObjectByName('Hand_R')!;
+     const leftLegBone = (part: string) => {
+       let match: THREE.Bone | undefined;
+       visual.root.traverse(node => {
+         if (node instanceof THREE.Bone && node.name.toLowerCase().replace(/[^a-z]/g, '') === part + 'l') match = node;
+       });
+       if (!match) throw new Error(`Missing left ${part} bone`);
+       return match;
+     };
+     const thigh = leftLegBone('thigh'), shin = leftLegBone('shin'), foot = leftLegBone('foot');
+     const position = (node: THREE.Object3D) => node.getWorldPosition(new THREE.Vector3());
+     const shinLength = position(shin).distanceTo(position(foot)), hipHeight = position(thigh).y;
      const distance=()=>hand.getWorldPosition(new THREE.Vector3()).distanceTo(group.localToWorld(gun.gripContact.clone()));
      for(let i=0;i<30;i++){visual.update(1/60,0,0,true);visual.fitWeapon(gun);}
+     expect(position(shin).distanceTo(position(foot))).toBeCloseTo(shinLength, 4);
+     expect(position(thigh).y).toBeLessThan(hipHeight - .3);
+     let clothWeight = 0;
+     visual.root.traverse(node => {
+       const mesh = node as THREE.Mesh, index = mesh.morphTargetDictionary?.Arena_Crouch;
+       if (index !== undefined) clothWeight = Math.max(clothWeight, mesh.morphTargetInfluences![index]);
+     });
+     expect(clothWeight).toBeGreaterThan(.98);
      expect(visual.aim.position.y).toBeLessThan(1.05);
      expect(distance()).toBeLessThan(.18);
      visual.melee(.6,0,5);group.position.set(.19,.05,-.20);group.rotation.x=.85;
