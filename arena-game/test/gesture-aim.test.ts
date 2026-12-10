@@ -413,3 +413,38 @@ it('separates all five poses and rejects partly folded or touching fingers acros
     expect(recognize(partialSpread, scale)).toBe('unknown');
   }
 });
+
+it('recognizes both hands under combined roll, tilt, perspective and sub-millimeter joint noise', () => {
+  const labels = { spread:'open', joined:'joined', fist:'fist', thumbUp:'thumbUp', indexUp:'indexUp',
+    victory:'victory', sideThumb:'unknown', two:'unknown' } as const;
+  for (const [pose,expected] of Object.entries(labels)) {
+    for (const mirror of [-1,1]) for (const roll of [-1.3,.6,1.55]) for (const distance of [.48,.82]) {
+      const world = gestureHand(pose as keyof typeof labels,0,0,1).map((p,i) => {
+        const x = mirror*p.x, y = p.y;
+        // Tilt the palm in depth, with a slight natural arch and landmark jitter.
+        const a = .86*x+.50*.035*y, b = .91*y-.20*x, z = -.47*x+.36*y+.0008*Math.cos(i);
+        return { x: a*Math.cos(roll)-b*Math.sin(roll)+.0003*Math.sin(i*5),
+          y: a*Math.sin(roll)+b*Math.cos(roll), z };
+      });
+      const camera = world.map(p => ({x:.52+p.x/(distance+p.z), y:.47+aspect*p.y/(distance+p.z), z:p.z/distance}));
+      for (const metric of [world,undefined]) {
+        expect(classifyPose(measureFourFingers(camera,aspect,metric),DEFAULT_FOUR_FINGERS),
+          [pose,mirror,roll,distance,!!metric].join(' ')).toBe(expected);
+      }
+    }
+  }
+});
+
+it('rejects intermediate thumb positions even against a personally trained fist', async () => {
+  const {matchPose,calibrationSample} = await import('../src/input/gestureFourFingers.ts');
+  const fist = gestureHand('fist'), raised = gestureHand('thumbUp');
+  const learned = {fist:[measureFourFingers(fist,aspect)!.signature]};
+  for (const t of [.25,.35,.45,.55,.65,.75,.80]) {
+    const points = fist.map((p,i) => ({x:p.x+t*(raised[i].x-p.x),y:p.y+t*(raised[i].y-p.y)}));
+    const geometry = measureFourFingers(points,aspect)!;
+    expect(matchPose(geometry,DEFAULT_FOUR_FINGERS,learned)).toBe('unknown');
+    expect(calibrationSample(geometry,'fist',learned,DEFAULT_FOUR_FINGERS)).toBe(false);
+  }
+  const wrongLabel = {thumbUp:learned.fist};
+  expect(calibrationSample(measureFourFingers(fist,aspect)!,'fist',wrongLabel,DEFAULT_FOUR_FINGERS)).toBe(false);
+});

@@ -1,6 +1,6 @@
 import { MovementHand, PoseLatch, type Centers, type StickSettings } from './dualHand.ts';
 import type { TrackedHand } from './handTracking.ts';
-import { classifyPose, loadFourFingers, measureFourFingers, type PoseTemplates, type FourFingerThresholds } from './gestureFourFingers.ts';
+import { matchPose, loadFourFingers, measureFourFingers, type PoseTemplates, type FourFingerThresholds } from './gestureFourFingers.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings/settings.ts';
@@ -176,6 +176,7 @@ export class Controls {
     this.handAim.templates = right;
   }
   configureStick(settings: StickSettings, centers?: Centers) {
+    if (this.movementHand.calibrated !== centers?.Left) this.resetLeft();
     this.movementHand.settings = settings;
     this.movementHand.calibrated = centers?.Left;
   }
@@ -191,6 +192,7 @@ export class Controls {
     const now = performance.now();
     if (!hand || !this.locked || document.hidden || !document.hasFocus() || !Number.isFinite(captured) ||
         captured < this.inputSince || captured <= this.leftCapture || now - captured > HAND_FRAME_TIMEOUT_MS || captured > now) {
+      if (Number.isFinite(captured) && captured <= now) this.leftCapture = Math.max(this.leftCapture,captured);
       this.resetLeft();
       return;
     }
@@ -248,14 +250,17 @@ export class Controls {
     }[]) {
     if (!this.handAimEnabled) return;
     this.expireGestureADS(performance.now());
-    if (!points || (this.dual && capturedAt < this.inputSince) || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
+    if (!points || capturedAt < this.inputSince || !this.locked || document.hidden || !document.hasFocus()) {
+      if (Number.isFinite(capturedAt) && capturedAt <= now) this.lastHandCapture = Math.max(this.lastHandCapture,capturedAt);
+      this.resetHand(); return;
+    }
     const latency = now - capturedAt;
     if (!Number.isFinite(latency) || latency < 0 || capturedAt <= this.lastHandCapture) {
       this.resetHand();
       return;
     }
-    if (this.dual && latency > HAND_FRAME_TIMEOUT_MS) { this.resetHand(); return; }
+    if (this.dual && latency > HAND_FRAME_TIMEOUT_MS) { this.lastHandCapture = capturedAt; this.resetHand(); return; }
     const late = latency > MAX_HAND_CAPTURE_AGE_MS;
     const receiptGap = now - this.lastHandFrame;
     const pendingResult = !this.dual && !late && this.pendingHandCapture === capturedAt;
@@ -269,7 +274,7 @@ export class Controls {
     const capturedContinuously = !consecutive && captureDelay >= 0 && captureDelay <= MAX_NEXT_CAPTURE_DELAY_MS;
     if (late || capturedContinuously) {
       const pose = measureFourFingers(points, imageAspect ?? 4 / 3, world);
-      const openPalm = classifyPose(pose, this.handAim.thresholds) === 'open';
+      const openPalm = matchPose(pose, this.handAim.thresholds, this.handAim.templates) === 'open';
       this.resetHand(openPalm ? 'late' : 'loss');
       if (late) {
         if (openPalm) this.handAim.noteLateOpen(points, capturedAt, imageAspect);

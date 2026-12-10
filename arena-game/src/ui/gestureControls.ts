@@ -342,6 +342,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       if (dual && studio.centers) {
         for (const side of ['Left','Right'] as const) {
           const center = studio.centers[side];
+          if (!center) continue;
           pen.strokeStyle = side === 'Left' ? '#ffc584' : '#85e5d0';
           pen.beginPath();
           pen.arc((1 - center.x) * skeleton.width, center.y * skeleton.height, 6, 0, 2 * Math.PI);

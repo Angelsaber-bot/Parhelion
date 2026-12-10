@@ -326,6 +326,14 @@ try {
   assert.equal(await page.evaluate(() => window.arena.controls.aimHeld), false);
   await studio.getByRole('button', {name:'Calibrate all poses'}).click();
   await pair('spread','spread');
+  await studio.locator('p').filter({hasText: /Turn slightly/}).waitFor();
+  await page.evaluate(() => {
+    const f = window.cameraFixture;
+    f.leftSynthetic = f.leftSynthetic.map(p => {
+      const x = p.x-.73, y = (p.y-.5)*.75;
+      return { x: .73+1.18*(.96*x-.28*y), y: .5+1.18*(.28*x+.96*y)/.75 };
+    });
+  });
   await studio.locator('p').filter({hasText: /2.9.*Left.*Closed fist/}).waitFor();
   await pair('fist','spread');
   await studio.locator('output').filter({hasText: /Left · Closed fist/}).waitFor();

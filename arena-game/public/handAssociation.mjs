@@ -52,7 +52,9 @@ export class HandAssociation {
       this.velocity = { x: 0, y: 0 };
     }
     if (!selected) {
-      this.lastConfirmed = -Infinity;
+      // A dropped detection carries no contrary identity evidence. Keep only
+      // the existing short confirmation window for a nearby returning palm.
+      if (hands.length) this.lastConfirmed = -Infinity;
       return -1;
     }
     if (selected.confirmed) this.lastConfirmed = now;
@@ -91,7 +93,8 @@ export class DualHandAssociation {
       const palm = [0, 5, 9, 13, 17].map(i => points[i]);
       const x = palm.reduce((sum, p) => sum + p.x, 0) / 5;
       const y = palm.reduce((sum, p) => sum + p.y, 0) / (5 * aspect);
-      const size = Math.hypot(points[5].x - points[17].x, (points[5].y - points[17].y) / aspect);
+      const size = Math.max(Math.hypot(points[5].x - points[17].x, (points[5].y - points[17].y) / aspect),
+        .8 * Math.hypot(points[0].x - points[9].x, (points[0].y - points[9].y) / aspect));
       return { index, x, y, size, label: labels[index]?.[0] };
     }).filter(Boolean);
     const picks = { Left: -1, Right: -1 };

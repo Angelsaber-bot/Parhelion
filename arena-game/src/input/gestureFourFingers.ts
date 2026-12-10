@@ -2,106 +2,139 @@ export interface HandPoint { x: number; y: number; z?: number }
 export interface FourFingerThresholds { close: number; release: number }
 export const DEFAULT_FOUR_FINGERS: FourFingerThresholds = { close: .36, release: .46 };
 export type HandPose = 'open' | 'joined' | 'fist' | 'victory' | 'thumbUp' | 'indexUp' | 'unknown';
-interface FourFingerMeasurement {
-  fingersReady: boolean;
-  gap: number;
-  minGap: number;
-  thumbApart: boolean;
-  thumbExtended: boolean;
-  curledPose: HandPose;
-}
+type Label = Exclude<HandPose, 'unknown'>;
 type Vector = { x: number; y: number; z: number };
+type Signature = { spatial: boolean; values: number[] };
+export type PoseTemplates = Partial<Record<Label, Signature[]>>;
 const dot = (a: Vector, b: Vector) => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (v: Vector) => Math.sqrt(dot(v, v));
+const sub = (a: Vector, b: Vector) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const unit = (v: Vector) => {
+  const n = length(v);
+  return { x: v.x / n, y: v.y / n, z: v.z / n };
+};
+const cross = (a: Vector, b: Vector) => ({ x: a.y*b.z - a.z*b.y, y: a.z*b.x - a.x*b.z, z: a.x*b.y - a.y*b.x });
+const ramp = (value: number, low: number, high: number) => Math.max(0, Math.min(1, (value-low)/(high-low)));
 
-function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean): FourFingerMeasurement | undefined {
-  if (hand.length !== 21 ||
-    !hand.every(p => p &&
-      Number.isFinite(p.x) &&
-      Number.isFinite(p.y) &&
-      (!depth ||
-        Number.isFinite(p.z)))) return;
-  const between = (from: number, to: number): Vector => ({
-    x: hand[to].x - hand[from].x,
-    y: (hand[to].y - hand[from].y) / aspect,
-    z: depth ? hand[to].z! - hand[from].z! : 0,
+function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean, spatial: boolean) {
+  if (hand.length !== 21 || !hand.every(p => p && Number.isFinite(p.x + p.y) && (!depth || Number.isFinite(p.z)))) return;
+  const metric = hand.map(p => ({ x: p.x, y: p.y / aspect, z: depth ? p.z! : 0 }));
+  const across = sub(metric[17], metric[5]), forward = sub(metric[9], metric[0]);
+  const size = Math.max(length(across), .75 * length(forward));
+  const normal = cross(across, forward);
+  if (size < .015 || length(normal) < .20 * size * size) return;
+  const x = unit(across), z = unit(normal), y = cross(z, x);
+  const local = metric.map(p => {
+    const v = sub(p, metric[0]);
+    return { x: dot(v,x)/size, y: dot(v,y)/size, z: dot(v,z)/size };
   });
-  const width = length(between(5, 17)), wristToMiddle = length(between(0, 9));
-  const palm = Math.max(width, .75 * wristToMiddle);
-  // In a purely 2D side view the four fingertips can overlap irrespective of their actual spacing.
-  if (palm < .015 || (!depth && width < .4 * wristToMiddle)) return;
-
-  const extended: boolean[] = [], curled: boolean[] = [];
-  const distance = (a: number, b: number) => length(between(a, b)) / palm;
-  const alignment = (a: Vector, b: Vector) => dot(a, b) / (length(a) * length(b));
-  if (distance(2, 3) < .06 || distance(3, 4) < .06) return;
-  const thumbExtended = alignment(between(2, 3), between(3, 4)) > .55 && distance(2, 4) > .38;
-  const thumbApart = distance(4, 5) > .335 && distance(4, 8) > .32 &&
-    dot(between(5, 4), between(17, 5)) > .18 * palm * width;
-
-  for (const base of [5, 9, 13, 17]) {
-    const proximal = between(base, base + 1), distal = between(base + 1, base + 3);
-    const first = length(proximal), last = length(distal);
-    if (first < .05 * palm ||
-      length(between(base + 1, base + 2)) + length(between(base + 2, base + 3)) < .08 * palm) return;
-    // A naturally curved short pinky can still point outward with the rest of the hand.
-    const straight = base === 17 ? .48 : .61;
-    const reach = distance(base, base + 3);
-    const bend = alignment(proximal, distal);
-    const palmAxis = between(0, base);
-    extended.push(last >= .14 * palm && reach >= .36 && bend >= straight &&
-      alignment(between(base, base + 3), palmAxis) > -.1);
-    curled.push(reach < .69 && bend < .05 && distance(0, base + 3) < distance(0, base + 1) + .09);
-  }
-  const fingersReady = extended.every(Boolean);
-  let curledPose: HandPose = 'unknown';
-  const index = between(5, 8);
-  if (extended[0] && curled.slice(1).every(Boolean) && -index.y > .65 * length(index)) curledPose = 'indexUp';
-  if (curled.every(Boolean)) {
-    const thumb = between(2, 4);
-    const straightThumb = alignment(between(2, 3), between(3, 4)) > .65;
-    if (straightThumb && length(thumb) > .42 * palm && -thumb.y > .72 * length(thumb) &&
-      hand[4].y < Math.min(hand[8].y, hand[12].y) - .12 * palm * aspect) curledPose = 'thumbUp';
-    else if (distance(4, 9) < .63 && distance(4, 5) < .79 &&
-      dot(between(2, 4), between(5, 17)) > .04 * palm * width) curledPose = 'fist';
+  const bone = (from: number, to: number) => sub(local[to], local[from]);
+  const dist = (a: number, b: number) => length(bone(a,b));
+  const alignment = (a: Vector, b: Vector) => dot(a,b) / Math.max(.00001, length(a)*length(b));
+  const extended: number[] = [], curled: number[] = [];
+  const features: number[] = [];
+  for (const i of [1,5,9,13,17]) {
+    const a = bone(i,i+1), b = bone(i+1,i+2), c = bone(i+2,i+3);
+    const lengths = [length(a), length(b), length(c)];
+    if (Math.min(...lengths) < .035 || Math.max(...lengths) > 1.2) return;
+    const reach = dist(i,i+3), efficiency = reach / lengths.reduce((sum,v) => sum+v,0);
+    const pip = alignment(a,b), dip = alignment(b,c);
+    features.push(efficiency, reach, pip, dip);
+    if (i === 1) continue;
+    extended.push(Math.min(ramp(efficiency,.63,.87), ramp(pip,-.1,.55), ramp(dip,-.50,.35),
+      ramp(reach,.28,.50), ramp(alignment(bone(i,i+3),bone(0,i)),-.32,.08)));
+    curled.push(Math.min(ramp(1-efficiency,.17,.43), ramp(1-Math.min(pip,dip),.50,1.35),
+      ramp(dist(0,i+1)-dist(0,i+3),-.21,-.02)));
   }
 
-  let gap = 0, minGap = Infinity;
-  for (const base of [5, 9, 13]) {
-    const first = between(base, base + 3), next = between(base + 4, base + 7);
-    const axis = { x: first.x + next.x, y: first.y + next.y, z: first.z + next.z };
-    const axisLength = length(axis);
-    if (axisLength < .15 * palm) {
-      if (fingersReady) return;
-      continue;
-    }
-    const tips = between(base + 3, base + 7);
-    const along = dot(tips, axis) / axisLength;
-    // Compare the space *across* each adjacent pair. The shorter pinky can end well
-    // below the ring finger. Depth away from the finger axis still contributes in full.
-    const lateral = Math.sqrt(Math.max(0, dot(tips, tips) - along * along)) / palm;
-    gap = Math.max(gap, lateral);
-    minGap = Math.min(minGap, lateral);
-    if (base === 5 && extended[0] && extended[1] && curled[2] && curled[3] &&
-      lateral > .43 && lateral > 1.18 * distance(5, 9)) curledPose = 'victory';
+  const thumb = bone(2,4), ip = features[3], mcp = features[2];
+  const thumbExtended = ip > .38 && length(thumb) > .34;
+  const thumbApart = dist(4,5) > .29 && dist(4,8) > .30 && bone(4,5).x > .13;
+  const allCurled = Math.min(...curled);
+  // Require positive evidence on opposite sides of the knuckles. A thumb in
+  // transit, or sticking straight out to the side, satisfies neither gate.
+  const aboveKnuckles = Math.min(ramp(thumb.y/Math.max(.001,length(thumb)),.32,.67), ramp(bone(5,4).y,.08,.30));
+  const beyondPalm = Math.min(ramp(-bone(5,4).x,.36,.58), ramp(length(thumb),.55,.74),
+    ramp(dist(4,8),.45,.70));
+  const raised = Math.min(ramp(ip,.25,.77), ramp(mcp,-.62,.12), ramp(length(thumb),.36,.60),
+    Math.max(aboveKnuckles,beyondPalm), ramp(dist(4,9),.46,.70));
+  const acrossPalm = Math.min(ramp(thumb.x,.09,.26),
+    Math.max(ramp(1-ip,.1,.6), ramp(1-mcp,.58,1.2)));
+  const tucked = Math.min(ramp(1-ip,.84,1.40), ramp(.42-length(thumb),0,.18),
+    ramp(.48-dist(4,5),0,.18));
+  const folded = Math.min(Math.max(acrossPalm,tucked), ramp(.80-dist(4,9),0,.25),
+    ramp(.86-dist(4,5),0,.22), ramp(.17-bone(5,4).y,0,.19));
+  const fingers = Math.min(...extended);
+  let gap = 0, minGap = Infinity, firstGap = 0;
+  for (const i of [5,9,13]) {
+    const a = bone(i,i+3), b = bone(i+4,i+7);
+    const sum = {x:a.x+b.x, y:a.y+b.y, z:a.z+b.z};
+    const axis = unit(length(sum) > .05 ? sum : bone(i,i+1));
+    const tips = bone(i+3,i+7);
+    const lateral = length(cross(tips, axis));
+    if (!Number.isFinite(lateral)) return;
+    gap = Math.max(gap,lateral);
+    minGap = Math.min(minGap,lateral);
+    if (i === 5) firstGap = lateral;
   }
-  return { fingersReady, gap, minGap, thumbApart, thumbExtended, curledPose };
+  features.push(thumb.x, thumb.y, dist(4,9), dist(4,5), gap, minGap);
+  const scores = {
+    fist: folded >= .66 ? Math.min(allCurled, folded) : 0,
+    thumbUp: raised >= .60 ? Math.min(allCurled, raised) : 0,
+    indexUp: Math.min(extended[0], ...curled.slice(1)),
+    victory: Math.min(...extended.slice(0,2), ...curled.slice(2), ramp(firstGap,.34,.52),
+      ramp(firstGap/dist(5,9),1.04,1.35)),
+    open: thumbApart && thumbExtended ? Math.min(fingers,ramp(minGap,.24,.33)) : 0,
+    joined: thumbApart ? fingers : 0,
+  };
+  return { scores, fingersReady: fingers >= .58, gap, minGap, thumbApart, thumbExtended,
+    signature: { spatial, values: features }, view: [x.x,x.y,x.z,y.x,y.y,y.z] };
 }
 
 export function measureFourFingers(points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
-  const spatial = world && measureHand(world, 1, true);
-  if (spatial) return spatial;
-  const scale = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
-  return measureHand(points, scale, points.every(p => p && Number.isFinite(p.z)));
+  const spatial = world && measureHand(world, 1, true, true);
+  return spatial ?? measureHand(points, aspect > 0 ? aspect : 4/3, points.every(p => p && Number.isFinite(p.z)), false);
 }
-
+type FourFingerMeasurement = NonNullable<ReturnType<typeof measureFourFingers>>;
 export function classifyPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds, firing = false): HandPose {
   if (!hand) return 'unknown';
-  if (!hand.fingersReady) return hand.curledPose;
-  if (!hand.thumbApart) return 'unknown';
-  if (hand.gap <= (firing ? thresholds.release : thresholds.close)) return 'joined';
-  if (hand.thumbExtended && hand.gap >= thresholds.release && hand.minGap > .29) return 'open';
+  if (hand.scores.joined >= .58 && hand.gap <= (firing ? thresholds.release : thresholds.close)) return 'joined';
+  if (hand.scores.open >= .58 && hand.gap >= thresholds.release) return 'open';
+  for (const pose of ['thumbUp','fist','victory','indexUp'] as const) {
+    if (hand.scores[pose] >= .60) return pose;
+  }
   return 'unknown';
+}
+
+const signatureDistance = (a: Signature, b: Signature) => a.spatial !== b.spatial ? Infinity :
+  Math.sqrt(a.values.reduce((sum,v,i) => sum + (v-b.values[i])**2,0)/a.values.length);
+
+// The broad anatomical gate is independent of the default decision boundary.
+// Templates cannot label a transitional thumb as a fist, or separated fingers as fire.
+export function plausible(hand: FourFingerMeasurement, label: Label) {
+  if (hand.scores[label] < (label === 'fist' || label === 'thumbUp' ? .43 : .32)) return false;
+  return label === 'joined' ? hand.gap < .49 : label === 'open' ? hand.gap > .38 : true;
+}
+
+export function matchPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds,
+  templates: PoseTemplates, firing = false): HandPose {
+  const base = classifyPose(hand, thresholds, firing);
+  if (!hand) return base;
+  const matches = (Object.keys(templates) as Label[]).filter(label => plausible(hand,label)).map(label => ({
+    label, distance: Math.min(...templates[label]!.map(s => signatureDistance(hand.signature,s))),
+  })).sort((a,b) => a.distance-b.distance);
+  const first = matches[0];
+  if (!first || first.distance > .115) return base;
+  if (matches[1] && matches[1].distance - first.distance < .035) return 'unknown';
+  if (base !== 'unknown' && base !== first.label) return 'unknown';
+  return first.label;
+}
+
+export function calibrationSample(hand: FourFingerMeasurement, label: Label, templates: PoseTemplates, thresholds: FourFingerThresholds) {
+  const base = classifyPose(hand, thresholds);
+  return plausible(hand,label) && (base === 'unknown' || base === label) &&
+    !Object.entries(templates).some(([other,samples]) => other !== label &&
+      samples.some(s => signatureDistance(hand.signature,s) < .12));
 }
 
 const key = 'arena-camera-four-fingers-v1';
@@ -132,7 +165,7 @@ export class FourFingerCalibration {
     if (this.phase === 'idle') return;
     const previous = this.readings.at(-1);
     if (previous && (t <= previous.t || t - previous.t > 350)) this.readings = [];
-    if (!hand?.fingersReady || !hand.thumbApart || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
+    if (!hand || !plausible(hand,this.phase === 'spread' ? 'open' : 'joined') || !hand.thumbApart || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
       (this.phase === 'spread' ? !hand.thumbExtended || hand.minGap <= .29 || hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
       this.readings = [];
       return;
@@ -151,26 +184,4 @@ export class FourFingerCalibration {
     this.cancel();
     return { close, release: Math.max(close + .08, Math.min(.70, measured + .52 * range)) };
   }
-}
-
-// Scale-free finger reaches and thumb distances for personal pose calibration.
-// Keep camera-space and metric world samples separate.
-export function poseSignature(points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
-  const spatial = !!world && world.length === 21 && world.every(p => Number.isFinite(p.x + p.y + p.z!));
-  const hand = spatial ? world! : points;
-  if (hand.length !== 21) return;
-  const dist = (a: number, b: number) => Math.hypot(hand[a].x - hand[b].x,
-    (hand[a].y - hand[b].y) / (spatial ? 1 : aspect), spatial ? hand[a].z! - hand[b].z! : 0);
-  const size = Math.max(dist(5, 17), .75 * dist(0, 9));
-  if (!(size > .015)) return;
-  return { spatial, values: [dist(2, 4), dist(4, 5), dist(4, 9), ...[5,9,13,17].map(i => dist(i, i + 3))].map(n => n / size) };
-}
-export type PoseTemplates = Partial<Record<HandPose, NonNullable<ReturnType<typeof poseSignature>>>>;
-export function verifyPose(pose: HandPose, templates: PoseTemplates, points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
-  const template = templates[pose];
-  if (!template) return pose;
-  const sample = poseSignature(points, aspect, world);
-  if (!sample || template.spatial !== sample.spatial) return pose;
-  const rms = Math.sqrt(sample.values.reduce((sum, v, i) => sum + (v - template.values[i]) ** 2, 0) / sample.values.length);
-  return rms <= .36 ? pose : 'unknown';
 }

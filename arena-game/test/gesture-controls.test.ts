@@ -629,7 +629,10 @@ it('moves diagonally through left-hand poses while firing, releases each hand in
   expect(dash.every(s => s.mx === 1 && s.mz === 1 && (s.buttons & BTN.FIRE))).toBe(true);
   expect(dash.filter(s => (s.pressed ?? 0) & BTN.DASH)).toHaveLength(1);
   expect(hold(null,'joined', 1)[0]).toMatchObject({mx:0,mz:0,buttons:BTN.FIRE});
-  expect(hold('spread',null, 1, .55)[0]).toMatchObject({mx:0,mz:0,buttons:0});
+  // A single reacquired frame cannot establish a new joystick center.
+  for (const x of [.57,.58,.55,.55,.55]) {
+    expect(hold('spread',null,1,x)[0]).toMatchObject({mx:0,mz:0,buttons:0});
+  }
   expect(hold('spread',null, 4, .60).at(-1)).toMatchObject({mx:-1,mz:0,buttons:0});
   expect(hold('spread','joined', 1, .55)[0]).toMatchObject({mx:0,mz:0,buttons:0});
   expect(controls.yaw).toBe(0);
@@ -685,4 +688,45 @@ it('keeps a jittering palm at rest and stops a displaced joystick on returning t
   }
   expect(hold('spread',null,5,.75).at(-1)?.mx).toBe(-1);
   expect(hold('spread',null,1)[0].mx).toBe(0);
+});
+
+it('keeps a calibrated wrist at rest through pose and depth changes, and stops diagonals on the return frame', () => {
+  const {controls,frame} = browser();
+  controls.setHandAim(true,true);
+  const anchor = gestureHand('spread',.69,.47)[0];
+  const size = Math.hypot(.10,.015);
+  controls.configureStick({deadZone:.018,hysteresis:.3,smoothing:120},{Left:{...anchor,size}});
+  let t = 0;
+  function send(pose: Parameters<typeof gestureHand>[0], scale = 1, dx = 0, dy = 0) {
+    const points = gestureHand(pose,.69,.47).map(p => ({
+      x:.5+(p.x-.5)*scale+dx, y:.5+(p.y-.5)*scale+dy,
+    }));
+    frame(t+=40,gestureHand('spread',.28));
+    controls.leftFrame({points},t,4/3);
+    return controls.sample();
+  }
+  for (let i=0;i<12;i++) expect(send('spread',1,.09)).toMatchObject({mx:0,mz:0});
+  for (let i=0;i<5;i++) expect(send('spread')).toMatchObject({mx:0,mz:0});
+  for (const s of [.96,.90,.85,.91,1,1.08,1.19]) expect(send('fist',s)).toMatchObject({mx:0,mz:0});
+  for (let i=0;i<60;i++) expect(send('thumbUp',1,-.024,-.034)).toMatchObject({mx:1,mz:1});
+  expect(send('victory',1,-.006,.004)).toMatchObject({mx:0,mz:0});
+  expect(send('indexUp',1,.024)).toMatchObject({mx:-1,mz:0});
+});
+
+it('rejects apparent motion when the left hand rotates around the palm or wrist', () => {
+  const {controls,frame} = browser();
+  controls.setHandAim(true,true);
+  const rest = gestureHand('spread',.68,.52);
+  const anchors = [0,5,9,13,17];
+  const palm = {x:anchors.reduce((s,i)=>s+rest[i].x,0)/5,y:anchors.reduce((s,i)=>s+rest[i].y,0)/5};
+  let t = 0;
+  for (const pivot of [palm,rest[0]]) for (const angle of [0,0,0,0,.14,.32,.53,.79,.42,0]) {
+    const points = rest.map(p=>{
+      const x=p.x-pivot.x,y=(p.y-pivot.y)*.75;
+      return {x:pivot.x+x*Math.cos(angle)-y*Math.sin(angle),y:pivot.y+(x*Math.sin(angle)+y*Math.cos(angle))/.75};
+    });
+    frame(t+=40,null);
+    controls.leftFrame({points},t,4/3);
+    expect(controls.sample()).toMatchObject({mx:0,mz:0});
+  }
 });

@@ -72,3 +72,13 @@ it('maintains exclusive dual tracks through order changes, rejects crossing ambi
   expect(select([.39],['Right'],250)).toEqual({Left:-1,Right:0});
   expect(select([.58],['Right'],300)).toEqual({Left:-1,Right:-1});
 });
+
+it('recovers a nearby unconfirmed palm after one missing detection but refuses contrary identity', () => {
+  const tracker = new HandAssociation();
+  const pick = (hands,labels,t) => tracker.select(hands,labels,'Right',t,1);
+  expect(pick([hand(.65)],[label('Right')],0)).toBe(0);
+  expect(pick([],[],55)).toBe(-1);
+  expect(pick([hand(.64)],[label('Left',.52)],112)).toBe(0);
+  expect(pick([hand(.64)],[label('Left')],160)).toBe(-1);
+  expect(pick([hand(.64)],[label('Right',.54)],200)).toBe(-1);
+});

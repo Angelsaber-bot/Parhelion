@@ -1,15 +1,44 @@
 import { bilingual as tr } from '../../../shared-client/i18n/i18n.ts';
-import { MovementHand, dualDefaults, type Centers } from '../input/dualHand.ts';
-import { measureAimPalm, GestureAim, HAND_FRAME_TIMEOUT_MS } from '../input/gestureAim.ts';
-import { classifyPose, loadFourFingers, measureFourFingers, poseSignature, type HandPose, type PoseTemplates } from '../input/gestureFourFingers.ts';
+import { MovementHand, NeutralHold, stickPalm, dualDefaults, type Centers } from '../input/dualHand.ts';
+import { measureAimPalm, GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS, HAND_FRAME_TIMEOUT_MS } from '../input/gestureAim.ts';
+import { calibrationSample, DEFAULT_FOUR_FINGERS, loadFourFingers, measureFourFingers, type HandPose, type PoseTemplates } from '../input/gestureFourFingers.ts';
 import type { TrackedHand } from '../input/handTracking.ts';
 
 type Side = 'Left' | 'Right';
-type Step = { side: Side; pose: HandPose };
+type Step = { side: Side; pose: Exclude<HandPose,'unknown'> };
 type Profile = ReturnType<typeof initialProfile>;
-function initialProfile() {
+function initialProfile(dual = false) {
   return { stick: { ...dualDefaults }, centers: undefined as Centers | undefined,
-    Left: {} as PoseTemplates, Right: {} as PoseTemplates, fire: loadFourFingers() };
+    Left: {} as PoseTemplates, Right: {} as PoseTemplates, fire: dual ? DEFAULT_FOUR_FINGERS : loadFourFingers() };
+}
+const profileKey = (dual: boolean) => 'arena-hand-profile-v2-' + (dual ? 'dual' : 'single');
+export function readCameraProfile(dual: boolean): Profile {
+  const result = initialProfile(dual);
+  try {
+    const saved = JSON.parse(localStorage.getItem(profileKey(dual)) ?? 'null');
+    if (!saved) return result;
+    for (const side of ['Left','Right'] as const) {
+      for (const pose of ['open','joined','victory','fist','thumbUp','indexUp'] as const) {
+        const examples = saved[side]?.[pose];
+        if (Array.isArray(examples) && examples.length === 2 && examples.every(s =>
+          typeof s?.spatial === 'boolean' && Array.isArray(s.values) && s.values.length === 26 &&
+          s.values.every(Number.isFinite))) result[side][pose] = examples;
+      }
+    }
+    const c = saved.centers?.Left;
+    if (c && c.x >= 0 && c.x <= 1 && c.y >= 0 && c.y <= 1 && c.size >= .025 && c.size <= .65)
+      result.centers = { Left: c };
+    const f = saved.fire;
+    if (f && f.close >= .18 && f.close <= .48 && f.release >= f.close+.07 && f.release <= .70) result.fire = f;
+    for (const [key,min,max] of [['deadZone',.012,.055],['hysteresis',.1,.65],['smoothing',0,120]] as const) {
+      const value = saved.stick?.[key];
+      if (Number.isFinite(value) && value >= min && value <= max) result.stick[key] = value;
+    }
+  } catch { /* Local storage may be unavailable. */ }
+  return result;
+}
+export function saveCameraProfile(dual: boolean, profile: Profile) {
+  try { localStorage.setItem(profileKey(dual), JSON.stringify(profile)); } catch { /* Session profile remains active. */ }
 }
 export type CameraProfile = Profile;
 const rightSteps: Step[] = (['open','joined','fist','thumbUp'] as const).map(pose => ({ side: 'Right', pose }));
@@ -42,13 +71,22 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   boundary.checked = true;
   const edgeText = document.createTextNode('');
   edgeLabel.append(boundary, edgeText);
-  const profiles = { single: initialProfile(), dual: initialProfile() };
+  const profiles = { single: readCameraProfile(false), dual: readCameraProfile(true) };
+  const quick = document.createElement('details'), summary = document.createElement('summary');
+  quick.append(summary);
+  const centerButton = document.createElement('button');
+  centerButton.type = 'button';
+  const neutral = new NeutralHold();
+  let recenter = false;
+  let reference: { view: number[]; size: number } | undefined;
+  type Geometry = NonNullable<ReturnType<typeof measureFourFingers>>;
   const movement = new MovementHand(), aim = new GestureAim();
   let dual = false, profile = profiles.single;
   let steps: Step[] = [], index = -1, complete = false;
-  let samples: { sig: NonNullable<ReturnType<typeof poseSignature>>; x: number; y: number; gap: number }[] = [];
+  let samples: { sig: Geometry['signature']; view: number[]; size: number; gap: number }[] = [];
   let draft = initialProfile(), openGap = 0;
   let seen = -Infinity, began = 0, fps = 0, ads = false;
+  let expires = -Infinity;
   let latest: TrackedHand | null = null, sampleAspect = 1;
   const ranges = ([
     ['deadZone', .012, .055, .001, '死区', 'Dead zone'],
@@ -57,11 +95,25 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   ] as const).map(([key, min, max, step, zh, en]) => {
     const label = document.createElement('label'), name = document.createElement('span'), slider = document.createElement('input');
     slider.type = 'range'; slider.min = String(min); slider.max = String(max); slider.step = String(step);
-    slider.oninput = () => { profile.stick[key] = slider.valueAsNumber; movement.settings = profile.stick; onProfile(profile); render(); };
+    slider.oninput = () => { profile.stick[key] = slider.valueAsNumber; movement.settings = profile.stick; saveCameraProfile(dual,profile); onProfile(profile); render(); };
     label.append(name, slider); knobs.append(label);
     return { key, zh, en, name, slider };
   });
-  box.append(live, knobs, edgeLabel, start, prompt, download);
+  const allSteps = () => dual ? [...leftSteps,...rightSteps] : [...rightSteps,{side:'Right',pose:'victory'} as const];
+  function begin(selected: Step[]) {
+    steps = selected; index = 0; draft = { ...profile, Left: { ...profile.Left }, Right: { ...profile.Right } }; complete = false;
+    reference = undefined; samples = []; latest = null; openGap = 0;
+    recenter = false; neutral.reset(); quick.open = false; render();
+  }
+  centerButton.onclick = () => {
+    index = -1; samples = []; neutral.reset(); recenter = !recenter; render();
+  };
+  const shortcuts = [...leftSteps,...rightSteps,{side:'Right',pose:'victory'} as const].map(step => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.onclick = () => begin([step]); quick.append(button);
+    return {step,button};
+  });
+  box.append(live, knobs, edgeLabel, centerButton, start, quick, prompt, download);
   function apply() {
     movement.settings = profile.stick;
     movement.calibrated = profile.centers?.Left;
@@ -71,7 +123,7 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
     onProfile(profile);
   }
   function clear() {
-    index = -1; samples = []; latest = null;
+    index = -1; samples = []; latest = null; reference = undefined; recenter = false; neutral.reset();
     movement.reset(); aim.reset(); ads = false; seen = -Infinity; fps = 0; live.textContent = '';
   }
   function render() {
@@ -82,26 +134,30 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
     }
     edgeText.textContent = tr(' 边缘提示', ' Edge guidance');
     start.textContent = index < 0 ? tr('引导校准所有姿势', 'Calibrate all poses') : tr('取消校准', 'Cancel calibration');
+    centerButton.hidden = !dual;
+    centerButton.textContent = recenter ? tr('取消回中','Cancel recenter') : tr('重设左手中位','Recenter left hand');
+    summary.textContent = tr('单独校准一个手势','Recalibrate one pose');
+    for (const {step,button} of shortcuts) {
+      button.hidden = !allSteps().some(s => s.side === step.side && s.pose === step.pose);
+      button.textContent = sideLabel(step.side)+' · '+poseLabel(step.pose);
+    }
     const step = steps[index];
     prompt.textContent = step ? (index + 1) + '/' + steps.length + ' · ' + sideLabel(step.side) + ' · ' + poseLabel(step.pose) +
-      (dual && index === 0 ? tr(' · 双掌自然张开放在舒适位置，保持半秒。', ' · Hold both palms open at their resting positions for half a second.')
-        : tr(' · 保持半秒。', ' · Hold for half a second.')) : complete ? tr('姿势校准已完成。','Pose calibration complete.') : '';
+      (reference ? tr(' · 轻转手腕，前后挪一点，再保持半秒。',' · Turn slightly and move closer or farther, then hold again.')
+        : tr(' · 在舒适位置保持半秒。',' · Hold at a comfortable position for half a second.')) : recenter
+        ? tr('左手在新的中位自然张开并停稳。','Rest your open left hand at the new center.') : complete ? tr('姿势校准已完成。','Pose calibration complete.') : '';
     prompt.hidden = !prompt.textContent;
     download.hidden = !step;
     download.disabled = !latest;
     download.textContent = tr('导出当前标签的关键点', 'Export landmarks with this label');
   }
   start.onclick = () => {
-    if (index >= 0) { index = -1; }
-    else {
-      steps = dual ? [...leftSteps, ...rightSteps] : [...rightSteps, { side: 'Right', pose: 'victory' }];
-      index = 0; draft = initialProfile(); complete = false;
-    }
-    latest = null; samples = []; render();
+    if (index < 0) { begin(allSteps()); return; }
+    clear(); render();
   };
   download.onclick = () => {
     const step = steps[index];
-    if (!step || !latest || performance.now() - seen > HAND_FRAME_TIMEOUT_MS) return;
+    if (!step || !latest || performance.now() > expires) return;
     const blob = new Blob([JSON.stringify({ version: 1, ...step, aspect: sampleAspect, ...latest })], { type: 'application/json' });
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = 'arena-' + step.side + '-' + step.pose + '.json'; link.click();
@@ -110,10 +166,13 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
   function frame(left: TrackedHand | null, right: TrackedHand | null, t: number, aspect: number) {
     const age = performance.now() - t;
     const dt = t - seen;
-    if (dt > HAND_FRAME_TIMEOUT_MS || dt <= 0 || age < 0 || age > HAND_FRAME_TIMEOUT_MS) {
-      movement.reset(); aim.reset(); samples = []; fps = 0;
+    const maxAge = dual ? HAND_FRAME_TIMEOUT_MS : MAX_HAND_CAPTURE_AGE_MS;
+    const fresh = Number.isFinite(age) && age >= 0 && age <= maxAge && dt > 0;
+    if (!fresh || t > expires) {
+      movement.reset(); aim.reset(); neutral.reset(); samples = []; fps = 0;
     }
-    if (age > HAND_FRAME_TIMEOUT_MS || age < 0) left = right = null;
+    if (!fresh) left = right = null;
+    expires = fresh ? performance.now() + (dual ? HAND_FRAME_TIMEOUT_MS : handFrameTimeout(age)) : -Infinity;
     if (dt > 0 && dt < 1000) fps = fps ? .8 * fps + .2 * 1000 / dt : 1000 / dt;
     seen = t;
     if (dual) {
@@ -126,36 +185,56 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
         '  /  ' + Math.round(fps) + ' FPS · ' + Math.round(age) + ' ms' + (edge ? tr(' · 将手移回画面内',' · Move inward') : '');
     }
     const step = steps[index];
-    if (!step) return;
-    latest = step.side === 'Left' ? left : right;
-    sampleAspect = aspect;
-    download.disabled = !latest;
-    const palm = latest && measureAimPalm(latest.points, aspect);
-    const sig = latest && poseSignature(latest.points, aspect, latest.world);
-    const geometry = latest && measureFourFingers(latest.points, aspect, latest.world);
-    const pose = classifyPose(geometry || undefined, profile.fire);
-    const otherPalm = right && measureAimPalm(right.points, aspect);
-    const centering = dual && index === 0;
-    const valid = step.pose === 'joined' ? geometry?.fingersReady && geometry.thumbApart && geometry.gap < Math.min(.48, openGap - .14) : pose === step.pose;
-    if (!valid || !palm || !sig || !geometry || (centering && (!otherPalm || !right ||
-        classifyPose(measureFourFingers(right.points, aspect, right.world), profile.fire) !== 'open'))) { samples = []; return; }
-    if (samples[0] && (Math.hypot(palm.x - samples[0].x, (palm.y - samples[0].y) / aspect) > .028 || samples[0].sig.spatial !== sig.spatial)) samples = [];
-    if (!samples.length) began = t;
-    samples.push({ sig, x: palm.x, y: palm.y, gap: geometry.gap });
-    if (t - began < 500 || samples.length < 4) return;
-    const mean = (value: (s: typeof samples[number]) => number) => samples.reduce((sum, s) => sum + value(s), 0) / samples.length;
-    draft[step.side][step.pose] = { spatial: sig.spatial, values: sig.values.map((_, i) => mean(s => s.sig.values[i])) };
-    if (centering && otherPalm) draft.centers = { Left: { x: mean(s => s.x), y: mean(s => s.y) }, Right: { x: otherPalm.x, y: otherPalm.y } };
-    if (step.side === 'Right' && step.pose === 'open') openGap = mean(s => s.gap);
-    if (step.pose === 'joined') {
-      const gap = mean(s => s.gap), range = openGap - gap;
-      const close = Math.min(.48, Math.max(.18, gap + .22 * range));
-      draft.fire = { close, release: Math.min(.70, Math.max(close + .08, gap + .52 * range)) };
+    const centerStep = step?.pose === 'open' && step.side === 'Left' && steps.length > 1 && !reference;
+    let center;
+    if (recenter || centerStep) {
+      const anchor = left && stickPalm(left,aspect);
+      const geometry = centerStep && left && measureFourFingers(left.points,aspect,left.world);
+      const open = geometry ? calibrationSample(geometry,'open',draft.Left,draft.fire) : movement.pose === 'open';
+      if (anchor && open) center = neutral.sample(anchor,t,aspect);
+      else neutral.reset();
+      if (recenter && center) {
+        profile.centers = { Left: center }; recenter = false; movement.reset();
+        saveCameraProfile(dual,profile); apply(); render();
+      }
     }
-    samples = []; latest = null;
+    if (!step) return;
+    if (centerStep && !center) { samples = []; return; }
+    latest = step.side === 'Left' ? left : right;
+    sampleAspect = aspect; download.disabled = !latest;
+    const palm = latest && measureAimPalm(latest.points, aspect);
+    const geometry = latest && measureFourFingers(latest.points, aspect, latest.world);
+    if (!palm || !geometry || !calibrationSample(geometry,step.pose,draft[step.side],draft.fire)) { samples = []; return; }
+    const { signature: sig, view } = geometry;
+    const viewDelta = (v: number[]) => Math.hypot(...view.map((n,i) => n-v[i]));
+    if (reference && (viewDelta(reference.view) < .16 || Math.abs(palm.size/reference.size-1) < .09)) { samples = []; return; }
+    const first = samples[0];
+    if (first && (first.sig.spatial !== sig.spatial || viewDelta(first.view) > .20 ||
+      Math.abs(palm.size/first.size-1) > .10 ||
+      Math.hypot(...sig.values.map((v,i) => v-first.sig.values[i])) > .50)) samples = [];
+    if (!samples.length) began = t;
+    samples.push({ sig, view, size: palm.size, gap: geometry.gap });
+    if (t-began < 450 || samples.length < 4) return;
+    const mean = (get: (s: typeof samples[number]) => number) => samples.reduce((sum,s) => sum+get(s),0)/samples.length;
+    const example = { spatial: sig.spatial, values: sig.values.map((_,i) => mean(s => s.sig.values[i])) };
+    if (!reference) {
+      if (centerStep && !center) return;
+      if (center) draft.centers = { Left: center };
+      draft[step.side][step.pose] = [example];
+      reference = {view, size: palm.size}; samples = []; render(); return;
+    }
+    const examples = draft[step.side][step.pose]!;
+    examples.push(example);
+    if (step.side === 'Right' && step.pose === 'open') openGap = mean(s => s.gap);
+    if (step.pose === 'joined' && openGap > mean(s => s.gap)+.14) {
+      const gap = mean(s => s.gap), range = openGap-gap;
+      const close = Math.min(.48,Math.max(.18,gap+.22*range));
+      draft.fire = { close, release: Math.min(.70,Math.max(close+.08,gap+.52*range)) };
+    }
+    reference = undefined; samples = []; latest = null;
     if (++index === steps.length) {
-      Object.assign(profile, { Left: draft.Left, Right: draft.Right, centers: draft.centers, fire: draft.fire });
-      complete = true; index = -1; apply();
+      Object.assign(profile, draft);
+      complete = true; index = -1; saveCameraProfile(dual,profile); apply();
     }
     render();
   }
@@ -164,10 +243,10 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
       clear(); dual = isDual; profile = dual ? profiles.dual : profiles.single; complete = !!profile.Right.open;
       apply(); render();
     },
-    setFire(fire: Profile['fire']) { profile.fire = fire; aim.thresholds = fire; },
+    setFire(fire: Profile['fire']) { profile.fire = fire; aim.thresholds = fire; saveCameraProfile(dual,profile); },
     expire(now: number) {
-      if (Number.isFinite(seen) && now - seen > HAND_FRAME_TIMEOUT_MS) {
-        movement.reset(); aim.reset(); samples = []; latest = null; download.disabled = true; seen = -Infinity;
+      if (Number.isFinite(seen) && now > expires) {
+        movement.reset(); aim.reset(); neutral.reset(); samples = []; latest = null; download.disabled = true; seen = -Infinity;
         live.textContent = tr('等待手部追踪','Waiting for hands');
       }
     },

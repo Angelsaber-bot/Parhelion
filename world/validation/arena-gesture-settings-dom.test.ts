@@ -68,3 +68,49 @@ test('right-hand settings rehearse four-finger fire, enforce freshness and retai
     fresh.dispose();
   } finally { w.close(); }
 });
+
+test('quick training learns a missed pose from two views and restores only its labeled hand and mode', async () => {
+  const entry = fileURLToPath(new URL('../../arena-game/src/ui/handPractice.ts',import.meta.url));
+  const bundle = await build({entryPoints:[entry],write:false,bundle:true,format:'iife',globalName:'studio'});
+  const dom = new JSDOM('<main></main>',{url:'https://arena.test',runScripts:'outside-only'});
+  const w = dom.window;
+  const {classifyPose, matchPose, measureFourFingers, DEFAULT_FOUR_FINGERS} =
+    await import('../../arena-game/src/input/gestureFourFingers.ts');
+  try {
+    w.localStorage.setItem('parhelion-language-v1','en');
+    const mount = w.eval(bundle.outputFiles[0].text+'\nstudio.mountHandPractice') as typeof import('../../arena-game/src/ui/handPractice.ts').mountHandPractice;
+    let profile!: Parameters<Parameters<typeof mount>[0]>[0];
+    let studio = mount(p => { profile = p; });
+    studio.setMode(true);
+    const joined = gestureHand('joined'), spread = gestureHand('spread');
+    const natural = joined.map((p,i) => ({x:p.x+.33*(spread[i].x-p.x),y:p.y}));
+    const shot = measureFourFingers(natural,4/3)!;
+    assert.equal(classifyPose(shot,DEFAULT_FOUR_FINGERS),'unknown');
+    const button = Array.from(studio.box.querySelectorAll('button')).find(b => /Right · Four fingers together/.test(b.textContent!))!;
+    button.click();
+    let t = 0;
+    Object.defineProperty(w.performance,'now',{value:()=>t+10});
+    function hold(points: typeof natural) {
+      for (let i=0;i<14;i++) {
+        t += 50;
+        studio.frame(null,{points},t,4/3);
+      }
+    }
+    hold(gestureHand('fist'));
+    hold(natural);
+    hold(natural);
+    assert.equal(profile.Right.joined, undefined);
+    const view = natural.map(p => {
+      const x=p.x-.5,y=(p.y-.5)*.75;
+      return {x:.5+1.2*(.94*x-.34*y),y:.5+1.2*(.34*x+.94*y)/.75};
+    });
+    hold(view);
+    assert.equal(profile.Right.joined?.length,2);
+    studio = mount(p => {profile = p;});
+    studio.setMode(true);
+    assert.equal(matchPose(shot,profile.fire,profile.Right),'joined');
+    assert.equal(matchPose(shot,profile.fire,profile.Left),'unknown');
+    studio.setMode(false);
+    assert.equal(matchPose(shot,profile.fire,profile.Right),'unknown');
+  } finally { w.close(); }
+});

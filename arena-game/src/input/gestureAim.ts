@@ -1,6 +1,6 @@
 import {
   DEFAULT_FOUR_FINGERS,
-  measureFourFingers, classifyPose, verifyPose, type PoseTemplates, type HandPose,
+  measureFourFingers, matchPose, type PoseTemplates, type HandPose,
   type HandPoint,
   type FourFingerThresholds
 } from './gestureFourFingers.ts';
@@ -118,6 +118,7 @@ export class GestureAim {
   private candidate: HandPose = 'unknown';
   private since = 0;
   private observations = 0;
+  private lastPoseCapture = -Infinity;
   private confirmNextFire = false;
   private committed: HandPose = 'unknown';
   private edge?: 'fist' | 'victory' | 'thumbUp';
@@ -129,11 +130,12 @@ export class GestureAim {
   }
 
   private observePose(pose: HandPose, capture: number) {
-    if (pose !== this.candidate) {
+    if (pose !== this.candidate || capture - this.lastPoseCapture > 300) {
       this.candidate = pose;
       this.since = capture;
       this.observations = 0;
     }
+    this.lastPoseCapture = capture;
     this.observations++;
     // A transition or a single uncertain frame cannot release a committed action.
     // A fist needs the longest confirmation because it spends an equipped utility.
@@ -234,7 +236,7 @@ export class GestureAim {
     const pose = measureFourFingers(points, measured.aspect, world);
     if (!pose) { this.loseTracking(receivedAtMs); return; }
     const { x, y, aspect } = measured;
-    const verified = verifyPose(classifyPose(pose, this.thresholds, this.held), this.templates, points, imageAspect, world);
+    const verified = matchPose(pose, this.thresholds, this.templates, this.held);
     const recognized = verified === 'indexUp' ? 'unknown' : verified;
     const spread = recognized === 'open';
     const palm = { ...measured, capturedAt: capture, spread };
