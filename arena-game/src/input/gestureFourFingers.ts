@@ -1,11 +1,23 @@
 export interface HandPoint { x: number; y: number; z?: number }
 export interface FourFingerThresholds { close: number; release: number }
-export const DEFAULT_FOUR_FINGERS: FourFingerThresholds = { close: .36, release: .46 };
+export const DEFAULT_FOUR_FINGERS: FourFingerThresholds = { close: .38, release: .46 };
 export type HandPose = 'open' | 'joined' | 'fist' | 'victory' | 'thumbUp' | 'indexUp' | 'unknown';
 type Label = Exclude<HandPose, 'unknown'>;
 type Vector = { x: number; y: number; z: number };
 type Signature = { spatial: boolean; values: number[] };
 export type PoseTemplates = Partial<Record<Label, Signature[]>>;
+export type Tolerance = 'strict' | 'balanced' | 'relaxed';
+const toleranceKey = 'arena-gesture-tolerance';
+export let tolerance: Tolerance = 'balanced';
+try {
+  const saved = localStorage.getItem(toleranceKey);
+  if (saved === 'strict' || saved === 'relaxed') tolerance = saved;
+} catch { /* Storage is optional. */ }
+export function setTolerance(value: Tolerance) {
+  tolerance = value;
+  try { localStorage.setItem(toleranceKey,value); } catch { /* Session setting remains active. */ }
+}
+const mean = (values: number[]) => values.reduce((a,b) => a+b,0)/values.length;
 const dot = (a: Vector, b: Vector) => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (v: Vector) => Math.sqrt(dot(v, v));
 const sub = (a: Vector, b: Vector) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -50,7 +62,7 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean,
   const thumb = bone(2,4), ip = features[3], mcp = features[2];
   const thumbExtended = ip > .38 && length(thumb) > .34;
   const thumbApart = dist(4,5) > .29 && dist(4,8) > .30 && bone(4,5).x > .13;
-  const allCurled = Math.min(...curled);
+  const curl = mean(curled);
   // Require positive evidence on opposite sides of the knuckles. A thumb in
   // transit, or sticking straight out to the side, satisfies neither gate.
   const aboveKnuckles = Math.min(ramp(thumb.y/Math.max(.001,length(thumb)),.32,.67), ramp(bone(5,4).y,.08,.30));
@@ -64,8 +76,10 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean,
     ramp(.48-dist(4,5),0,.18));
   const folded = Math.min(Math.max(acrossPalm,tucked), ramp(.80-dist(4,9),0,.25),
     ramp(.86-dist(4,5),0,.22), ramp(.17-bone(5,4).y,0,.19));
-  const fingers = Math.min(...extended);
+  // A slightly bent digit contributes partial evidence. A fully folded digit releases fire.
+  const fingers = Math.max(...curled) > .78 ? 0 : .68*mean(extended) + .32*Math.min(...extended);
   let gap = 0, minGap = Infinity, firstGap = 0;
+  const gaps: number[] = [];
   for (const i of [5,9,13]) {
     const a = bone(i,i+3), b = bone(i+4,i+7);
     const sum = {x:a.x+b.x, y:a.y+b.y, z:a.z+b.z};
@@ -73,18 +87,21 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean,
     const tips = bone(i+3,i+7);
     const lateral = length(cross(tips, axis));
     if (!Number.isFinite(lateral)) return;
+    gaps.push(lateral);
     gap = Math.max(gap,lateral);
     minGap = Math.min(minGap,lateral);
     if (i === 5) firstGap = lateral;
   }
   features.push(thumb.x, thumb.y, dist(4,9), dist(4,5), gap, minGap);
+  const middleGap = gaps.sort((a,b) => a-b)[1];
   const scores = {
-    fist: folded >= .66 ? Math.min(allCurled, folded) : 0,
-    thumbUp: raised >= .60 ? Math.min(allCurled, raised) : 0,
-    indexUp: Math.min(extended[0], ...curled.slice(1)),
-    victory: Math.min(...extended.slice(0,2), ...curled.slice(2), ramp(firstGap,.34,.52),
-      ramp(firstGap/dist(5,9),1.04,1.35)),
-    open: thumbApart && thumbExtended ? Math.min(fingers,ramp(minGap,.24,.33)) : 0,
+    fist: folded >= .66 && curl >= .56 ? .52*folded + .48*curl : 0,
+    thumbUp: raised >= .60 && curl >= .52 ? .66*raised + .34*curl : 0,
+    indexUp: extended[0] > .48 && curled[1] > .36 && mean(curled.slice(1)) >= .46 ? .45*extended[0] + .55*mean(curled.slice(1)) : 0,
+    victory: Math.max(...extended.slice(2)) < .90 && Math.min(...extended.slice(0,2)) > .48 && firstGap/dist(5,9) > 1.04 && firstGap > .34
+      ? .38*mean(extended.slice(0,2)) + .36*mean(curled.slice(2)) + .26*ramp(firstGap,.34,.52) : 0,
+    open: thumbApart && thumbExtended && fingers && middleGap > .30
+      ? .68*fingers + .32*ramp(middleGap,.28,.46) : 0,
     joined: thumbApart ? fingers : 0,
   };
   return { scores, fingersReady: fingers >= .58, gap, minGap, thumbApart, thumbExtended,
@@ -96,38 +113,43 @@ export function measureFourFingers(points: readonly HandPoint[], aspect: number,
   return spatial ?? measureHand(points, aspect > 0 ? aspect : 4/3, points.every(p => p && Number.isFinite(p.z)), false);
 }
 type FourFingerMeasurement = NonNullable<ReturnType<typeof measureFourFingers>>;
-export function classifyPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds, firing = false): HandPose {
-  if (!hand) return 'unknown';
-  if (hand.scores.joined >= .58 && hand.gap <= (firing ? thresholds.release : thresholds.close)) return 'joined';
-  if (hand.scores.open >= .58 && hand.gap >= thresholds.release) return 'open';
-  for (const pose of ['thumbUp','fist','victory','indexUp'] as const) {
-    if (hand.scores[pose] >= .60) return pose;
-  }
-  return 'unknown';
-}
-
+const entry = {open:.45, joined:.50, fist:.65, thumbUp:.55, victory:.55, indexUp:.55};
+const labels = Object.keys(entry) as Label[];
 const signatureDistance = (a: Signature, b: Signature) => a.spatial !== b.spatial ? Infinity :
   Math.sqrt(a.values.reduce((sum,v,i) => sum + (v-b.values[i])**2,0)/a.values.length);
 
-// The broad anatomical gate is independent of the default decision boundary.
-// Templates cannot label a transitional thumb as a fist, or separated fingers as fire.
 export function plausible(hand: FourFingerMeasurement, label: Label) {
   if (hand.scores[label] < (label === 'fist' || label === 'thumbUp' ? .43 : .32)) return false;
   return label === 'joined' ? hand.gap < .49 : label === 'open' ? hand.gap > .38 : true;
 }
 
+export function assessPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds,
+  templates: PoseTemplates = {}, firing = false, prior: HandPose = 'unknown') {
+  let candidate: HandPose = 'unknown', score = 0, second = 0;
+  if (hand) for (const label of labels) {
+    let value = hand.scores[label];
+    if (label === 'joined' && hand.gap > (firing ? thresholds.release : thresholds.close)) value = 0;
+    if (label === 'open' && hand.gap < thresholds.release) value = 0;
+    if (value > 0 && templates[label]?.length) {
+      const distance = Math.min(...templates[label]!.map(s => signatureDistance(hand.signature,s)));
+      value = Math.min(1,value + .08*ramp(.20-distance,0,.15));
+    }
+    if (value > score) { second = score; score = value; candidate = label; }
+    else second = Math.max(second,value);
+  }
+  const offset = tolerance === 'strict' ? .09 : tolerance === 'relaxed' ? -.05 : 0;
+  const retained = candidate === prior || (candidate === 'joined' && firing);
+  const pose = candidate !== 'unknown' && score >= entry[candidate]+offset-(retained ? .06 : 0)
+    && score-second >= .10 ? candidate : 'unknown';
+  return {pose:pose as HandPose,candidate,score};
+}
+
+export function classifyPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds, firing = false) {
+  return assessPose(hand,thresholds,{},firing).pose;
+}
 export function matchPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds,
-  templates: PoseTemplates, firing = false): HandPose {
-  const base = classifyPose(hand, thresholds, firing);
-  if (!hand) return base;
-  const matches = (Object.keys(templates) as Label[]).filter(label => plausible(hand,label)).map(label => ({
-    label, distance: Math.min(...templates[label]!.map(s => signatureDistance(hand.signature,s))),
-  })).sort((a,b) => a.distance-b.distance);
-  const first = matches[0];
-  if (!first || first.distance > .115) return base;
-  if (matches[1] && matches[1].distance - first.distance < .035) return 'unknown';
-  if (base !== 'unknown' && base !== first.label) return 'unknown';
-  return first.label;
+  templates: PoseTemplates, firing = false) {
+  return assessPose(hand,thresholds,templates,firing).pose;
 }
 
 export function calibrationSample(hand: FourFingerMeasurement, label: Label, templates: PoseTemplates, thresholds: FourFingerThresholds) {
@@ -166,7 +188,7 @@ export class FourFingerCalibration {
     const previous = this.readings.at(-1);
     if (previous && (t <= previous.t || t - previous.t > 350)) this.readings = [];
     if (!hand || !plausible(hand,this.phase === 'spread' ? 'open' : 'joined') || !hand.thumbApart || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
-      (this.phase === 'spread' ? !hand.thumbExtended || hand.minGap <= .29 || hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
+      (this.phase === 'spread' ? !hand.thumbExtended || hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
       this.readings = [];
       return;
     }

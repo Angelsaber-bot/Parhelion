@@ -1,4 +1,4 @@
-import { mountHandPractice, poseLabel, type CameraProfile } from './handPractice.ts';
+import { candidateText, mountHandPractice, poseLabel, type CameraProfile } from './handPractice.ts';
 import type { TrackedHand } from '../input/handTracking.ts';
 import { DEFAULT_FOUR_FINGERS, loadFourFingers, FourFingerCalibration, measureFourFingers, saveFourFingers, type FourFingerThresholds, type HandPoint, type HandPose } from '../input/gestureFourFingers.ts';
 import { GestureAim, GESTURE_ADS_LOSS_MS, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS } from '../input/gestureAim.ts';
@@ -146,7 +146,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     const note = result === 'delayed' ? bilingual('识别延迟', 'Tracking delayed')
       : result === 'firing' ? bilingual('四指并拢 · 已识别开火', 'Four fingers together · Fire recognized')
       : poseLabel(practiceAim.pose);
-    const text = note + ' · ' + adsLabel(practiceADS);
+    const text = note + ' · ' + adsLabel(practiceADS) + candidateText(practiceAim.assessment);
     for (const { pose, name } of rows) name.classList.toggle('recognized', !practice.hidden && pose === practiceAim.pose);
     practice.dataset.result = result;
     if (practice.textContent !== text) practice.textContent = text;
@@ -299,7 +299,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
         if (profile) { calibrated = true; practiceAim.thresholds = profile; studio.setFire(profile); onCalibrated(profile); saveFourFingers(profile); }
         if (phase !== calibration.phase) render();
       } else if (!dual && points && status === 'tracking') {
-        const previous = result, priorPose = practiceAim.pose, priorADS = practiceADS;
+        const previous = result;
         if (!fresh) {
           resetPractice();
           result = 'delayed';
@@ -315,7 +315,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
           else if (!hand.tracking || previous === 'delayed') result = 'ready';
           else result = previous === 'firing' ? 'released' : 'ready';
         }
-        if (result !== previous || practiceAim.pose !== priorPose || priorADS !== practiceADS) renderPractice();
+        renderPractice();
       }
       if (pen === undefined) pen = skeleton.getContext('2d');
       if (!pen) return;

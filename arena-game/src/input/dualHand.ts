@@ -1,5 +1,5 @@
 import { ExperimentalStick, motionDefaults, palmNormal } from './experimentalMotion.ts';
-import { classifyPose, matchPose, DEFAULT_FOUR_FINGERS, measureFourFingers, type PoseTemplates, type HandPose } from './gestureFourFingers.ts';
+import { assessPose, DEFAULT_FOUR_FINGERS, measureFourFingers, type PoseTemplates, type HandPose } from './gestureFourFingers.ts';
 import { HAND_FRAME_TIMEOUT_MS } from './gestureAim.ts';
 import type { TrackedHand } from './handTracking.ts';
 
@@ -87,6 +87,7 @@ export class NeutralHold {
 
 export class MovementHand {
   templates: PoseTemplates = {};
+  assessment?: ReturnType<typeof assessPose>;
   thresholds = DEFAULT_FOUR_FINGERS;
   settings = { ...dualDefaults };
   calibrated?: Center;
@@ -111,6 +112,7 @@ export class MovementHand {
     this.neutral.reset();
     this.mx = this.mz = this.filtered.x = this.filtered.y = 0;
     this.pose = 'unknown';
+    this.assessment = undefined;
     this.last = -Infinity;
     this.latch.reset();
   }
@@ -122,10 +124,12 @@ export class MovementHand {
     const geometry = hand && measureFourFingers(hand.points, aspect, hand.world);
     if (!palm) { this.reset(); return; }
     const measured = geometry ?? undefined;
-    this.pose = classifyPose(measured,this.thresholds,this.pose === 'joined') === 'joined'
-      ? 'joined' : matchPose(measured,this.thresholds,this.templates);
+    const assessment = assessPose(measured,this.thresholds,this.templates,this.pose === 'joined',this.pose);
+    this.assessment = assessment;
+    this.pose = assessment.pose;
     if (this.pose === 'joined') {
       this.reset();
+      this.assessment = assessment;
       this.pose = 'joined';
       this.afterStop = true;
       this.last = time;

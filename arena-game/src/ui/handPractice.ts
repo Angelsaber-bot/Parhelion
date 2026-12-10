@@ -3,7 +3,7 @@ import { mountGestureLab } from './gestureLab.ts';
 import { bilingual as tr } from '../../../shared-client/i18n/i18n.ts';
 import { MovementHand, PoseLatch, NeutralHold, stickPalm, dualDefaults, type Centers } from '../input/dualHand.ts';
 import { measureAimPalm, GestureAim, handFrameTimeout, MAX_HAND_CAPTURE_AGE_MS, HAND_FRAME_TIMEOUT_MS } from '../input/gestureAim.ts';
-import { calibrationSample, DEFAULT_FOUR_FINGERS, loadFourFingers, measureFourFingers, type HandPose, type PoseTemplates } from '../input/gestureFourFingers.ts';
+import { tolerance, setTolerance, type Tolerance, type assessPose, calibrationSample, DEFAULT_FOUR_FINGERS, loadFourFingers, measureFourFingers, type HandPose, type PoseTemplates } from '../input/gestureFourFingers.ts';
 import type { TrackedHand } from '../input/handTracking.ts';
 
 type Side = 'Left' | 'Right';
@@ -54,6 +54,9 @@ const rightSteps: Step[] = (['open','joined','fist','thumbUp'] as const).map(pos
 const leftSteps: Step[] = (['open','fist','victory','thumbUp','indexUp'] as const).map(pose => ({ side: 'Left', pose }));
 const sideLabel = (side: Side) => side === 'Left' ? tr('左手','Left') : tr('右手','Right');
 
+export function candidateText(result?: ReturnType<typeof assessPose>) {
+  return result ? ' · ' + tr('候选','Candidate') + ' ' + poseLabel(result.candidate) + ' ' + result.score.toFixed(2) : '';
+}
 export function poseLabel(pose: HandPose) {
   switch (pose) {
     case 'open': return tr('张开手掌', 'Open palm');
@@ -120,7 +123,20 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
       options.forEach(({option,zh,en}) => option.textContent = tr(zh,en));
     };
   }
+  const toleranceLabel = document.createElement('label'), toleranceName = document.createElement('span');
+  const levels = document.createElement('select');
+  const choices = [['strict','严格','Strict'],['balanced','均衡','Balanced'],['relaxed','宽松','Relaxed']] as const;
+  for (const [value] of choices) {
+    const option = document.createElement('option'); option.value = value; levels.append(option);
+  }
+  levels.onchange = () => { setTolerance(levels.value as Tolerance); clear(); apply(); render(); };
+  toleranceLabel.append(toleranceName,levels); modes.append(toleranceLabel);
   const selectors = [
+    () => {
+      toleranceName.textContent = tr('手势容错','Gesture tolerance');
+      choices.forEach(([,zh,en],i) => levels.options[i].textContent = tr(zh,en));
+      levels.value = tolerance;
+    },
     selector('movement',['左手移动','Left movement'],[['displacement','位移','Displacement'],['wrist','腕部倾斜','Wrist tilt'],['micro','混合微位移','Hybrid micro-displacement']]),
     selector('aiming',['右手瞄准','Right aim'],[['relative','相对瞄准','Relative'],['hybrid','混合转向','Hybrid turn']]),
   ];
@@ -245,8 +261,8 @@ export function mountHandPractice(onProfile: (profile: Profile) => void) {
         poses:[movement.pose,aim.pose],actions:[leftAction,rightAction || undefined] });
       const direction = (movement.mz > 0 ? '↑' : movement.mz < 0 ? '↓' : '') + (movement.mx > 0 ? '→' : movement.mx < 0 ? '←' : '');
       const edge = boundary.checked && [left, right].some(hand => hand?.points.some(p => p.x < .045 || p.x > .955 || p.y < .045 || p.y > .955));
-      live.textContent = sideLabel('Left') + ' · ' + (left ? poseLabel(movement.pose) : '—') + ' ' + (direction || '•') + '  /  ' +
-        sideLabel('Right') + ' · ' + (right ? poseLabel(aim.pose) : '—') + '  /  ' + (ads ? tr('开镜','ADS on') : tr('腰射','ADS off')) +
+      live.textContent = sideLabel('Left') + ' · ' + (left ? poseLabel(movement.pose)+candidateText(movement.assessment) : '—') + ' ' + (direction || '•') + '  /  ' +
+        sideLabel('Right') + ' · ' + (right ? poseLabel(aim.pose)+candidateText(aim.assessment) : '—') + '  /  ' + (ads ? tr('开镜','ADS on') : tr('腰射','ADS off')) +
         '  /  ' + Math.round(fps) + ' FPS · ' + Math.round(age) + ' ms' + (edge ? tr(' · 将手移回画面内',' · Move inward') : '');
     }
     const step = steps[index];

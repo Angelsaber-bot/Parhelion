@@ -1,7 +1,7 @@
 import { motionDefaults, OneEuro } from './experimentalMotion.ts';
 import {
   DEFAULT_FOUR_FINGERS,
-  measureFourFingers, matchPose, type PoseTemplates, type HandPose,
+  measureFourFingers, assessPose, type PoseTemplates, type HandPose,
   type HandPoint,
   type FourFingerThresholds
 } from './gestureFourFingers.ts';
@@ -149,6 +149,7 @@ export class GestureAim {
   private pressed = false;
   pose: HandPose = 'unknown';
   observedPose: HandPose = 'unknown';
+  assessment?: ReturnType<typeof assessPose>;
   measuredHand = false;
   private candidate: HandPose = 'unknown';
   private since = 0;
@@ -188,6 +189,7 @@ export class GestureAim {
 
   reset() {
     this.clearRate();
+    this.assessment = undefined;
     this.measuredHand = false;
     this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
@@ -207,6 +209,7 @@ export class GestureAim {
   /** Keep an inactive stroke only as evidence. Suspended observations never emit motion or fire. */
   suspend(tracked: boolean) {
     if (this.motion.aiming === 'hybrid') { this.reset(); return; }
+    this.assessment = undefined;
     this.measuredHand = false;
     this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
@@ -273,7 +276,8 @@ export class GestureAim {
     const pose = measureFourFingers(points, measured.aspect, world);
     if (!pose) { this.loseTracking(receivedAtMs); return; }
     const { x, y, aspect } = measured;
-    const verified = matchPose(pose, this.thresholds, this.templates, this.held);
+    const assessment = assessPose(pose, this.thresholds, this.templates, this.held, this.observedPose);
+    const verified = assessment.pose;
     const recognized = verified === 'indexUp' ? 'unknown' : verified;
     const spread = recognized === 'open';
     const palm = { ...measured, capturedAt: capture, spread };
@@ -292,6 +296,7 @@ export class GestureAim {
       // The tracker can reacquire elsewhere without reporting an empty frame.
       this.loseTracking(receivedAtMs);
     }
+    this.assessment = assessment;
     this.measuredHand = true;
     this.observedPose = recognized;
     if (!this.armed && !spread) return;
