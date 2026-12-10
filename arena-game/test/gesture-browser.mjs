@@ -324,6 +324,35 @@ try {
     throw new Error('Dual practice state: ' + await studio.locator('output').textContent() + ' · ' + errors.join(', '), { cause });
   }
   assert.equal(await page.evaluate(() => window.arena.controls.aimHeld), false);
+  const leftMode = studio.getByLabel('Left movement'), rightMode = studio.getByLabel('Right aim');
+  await leftMode.selectOption('wrist');
+  await leftMode.selectOption('micro');
+  await rightMode.selectOption('hybrid');
+  await pair('spread','spread');
+  await studio.locator('output').filter({hasText: /Left · Open palm.*Right · Open palm/}).waitFor();
+  const lab = studio.locator('.gesture-lab');
+  await lab.getByRole('button',{name:'Start trial'}).click();
+  await page.evaluate(action => {
+    const f = window.cameraFixture;
+    f.rehearsal = {action,neutral:[f.leftSynthetic,f.synthetic],last:-Infinity,start:0};
+  }, [gestureHand('spread',.73,.46),gestureHand('spread',.28)]);
+  try {
+    await lab.locator('output').filter({hasText:/Stop at target/}).waitFor();
+  } catch (cause) {
+    throw new Error('Movement trial: '+await studio.innerText()+' · '+errors.join(', '),{cause});
+  }
+  await pair('joined','joined');
+  await lab.locator('output').filter({hasText:/Completed/}).waitFor();
+  const report = page.waitForEvent('download');
+  await lab.getByRole('button',{name:'Export trials JSON'}).click();
+  const blob = await report;
+  const {trials:[trial]} = JSON.parse(await readFile(await blob.path(),'utf8'));
+  assert.equal(trial.settings.movement,'micro'); assert.equal(trial.settings.aiming,'hybrid');
+  assert.ok(trial.completed && trial.activationLatencyMs.length===1 && trial.stopLatencyMs.length===1);
+  assert.ok(trial.frames>3 && trial.inferenceMs>0 && trial.inferenceFps>0 && trial.accidentalActions===1);
+  await leftMode.selectOption('displacement');
+  await rightMode.selectOption('relative');
+  console.log('PASS: V3 mode selection, concurrent stop/fire, cued start-stop trial and labeled metrics export');
   await studio.getByRole('button', {name:'Calibrate all poses'}).click();
   await pair('spread','spread');
   await studio.locator('p').filter({hasText: /Turn slightly/}).waitFor();

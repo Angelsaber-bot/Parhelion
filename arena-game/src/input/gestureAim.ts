@@ -1,3 +1,4 @@
+import { motionDefaults, OneEuro } from './experimentalMotion.ts';
 import {
   DEFAULT_FOUR_FINGERS,
   measureFourFingers, matchPose, type PoseTemplates, type HandPose,
@@ -92,6 +93,40 @@ function samePalm(previous: AimPalm, next: AimPalm, maxGap = MAX_REFERENCE_GAP_M
 
 /** Palm movement controls the view, while the joined four-finger pose controls fire. */
 export class GestureAim {
+  motion = { ...motionDefaults };
+  private turnCenter?: AimPalm;
+  private turnReady = false;
+  private rateTurning = false;
+  private turnFilter = new OneEuro();
+  private clearRate() {
+    this.turnCenter = undefined;
+    this.turnReady = this.rateTurning = false;
+    this.turnFilter.reset();
+  }
+
+  private hybridYaw(palm: AimPalm, fine: number) {
+    const center = this.turnCenter;
+    if (!center || !this.turnReady) {
+      if (!palm.spread || !center || palmDistance(center,palm) > .09*center.size)
+        this.turnCenter = palm.spread ? palm : undefined;
+      else if (palm.capturedAt-center.capturedAt >= 100) this.turnReady = true;
+      return;
+    }
+    const offset = palmDisplacement(center,palm).x / center.size;
+    const active = Math.abs(offset) > this.motion.turnZone;
+    if (active) {
+      const filtered = this.turnFilter.update(offset,palm.capturedAt,3);
+      const fraction = Math.min(1,Math.max(0,(Math.abs(filtered)-this.motion.turnZone)/.65));
+      const dt = this.palm ? (palm.capturedAt-this.palm.capturedAt)/1000 : 0;
+      if (dt > 0 && dt <= HAND_FRAME_TIMEOUT_MS/1000 && offset*filtered > 0)
+        this.yaw += Math.sign(offset)*fraction*fraction*(3-2*fraction)*this.motion.maxSpeed*Math.PI/180*dt;
+    } else {
+      this.turnFilter.reset();
+      if (!this.rateTurning) this.yaw += fine*FINE_YAW_GAIN*this.motion.sensitivity;
+    }
+    this.rateTurning = active;
+  }
+
   templates: PoseTemplates = {};
   thresholds: FourFingerThresholds = DEFAULT_FOUR_FINGERS;
   private lastFrame = -Infinity;
@@ -152,6 +187,7 @@ export class GestureAim {
   get openPalm() { return this.palm?.spread === true; }
 
   reset() {
+    this.clearRate();
     this.measuredHand = false;
     this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
@@ -170,6 +206,7 @@ export class GestureAim {
 
   /** Keep an inactive stroke only as evidence. Suspended observations never emit motion or fire. */
   suspend(tracked: boolean) {
+    if (this.motion.aiming === 'hybrid') { this.reset(); return; }
     this.measuredHand = false;
     this.observedPose = this.pose = this.candidate = this.committed = 'unknown';
     this.edge = undefined;
@@ -240,6 +277,11 @@ export class GestureAim {
     const recognized = verified === 'indexUp' ? 'unknown' : verified;
     const spread = recognized === 'open';
     const palm = { ...measured, capturedAt: capture, spread };
+    const hybrid = this.motion.aiming === 'hybrid';
+    if (hybrid && this.palm && !samePalm(this.palm,palm,HAND_FRAME_TIMEOUT_MS)) {
+      this.loseTracking(receivedAtMs);
+      return;
+    }
     if (verifyPalm && this.palm && !samePalm(this.palm, palm)) this.loseTracking(receivedAtMs);
     const resumed = this.canResume(palm);
     if (this.reference && !resumed) this.loseTracking(receivedAtMs);
@@ -261,6 +303,7 @@ export class GestureAim {
       this.pose = 'unknown';
       // Keep the confirmed edge latch through uncertain fingers. Re-anchor motion
       // after this gap without spending the previous sweep's gain.
+      this.clearRate();
       this.palm = this.origin = undefined;
       this.yaw = this.pitch = this.settledX = this.settledY = 0;
       this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
@@ -269,14 +312,16 @@ export class GestureAim {
     }
     if (!this.origin) {
       this.origin = palm;
+      if (hybrid) this.hybridYaw(palm,0);
     } else {
       const delta = palmDisplacement(this.origin, palm);
       const nextX = settledPosition(this.settledX, delta.x);
       const nextY = settledPosition(this.settledY, delta.y);
       // Physical right is decreasing unmirrored camera x and decreasing Arena yaw.
-      this.moveHorizontally(nextX - this.settledX, capture);
+      if (hybrid) this.hybridYaw(palm,nextX-this.settledX);
+      else this.moveHorizontally(nextX - this.settledX, capture);
       const dy = nextY - this.settledY;
-      this.pitch -= (resumed ? Math.max(-.04, Math.min(.04, dy)) : dy) * 2.2;
+      this.pitch -= (resumed ? Math.max(-.04, Math.min(.04, dy)) : dy) * 2.2 * (hybrid ? this.motion.sensitivity : 1);
       this.settledX = nextX;
       this.settledY = nextY;
     }

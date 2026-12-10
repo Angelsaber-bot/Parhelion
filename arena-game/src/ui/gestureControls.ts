@@ -49,6 +49,7 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
     practiceAim.thresholds = profile.fire;
     practiceAim.templates = profile.Right;
     onProfile?.(profile);
+    render();
   });
   const selector = document.createElement('div');
   selector.className = 'gesture-modes';
@@ -163,7 +164,8 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       button.textContent = labels[i];
       button.setAttribute('aria-pressed', String(i === (active() ? (dual ? 2 : 1) : 0)));
     });
-    studio.box.hidden = !active();
+    if (active() && !studio.box.parentElement) feedback.before(studio.box);
+    if (!active()) studio.box.remove();
     studio.render();
     calibrate.hidden = practiceLabel.hidden = practice.hidden = dual;
     instructions.textContent = bilingual(
@@ -171,8 +173,11 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
       'Start with your right palm open. Use small movements to fine-tune your aim. At default hip-fire sensitivity, swiping sideways across about 28% of the view turns you roughly 180°. Hold still to stop turning. Move your hand out of view and back in with your palm open to set a new starting point.',
     );
     if (dual) instructions.textContent = bilingual(
-      '左手张掌后轻移掌心来移动，回中停步。握拳冲刺，V 字切换开镜，竖拇指换枪，单独竖食指施放英雄技能。右手控制瞄准、开火、投掷和装填。',
-      'Open your left palm, then move it slightly to walk. Return to center to stop. Make a fist to dash, a V to toggle ADS, thumbs up to switch guns, or point your index up to use your hero ability. Aim, fire, throw and reload with your right hand.');
+      '左手自然张掌停稳后，以所选摇杆移动。四指伸直并拢、拇指分开即可急停；再次张掌停稳可重设中位。握拳冲刺，V 字切换开镜，竖拇指换枪，单独竖食指施放英雄技能。右手控制瞄准、开火、投掷和装填。',
+      'Rest your open left palm to center the selected joystick. Join four straight fingers with your thumb apart to stop. Spread and hold to recenter. Make a fist to dash, a V to toggle ADS, thumbs up to switch guns, or point your index up to use your hero ability. Aim, fire, throw and reload with your right hand.');
+    if (studio.motion.aiming === 'hybrid') instructions.textContent = (dual ? instructions.textContent+' ' : '') +
+      bilingual('右手自然张掌停稳，轻移微调；横移超过阈值后保持即可连续转向，回中停止。','Rest your open right palm, move slightly for fine aim, or hold beyond the horizontal threshold to keep turning. Return to center to stop.');
+    if (dual && studio.motion.movement === 'wrist') instructions.textContent += bilingual(' 自然掌向为中位，将掌面轻倾向目标方向。',' Rest at your natural wrist angle, then tilt the palm toward the desired direction.');
     const functions = [
       bilingual('五指伸直分开，移动掌心瞄准，立即停火。', 'Spread all five fingers to aim and stop firing.'),
       bilingual('拇指分开，其余四指伸直并拢，保持开火。移动掌心仍可瞄准。', 'Keep your thumb apart and bring your four straight fingers together to fire. Fine-tune or swipe while firing.'),
@@ -283,11 +288,11 @@ export function mountGestureControls(dialog: HTMLElement, hud: HTMLElement, onTo
         if (video.videoHeight) frame.style.aspectRatio = String(video.videoWidth / video.videoHeight);
       }, { once: true });
     },
-    setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly {x: number; y: number; z: number}[], left?: TrackedHand | null) {
+    setHand(points: readonly HandPoint[] | null, aspect: number, timestamp: number, world?: readonly {x: number; y: number; z: number}[], left?: TrackedHand | null, inference?: number) {
       if (guide.hidden || !dialog.hasAttribute('open')) return;
       const now = performance.now(), latency = now - timestamp;
       const fresh = Number.isFinite(latency) && latency >= 0 && latency <= MAX_HAND_CAPTURE_AGE_MS;
-      studio.frame(left ?? null, points ? {points: [...points], world: world && [...world]} : null, timestamp, aspect);
+      studio.frame(left ?? null, points ? {points: [...points], world: world && [...world]} : null, timestamp, aspect, inference);
       if (!dual && calibration.phase !== 'idle') {
         const phase = calibration.phase;
         const profile = calibration.sample(points && fresh ? measureFourFingers(points, aspect, world) : undefined, timestamp);

@@ -1,6 +1,6 @@
 export type TrackedHand = { points: { x: number; y: number; z?: number }[]; world?: { x: number; y: number; z: number }[] };
 type FrameHandler = (points: TrackedHand['points'] | null, timestamp: number, aspect: number,
-  world?: TrackedHand['world'], left?: TrackedHand | null) => void;
+  world?: TrackedHand['world'], left?: TrackedHand | null, inference?: number) => void;
 
 export async function startHandTracking(
   onFrame: FrameHandler,
@@ -111,7 +111,7 @@ export async function startHandTracking(
       if (data.type === 'frame') {
         // A lost or ambiguous crop should immediately search the full image for both hands.
         region = dual ? undefined : data.region;
-        onFrame(data.points, data.timestamp, data.aspect, data.world, data.left);
+        onFrame(data.points, data.timestamp, data.aspect, data.world, data.left, data.inference);
       }
       timer = window.setTimeout(capture, 0);
     };

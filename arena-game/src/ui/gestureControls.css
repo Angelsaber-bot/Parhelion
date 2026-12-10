@@ -174,3 +174,6 @@
 .stick-settings label { flex: 1 1 90px; display: grid; gap: 3px; }
 .stick-settings input { width: 100%; accent-color: #85e5bd; }
 .hand-studio[hidden], .hand-studio [hidden], .gesture-guide [hidden], .gesture-bindings [hidden] { display: none; }
+.gesture-lab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; border: 1px solid var(--rim); }
+.gesture-lab output { flex: 1 1 100%; }
+.gesture-lab progress { width: 100%; accent-color: #85e5bd; }

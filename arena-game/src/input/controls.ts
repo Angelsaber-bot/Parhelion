@@ -1,3 +1,4 @@
+import type { MotionSettings } from './experimentalMotion.ts';
 import { MovementHand, PoseLatch, type Centers, type StickSettings } from './dualHand.ts';
 import type { TrackedHand } from './handTracking.ts';
 import { matchPose, loadFourFingers, measureFourFingers, type PoseTemplates, type FourFingerThresholds } from './gestureFourFingers.ts';
@@ -175,8 +176,13 @@ export class Controls {
     this.movementHand.templates = left;
     this.handAim.templates = right;
   }
+  configureMotion(settings: MotionSettings) {
+    if (this.movementHand.motion.movement !== settings.movement) this.resetLeft();
+    if (this.handAim.motion.aiming !== settings.aiming) this.resetHand();
+    this.handAim.motion = this.movementHand.motion = { ...settings };
+  }
   configureStick(settings: StickSettings, centers?: Centers) {
-    if (this.movementHand.calibrated !== centers?.Left) this.resetLeft();
+    if (this.movementHand.calibrated !== centers?.Left) { this.resetLeft(); this.movementHand.clearCalibrationOverride(); }
     this.movementHand.settings = settings;
     this.movementHand.calibrated = centers?.Left;
   }
@@ -200,6 +206,9 @@ export class Controls {
     this.leftCapture = captured;
     this.leftExpires = now + HAND_FRAME_TIMEOUT_MS;
     const action = this.movementHand.update(hand, captured, aspect);
+    if (this.movementHand.pose === 'joined') {
+      this.leftActions = 0; this.leftSwitch = false; this.leftPressAim = undefined;
+    }
     if (action === 'victory') this.handADS = !this.handADS;
     if (action === 'thumbUp') this.leftSwitch = true;
     const bit = action === 'fist' ? BTN.DASH : action === 'indexUp' ? BTN.SHIELD : 0;
@@ -284,7 +293,7 @@ export class Controls {
     } else if (!consecutive && Number.isFinite(this.lastHandFrame)) {
       this.resetHand('timeout');
     }
-    const interval = consecutive ? Math.min(32, (capturedAt - this.lastHandCapture) * .75) : 0;
+    const interval = consecutive && this.handAim.motion.aiming === 'relative' ? Math.min(32, (capturedAt - this.lastHandCapture) * .75) : 0;
     // The prior prediction governs this arrival. The new prediction governs the next one.
     const acceptedGap = pendingResult ? Math.max(this.handTimeout, receiptGap) : this.handTimeout;
     this.handTimeout = this.dual ? HAND_FRAME_TIMEOUT_MS : handFrameTimeout(latency);

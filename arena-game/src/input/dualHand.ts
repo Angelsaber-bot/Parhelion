@@ -1,4 +1,5 @@
-import { matchPose, DEFAULT_FOUR_FINGERS, measureFourFingers, type PoseTemplates, type HandPose } from './gestureFourFingers.ts';
+import { ExperimentalStick, motionDefaults, palmNormal } from './experimentalMotion.ts';
+import { classifyPose, matchPose, DEFAULT_FOUR_FINGERS, measureFourFingers, type PoseTemplates, type HandPose } from './gestureFourFingers.ts';
 import { HAND_FRAME_TIMEOUT_MS } from './gestureAim.ts';
 import type { TrackedHand } from './handTracking.ts';
 
@@ -89,6 +90,12 @@ export class MovementHand {
   thresholds = DEFAULT_FOUR_FINGERS;
   settings = { ...dualDefaults };
   calibrated?: Center;
+  motion = { ...motionDefaults };
+  private experimental = new ExperimentalStick();
+  private recentered?: Center;
+  private afterStop = false;
+  clearCalibrationOverride() { this.recentered = undefined; this.afterStop = false; }
+
   pose: HandPose = 'unknown';
   mx = 0;
   mz = 0;
@@ -100,6 +107,7 @@ export class MovementHand {
 
   reset() {
     this.center = undefined;
+    this.experimental.reset();
     this.neutral.reset();
     this.mx = this.mz = this.filtered.x = this.filtered.y = 0;
     this.pose = 'unknown';
@@ -113,23 +121,45 @@ export class MovementHand {
     const palm = hand && stickPalm(hand, aspect);
     const geometry = hand && measureFourFingers(hand.points, aspect, hand.world);
     if (!palm) { this.reset(); return; }
-    this.pose = matchPose(geometry ?? undefined, this.thresholds, this.templates);
+    const measured = geometry ?? undefined;
+    this.pose = classifyPose(measured,this.thresholds,this.pose === 'joined') === 'joined'
+      ? 'joined' : matchPose(measured,this.thresholds,this.templates);
+    if (this.pose === 'joined') {
+      this.reset();
+      this.pose = 'joined';
+      this.afterStop = true;
+      this.last = time;
+      return;
+    }
+    const mode = this.motion.movement;
+    const hasDepth = geometry?.signature.spatial || hand?.points.every(p => Number.isFinite(p.z));
+    const normal = geometry && hasDepth ? palmNormal(geometry.view) : undefined;
     const dt = time - this.last;
     this.last = time;
     if (!this.center) {
-      if (this.pose !== 'open') { this.neutral.reset(); return; }
-      const c = this.calibrated;
+      if (this.pose !== 'open') { this.neutral.reset(); this.experimental.reset(); return; }
+      const c = this.afterStop || mode === 'wrist' ? undefined : this.recentered ?? this.calibrated;
       if (c && Math.hypot(displacement(c,palm,'x'),displacement(c,palm,'y')/aspect) > .22*palm.size) {
         this.neutral.reset(); this.latch.reset(); return;
       }
       const stable = this.neutral.sample(palm,time,aspect);
-      if (!stable) { this.latch.update(this.pose,time); return; }
-      this.center = c ?? stable;
+      const ready = mode !== 'wrist' || (normal && this.experimental.neutral(normal,time));
+      if (!ready || !stable) { this.latch.update(this.pose,time); return; }
+      this.center = mode === 'micro' && c?.palmX === undefined ? stable : c ?? stable;
+      if (this.afterStop) this.recentered = stable;
+      this.afterStop = false;
     }
     const action = this.latch.update(this.pose, time);
     this.pose = this.latch.display;
     const { deadZone, hysteresis, smoothing } = this.settings;
     const center = this.center;
+    if (mode !== 'displacement') {
+      const delta = [displacement(center,palm,'x')/palm.size,displacement(center,palm,'y')/(aspect*palm.size)];
+      const result = this.experimental.update(mode,delta,normal,this.motion.angle,deadZone,hysteresis,[this.mx,this.mz],time);
+      if (!result) { this.reset(); return; }
+      [this.mx,this.mz] = result;
+      return action;
+    }
     const blend = smoothing ? 1 - Math.exp(-dt / smoothing) : 1;
     const axis = (key: 'x' | 'y', prior: number) => {
       const delta = displacement(center,palm,key) / (key === 'y' ? aspect : 1);

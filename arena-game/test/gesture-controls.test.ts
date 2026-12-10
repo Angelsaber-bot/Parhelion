@@ -1,3 +1,5 @@
+import { motionDefaults, OneEuro } from "../src/input/experimentalMotion.ts";
+import { MovementHand } from "../src/input/dualHand.ts";
 import { afterEach, expect, it, vi } from 'vitest';
 import { sanitize } from '../shared/match.ts';
 import { BTN, pressedButtons, quantAngle } from '../shared/sim.ts';
@@ -729,4 +731,87 @@ it('rejects apparent motion when the left hand rotates around the palm or wrist'
     controls.leftFrame({points},t,4/3);
     expect(controls.sample()).toMatchObject({mx:0,mz:0});
   }
+});
+
+it.each(['displacement','micro','wrist'] as const)('stops on the first joined left frame in %s and leaves right fire armed', movement => {
+  const {controls,hold} = dualBrowser();
+  controls.configureMotion({...motionDefaults,movement});
+  hold('spread','spread');
+  if (movement !== 'wrist') expect(hold('spread','joined',4,.65).at(-1)?.mx).toBe(1);
+  const stopped = hold('joined','joined',12,.63);
+  expect(stopped.every(s => !s.mx && !s.mz && s.buttons===BTN.FIRE)).toBe(true);
+  expect(hold('fist','joined',9,.62).every(s => s.buttons===BTN.FIRE && !s.mx)).toBe(true);
+  expect(hold('spread','spread',6,.61).every(s => !s.buttons && !s.mx && !s.mz)).toBe(true);
+  if (movement !== 'wrist') expect(hold('spread','spread',4,.63).at(-1)?.mx).toBe(-1);
+});
+
+it('keeps hybrid rate turning for a full revolution while firing and cuts it on return or loss', () => {
+  const {controls,frame,time} = browser();
+  controls.configureMotion({...motionDefaults,aiming:'hybrid'});
+  let t = 0;
+  const send = (pose:'spread'|'joined',x:number) => frame(t+=40,gestureHand(pose,x));
+  for (let n=0;n<5;n++) send('spread',.5);
+  for (let n=0;n<60;n++) send('joined',.39);
+  expect(controls.yaw).toBeLessThan(-2*Math.PI);
+  const yaw = controls.yaw;
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  send('spread',.5); time(t+20);
+  controls.updateHandLook();
+  expect(controls.yaw).toBe(yaw);
+  expect(controls.sample().buttons).toBe(0);
+  frame(t+=40,null);
+  send('joined',.3);
+  expect(controls.sample().buttons).toBe(0);
+  expect(controls.yaw).toBe(yaw);
+  controls.configureMotion({...motionDefaults});
+  for (let n=0;n<8;n++) send('spread',.35);
+  expect(controls.yaw).toBe(yaw);
+});
+
+it('calibrates a tilted wrist and maps eight camera-relative directions through a twisted hand', () => {
+  for (const mirror of [-1,1]) for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
+    const movement = new MovementHand();
+    movement.motion = {...motionDefaults,movement:'wrist'};
+    let t = 0;
+    function send(dx:number,dy:number,twist:number) {
+      const points = gestureHand('spread');
+      const world = points.map(p => {
+        const a = mirror*(p.x-.5), b = (p.y-.5)*.75;
+        const u = a*Math.cos(twist)-b*Math.sin(twist), v = a*Math.sin(twist)+b*Math.cos(twist);
+        const pitch = .14-dy*.36, roll = .08+dx*.36;
+        const z = v*Math.sin(pitch);
+        return {x:u*Math.cos(roll)+z*Math.sin(roll),y:v*Math.cos(pitch),z:z*Math.cos(roll)-u*Math.sin(roll)};
+      });
+      movement.update({points,world},t+=40,4/3);
+    }
+    for (let i=0;i<6;i++) send(0,0,.45);
+    for (let i=0;i<6;i++) send(x,y,.75);
+    expect([movement.mx,movement.mz]).toEqual([x,y]);
+    send(0,0,.45);
+    expect([movement.mx,movement.mz]).toEqual([0,0]);
+  }
+});
+
+it('rejects a micro-stick jump, holds neutral under jitter and accepts small intentional translations', () => {
+  const {controls,hold} = dualBrowser();
+  controls.configureMotion({...motionDefaults,movement:'micro'});
+  hold('spread','spread');
+  for (let n=0;n<48;n++) expect(hold('spread','spread',1,.7+.005*Math.sin(n))[0].mx).toBe(0);
+  expect(hold('spread','spread',4,.685).at(-1)?.mx).toBe(1);
+  expect(hold('spread','spread',1,.70)[0].mx).toBe(0);
+  expect(hold('spread','spread',1,.48)[0].mx).toBe(0);
+  expect(hold('spread','spread',1,.70)[0].mx).toBe(0);
+});
+
+it('reduces stationary noise at variable capture intervals while following a deliberate micro displacement', () => {
+  const filter = new OneEuro();
+  let time = 0, sum = 0, raw = 0;
+  for (let i=0;i<100;i++) {
+    const noise = .025*Math.sin(i*1.7);
+    const value = filter.update(noise,time+=i%2 ? 24 : 50,3);
+    sum += value*value; raw += noise*noise;
+  }
+  expect(sum/raw).toBeLessThan(.3);
+  for (let i=0;i<4;i++) expect(filter.update(.30,time+=40,3)).toBeGreaterThan(.10);
+  expect(filter.update(.30,time+=40,3)).toBeGreaterThan(.28);
 });

@@ -37,12 +37,14 @@ self.onmessage = async ({ data }) => {
       patchContext.drawImage(input, crop.x, crop.y, crop.width, crop.height, 0, 0, patch.width, patch.height);
       input = patch;
     }
+    const started = performance.now();
     const result = detector.detectForVideo(input, data.timestamp);
+    const inference = performance.now()-started;
     const hands = crop ? result.landmarks.map(hand => hand.map(p => cameraLandmark(p, crop, width, height))) : result.landmarks;
     // Hand Landmarker Tasks labels the physical right hand Right on raw camera frames. Only the preview is mirrored.
     if (dual) {
       const { Left, Right } = association.select(hands, result.handedness, data.timestamp, width / height);
-      self.postMessage({ type: 'frame', points: hands[Right] ?? null, world: result.worldLandmarks[Right],
+      self.postMessage({ type: 'frame', inference, points: hands[Right] ?? null, world: result.worldLandmarks[Right],
         left: Left >= 0 ? { points: hands[Left], world: result.worldLandmarks[Left] } : null,
         timestamp: data.timestamp, aspect: width / height });
       return;

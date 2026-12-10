@@ -99,6 +99,7 @@ const gestureUI = mountGestureControls($('arena-settings'), $('hud'), (enabled, 
   if (!enabled) { stopGestureCamera(); return; }
   void openGestureCamera(dual);
 }, profile => controls.setFourFingerThresholds(profile), profile => {
+  controls.configureMotion(profile.motion);
   controls.configureStick(profile.stick, profile.centers);
   controls.setPoseTemplates(profile.Left, profile.Right);
   controls.setFourFingerThresholds(profile.fire);
@@ -128,14 +129,14 @@ async function openGestureCamera(dual: boolean) {
     if (session.signal.aborted) return;
     controls.setHandAim(true, dual);
     let gotFrame = false;
-    await startHandTracking((points, timestamp, aspect, world, left) => {
+    await startHandTracking((points, timestamp, aspect, world, left, inference) => {
       if (cameraSession !== session) return;
       gotFrame = true;
       if (dual) gestureUI.observeDual(points, left ?? null, timestamp);
       if (game && !game.ended && !settingsPanel.open) scene.observeCameraLatency(performance.now() - timestamp, points?.length === 21);
       else scene.resetCameraBudget();
       gestureUI.setStatus(points || left ? 'tracking' : 'searching');
-      if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world, left);
+      if (settingsPanel.open) gestureUI.setHand(points, aspect, timestamp, world, left, inference);
       if (game && !game.ended && !game.paused && game.playerAlive && !settingsPanel.open) {
         controls.handFrame(points, timestamp, aspect, world);
         controls.leftFrame(left ?? null, timestamp, aspect);
