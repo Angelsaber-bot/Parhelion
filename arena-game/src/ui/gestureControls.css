@@ -133,3 +133,26 @@
   .gesture-settings { grid-template-columns: 1fr; }
   .gesture-hud { top: 70px; }
 }
+
+.gesture-bindings {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(5em, auto) 1fr;
+  gap: 0 12px;
+  margin: 0;
+  padding: 4px 10px;
+  background: var(--panel);
+  border-inline-start: 2px solid var(--rim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.gesture-bindings dt, .gesture-bindings dd {
+  margin: 0;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--rim);
+}
+.gesture-bindings dt { color: var(--ice); font-weight: 650; }
+.gesture-bindings dt.recognized { color: var(--signal); }
+.gesture-bindings :nth-last-child(-n+2) { border-bottom: 0; }
+#gesture-instructions { grid-column: 1 / -1; }
+#gesture-instructions p { margin-block-end: 8px; }

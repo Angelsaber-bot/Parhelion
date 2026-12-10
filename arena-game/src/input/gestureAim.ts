@@ -1,12 +1,13 @@
 import {
   DEFAULT_FOUR_FINGERS,
-  measureFourFingers,
+  measureFourFingers, classifyPose, type HandPose,
   type HandPoint,
   type FourFingerThresholds
 } from './gestureFourFingers.ts';
 
 export const HAND_FRAME_TIMEOUT_MS = 180;
 export const MAX_HAND_CAPTURE_AGE_MS = 350;
+export const GESTURE_ADS_LOSS_MS = 900;
 export function handFrameTimeout(latencyMs: number) {
   // Inference is single-flight. Its latency predicts when the next sample can arrive.
   return Math.min(400, Math.max(HAND_FRAME_TIMEOUT_MS, latencyMs * 1.4 + 45));
@@ -110,9 +111,47 @@ export class GestureAim {
   private armed = false;
   private held = false;
   private pressed = false;
+  pose: HandPose = 'unknown';
+  measuredHand = false;
+  private candidate: HandPose = 'unknown';
+  private since = 0;
+  private observations = 0;
+  private confirmNextFire = false;
+  private committed: HandPose = 'unknown';
+  private edge?: 'fist' | 'victory' | 'thumbUp';
+
+  takeAction() {
+    const action = this.edge;
+    this.edge = undefined;
+    return action;
+  }
+
+  private observePose(pose: HandPose, capture: number) {
+    if (pose !== this.candidate) {
+      this.candidate = pose;
+      this.since = capture;
+      this.observations = 0;
+    }
+    this.observations++;
+    // A transition or a single uncertain frame cannot release a committed action.
+    // A fist needs the longest confirmation because it spends an equipped utility.
+    const dwell = pose === 'fist' ? 320 : pose === 'victory' || pose === 'thumbUp' ? 150 : 75;
+    const stable = this.observations >= (pose === 'fist' ? 3 : 2) && capture - this.since >= dwell;
+    const action = pose === 'fist' || pose === 'victory' || pose === 'thumbUp';
+    this.pose = action && !stable ? 'unknown' : pose;
+    if (stable && pose !== 'unknown' && this.committed !== pose) {
+      this.committed = pose;
+      if (action) this.edge = pose;
+    }
+  }
+
   get openPalm() { return this.palm?.spread === true; }
 
   reset() {
+    this.measuredHand = false;
+    this.pose = this.candidate = this.committed = 'unknown';
+    this.edge = undefined;
+    this.observations = 0;
     this.palm = this.origin = this.reference = undefined;
     this.settledX = this.settledY = this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
     this.lastAdvanceAt = -Infinity;
@@ -121,17 +160,22 @@ export class GestureAim {
     this.lateChain = undefined;
     this.lastFrame = -Infinity;
     this.yaw = this.pitch = 0;
+    this.confirmNextFire = false;
     this.armed = this.held = this.pressed = false;
   }
 
   /** Keep an inactive stroke only as evidence. Suspended observations never emit motion or fire. */
   suspend(tracked: boolean) {
+    this.measuredHand = false;
+    this.pose = this.candidate = this.committed = 'unknown';
+    this.edge = undefined;
     const previous = this.palm ?? this.reference;
     if (!previous?.spread) { this.reset(); return; }
     this.reference = previous;
     this.palm = undefined;
     this.trackedDuringGap ||= tracked;
     this.yaw = this.pitch = 0;
+    this.confirmNextFire = false;
     this.armed = this.held = this.pressed = false;
   }
 
@@ -186,9 +230,10 @@ export class GestureAim {
     const measured = points && measureAimPalm(points, imageAspect);
     if (!measured || !points) { this.loseTracking(receivedAtMs); return; }
     const pose = measureFourFingers(points, measured.aspect, world);
-    if (!pose?.fingersReady) { this.loseTracking(receivedAtMs); return; }
+    if (!pose) { this.loseTracking(receivedAtMs); return; }
     const { x, y, aspect } = measured;
-    const spread = pose.gap >= this.thresholds.release;
+    const recognized = classifyPose(pose, this.thresholds, this.held);
+    const spread = recognized === 'open';
     const palm = { ...measured, capturedAt: capture, spread };
     if (verifyPalm && this.palm && !samePalm(this.palm, palm)) this.loseTracking(receivedAtMs);
     const resumed = this.canResume(palm);
@@ -200,7 +245,22 @@ export class GestureAim {
       // The tracker can reacquire elsewhere without reporting an empty frame.
       this.loseTracking(receivedAtMs);
     }
-    if (!this.armed && !spread) { this.loseTracking(receivedAtMs); return; }
+    this.measuredHand = true;
+    if (!this.armed && !spread) return;
+    this.observePose(recognized, capture);
+    if (this.pose !== 'unknown' && recognized !== 'joined') this.confirmNextFire = false;
+    if (recognized === 'unknown' && !pose.fingersReady) this.confirmNextFire = true;
+    if (this.confirmNextFire && recognized === 'joined' && capture - this.since >= 75) this.confirmNextFire = false;
+    if ((recognized === 'unknown' && !pose.fingersReady) || (recognized === 'joined' && this.confirmNextFire)) {
+      this.pose = 'unknown';
+      // Keep the confirmed edge latch through uncertain fingers. Re-anchor motion
+      // after this gap without spending the previous sweep's gain.
+      this.palm = this.origin = undefined;
+      this.yaw = this.pitch = this.settledX = this.settledY = 0;
+      this.horizontalRun = this.horizontalPeak = this.progressMark = 0;
+      this.held = this.pressed = false;
+      return;
+    }
     if (!this.origin) {
       this.origin = palm;
     } else {
@@ -218,8 +278,10 @@ export class GestureAim {
 
     if (spread) {
       this.armed = true;
-      this.held = false;
-    } else if (pose.gap <= this.thresholds.close && this.armed && !this.held) {
+    }
+    if (recognized !== 'joined') {
+      this.held = this.pressed = false;
+    } else if (!this.held) {
       this.held = this.pressed = true;
     }
   }
@@ -267,7 +329,7 @@ export class GestureAim {
     this.lastFrame = atMs;
   }
 
-  /** Deltas are radians in Arena convention. A short firing pose is reported once, even between ticks. */
+  /** Deltas are radians in Arena convention. Releasing fire also cancels any unconsumed press. */
   sample(nowMs: number, maxGap = HAND_FRAME_TIMEOUT_MS) {
     if (this.palm && nowMs - this.lastFrame > maxGap) {
       this.suspend(false);

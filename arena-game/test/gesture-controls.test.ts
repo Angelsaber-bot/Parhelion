@@ -219,11 +219,11 @@ it.each(['null', 'stalled', 'lateFrame', 'blur'] as const)('clears an unsent sho
   expect(controls.yaw).toBe(yaw);
 });
 
-it('keeps a fist and a two-finger pose clear of view, fire and ability inputs', () => {
+it('keeps a sideways thumb and joined two-finger pose clear of view, fire and ability inputs', () => {
   const { controls, frame } = browser();
   frame(0, gestureHand('spread', .5));
   frame(35, gestureHand('two', .58));
-  frame(70, gestureHand('fist', .65));
+  frame(70, gestureHand('sideThumb', .65));
   frame(105, gestureHand('spread', .7));
   expect(controls.yaw).toBe(0);
   expect(controls.sample()).toEqual({mx: 0, mz: 0, buttons: 0});
@@ -527,3 +527,79 @@ it.each(['no detections', 'explicit loss', 'collapsed late hand', 'late firing p
     expect(controls.sample().buttons).toBe(0);
   },
 );
+
+it('commits a deliberate fist once with its aim, survives ambiguous frames and requires a confirmed release', () => {
+  const { controls, frame } = browser();
+  const send = (pose: Parameters<typeof gestureHand>[0], t: number) => {
+    frame(t, gestureHand(pose));
+    return controls.sample();
+  };
+  send('spread', 0);
+  for (const t of [30, 110, 190]) expect(send('fist', t).buttons).toBe(0);
+  send('sideThumb', 220);
+  for (const t of [260, 340, 440, 540]) expect(send('fist', t).buttons).toBe(0);
+  controls.yaw = .9;
+  controls.pitch = -.3;
+  expect(send('fist', 600)).toMatchObject({
+    pressed: BTN.THROW, buttons: BTN.THROW, pressAim: { [BTN.THROW]: { yaw: quantAngle(.9), pitch: quantAngle(-.3) } },
+  });
+  for (const [i, pose] of (['fist','spread','fist','fist','fist','sideThumb','fist','fist','fist','fist'] as const).entries()) {
+    expect(send(pose, 700 + i * 120).buttons).toBe(0);
+  }
+  send('spread', 1900);
+  send('spread', 2000);
+  for (const t of [2100, 2200, 2300]) expect(send('fist', t).buttons).toBe(0);
+  expect(send('fist', 2430).buttons).toBe(BTN.THROW);
+});
+
+it('toggles persistent ADS and reloads once while the keyboard and mouse retain ownership', () => {
+  const { controls, frame, emit, time } = browser();
+  frame(0, gestureHand('spread'));
+  for (const t of [30, 100, 190, 260, 400]) frame(t, gestureHand('victory'));
+  expect(controls.aimHeld).toBe(true);
+  frame(460, gestureHand('joined', .56));
+  expect(controls.yaw).toBeGreaterThan(0);
+  expect(controls.sample().buttons).toBe(BTN.FIRE);
+  expect(controls.aimHeld).toBe(true);
+  frame(510, gestureHand('thumbUp'));
+  expect(controls.sample().buttons).toBe(0);
+  frame(620, gestureHand('thumbUp'));
+  frame(710, gestureHand('thumbUp'));
+  expect(controls.sample().pressed).toBe(BTN.RELOAD);
+  frame(810, gestureHand('thumbUp'));
+  expect(controls.sample().buttons).toBe(0);
+  frame(900, gestureHand('victory'));
+  frame(1060, gestureHand('victory'));
+  expect(controls.aimHeld).toBe(false);
+  frame(1120, gestureHand('spread'));
+  frame(1220, gestureHand('spread'));
+  frame(1300, gestureHand('victory'));
+  frame(1460, gestureHand('victory'));
+  expect(controls.aimHeld).toBe(true);
+  emit('keydown', { code: 'KeyW' });
+  emit('mousedown', { button: 0 });
+  emit('mousedown', { button: 2 });
+  frame(1500, null);
+  expect(controls.aimHeld).toBe(true);
+  time(2500);
+  expect(controls.sample()).toMatchObject({ mz: 1, buttons: BTN.FIRE });
+  expect(controls.aimHeld).toBe(true);
+  emit('mouseup', {button: 2});
+  expect(controls.aimHeld).toBe(false);
+});
+
+it.each(['death', 'disable', 'reset', 'sustained loss'] as const)('clears ADS and pending gesture input on %s', reason => {
+  const { controls, frame, time } = browser();
+  frame(0, gestureHand('spread'));
+  frame(50, gestureHand('victory'));
+  frame(215, gestureHand('victory'));
+  expect(controls.aimHeld).toBe(true);
+  if (reason === 'death') controls.clearGestureInput();
+  if (reason === 'disable') controls.setHandAim(false);
+  if (reason === 'reset') controls.clearAll();
+  if (reason === 'sustained loss') { frame(250, null); time(1200); controls.sample(); }
+  expect(controls.aimHeld).toBe(false);
+  frame(1300, gestureHand('spread', .85));
+  expect(controls.yaw).toBe(0);
+  expect(controls.sample().buttons).toBe(0);
+});

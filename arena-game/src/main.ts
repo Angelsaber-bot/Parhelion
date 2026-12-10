@@ -978,6 +978,7 @@ onLanguageChange(() => {
 // idle render behind the lobby
 const lobbyFrames=new FrameGate(24);
 (function idle(t: number) {
+  if (cameraSession) gestureUI.updateLive(controls.gesturePose, controls.aimHeld, t);
   if (!game && !(cameraSession && settingsPanel.open) && !preload.compiling && worldRenderVisible(document) && lobbyFrames.allow(t)) {
     const a = t / 9000, [bx, , bz] = getMap(mapId).data.bounds.max;
     scene.setView(Math.sin(a) * bx * 0.83, 18, Math.cos(a) * bz * 0.86, a, -0.5);

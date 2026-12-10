@@ -113,6 +113,7 @@ export class Game {
         if (event.t === 'kill' && event.victimLife !== undefined) {
           this.interpolation.confirmDeath(event.victim, event.victimLife, event.eventTick);
           if (this.me?.id === event.victim && this.me.lifeId === event.victimLife) {
+            this.controls.clearGestureInput();
             this.me.alive = false;
             this.me.hp = 0;
           }
@@ -239,6 +240,7 @@ export class Game {
         if (!resetRound) this.scene.viewmodel.resetMotion();
         this.resetAim();
       }
+      if (before?.alive && !next.alive) this.controls.clearGestureInput();
       this.me = next;
     }
     for (const e of s.events) this.onEvent(e);

@@ -2,6 +2,7 @@
 // select the installed Playwright/Chrome. GESTURE_HAND_FIXTURE can point to a cached
 // copy of MediaPipe's right_hands.jpg for an entirely offline run.
 import assert from 'node:assert/strict';
+import { gestureHand } from './fixtures/gestureHand.ts';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -60,6 +61,10 @@ try {
         super(url, options);
         if (String(url).endsWith('/handTracking.worker.js')) this.addEventListener('message', ({data}) => {
           if (data.type !== 'frame') return;
+          if (camera.synthetic !== undefined) {
+            data.points = camera.synthetic;
+            data.world = undefined;
+          }
           const age = performance.now() - data.timestamp;
           observed.push({ tracked: data.points?.length === 21, age, palmX: data.points?.[9]?.x, palmY: data.points?.[9]?.y });
           if (camera.sweepStart !== null && camera.trace.length < 100) {
@@ -229,6 +234,37 @@ try {
   const usable = observed.filter(frame => frame.tracked && frame.age <= 350).length;
   console.log(usable + '/10 frames within the combat input age limit');
   assert.ok(usable >= 8, 'Most tracked frames must arrive in time to control the game');
+  // Feed known geometry at the worker boundary to verify the compiled practice UI
+  // independently of the photograph and without dispatching gameplay inputs.
+  const practice = panel.locator('.gesture-practice');
+  assert.equal(await panel.locator('.gesture-bindings dt').count(), 5);
+  async function practicePose(pose, expected) {
+    await page.evaluate(points => { window.cameraFixture.synthetic = points; }, gestureHand(pose));
+    await practice.filter({hasText: expected}).waitFor();
+  }
+  await practicePose('spread', /Open palm · ADS off/i);
+  await practicePose('victory', /V sign · ADS on/i);
+  await practicePose('joined', /Fire recognized · ADS on/i);
+  await practicePose('fist', /Closed fist · ADS on/i);
+  await practicePose('thumbUp', /Thumbs up · ADS on/i);
+  await practicePose('two', /Unrecognized · ADS on/i);
+  await practicePose('victory', /V sign · ADS off/i);
+  assert.equal(await page.evaluate(() => window.arena.controls.aimHeld), false);
+  await page.evaluate(() => {
+    const select = document.querySelector('.parhelion-language select');
+    select.value = 'zh';
+    select.dispatchEvent(new Event('change'));
+  });
+  await practice.filter({hasText: '胜利手势 · 开镜已关闭'}).waitFor();
+  assert.deepEqual(await panel.locator('.gesture-bindings dt').allTextContents(),
+    ['张开手掌', '四指并拢', '握拳', '胜利手势', '竖起拇指']);
+  await page.evaluate(() => {
+    delete window.cameraFixture.synthetic;
+    const select = document.querySelector('.parhelion-language select');
+    select.value = 'en';
+    select.dispatchEvent(new Event('change'));
+  });
+  console.log('PASS: five practice poses, ambiguous transitions, persistent ADS and both languages');
   await panel.getByRole('button', { name: 'Calibrate four-finger fire' }).click();
   await panel.getByRole('button', { name: 'Cancel calibration' }).click();
   await page.evaluate(() => { window.cameraFixture.tilted = false; window.cameraFixture.input = 'blank'; });

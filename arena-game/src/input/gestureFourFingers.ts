@@ -1,7 +1,15 @@
 export interface HandPoint { x: number; y: number; z?: number }
 export interface FourFingerThresholds { close: number; release: number }
 export const DEFAULT_FOUR_FINGERS: FourFingerThresholds = { close: .36, release: .46 };
-interface FourFingerMeasurement { fingersReady: boolean; gap: number }
+export type HandPose = 'open' | 'joined' | 'fist' | 'victory' | 'thumbUp' | 'unknown';
+interface FourFingerMeasurement {
+  fingersReady: boolean;
+  gap: number;
+  minGap: number;
+  thumbApart: boolean;
+  thumbExtended: boolean;
+  curledPose: HandPose;
+}
 type Vector = { x: number; y: number; z: number };
 const dot = (a: Vector, b: Vector) => a.x * b.x + a.y * b.y + a.z * b.z;
 const length = (v: Vector) => Math.sqrt(dot(v, v));
@@ -23,7 +31,14 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean)
   // In a purely 2D side view the four fingertips can overlap irrespective of their actual spacing.
   if (palm < .015 || (!depth && width < .4 * wristToMiddle)) return;
 
-  let fingersReady = true;
+  const extended: boolean[] = [], curled: boolean[] = [];
+  const distance = (a: number, b: number) => length(between(a, b)) / palm;
+  const alignment = (a: Vector, b: Vector) => dot(a, b) / (length(a) * length(b));
+  if (distance(2, 3) < .06 || distance(3, 4) < .06) return;
+  const thumbExtended = alignment(between(2, 3), between(3, 4)) > .55 && distance(2, 4) > .38;
+  const thumbApart = distance(4, 5) > .335 && distance(4, 8) > .32 &&
+    dot(between(5, 4), between(17, 5)) > .18 * palm * width;
+
   for (const base of [5, 9, 13, 17]) {
     const proximal = between(base, base + 1), distal = between(base + 1, base + 3);
     const first = length(proximal), last = length(distal);
@@ -31,25 +46,44 @@ function measureHand(hand: readonly HandPoint[], aspect: number, depth: boolean)
       length(between(base + 1, base + 2)) + length(between(base + 2, base + 3)) < .08 * palm) return;
     // A naturally curved short pinky can still point outward with the rest of the hand.
     const straight = base === 17 ? .48 : .61;
-    if (last < .14 * palm || length(between(base, base + 3)) < .36 * palm ||
-      dot(proximal, distal) < straight * first * last) fingersReady = false;
+    const reach = distance(base, base + 3);
+    const bend = alignment(proximal, distal);
+    const palmAxis = between(0, base);
+    extended.push(last >= .14 * palm && reach >= .36 && bend >= straight &&
+      alignment(between(base, base + 3), palmAxis) > -.1);
+    curled.push(reach < .69 && bend < .05 && distance(0, base + 3) < distance(0, base + 1) + .09);
   }
-  if (!fingersReady) return { fingersReady: false, gap: NaN };
+  const fingersReady = extended.every(Boolean);
+  let curledPose: HandPose = 'unknown';
+  if (curled.every(Boolean)) {
+    const thumb = between(2, 4);
+    const straightThumb = alignment(between(2, 3), between(3, 4)) > .65;
+    if (straightThumb && length(thumb) > .42 * palm && -thumb.y > .72 * length(thumb) &&
+      hand[4].y < Math.min(hand[8].y, hand[12].y) - .12 * palm * aspect) curledPose = 'thumbUp';
+    else if (distance(4, 9) < .63 && distance(4, 5) < .79 &&
+      dot(between(2, 4), between(5, 17)) > .04 * palm * width) curledPose = 'fist';
+  }
 
-  let gap = 0;
+  let gap = 0, minGap = Infinity;
   for (const base of [5, 9, 13]) {
     const first = between(base, base + 3), next = between(base + 4, base + 7);
     const axis = { x: first.x + next.x, y: first.y + next.y, z: first.z + next.z };
     const axisLength = length(axis);
-    if (axisLength < .15 * palm) return { fingersReady: false, gap: NaN };
+    if (axisLength < .15 * palm) {
+      if (fingersReady) return;
+      continue;
+    }
     const tips = between(base + 3, base + 7);
     const along = dot(tips, axis) / axisLength;
     // Compare the space *across* each adjacent pair. The shorter pinky can end well
     // below the ring finger. Depth away from the finger axis still contributes in full.
     const lateral = Math.sqrt(Math.max(0, dot(tips, tips) - along * along)) / palm;
     gap = Math.max(gap, lateral);
+    minGap = Math.min(minGap, lateral);
+    if (base === 5 && extended[0] && extended[1] && curled[2] && curled[3] &&
+      lateral > .43 && lateral > 1.18 * distance(5, 9)) curledPose = 'victory';
   }
-  return { fingersReady, gap };
+  return { fingersReady, gap, minGap, thumbApart, thumbExtended, curledPose };
 }
 
 export function measureFourFingers(points: readonly HandPoint[], aspect: number, world?: readonly HandPoint[]) {
@@ -57,6 +91,15 @@ export function measureFourFingers(points: readonly HandPoint[], aspect: number,
   if (spatial) return spatial;
   const scale = Number.isFinite(aspect) && aspect > 0 ? aspect : 4 / 3;
   return measureHand(points, scale, points.every(p => p && Number.isFinite(p.z)));
+}
+
+export function classifyPose(hand: FourFingerMeasurement | undefined, thresholds: FourFingerThresholds, firing = false): HandPose {
+  if (!hand) return 'unknown';
+  if (!hand.fingersReady) return hand.curledPose;
+  if (!hand.thumbApart) return 'unknown';
+  if (hand.gap <= (firing ? thresholds.release : thresholds.close)) return 'joined';
+  if (hand.thumbExtended && hand.gap >= thresholds.release && hand.minGap > .29) return 'open';
+  return 'unknown';
 }
 
 const key = 'arena-camera-four-fingers-v1';
@@ -87,8 +130,8 @@ export class FourFingerCalibration {
     if (this.phase === 'idle') return;
     const previous = this.readings.at(-1);
     if (previous && (t <= previous.t || t - previous.t > 350)) this.readings = [];
-    if (!hand?.fingersReady || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
-      (this.phase === 'spread' ? hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
+    if (!hand?.fingersReady || !hand.thumbApart || !Number.isFinite(hand.gap) || !Number.isFinite(t) ||
+      (this.phase === 'spread' ? !hand.thumbExtended || hand.minGap <= .29 || hand.gap < .40 : hand.gap > Math.min(.44, this.spread - .16))) {
       this.readings = [];
       return;
     }

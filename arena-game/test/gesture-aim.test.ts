@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { GestureAim } from '../src/input/gestureAim.ts';
-import { DEFAULT_FOUR_FINGERS, FourFingerCalibration, loadFourFingers, measureFourFingers, saveFourFingers } from '../src/input/gestureFourFingers.ts';
+import { classifyPose, DEFAULT_FOUR_FINGERS, FourFingerCalibration, loadFourFingers, measureFourFingers, saveFourFingers } from '../src/input/gestureFourFingers.ts';
 import { gestureHand } from './fixtures/gestureHand.ts';
 
 const aspect = 4 / 3;
@@ -55,7 +55,7 @@ it('keeps the same relative aim while joining, firing, and spreading the fingers
   }
   aim.update(gestureHand('joined', .51, .50), 200);
   aim.update(gestureHand('spread', .51, .50), 220);
-  expect(aim.sample(220)).toEqual({ ...tracked, firePressed: true });
+  expect(aim.sample(220)).toEqual(tracked);
   expect(aim.sample(220)).toEqual(tracked);
 });
 
@@ -226,7 +226,7 @@ it('forgets the preceding large turn after clutching and re-arms without moving 
   const aim = new GestureAim();
   observe(aim, gestureHand('spread', .22), 0);
   expect(observe(aim, gestureHand('joined', .52), 80).yaw).toBeGreaterThan(Math.PI);
-  expect(observe(aim, gestureHand('fist', .52), 120)).toEqual(idle);
+  expect(observe(aim, gestureHand('sideThumb', .52), 120)).toEqual(idle);
   expect(observe(aim, gestureHand('joined', .2), 160)).toEqual(idle);
   expect(observe(aim, gestureHand('spread', .2), 200)).toEqual(tracked);
   expect(observe(aim, gestureHand('joined', .23), 240).yaw).toBeCloseTo(3 * (.03 - .0035), 10);
@@ -265,7 +265,7 @@ it('stops aiming and firing on folded fingers or loss, and starts the next strok
   const joined = gestureHand('joined');
   const thumbPinch = gestureHand('two');
   thumbPinch[4] = { ...thumbPinch[8] };
-  for (const loss of [null, gestureHand('fist', .23), gestureHand('two', .74), thumbPinch]) {
+  for (const loss of [null, gestureHand('sideThumb', .23), gestureHand('two', .74), thumbPinch]) {
     const aim = new GestureAim();
     observe(aim, gestureHand('spread'), 0);
     expect(observe(aim, joined, 30)).toEqual(shot);
@@ -294,7 +294,7 @@ it('disarms on a stalled camera, malformed hand or abrupt reacquisition and drop
 });
 
 it('pauses immediately when any one of the four fingers folds, including the pinky', () => {
-  const fist = gestureHand('fist');
+  const fist = gestureHand('sideThumb');
   for (const base of [5, 9, 13, 17]) {
     const aim = new GestureAim();
     observe(aim, gestureHand('spread'), 0);
@@ -306,14 +306,15 @@ it('pauses immediately when any one of the four fingers folds, including the pin
   }
 });
 
-it('requires all three neighboring pairs to close, regardless of thumb position', () => {
+it('requires all three neighboring pairs to close and the thumb to stay separated', () => {
   const aim = new GestureAim();
   let t = 0;
   observe(aim, gestureHand('spread'), t);
   for (const joint of [5, 9, 13]) {
     const joined = gestureHand('joined');
     joined[4] = joint === 5 ? { ...joined[8] } : { ...joined[joint] };
-    expect(observe(aim, joined, t += 30)).toEqual(shot);
+    expect(observe(aim, joined, t += 30)).toEqual(tracked);
+    expect(observe(aim, gestureHand('joined'), t += 30)).toEqual(shot);
     const oneGap = gestureHand('joined');
     for (let base = joint + 4; base <= 17; base += 4) {
       for (let j = 1; j <= 3; j++) oneGap[base + j].x += .045 * j / 3;
@@ -389,4 +390,26 @@ it('keeps four-finger calibration separate from the previous two-finger profile'
   const profile = { close: .4, release: .53 };
   saveFourFingers(profile);
   expect(loadFourFingers()).toEqual(profile);
+});
+
+it('separates all five poses and rejects partly folded or touching fingers across image scale', () => {
+  const recognize = (pose: ReturnType<typeof gestureHand>, scale: number) => {
+    const normalized = pose.map(p => ({x: .1 + p.x * scale, y: .2 + p.y * scale}));
+    return classifyPose(measureFourFingers(normalized, aspect), DEFAULT_FOUR_FINGERS);
+  };
+  for (const scale of [.55, 1, 1.6]) {
+    for (const [input, output] of [
+      ['spread', 'open'], ['joined', 'joined'], ['fist', 'fist'], ['victory', 'victory'],
+      ['thumbUp', 'thumbUp'], ['sideThumb', 'unknown'], ['two', 'unknown'],
+    ] as const) expect(recognize(gestureHand(input), scale)).toBe(output);
+    const partial = gestureHand('spread');
+    partial.splice(13, 4, ...gestureHand('fist').slice(13, 17));
+    expect(recognize(partial, scale)).toBe('unknown');
+    const thumbIn = gestureHand('joined');
+    thumbIn.splice(1, 4, ...gestureHand('fist').slice(1, 5));
+    expect(recognize(thumbIn, scale)).toBe('unknown');
+    const partialSpread = gestureHand('joined');
+    partialSpread.splice(17, 4, ...gestureHand('spread').slice(17, 21));
+    expect(recognize(partialSpread, scale)).toBe('unknown');
+  }
 });

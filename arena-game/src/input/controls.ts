@@ -1,8 +1,8 @@
-import { loadFourFingers, measureFourFingers, type FourFingerThresholds } from './gestureFourFingers.ts';
+import { classifyPose, loadFourFingers, measureFourFingers, type FourFingerThresholds } from './gestureFourFingers.ts';
 // Browser bindings are combined per action before rising edges are recorded.
 import { AIMED_BUTTONS, BTN, PRESS_BUTTONS, quantAngle, type PressAim } from '../../shared/sim.ts';
 import { SettingsStore } from '../../../shared-client/settings/settings.ts';
-import { GestureAim, handFrameTimeout, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS } from './gestureAim.ts';
+import { GestureAim, GESTURE_ADS_LOSS_MS, handFrameTimeout, HAND_FRAME_TIMEOUT_MS, MAX_HAND_CAPTURE_AGE_MS } from './gestureAim.ts';
 const BUTTONS: Record<string,
   number> = {
   jump: BTN.JUMP,
@@ -20,7 +20,12 @@ export class Controls {
   weapon = 0;
   firePressedAt = -Infinity; // browser clock, used only to age local shot effects
   sensitivity = .0022;
-  aimHeld = false;
+  private handADS = false;
+  get aimHeld() { return this.handADS || this.settings.isDown(this.keys, 'aim'); }
+  get gesturePose() { return this.handAim.pose; }
+  private lastSeenHand = -Infinity;
+  private handActions = 0;
+  private throwAim?: { yaw: number; pitch: number };
   lookScale = 1;
   scoreboard = false;
   /** One-shot cosmetic request; consumed by the game loop. */
@@ -132,7 +137,6 @@ export class Controls {
       (this.pressAim ??= {})[bit] = { yaw: quantAngle(this.yaw), pitch: quantAngle(this.pitch) };
     }
     this.latched |= bit;
-    if (action === 'aim') this.aimHeld = true;
     if (action === 'scoreboard') this.scoreboard = true;
     if (action === 'inspect') this.inspect = true;
     if (/^weapon[1-3]$/.test(action)) this.weapon = Number(action.slice(-1)) - 1;
@@ -143,7 +147,6 @@ export class Controls {
   private release(binding: string) {
     this.keys.delete(binding);
     const action = this.settings.action(binding);
-    if (action === 'aim') this.aimHeld = this.settings.isDown(this.keys, 'aim');
     if (action === 'scoreboard') this.scoreboard = this.settings.isDown(this.keys, 'scoreboard');
   }
   /** Automated browser tests may explicitly bypass pointer lock; menus still block them. */
@@ -153,7 +156,7 @@ export class Controls {
   setFourFingerThresholds(profile: FourFingerThresholds) { this.handAim.thresholds = profile; }
   get usingHandAim() { return this.handAimEnabled; }
   setHandAim(enabled: boolean) {
-    this.resetHand();
+    this.clearGestureInput();
     this.handAimEnabled = enabled;
   }
   private resetHand(reason: 'loss' | 'timeout' | 'late' = 'loss') {
@@ -161,6 +164,8 @@ export class Controls {
       this.handAim.reset();
       this.lastOpenReceipt = -Infinity;
     } else this.handAim.suspend(reason === 'late');
+    this.handActions = 0;
+    this.throwAim = undefined;
     this.handFire = false;
     this.handPress = undefined;
     this.handTurn = undefined;
@@ -189,6 +194,7 @@ export class Controls {
       z: number
     }[]) {
     if (!this.handAimEnabled) return;
+    this.expireGestureADS(performance.now());
     if (!points || !this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
     const now = performance.now();
     const latency = now - capturedAt;
@@ -209,7 +215,7 @@ export class Controls {
     const capturedContinuously = !consecutive && captureDelay >= 0 && captureDelay <= MAX_NEXT_CAPTURE_DELAY_MS;
     if (late || capturedContinuously) {
       const pose = measureFourFingers(points, imageAspect ?? 4 / 3, world);
-      const openPalm = pose?.fingersReady && pose.gap >= this.handAim.thresholds.release;
+      const openPalm = classifyPose(pose, this.handAim.thresholds) === 'open';
       this.resetHand(openPalm ? 'late' : 'loss');
       if (late) {
         if (openPalm) this.handAim.noteLateOpen(points, capturedAt, imageAspect);
@@ -228,8 +234,11 @@ export class Controls {
     this.handAim.update(points, now, imageAspect, world, acceptedGap, capturedAt, verifyPalm);
     const hand = this.handAim.sample(now, this.handTimeout);
     this.lastOpenReceipt = this.handAim.openPalm ? now : -Infinity;
+    if (this.handAim.measuredHand) this.lastSeenHand = now;
     if (!hand.tracking) {
-      this.resetHand();
+      if (!this.handAim.measuredHand) this.resetHand();
+      this.handTurn = this.handPress = undefined;
+      this.handFire = false;
       return;
     }
 
@@ -249,7 +258,15 @@ export class Controls {
         at: now, until: now + interval,
       } : undefined;
     } else this.handTurn = undefined;
+    const action = this.handAim.takeAction();
+    if (action === 'victory') this.handADS = !this.handADS;
+    if (action === 'thumbUp') this.handActions |= BTN.RELOAD;
+    if (action === 'fist') {
+      this.handActions |= BTN.THROW;
+      this.throwAim = { yaw: quantAngle(this.yaw), pitch: quantAngle(this.pitch) };
+    }
     this.handFire = hand.fireHeld;
+    if (!hand.fireHeld) this.handPress = undefined;
     if (hand.firePressed &&
       !this.handPress &&
       !(this.latched & BTN.FIRE) &&
@@ -262,6 +279,7 @@ export class Controls {
   updateHandLook(now = performance.now()) {
     if (!this.handAimEnabled) return;
     if (!this.locked || document.hidden || !document.hasFocus()) { this.resetHand(); return; }
+    this.expireGestureADS(now);
     if (this.lastHandFrame === -Infinity) return;
     const expired = this.pendingHandCapture === -Infinity
       ? now - this.lastHandFrame > this.handTimeout
@@ -282,9 +300,17 @@ export class Controls {
       turn.at = now;
     }
   }
+  clearGestureInput() {
+    this.resetHand();
+    this.handADS = false;
+    this.lastSeenHand = -Infinity;
+  }
+  private expireGestureADS(now: number) {
+    if (now - this.lastSeenHand >= GESTURE_ADS_LOSS_MS) this.handADS = false;
+  }
   clearAim() {
     for (const binding of this.settings.bindingsFor('aim')) this.keys.delete(binding);
-    this.aimHeld = false;
+    this.handADS = false;
   }
   clearAll() {
     this.wheelAt = -Infinity;
@@ -326,12 +352,15 @@ export class Controls {
     const mz = Number(down('forward')) - Number(down('back'));
     const mx = Number(down('right')) - Number(down('left'));
     this.updateHandLook(now);
-    let buttons = this.latched | (this.handPress ? BTN.FIRE : 0);
+    let buttons = this.latched | this.handActions | (this.handPress ? BTN.FIRE : 0);
     const pressed = buttons & PRESS_BUTTONS;
     if (this.handPress && !this.pressAim?.[BTN.FIRE]) {
       (this.pressAim ??= {})[BTN.FIRE] = this.handPress;
     }
     this.handPress = undefined;
+    if (this.throwAim && !this.pressAim?.[BTN.THROW]) (this.pressAim ??= {})[BTN.THROW] = this.throwAim;
+    this.handActions = 0;
+    this.throwAim = undefined;
     const pressAim = this.pressAim;
     if (this.handFire) buttons |= BTN.FIRE;
     const mouseLook: [number,
